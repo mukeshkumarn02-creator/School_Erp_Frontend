@@ -353,19 +353,30 @@
           </div>
         </section>
 
-        <!-- 4. CLASSES & SUBJECTS -->
+        <!-- 4. CLASSES & SUBJECTS (WITH CLASS EDIT + CANCEL EDIT) -->
         <section id="sec-classes" class="hidden">
-          <div class="card">
-            <h3>🏢 Add Class / Section</h3>
+          <div id="clsFormCard" class="card">
+            <h3>
+              <span id="clsFormTitle">🏢 Add Class / Section</span>
+              <div class="row-actions">
+                <button type="button" id="btnCancelEditCls" class="btn btn-out btn-sm hidden" onclick="clearClassForm()">✖ Cancel Edit</button>
+              </div>
+            </h3>
+            <input type="hidden" id="cId" value="">
             <div class="form-grid">
               <div><label>Class Name *</label><input id="cName" placeholder="e.g. +2 2nd Year"></div>
               <div><label>Section</label><input id="cSec" value="A"></div>
               <div><label>Stream</label><select id="cStream"><option>General</option><option>Arts</option><option>Science</option><option>Commerce</option><option>Vocational</option></select></div>
-              <div><label>Class Teacher</label><input id="cTeach"></div>
+              <div><label>Class Teacher</label><input id="cTeach" placeholder="Teacher Name"></div>
               <div><label>Capacity</label><input id="cCap" type="number" value="60"></div>
             </div>
-            <button class="btn" style="margin-top:10px" onclick="saveClass()">Save Class</button>
-            <table><thead><tr><th>Class</th><th>Section</th><th>Stream</th><th>Teacher</th><th>Capacity</th><th>Del</th></tr></thead><tbody id="tblClasses"></tbody></table>
+            <div class="row-actions" style="margin-top:10px">
+              <button type="button" id="btnSaveCls" class="btn" onclick="saveClass()">💾 Save Class</button>
+            </div>
+            <table>
+              <thead><tr><th>Class</th><th>Section</th><th>Stream</th><th>Teacher</th><th>Capacity</th><th>Actions</th></tr></thead>
+              <tbody id="tblClasses"></tbody>
+            </table>
           </div>
 
           <div class="card">
@@ -384,7 +395,7 @@
           </div>
 
           <div class="card">
-            <h3>🔗 Assign Subjects to Student (<span class="sessLbl"></span>)</h3>
+            <h3><span>🔗 Assign Subjects to Student (<span class="sessLbl"></span>)</span></h3>
             <div class="form-grid">
               <div><label>Select Student</label><select id="assignStuSel" onchange="renderAssignSubChecks()"></select></div>
             </div>
@@ -1291,12 +1302,63 @@
       } catch (e) { toast("Promotion failed: " + e.message); }
     }
 
-    // ---------- CLASSES & SUBJECTS ----------
+    // ---------- CLASSES & SUBJECTS (WITH CLASS EDIT) ----------
     function renderClassesSubjects() {
-      $("tblClasses").innerHTML = DB.classes.map(c => `<tr><td>${esc(c["Class Name"])}</td><td>${esc(c["Section"])}</td><td>${esc(c["Stream"])}</td><td>${esc(c["Class Teacher"])}</td><td>${esc(c["Capacity"])}</td><td><button class="btn btn-bad btn-sm" onclick="delRecord('Classes','Class ID','${esc(c["Class ID"])}')">X</button></td></tr>`).join("");
+      $("tblClasses").innerHTML = DB.classes.map((c, idx) => `
+        <tr>
+          <td><b>${esc(c["Class Name"])}</b></td>
+          <td>${esc(c["Section"])}</td>
+          <td>${esc(c["Stream"])}</td>
+          <td>${esc(c["Class Teacher"])}</td>
+          <td>${esc(c["Capacity"])}</td>
+          <td class="row-actions" style="flex-wrap:nowrap">
+            <button type="button" class="btn btn-sm" onclick="editClassByIdx(${idx})">✏️ Edit</button>
+            <button type="button" class="btn btn-bad btn-sm" onclick="delRecord('Classes','Class ID','${esc(c["Class ID"])}')">🗑️ Del</button>
+          </td>
+        </tr>`).join("") || `<tr><td colspan="6">Abhi koi class add nahi hui hai.</td></tr>`;
+
       $("tblSubjects").innerHTML = DB.subjects.map(s => `<tr><td>${esc(s["Class"])}</td><td>${esc(s["Stream"])}</td><td><b>${esc(s["Subject Name"])}</b></td><td>${esc(s["Subject Code"])}</td><td>${esc(s["Max Marks"])}/${esc(s["Pass Marks"])}</td><td>${esc(s["Subject Type"])}</td><td><button class="btn btn-bad btn-sm" onclick="delRecord('Subjects','Subject ID','${esc(s["Subject ID"])}')">X</button></td></tr>`).join("");
       renderAssignSubChecks();
       $("tblStuSubs").innerHTML = DB.student_subjects.filter(x => !x["Academic Session"] || x["Academic Session"] === DB.activeSession).slice(-60).reverse().map(x => `<tr><td>${esc(x["Admission No"])}</td><td>${esc(x["Student Name"])}</td><td>${esc(x["Class"])}</td><td>${esc(x["Subject Name"])}</td><td>${esc(x["Subject Code"])}</td><td>${esc(x["Academic Session"])}</td></tr>`).join("");
+    }
+
+    function editClassByIdx(idx) {
+      const c = DB.classes[idx];
+      if (!c) return;
+      $("cId").value = c["Class ID"] || "";
+      $("cName").value = c["Class Name"] || "";
+      $("cSec").value = c["Section"] || "A";
+      const st = String(c["Stream"] || "General").trim();
+      if (!Array.from($("cStream").options).some(o => o.value === st)) {
+        const opt = document.createElement("option");
+        opt.value = st; opt.textContent = st;
+        $("cStream").appendChild(opt);
+      }
+      $("cStream").value = st;
+      $("cTeach").value = c["Class Teacher"] || "";
+      $("cCap").value = c["Capacity"] || 60;
+      $("clsFormTitle").textContent = `✏️ Edit Class / Section (${c["Class Name"] || ""} - ${c["Section"] || "A"})`;
+      $("btnSaveCls").textContent = "✅ Update Class";
+      $("btnSaveCls").classList.add("btn-ok");
+      $("btnCancelEditCls").classList.remove("hidden");
+      const card = $("clsFormCard");
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+      card.classList.remove("card-highlight");
+      void card.offsetWidth;
+      card.classList.add("card-highlight");
+    }
+
+    function clearClassForm() {
+      $("cId").value = "";
+      $("cName").value = "";
+      $("cSec").value = "A";
+      $("cStream").value = "General";
+      $("cTeach").value = "";
+      $("cCap").value = "60";
+      $("clsFormTitle").textContent = "🏢 Add Class / Section";
+      $("btnSaveCls").textContent = "💾 Save Class";
+      $("btnSaveCls").classList.remove("btn-ok");
+      $("btnCancelEditCls").classList.add("hidden");
     }
 
     function renderAssignSubChecks() {
@@ -1310,11 +1372,32 @@
 
     async function saveClass() {
       if (!$("cName").value.trim()) return toast("Class Name zaroori hai.");
+      const cid = $("cId").value.trim();
+      const btn = $("btnSaveCls");
+      btn.disabled = true;
       try {
-        const res = await apiPost({ action: "save_class", school_id: DB.school_id, item: { class_name: $("cName").value.trim(), section: $("cSec").value.trim(), stream: $("cStream").value, class_teacher: $("cTeach").value.trim(), capacity: $("cCap").value } });
-        if (res.success) { toast("Class saved!"); $("cName").value = ""; loadAllData(); } else toast(res.error);
+        toast(cid ? "Updating class..." : "Saving class...");
+        const res = await apiPost({
+          action: "save_class",
+          school_id: DB.school_id,
+          item: {
+            class_id: cid,
+            class_name: $("cName").value.trim(),
+            section: $("cSec").value.trim() || "A",
+            stream: $("cStream").value,
+            class_teacher: $("cTeach").value.trim(),
+            capacity: $("cCap").value
+          }
+        });
+        if (res.success) {
+          toast(cid ? "Class updated!" : "Class saved!");
+          clearClassForm();
+          await loadAllData();
+        } else toast(res.error);
       } catch (e) { toast("Error: " + e.message); }
+      finally { btn.disabled = false; }
     }
+
     async function saveSubject() {
       if (!$("subName").value.trim()) return toast("Subject Name zaroori hai.");
       try {
