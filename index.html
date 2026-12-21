@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Soumya Smart School ERP — Cloud Edition</title>
+  <!-- SheetJS for Excel Import -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <style>
+    :root { --primary: #1e3a8a; --accent: #2563eb; --bg: #f1f5f9; --card: #ffffff; --text: #0f172a; --muted: #64748b; }
+    * { box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    .hidden { display: none !important; }
+
+    /* Auth Screen */
+    .auth-wrap { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; background: linear-gradient(135deg, #1e3a8a, #0f172a); }
+    .auth-card { background: #fff; width: 100%; max-width: 420px; padding: 28px; border-radius: 14px; box-shadow: 0 20px 40px rgba(0,0,0,0.25); }
+    .auth-card h2 { margin: 0 0 6px; color: var(--primary); }
+    .tabs { display: flex; gap: 8px; margin: 16px 0; }
+    .tabs button { flex: 1; padding: 10px; border: 1px solid #cbd5e1; background: #f8fafc; border-radius: 8px; cursor: pointer; font-weight: 600; }
+    .tabs button.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+    /* App Layout (Billing Software Style) */
+    .app-layout { display: flex; min-height: 100vh; }
+    .sidebar { width: 240px; background: #0f172a; color: #e2e8f0; display: flex; flex-direction: column; padding: 16px 12px; }
+    .brand { font-size: 18px; font-weight: 700; color: #fff; padding: 8px 10px 18px; border-bottom: 1px solid #1e293b; }
+    .brand small { display: block; font-size: 11px; color: #94a3b8; font-weight: 400; margin-top: 2px; }
+    .menu-btn { background: transparent; border: none; color: #cbd5e1; text-align: left; padding: 11px 12px; margin-top: 6px; border-radius: 8px; cursor: pointer; font-size: 14px; font-weight: 500; }
+    .menu-btn:hover, .menu-btn.active { background: #2563eb; color: #fff; }
+    .menu-divider { font-size: 11px; text-transform: uppercase; color: #64748b; padding: 16px 12px 4px; letter-spacing: 0.5px; }
+
+    .main { flex: 1; display: flex; flex-direction: column; }
+    .topbar { background: #fff; padding: 14px 24px; border-bottom: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center; }
+    .content { padding: 24px; max-width: 1200px; width: 100%; }
+
+    /* Cards, Forms & Tables */
+    .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 20px; }
+    .stat-card { background: #fff; padding: 18px; border-radius: 12px; border: 1px solid #e2e8f0; }
+    .stat-card small { color: var(--muted); font-weight: 600; }
+    .stat-card h3 { margin: 8px 0 0; font-size: 26px; color: var(--primary); }
+
+    .card { background: #fff; padding: 20px; border-radius: 12px; border: 1px solid #e2e8f0; margin-bottom: 20px; }
+    .card h3 { margin: 0 0 14px; font-size: 16px; color: var(--primary); }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+    label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+    input, select { width: 100%; padding: 9px 11px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
+    .btn { background: var(--accent); color: #fff; border: none; padding: 10px 16px; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; }
+    .btn-success { background: #16a34a; }
+    .btn-outline { background: #fff; color: var(--text); border: 1px solid #cbd5e1; }
+    table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 13px; }
+    th, td { padding: 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    th { background: #f8fafc; color: var(--muted); font-weight: 600; }
+    .toast { position: fixed; bottom: 20px; right: 20px; background: #0f172a; color: #fff; padding: 12px 18px; border-radius: 8px; z-index: 999; }
+  </style>
+</head>
+<body>
+
+  <!-- AUTH SCREEN -->
+  <div id="authScreen" class="auth-wrap">
+    <div class="auth-card">
+      <h2>Soumya School ERP</h2>
+      <small style="color:#64748b">Multi-School Cloud ERP (Auto Google Sheets DB)</small>
+      <div class="tabs">
+        <button id="tabLogin" class="active" onclick="switchAuthTab('login')">Login</button>
+        <button id="tabReg" onclick="switchAuthTab('register')">New School Register</button>
+      </div>
+
+      <!-- Login Form -->
+      <div id="loginBox">
+        <div style="margin-bottom:10px"><label>School ID</label><input id="lSchoolId" placeholder="e.g. SCH-2026-4821"></div>
+        <div style="margin-bottom:10px"><label>Username</label><input id="lUser" value="admin"></div>
+        <div style="margin-bottom:14px"><label>Password</label><input id="lPass" type="password"></div>
+        <button class="btn" style="width:100%" onclick="doLogin()">Login to ERP</button>
+      </div>
+
+      <!-- Register Form -->
+      <div id="regBox" class="hidden">
+        <div style="margin-bottom:10px"><label>School Name</label><input id="rSchoolName" placeholder="e.g. Saraswati Vidya Mandir"></div>
+        <div style="margin-bottom:10px"><label>Mobile No</label><input id="rMobile" placeholder="10-digit mobile"></div>
+        <div style="margin-bottom:10px"><label>Address</label><input id="rAddress" placeholder="City / District"></div>
+        <div style="margin-bottom:10px"><label>Admin Username</label><input id="rUser" value="admin"></div>
+        <div style="margin-bottom:14px"><label>Admin Password</label><input id="rPass" type="password"></div>
+        <button class="btn btn-success" style="width:100%" onclick="doRegister()">Create School & Auto Database</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN ERP APP -->
+  <div id="appScreen" class="app-layout hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <span id="navSchoolName">School ERP</span>
+        <small id="navSchoolId">SCH-2026-XXXX</small>
+      </div>
+      <div class="menu-divider">Core Modules</div>
+      <button class="menu-btn active" onclick="showSection('dashboard', this)">▦ Dashboard</button>
+      <button class="menu-btn" onclick="showSection('students', this)">🎓 Student Enrollment</button>
+      <button class="menu-btn" onclick="showSection('subjects', this)">📚 Subject Assign</button>
+      <button class="menu-btn" onclick="showSection('fees', this)">💳 Fees & Receipts</button>
+
+      <div class="menu-divider">Upcoming Menus</div>
+      <button class="menu-btn" onclick="toast('Attendance module next phase me add hoga')">📅 Attendance (Soon)</button>
+      <button class="menu-btn" onclick="toast('Exams & Marksheet next phase me add hoga')">📝 Exams (Soon)</button>
+      <div style="margin-top:auto">
+        <button class="menu-btn" style="color:#f87171;width:100%" onclick="logout()">🚪 Logout</button>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <strong id="pageTitle">Dashboard</strong>
+        <button class="btn btn-outline" onclick="loadAllData()">🔄 Refresh Data</button>
+      </header>
+
+      <div class="content">
+        <!-- 1. DASHBOARD -->
+        <section id="sec-dashboard">
+          <div class="grid-3">
+            <div class="stat-card"><small>Total Students</small><h3 id="statStudents">0</h3></div>
+            <div class="stat-card"><small>Total Subjects</small><h3 id="statSubjects">0</h3></div>
+            <div class="stat-card"><small>Total Fee Collected</small><h3 id="statFees">₹0</h3></div>
+          </div>
+        </section>
+
+        <!-- 2. STUDENT ENROLLMENT (MANUAL + EXCEL IMPORT) -->
+        <section id="sec-students" class="hidden">
+          <div class="card">
+            <h3>📥 Bulk Excel Import (.xlsx / .csv)</h3>
+            <p style="font-size:13px;color:#64748b;margin-top:0">Excel columns: <code>Admission No, Roll No, Class, Section, Student Name, Father Name, Mobile No</code></p>
+            <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" style="max-width:300px" />
+            <button class="btn btn-success" onclick="importExcel()">Import Students</button>
+          </div>
+
+          <div class="card">
+            <h3>➕ Manual Student Enrollment</h3>
+            <div class="form-grid">
+              <div><label>Student Name *</label><input id="sName"></div>
+              <div><label>Class *</label><input id="sClass" value="Class 1"></div>
+              <div><label>Section</label><input id="sSec" value="A"></div>
+              <div><label>Roll No</label><input id="sRoll"></div>
+              <div><label>Father Name</label><input id="sFather"></div>
+              <div><label>Mobile No</label><input id="sMobile"></div>
+            </div>
+            <button class="btn" style="margin-top:12px" onclick="addStudentManual()">Save Student</button>
+          </div>
+
+          <div class="card">
+            <h3>📋 Student Register</h3>
+            <table>
+              <thead><tr><th>Adm No</th><th>Roll</th><th>Name</th><th>Class</th><th>Father Name</th><th>Mobile</th></tr></thead>
+              <tbody id="tblStudents"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- 3. SUBJECT ASSIGN -->
+        <section id="sec-subjects" class="hidden">
+          <div class="card">
+            <h3>➕ Add Class Subject</h3>
+            <div class="form-grid">
+              <div><label>Class</label><input id="subClass" value="Class 1"></div>
+              <div><label>Subject Name</label><input id="subName" placeholder="e.g. Mathematics"></div>
+              <div><label>Subject Code</label><input id="subCode" placeholder="e.g. MATH101"></div>
+              <div><label>Max Marks</label><input id="subMax" type="number" value="100"></div>
+            </div>
+            <button class="btn" style="margin-top:12px" onclick="addSubject()">Add Subject</button>
+          </div>
+
+          <div class="card">
+            <h3>🔗 Assign Subjects to Student</h3>
+            <div class="form-grid">
+              <div><label>Select Student</label><select id="assignStuSelect"></select></div>
+            </div>
+            <div id="assignSubCheckboxes" style="margin:12px 0;display:flex;flex-wrap:wrap;gap:12px"></div>
+            <button class="btn btn-success" onclick="saveStudentSubjects()">Save Assigned Subjects</button>
+          </div>
+        </section>
+
+        <!-- 4. FEES -->
+        <section id="sec-fees" class="hidden">
+          <div class="card">
+            <h3>💳 Collect Fee</h3>
+            <div class="form-grid">
+              <div><label>Select Student</label><select id="feeStuSelect"></select></div>
+              <div><label>Fee Head</label><input id="feeHead" value="Tuition Fee"></div>
+              <div><label>Due Amount (₹)</label><input id="feeDue" type="number" value="500"></div>
+              <div><label>Discount (₹)</label><input id="feeDisc" type="number" value="0"></div>
+              <div><label>Paid Amount (₹)</label><input id="feePaid" type="number" value="500"></div>
+              <div><label>Mode</label><select id="feeMode"><option>Cash</option><option>UPI</option><option>Bank</option></select></div>
+            </div>
+            <button class="btn btn-success" style="margin-top:12px" onclick="collectFee()">Collect & Save Receipt</button>
+          </div>
+
+          <div class="card">
+            <h3>🧾 Recent Fee Receipts</h3>
+            <table>
+              <thead><tr><th>Receipt No</th><th>Date</th><th>Student</th><th>Head</th><th>Paid (₹)</th><th>Balance (₹)</th><th>Mode</th></tr></thead>
+              <tbody id="tblFees"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    // APNA DEPLOYED GOOGLE APPS SCRIPT WEB APP URL YAHAN PASTE KAREIN
+    const API_URL = "YOUR_APPS_SCRIPT_WEB_APP_URL";
+
+    let STATE = { school_id: "", school: {}, students: [], subjects: [], fees: [] };
+
+    function toast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg; t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 3500);
+    }
+
+    async function apiPost(payload) {
+      const res = await fetch(API_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" }, // Zero CORS issue on GitHub Pages
+        body: JSON.stringify(payload)
+      });
+      return await res.json();
+    }
+
+    function switchAuthTab(tab) {
+      document.getElementById("loginBox").classList.toggle("hidden", tab !== "login");
+      document.getElementById("regBox").classList.toggle("hidden", tab !== "register");
+      document.getElementById("tabLogin").classList.toggle("active", tab === "login");
+      document.getElementById("tabReg").classList.toggle("active", tab === "register");
+    }
+
+    async function doRegister() {
+      toast("School & alag Google Sheet database ban raha hai...");
+      const res = await apiPost({
+        action: "register_school",
+        school_name: document.getElementById("rSchoolName").value,
+        mobile: document.getElementById("rMobile").value,
+        address: document.getElementById("rAddress").value,
+        username: document.getElementById("rUser").value,
+        password: document.getElementById("rPass").value
+      });
+      if (!res.success) return toast("Error: " + res.error);
+      alert("School Registered!\nAapka School ID: " + res.school_id + "\nIsse note kar lein.");
+      document.getElementById("lSchoolId").value = res.school_id;
+      switchAuthTab("login");
+    }
+
+    async function doLogin() {
+      const sid = document.getElementById("lSchoolId").value.trim().toUpperCase();
+      const res = await apiPost({
+        action: "login",
+        school_id: sid,
+        username: document.getElementById("lUser").value,
+        password: document.getElementById("lPass").value
+      });
+      if (!res.success) return toast(res.error);
+      STATE.school_id = sid;
+      STATE.school = res.school;
+      localStorage.setItem("soumya_erp_sid", sid);
+      document.getElementById("authScreen").classList.add("hidden");
+      document.getElementById("appScreen").classList.remove("hidden");
+      document.getElementById("navSchoolName").textContent = res.school["School Name"] || "School ERP";
+      document.getElementById("navSchoolId").textContent = sid;
+      loadAllData();
+    }
+
+    function logout() {
+      localStorage.removeItem("soumya_erp_sid");
+      location.reload();
+    }
+
+    function showSection(id, btn) {
+      ["dashboard", "students", "subjects", "fees"].forEach(s => document.getElementById("sec-" + s).classList.add("hidden"));
+      document.getElementById("sec-" + id).classList.remove("hidden");
+      document.querySelectorAll(".menu-btn").forEach(b => b.classList.remove("active"));
+      if (btn) btn.classList.add("active");
+      document.getElementById("pageTitle").textContent = btn ? btn.textContent : id;
+    }
+
+    async function loadAllData() {
+      toast("Data sync ho raha hai...");
+      const res = await apiPost({ action: "get_all_data", school_id: STATE.school_id });
+      if (!res.success) return toast(res.error);
+      STATE.students = res.students || [];
+      STATE.subjects = res.subjects || [];
+      STATE.fees = res.fees || [];
+      renderAll();
+      toast("Data synced!");
+    }
+
+    function renderAll() {
+      document.getElementById("statStudents").textContent = STATE.students.length;
+      document.getElementById("statSubjects").textContent = STATE.subjects.length;
+      const totFee = STATE.fees.reduce((a, b) => a + Number(b["Paid (₹)"] || 0), 0);
+      document.getElementById("statFees").textContent = "₹" + totFee.toLocaleString("en-IN");
+
+      // Students Table
+      document.getElementById("tblStudents").innerHTML = STATE.students.map(s => `
+        <tr><td>${s["Admission No"]}</td><td>${s["Roll No"]}</td><td>${s["Student Name"]}</td>
+        <td>${s["Class"]} - ${s["Section"]}</td><td>${s["Father Name"]}</td><td>${s["Mobile No"]}</td></tr>
+      `).join("");
+
+      // Dropdowns
+      const stuOpts = STATE.students.map(s => `<option value="${s["Admission No"]}">${s["Student Name"]} (${s["Class"]} - ${s["Admission No"]})</option>`).join("");
+      document.getElementById("assignStuSelect").innerHTML = stuOpts;
+      document.getElementById("feeStuSelect").innerHTML = stuOpts;
+
+      // Subject Checkboxes
+      document.getElementById("assignSubCheckboxes").innerHTML = STATE.subjects.map(sub => `
+        <label style="display:flex;align-items:center;gap:6px;background:#f8fafc;padding:8px 12px;border-radius:8px;border:1px solid #cbd5e1">
+          <input type="checkbox" class="sub-chk" value="${sub["Subject Name"]}" data-code="${sub["Subject Code"]}" style="width:auto">
+          ${sub["Subject Name"]} (${sub["Class"]})
+        </label>
+      `).join("");
+
+      // Fees Table
+      document.getElementById("tblFees").innerHTML = STATE.fees.slice().reverse().map(f => `
+        <tr><td>${f["Receipt No"]}</td><td>${f["Date"]}</td><td>${f["Student Name"]}</td>
+        <td>${f["Fee Head"]}</td><td>₹${f["Paid (₹)"]}</td><td>₹${f["Balance (₹)"]}</td><td>${f["Payment Mode"]}</td></tr>
+      `).join("");
+    }
+
+    async function addStudentManual() {
+      const res = await apiPost({
+        action: "add_student",
+        school_id: STATE.school_id,
+        student: {
+          student_name: document.getElementById("sName").value,
+          class_name: document.getElementById("sClass").value,
+          section: document.getElementById("sSec").value,
+          roll_no: document.getElementById("sRoll").value,
+          father_name: document.getElementById("sFather").value,
+          mobile_no: document.getElementById("sMobile").value
+        }
+      });
+      if (res.success) { toast("Student added: " + res.admission_no); loadAllData(); }
+      else toast(res.error);
+    }
+
+    function importExcel() {
+      const file = document.getElementById("excelFile").files[0];
+      if (!file) return toast("Pehle Excel file select karein.");
+      const reader = new FileReader();
+      reader.onload = async (e) => {
+        const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+        const sheet = wb.Sheets[wb.SheetNames[0]];
+        const rows = XLSX.utils.sheet_to_json(sheet);
+        toast(rows.length + " students import ho rahe hain...");
+        const res = await apiPost({ action: "import_students_bulk", school_id: STATE.school_id, students: rows });
+        if (res.success) { toast(res.imported + " students imported!"); loadAllData(); }
+        else toast(res.error);
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    async function addSubject() {
+      const res = await apiPost({
+        action: "add_subject",
+        school_id: STATE.school_id,
+        subject: {
+          class_name: document.getElementById("subClass").value,
+          subject_name: document.getElementById("subName").value,
+          subject_code: document.getElementById("subCode").value,
+          max_marks: document.getElementById("subMax").value
+        }
+      });
+      if (res.success) { toast("Subject added!"); loadAllData(); }
+    }
+
+    async function saveStudentSubjects() {
+      const adm = document.getElementById("assignStuSelect").value;
+      const stu = STATE.students.find(s => s["Admission No"] === adm);
+      const checked = Array.from(document.querySelectorAll(".sub-chk:checked")).map(c => ({
+        subject_name: c.value, subject_code: c.dataset.code
+      }));
+      const res = await apiPost({
+        action: "assign_student_subjects",
+        school_id: STATE.school_id,
+        admission_no: adm,
+        student_name: stu ? stu["Student Name"] : "",
+        class_name: stu ? stu["Class"] : "",
+        subjects: checked
+      });
+      if (res.success) toast(res.count + " subjects assigned!");
+      else toast(res.error);
+    }
+
+    async function collectFee() {
+      const adm = document.getElementById("feeStuSelect").value;
+      const stu = STATE.students.find(s => s["Admission No"] === adm);
+      const res = await apiPost({
+        action: "collect_fee",
+        school_id: STATE.school_id,
+        fee: {
+          admission_no: adm,
+          student_name: stu ? stu["Student Name"] : "",
+          class_name: stu ? stu["Class"] : "",
+          fee_head: document.getElementById("feeHead").value,
+          amount_due: document.getElementById("feeDue").value,
+          discount: document.getElementById("feeDisc").value,
+          amount_paid: document.getElementById("feePaid").value,
+          payment_mode: document.getElementById("feeMode").value
+        }
+      });
+      if (res.success) { toast("Fee Collected! Receipt: " + res.receipt_no); loadAllData(); }
+      else toast(res.error);
+    }
+  </script>
+</body>
+</html>
