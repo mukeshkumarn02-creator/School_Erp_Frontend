@@ -880,6 +880,7 @@ let DB = {
   receipt_books:[],notices:[],users:[]
 };
 let ACTIVE_EXAM_CAT="CHSE Exam",CURRENT_STU_LIST=[],CURRENT_TC_LIST=[],CANCEL_IMPORT=false,PARSED_EXCEL_ROWS=null,EDITING_OLD_ADM="",EDITING_OLD_SESS="",TMP_LOGO=undefined,TMP_SIG=undefined;
+let SELECTED_ASSIGN_SUB_MAP=new Map(),SELECTED_ASSIGN_STUS=new Set(),FILTERED_ASSIGN_STUS=[];
 
 const $=id=>document.getElementById(id);
 const esc=v=>String(v===undefined||v===null?"":v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
@@ -1113,12 +1114,9 @@ function onPromoFromSessChange(){
   const fs=$("prFromSess").value,idx=DB.sessions.indexOf(fs);
   if(idx>=0&&idx+1<DB.sessions.length)$("prToSess").value=DB.sessions[idx+1];
 }
-function populateAssignStudentDropdown(){
-  const sess=$("assignSessFilter").value,cls=$("assignClsFilter").value,strm=$("assignStreamFilter").value,prev=$("assignStuSel").value;
-  const list=DB.students.filter(s=>stuStatus(s)==="Active"&&(sess==="ALL"||!sess||stuSess(s)===sess)&&(!cls||s["Class"]===cls)&&(!strm||stuStream(s)===strm));
-  $("assignStuSel").innerHTML=list.map(s=>`<option value="${esc(s["Admission No"])}" data-sess="${esc(stuSess(s))}">${esc(s["Student Name"])} (${esc(s["Class"])} ${esc(stuStream(s))} • ${esc(stuSess(s))} • ${esc(s["Admission No"])})</option>`).join("")||`<option value="">No Active Students in Filter</option>`;
-  if(prev&&Array.from($("assignStuSel").options).some(o=>o.value===prev))$("assignStuSel").value=prev;
+function onAssignFilterChange(){
   renderAssignSubChecks();
+  renderAssignStudentChecklist();
 }
 function populateTcStudentDropdown(){
   const sess=$("tcSessFilter").value,cls=$("tcClsFilter").value,strm=$("tcStreamFilter").value,prev=$("tcStuSel").value;
@@ -1150,18 +1148,23 @@ function renderEverything(){
   fillSelectKeep("exSess",sessOpts,DB.activeSession);
 
   const classNames=[...new Set([...DB.classes.map(c=>c["Class Name"]),...DB.students.map(s=>s["Class"])].filter(Boolean))];
+  const copyClsNames=[...new Set(["XI","XII",...classNames,...DB.subjects.map(s=>s["Class"]).filter(c=>c&&String(c).toLowerCase()!=="all")])];
   const streamNames=[...new Set([...DB.classes.map(c=>c["Stream"]),...DB.students.map(s=>stuStream(s)),...DEFAULT_STREAMS].filter(Boolean))];
   const secNames=[...new Set(["A",...DB.classes.map(c=>c["Section"]),...DB.students.map(s=>s["Section"])].filter(Boolean))];
-  $("dlClasses").innerHTML=classNames.map(c=>`<option value="${esc(c)}">`).join("");
+  $("dlClasses").innerHTML=[...new Set(["All",...copyClsNames])].map(c=>`<option value="${esc(c)}">`).join("");
   $("dlSubjects").innerHTML=[...new Set(DB.subjects.map(s=>s["Subject Name"]).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join("");
   $("dlFeeHeads").innerHTML=[...new Set(DB.fee_heads.map(f=>f["Head Name"]).filter(Boolean))].map(f=>`<option value="${esc(f)}">`).join("");
 
   const clsOpts=classNames.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  const copyClsOpts=copyClsNames.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");
   const strmOpts=streamNames.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
   const secOpts=secNames.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
   fillSelectKeep("stuFilterCls",`<option value="">All Classes</option>`+clsOpts,"");
   fillSelectKeep("stuFilterStream",`<option value="">All Streams</option>`+strmOpts,"");
   fillSelectKeep("stuFilterSec",`<option value="">All Sections</option>`+secOpts,"");
+  fillSelectKeep("subTblFilterCls",`<option value="">All Classes</option><option value="All">Common (All)</option>`+copyClsOpts,"");
+  fillSelectKeep("copySubFromCls",copyClsOpts,copyClsNames[0]||"XI");
+  fillSelectKeep("copySubToCls",copyClsOpts,copyClsNames.find(x=>x!==($("copySubFromCls").value||"XI"))||copyClsNames[1]||"XII");
   fillSelectKeep("assignClsFilter",`<option value="">All Classes</option>`+clsOpts,"");
   fillSelectKeep("assignStreamFilter",`<option value="">All Streams</option>`+strmOpts,"");
   fillSelectKeep("tcClsFilter",`<option value="">All Classes</option>`+clsOpts,"");
@@ -1192,7 +1195,6 @@ function renderEverything(){
   fillSelectKeep("faStuSel",actStuOpts||`<option value="">No Students</option>`);
   fillSelectKeep("slStuSel",allStuOpts||`<option value="">No Students</option>`);
   fillSelectKeep("pmStuSel",allStuOpts||`<option value="">No Students</option>`);
-  populateAssignStudentDropdown();
   populateTcStudentDropdown();
 
   renderStudents();renderClassesSubjects();renderFees();renderTcs();
@@ -1601,10 +1603,18 @@ function renderClassesSubjects(){
     return !cs||cs.toLowerCase()==="all"||normSess(cs)===cfSess;
   });
   $("tblClasses").innerHTML=clsRows.map(({c,idx})=>{const cs=String(c["Academic Session"]||"All").trim()||"All";return`<tr><td><span class="badge b-blue">${esc(cs)}</span></td><td><b>${esc(c["Class Name"])}</b></td><td>${esc(c["Section"])}</td><td>${esc(c["Stream"])}</td><td>${esc(c["Class Teacher"])}</td><td>${esc(c["Capacity"])}</td><td class="row-actions" style="flex-wrap:nowrap"><button type="button" class="btn btn-sm" onclick="editClassByIdx(${idx})">✏️ Edit</button><button type="button" class="btn btn-bad btn-sm" onclick="delRecord('Classes','Class ID','${esc(c["Class ID"])}')">🗑️ Del</button></td></tr>`;}).join("")||`<tr><td colspan="7">Abhi koi class add nahi hui hai.</td></tr>`;
-  $("tblSubjects").innerHTML=DB.subjects.map((s,idx)=>`<tr><td>${esc(s["Class"])}</td><td>${esc(s["Stream"])}</td><td><b>${esc(s["Subject Name"])}</b></td><td>${esc(s["Subject Code"])}</td><td>${esc(s["Max Marks"])}/${esc(s["Pass Marks"])}</td><td>${esc(s["Subject Type"])}</td><td class="row-actions" style="flex-wrap:nowrap"><button type="button" class="btn btn-sm" onclick="editSubjectByIdx(${idx})">✏️</button><button type="button" class="btn btn-bad btn-sm" onclick="delRecord('Subjects','Subject ID','${esc(s["Subject ID"])}')">X</button></td></tr>`).join("")||`<tr><td colspan="7">Abhi koi subject add nahi hua hai.</td></tr>`;
+
+  const sfCls=$("subTblFilterCls")?$("subTblFilterCls").value:"";
+  const sfStr=$("subTblFilterStream")?$("subTblFilterStream").value:"";
+  const subRows=DB.subjects.map((s,idx)=>({s,idx})).filter(({s})=>
+    (!sfCls||String(s["Class"]||"")===sfCls)&&
+    (!sfStr||String(s["Stream"]||"All")===sfStr)
+  );
+  if($("subCountLbl"))$("subCountLbl").textContent=subRows.length;
+  $("tblSubjects").innerHTML=subRows.map(({s,idx})=>`<tr><td><b>${esc(s["Class"])}</b></td><td><span class="badge b-blue">${esc(s["Stream"])}</span></td><td><b>${esc(s["Subject Name"])}</b></td><td>${esc(s["Subject Code"])}</td><td>${esc(s["Max Marks"])}/${esc(s["Pass Marks"])}</td><td>${esc(s["Subject Type"])}</td><td class="row-actions" style="flex-wrap:nowrap"><button type="button" class="btn btn-sm" onclick="editSubjectByIdx(${idx})">✏️</button><button type="button" class="btn btn-bad btn-sm" onclick="delRecord('Subjects','Subject ID','${esc(s["Subject ID"])}')">X</button></td></tr>`).join("")||`<tr><td colspan="7">Is filter me koi subject nahi hai.</td></tr>`;
+
   renderAssignSubChecks();
-  const aSess=$("assignSessFilter")?$("assignSessFilter").value:DB.activeSession;
-  $("tblStuSubs").innerHTML=DB.student_subjects.filter(x=>aSess==="ALL"||!x["Academic Session"]||normSess(x["Academic Session"])===aSess).slice(-60).reverse().map(x=>`<tr><td>${esc(x["Admission No"])}</td><td>${esc(x["Student Name"])}</td><td>${esc(x["Class"])}</td><td>${esc(x["Subject Name"])}</td><td>${esc(x["Subject Code"])}</td><td>${esc(x["Academic Session"])}</td></tr>`).join("");
+  renderAssignStudentChecklist();
 }
 function editClassByIdx(idx){
   const c=DB.classes[idx];if(!c)return;
@@ -1633,33 +1643,381 @@ function editSubjectByIdx(idx){
   $("subId").value=s["Subject ID"]||"";$("subCls").value=s["Class"]||"";$("subStream").value=s["Stream"]||"All";
   $("subName").value=s["Subject Name"]||"";$("subCode").value=s["Subject Code"]||"";
   $("subMax").value=s["Max Marks"]||100;$("subPass").value=s["Pass Marks"]||33;$("subType").value=s["Subject Type"]||"Core";
+  $("subBothXiXii").checked=false;$("lblSubBothCls").classList.add("hidden");
   $("subFormTitle").textContent=`✏️ Edit Subject (${s["Subject Name"]})`;$("btnSaveSub").textContent="✅ Update Subject";$("btnSaveSub").classList.add("btn-ok");$("btnCancelEditSub").classList.remove("hidden");
   $("subFormCard").scrollIntoView({behavior:"smooth",block:"start"});
 }
 function clearSubjectForm(){
   $("subId").value="";$("subName").value="";$("subCode").value="";$("subMax").value="100";$("subPass").value="33";$("subType").value="Core";
+  $("subBothXiXii").checked=false;$("lblSubBothCls").classList.remove("hidden");
   $("subFormTitle").textContent="📚 Subjects Master";$("btnSaveSub").textContent="➕ Add Subject";$("btnSaveSub").classList.remove("btn-ok");$("btnCancelEditSub").classList.add("hidden");
 }
+async function bulkSaveSubjectsWithFallback(subjectsList){
+  const res=await apiPost({action:"bulk_save_subjects",school_id:DB.school_id,subjects:subjectsList});
+  if(!res.success&&String(res.error||"").includes("Unknown action")){
+    let added=0;
+    for(const sb of subjectsList){
+      const r=await apiPost({action:"save_subject",school_id:DB.school_id,subject:sb});
+      if(r.success)added++;
+    }
+    return{success:true,added,skipped:0};
+  }
+  return res;
+}
 async function saveSubject(){
-  if(!$("subName").value.trim())return toast("Subject Name zaroori hai.");
+  const nm=$("subName").value.trim();if(!nm)return toast("Subject Name zaroori hai.");
+  const sid=$("subId").value.trim();
+  const baseSub={stream:$("subStream").value,subject_name:nm,subject_code:$("subCode").value.trim(),max_marks:$("subMax").value,pass_marks:$("subPass").value,subject_type:$("subType").value};
+  $("btnSaveSub").disabled=true;
   try{
-    const sid=$("subId").value.trim();
-    const res=await apiPost({action:"save_subject",school_id:DB.school_id,subject:{subject_id:sid,class_name:$("subCls").value.trim(),stream:$("subStream").value,subject_name:$("subName").value.trim(),subject_code:$("subCode").value.trim(),max_marks:$("subMax").value,pass_marks:$("subPass").value,subject_type:$("subType").value}});
-    if(res.success){toast(sid?"Subject updated!":"Subject added!");clearSubjectForm();loadAllData();}else toast(res.error);
-  }catch(e){toast("Error: "+e.message);}
+    if(!sid&&$("subBothXiXii").checked){
+      const both=[Object.assign({class_name:"XI"},baseSub),Object.assign({class_name:"XII"},baseSub)];
+      const res=await bulkSaveSubjectsWithFallback(both);
+      if(res.success){toast(`XI & XII dono me "${nm}" save ho gaya! (Added: ${res.added})`);clearSubjectForm();await loadAllData();}
+      else toast(res.error);
+    }else{
+      const res=await apiPost({action:"save_subject",school_id:DB.school_id,subject:Object.assign({subject_id:sid,class_name:$("subCls").value.trim()||"XI"},baseSub)});
+      if(res.success){toast(sid?"Subject updated!":"Subject added!");clearSubjectForm();await loadAllData();}
+      else toast(res.error);
+    }
+  }catch(e){toast("Error: "+e.message);}finally{$("btnSaveSub").disabled=false;}
+}
+async function copySubjectsBetweenClasses(){
+  const fromCls=($("copySubFromCls").value||"").trim(),toCls=($("copySubToCls").value||"").trim(),strm=($("copySubStream").value||"").trim();
+  if(!fromCls||!toCls)return toast("From Class aur To Class select karein.");
+  if(fromCls.toLowerCase()===toCls.toLowerCase())return toast("From Class aur To Class alag-alag select karein (e.g. XI se XII).");
+  const src=DB.subjects.filter(s=>String(s["Class"]||"").trim().toLowerCase()===fromCls.toLowerCase()&&(!strm||String(s["Stream"]||"All")===strm));
+  if(!src.length)return toast(`Class "${fromCls}" ${strm?"("+strm+") ":""}me copy karne ke liye koi subject nahi mila.`);
+  if(!confirm(`Class "${fromCls}" ke ${src.length} subjects ko Same As "${fromCls}" → Class "${toCls}" me copy karein?\n(Jo subjects pehle se "${toCls}" me hain wo skip ho jayenge)`))return;
+  const payload=src.map(s=>({
+    class_name:toCls,
+    stream:s["Stream"]||"All",
+    subject_name:s["Subject Name"],
+    subject_code:s["Subject Code"]||"",
+    max_marks:s["Max Marks"]||100,
+    pass_marks:s["Pass Marks"]||33,
+    subject_type:s["Subject Type"]||"Core"
+  }));
+  try{
+    toast(`Copying subjects from ${fromCls} to ${toCls}...`);
+    const res=await bulkSaveSubjectsWithFallback(payload);
+    if(res.success){
+      toast(`✅ Class ${toCls} me ${res.added} subjects add ho gaye (${res.skipped||0} already existing skipped)!`);
+      await loadAllData();
+    }else toast(res.error);
+  }catch(e){toast("Copy failed: "+e.message);}
+}
+
+// ---------- MULTI-STUDENT & SAME-FOR-ALL SUBJECT ASSIGNMENT ----------
+function dedupeSubjectsList(list,prefCls,prefStream){
+  const map=new Map();
+  list.forEach(sub=>{
+    const nm=String(sub["Subject Name"]||"").trim();if(!nm)return;
+    const key=nm.toLowerCase();
+    const score=(prefCls&&String(sub["Class"]||"")===prefCls?2:0)+(prefStream&&String(sub["Stream"]||"")===prefStream?1:0);
+    if(!map.has(key)||score>map.get(key).score){
+      map.set(key,{sub,score});
+    }
+  });
+  return [...map.values()].map(x=>x.sub);
+}
+function getVisibleAssignSubjects(){
+  const mode=$("assignSubViewFilter")?$("assignSubViewFilter").value:"ALL_UNIQUE";
+  const fCls=$("assignClsFilter")?$("assignClsFilter").value:"";
+  const fStr=$("assignStreamFilter")?$("assignStreamFilter").value:"";
+  let pool=DB.subjects.slice();
+  if(mode==="MATCH_FILTER"){
+    pool=pool.filter(s=>{
+      const sc=String(s["Class"]||"All").trim(),st=String(s["Stream"]||"All").trim();
+      const okC=!fCls||sc.toLowerCase()==="all"||sc===fCls;
+      const okS=!fStr||st.toLowerCase()==="all"||st===fStr;
+      return okC&&okS;
+    });
+  }else if(mode==="CLS_XI"){
+    pool=pool.filter(s=>["xi","all"].includes(String(s["Class"]||"").trim().toLowerCase()));
+  }else if(mode==="CLS_XII"){
+    pool=pool.filter(s=>["xii","all"].includes(String(s["Class"]||"").trim().toLowerCase()));
+  }else if(mode.startsWith("STRM_")){
+    const targetStr=mode.replace("STRM_","").toLowerCase();
+    pool=pool.filter(s=>{
+      const st=String(s["Stream"]||"All").trim().toLowerCase();
+      const tp=String(s["Subject Type"]||"").trim().toLowerCase();
+      return st==="all"||st===targetStr||tp==="mil"||tp==="core";
+    });
+  }
+  const deduped=dedupeSubjectsList(pool,fCls,fStr);
+  // Keep already-ticked subjects visible so switching view filters never hides active selections
+  SELECTED_ASSIGN_SUB_MAP.forEach((val,key)=>{
+    if(!deduped.some(s=>String(s["Subject Name"]||"").trim().toLowerCase()===key)){
+      deduped.unshift({"Subject Name":val.subject_name,"Subject Code":val.subject_code,"Max Marks":val.max_marks,"Pass Marks":val.pass_marks,"Stream":"Selected","Class":""});
+    }
+  });
+  return deduped;
 }
 function renderAssignSubChecks(){
-  const adm=$("assignStuSel").value,stu=DB.students.find(s=>s["Admission No"]===adm);
-  const targetSess=stu?stuSess(stu):($("assignSessFilter").value!=="ALL"?$("assignSessFilter").value:DB.activeSession);
-  const assigned=new Set(DB.student_subjects.filter(x=>x["Admission No"]===adm&&(!x["Academic Session"]||normSess(x["Academic Session"])===targetSess)).map(x=>x["Subject Name"]));
-  $("assignSubChks").innerHTML=DB.subjects.map(sub=>`<label class="chk-pill"><input type="checkbox" class="sub-chk" value="${esc(sub["Subject Name"])}" data-code="${esc(sub["Subject Code"])}" data-max="${esc(sub["Max Marks"])}" data-pass="${esc(sub["Pass Marks"])}" ${assigned.has(sub["Subject Name"])||(stu&&sub["Class"]===stu["Class"]&&(sub["Stream"]==="All"||!sub["Stream"]||sub["Stream"]===stuStream(stu))&&!assigned.size)?"checked":""}> ${esc(sub["Subject Name"])} (${esc(sub["Class"])} ${esc(sub["Stream"])})</label>`).join("")||`<small>Pehle upar se Subject add karein.</small>`;
+  const list=getVisibleAssignSubjects();
+  if($("selSubCountLbl"))$("selSubCountLbl").textContent=SELECTED_ASSIGN_SUB_MAP.size;
+  if(!DB.subjects.length){
+    $("assignSubChks").innerHTML=`<small style="color:var(--muted)">Pehle upar <b>Subjects Master</b> me subjects add karein.</small>`;
+    return;
+  }
+  if(!list.length){
+    $("assignSubChks").innerHTML=`<small style="color:var(--muted)">Is subject filter me koi subject nahi mila. Dropdown se "🔓 All Subjects" chunein.</small>`;
+    return;
+  }
+  $("assignSubChks").innerHTML=list.map((sub,i)=>{
+    const nm=String(sub["Subject Name"]||"").trim();
+    const key=nm.toLowerCase();
+    const checked=SELECTED_ASSIGN_SUB_MAP.has(key);
+    const meta=[sub["Subject Code"],sub["Stream"]&&sub["Stream"]!=="All"?sub["Stream"]:sub["Subject Type"]].filter(Boolean).join(" • ");
+    return`<label class="chk-pill" style="${checked?"background:#dbeafe;border-color:#2563eb;font-weight:600;color:#1e3a8a":"background:#fff"}"><input type="checkbox" class="sub-chk" data-idx="${i}" value="${esc(nm)}" data-code="${esc(sub["Subject Code"]||"")}" data-max="${esc(sub["Max Marks"]||100)}" data-pass="${esc(sub["Pass Marks"]||33)}" ${checked?"checked":""} onchange="onToggleAssignSubChk(this)"> ${esc(nm)}${meta?` <small style="color:#64748b">(${esc(meta)})</small>`:""}</label>`;
+  }).join("");
 }
-async function saveStudentSubjects(){
-  const adm=$("assignStuSel").value,stu=DB.students.find(s=>s["Admission No"]===adm);
-  const targetSess=stu?stuSess(stu):($("assignSessFilter").value!=="ALL"?$("assignSessFilter").value:DB.activeSession);
-  const subjects=Array.from(document.querySelectorAll(".sub-chk:checked")).map(c=>({subject_name:c.value,subject_code:c.dataset.code,max_marks:c.dataset.max,pass_marks:c.dataset.pass}));
-  if(!adm||!subjects.length)return toast("Student aur kam se kam 1 subject select karein.");
-  try{const res=await apiPost({action:"assign_student_subjects",school_id:DB.school_id,admission_no:adm,student_name:stu?stu["Student Name"]:"",class_name:stu?stu["Class"]:"",academic_session:targetSess||DB.activeSession,subjects});if(res.success){toast(res.count+" subjects assigned!");loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
+function onToggleAssignSubChk(el){
+  const nm=String(el.value||"").trim();if(!nm)return;
+  const key=nm.toLowerCase();
+  if(el.checked){
+    SELECTED_ASSIGN_SUB_MAP.set(key,{
+      subject_name:nm,
+      subject_code:el.dataset.code||"",
+      max_marks:Number(el.dataset.max||100),
+      pass_marks:Number(el.dataset.pass||33)
+    });
+  }else{
+    SELECTED_ASSIGN_SUB_MAP.delete(key);
+  }
+  renderAssignSubChecks();
+}
+function toggleVisibleAssignSubs(checked){
+  document.querySelectorAll("#assignSubChks .sub-chk").forEach(el=>{
+    const nm=String(el.value||"").trim();if(!nm)return;
+    const key=nm.toLowerCase();
+    if(checked){
+      SELECTED_ASSIGN_SUB_MAP.set(key,{
+        subject_name:nm,
+        subject_code:el.dataset.code||"",
+        max_marks:Number(el.dataset.max||100),
+        pass_marks:Number(el.dataset.pass||33)
+      });
+    }else{
+      SELECTED_ASSIGN_SUB_MAP.delete(key);
+    }
+  });
+  renderAssignSubChecks();
+}
+function clearTickedAssignSubs(){
+  SELECTED_ASSIGN_SUB_MAP.clear();
+  renderAssignSubChecks();
+}
+function stuAssignKey(s){
+  return`${String(s["Admission No"]||"").trim().toLowerCase()}|||${stuSess(s)}`;
+}
+function buildStudentAssignedSubsLookup(){
+  const byAdmSess={},byAdmOnly={};
+  (DB.student_subjects||[]).forEach(r=>{
+    const adm=String(r["Admission No"]||"").trim().toLowerCase();
+    if(!adm)return;
+    const sess=normSess(r["Academic Session"]);
+    const k=adm+"|||"+sess;
+    if(!byAdmSess[k])byAdmSess[k]=[];
+    byAdmSess[k].push(r);
+    if(!sess){if(!byAdmOnly[adm])byAdmOnly[adm]=[];byAdmOnly[adm].push(r);}
+  });
+  return{byAdmSess,byAdmOnly};
+}
+function getAssignedSubsForStudent(s,lookup){
+  const adm=String(s["Admission No"]||"").trim().toLowerCase();
+  const sess=stuSess(s);
+  const lk=lookup||buildStudentAssignedSubsLookup();
+  return lk.byAdmSess[adm+"|||"+sess]||lk.byAdmOnly[adm]||[];
+}
+function updateAssignStuCountsUI(){
+  const visibleSelected=FILTERED_ASSIGN_STUS.filter(s=>SELECTED_ASSIGN_STUS.has(stuAssignKey(s))).length;
+  if($("selAssignStuCount"))$("selAssignStuCount").textContent=visibleSelected;
+  if($("totAssignStuCount"))$("totAssignStuCount").textContent=FILTERED_ASSIGN_STUS.length;
+  if($("chkAllAssignStu"))$("chkAllAssignStu").checked=FILTERED_ASSIGN_STUS.length>0&&visibleSelected===FILTERED_ASSIGN_STUS.length;
+  if($("btnSaveTickedStuSubs"))$("btnSaveTickedStuSubs").textContent=`💾 Assign to Ticked Students (${visibleSelected})`;
+  if($("btnSaveAllFilteredSubs"))$("btnSaveAllFilteredSubs").textContent=`⚡ Selected Subjects Same for ALL Filtered (${FILTERED_ASSIGN_STUS.length})`;
+}
+function renderAssignStudentChecklist(){
+  const sess=$("assignSessFilter")?$("assignSessFilter").value:DB.activeSession;
+  const cls=$("assignClsFilter")?$("assignClsFilter").value:"";
+  const strm=$("assignStreamFilter")?$("assignStreamFilter").value:"";
+  const q=(($("assignStuSearch")?$("assignStuSearch").value:"")||"").toLowerCase().trim();
+  const lookup=buildStudentAssignedSubsLookup();
+
+  FILTERED_ASSIGN_STUS=DB.students.filter(s=>
+    stuStatus(s)==="Active"&&
+    (sess==="ALL"||!sess||stuSess(s)===sess)&&
+    (!cls||String(s["Class"]||"")===cls)&&
+    (!strm||stuStream(s)===strm)&&
+    (!q||[s["Admission No"],s["Roll No"],s["Student Name"],s["Father Name"],stuStream(s)].some(v=>String(v||"").toLowerCase().includes(q)))
+  );
+
+  $("tblAssignStudentsPick").innerHTML=FILTERED_ASSIGN_STUS.map((s,idx)=>{
+    const k=stuAssignKey(s);
+    const checked=SELECTED_ASSIGN_STUS.has(k);
+    const subs=getAssignedSubsForStudent(s,lookup);
+    const subsHtml=subs.length
+      ?subs.map(x=>`<span class="badge b-ok" style="margin:1px 2px">${esc(x["Subject Name"])}</span>`).join("")
+      :`<span class="badge b-warn">Not Assigned</span>`;
+    return`<tr style="${checked?"background:#eff6ff":""}">
+      <td><input type="checkbox" class="assign-stu-chk" data-key="${esc(k)}" ${checked?"checked":""} onchange="onToggleAssignStuChk(this)" style="width:auto;margin:0"></td>
+      <td>${esc(s["Roll No"])}</td>
+      <td><b>${esc(s["Admission No"])}</b></td>
+      <td><b>${esc(s["Student Name"])}</b></td>
+      <td>${esc(s["Class"])}-${esc(s["Section"])} <span class="badge b-blue">${esc(stuStream(s))}</span> <small style="color:#64748b">(${esc(stuSess(s))})</small></td>
+      <td>${subsHtml}</td>
+      <td><button type="button" class="btn btn-out btn-sm" onclick="loadSingleStudentForAssign(${idx})" title="Tick this student & load their subjects">📥 Edit</button></td>
+    </tr>`;
+  }).join("")||`<tr><td colspan="7">Is Session / Class / Stream filter me koi Active student nahi mila.</td></tr>`;
+
+  updateAssignStuCountsUI();
+  renderAssignedStudentSummaryTable(lookup);
+}
+function renderAssignedStudentSummaryTable(lookup){
+  const lk=lookup||buildStudentAssignedSubsLookup();
+  const withSubs=FILTERED_ASSIGN_STUS.map((s,idx)=>({s,idx,subs:getAssignedSubsForStudent(s,lk)})).filter(x=>x.subs.length>0);
+  if($("stuSubSummaryCount"))$("stuSubSummaryCount").textContent=withSubs.length;
+  $("tblStuSubs").innerHTML=withSubs.map(({s,idx,subs})=>`<tr>
+    <td><b>${esc(s["Admission No"])}</b></td>
+    <td>${esc(stuSess(s))}</td>
+    <td>${esc(s["Roll No"])}</td>
+    <td><b>${esc(s["Student Name"])}</b></td>
+    <td>${esc(s["Class"])} (${esc(stuStream(s))})</td>
+    <td><b>(${subs.length})</b> ${subs.map(x=>`<span class="badge b-blue" style="margin:1px 2px">${esc(x["Subject Name"])}${x["Subject Code"]?" ("+esc(x["Subject Code"])+")":""}</span>`).join("")}</td>
+    <td><button type="button" class="btn btn-out btn-sm" onclick="loadSingleStudentForAssign(${idx})">✏️ Edit</button></td>
+  </tr>`).join("")||`<tr><td colspan="7">Is filter ke students ko abhi koi subject assign nahi hua hai.</td></tr>`;
+}
+function onToggleAssignStuChk(el){
+  const k=el.dataset.key;if(!k)return;
+  if(el.checked)SELECTED_ASSIGN_STUS.add(k);else SELECTED_ASSIGN_STUS.delete(k);
+  const tr=el.closest("tr");if(tr)tr.style.background=el.checked?"#eff6ff":"";
+  updateAssignStuCountsUI();
+}
+function toggleAllAssignStudents(checked){
+  FILTERED_ASSIGN_STUS.forEach(s=>{
+    const k=stuAssignKey(s);
+    if(checked)SELECTED_ASSIGN_STUS.add(k);else SELECTED_ASSIGN_STUS.delete(k);
+  });
+  renderAssignStudentChecklist();
+}
+function selectUnassignedStudentsOnly(){
+  const lk=buildStudentAssignedSubsLookup();
+  SELECTED_ASSIGN_STUS.clear();
+  FILTERED_ASSIGN_STUS.forEach(s=>{
+    if(!getAssignedSubsForStudent(s,lk).length)SELECTED_ASSIGN_STUS.add(stuAssignKey(s));
+  });
+  renderAssignStudentChecklist();
+  toast(`${SELECTED_ASSIGN_STUS.size} unassigned students tick ho gaye!`);
+}
+function loadSingleStudentForAssign(idx){
+  const s=FILTERED_ASSIGN_STUS[idx];if(!s)return;
+  SELECTED_ASSIGN_STUS.clear();
+  SELECTED_ASSIGN_STUS.add(stuAssignKey(s));
+  SELECTED_ASSIGN_SUB_MAP.clear();
+  const subs=getAssignedSubsForStudent(s);
+  subs.forEach(r=>{
+    const nm=String(r["Subject Name"]||"").trim();if(!nm)return;
+    SELECTED_ASSIGN_SUB_MAP.set(nm.toLowerCase(),{
+      subject_name:nm,
+      subject_code:r["Subject Code"]||"",
+      max_marks:Number(r["Max Marks"]||100),
+      pass_marks:Number(r["Pass Marks"]||33)
+    });
+  });
+  renderAssignSubChecks();
+  renderAssignStudentChecklist();
+  $("assignSubChks").scrollIntoView({behavior:"smooth",block:"center"});
+  toast(`Loaded "${s["Student Name"]}" (${subs.length} subjects). Subjects tick/untick karke Save karein.`);
+}
+async function executeBulkAssignSubjects(targetStudents,subjects,mode){
+  const fallbackSess=$("assignSessFilter").value!=="ALL"?$("assignSessFilter").value:DB.activeSession;
+  const studentsPayload=targetStudents.map(s=>({
+    admission_no:s["Admission No"],
+    student_name:s["Student Name"]||"",
+    class_name:s["Class"]||"",
+    academic_session:stuSess(s)||fallbackSess
+  }));
+  const res=await apiPost({
+    action:"bulk_assign_student_subjects",
+    school_id:DB.school_id,
+    mode,
+    academic_session:fallbackSess,
+    students:studentsPayload,
+    subjects
+  });
+  if(!res.success&&String(res.error||"").includes("Unknown action")){
+    if(mode==="clear"){
+      alert("Clear feature ke liye Google Apps Script me updated Code.gs paste karke Manage deployments -> New version deploy karein.");
+      return res;
+    }
+    const lk=buildStudentAssignedSubsLookup();
+    let done=0;
+    for(const s of targetStudents){
+      let finalSubs=subjects;
+      if(mode==="add"){
+        const map=new Map();
+        getAssignedSubsForStudent(s,lk).forEach(oldS=>{
+          const nm=String(oldS["Subject Name"]||"").trim();
+          if(nm)map.set(nm.toLowerCase(),{subject_name:nm,subject_code:oldS["Subject Code"]||"",max_marks:oldS["Max Marks"]||100,pass_marks:oldS["Pass Marks"]||33});
+        });
+        subjects.forEach(ns=>map.set(ns.subject_name.toLowerCase(),ns));
+        finalSubs=[...map.values()];
+      }
+      const r=await apiPost({
+        action:"assign_student_subjects",
+        school_id:DB.school_id,
+        admission_no:s["Admission No"],
+        student_name:s["Student Name"]||"",
+        class_name:s["Class"]||"",
+        academic_session:stuSess(s)||fallbackSess,
+        subjects:finalSubs
+      });
+      if(r.success)done++;
+      toast(`Assigning subjects... (${done}/${targetStudents.length})`);
+    }
+    return{success:true,students_count:done};
+  }
+  return res;
+}
+async function saveBulkStudentSubjects(forAllFiltered){
+  const subjects=[...SELECTED_ASSIGN_SUB_MAP.values()];
+  if(!subjects.length)return toast("⚠️ Step 1 me pehle kam se kam 1 Subject tick karein!");
+  const targets=forAllFiltered?FILTERED_ASSIGN_STUS:FILTERED_ASSIGN_STUS.filter(s=>SELECTED_ASSIGN_STUS.has(stuAssignKey(s)));
+  if(!targets.length)return toast(forAllFiltered?"Current filter me koi student nahi hai.":"⚠️ Step 2 me kam se kam 1 Student tick karein (ya 'Same for ALL Filtered' button dabayein).");
+
+  const modeEl=document.querySelector('input[name="assignSubMode"]:checked');
+  const mode=modeEl?modeEl.value:"replace";
+  const subNames=subjects.map(s=>s.subject_name).join(", ");
+  const modeLbl=mode==="add"?"ADD (Purane subjects + Naye selected)":"SET / REPLACE (Full subject set)";
+
+  if(forAllFiltered||targets.length>1){
+    const filtDesc=[$("assignSessFilter").value,$("assignClsFilter").value||"All Classes",$("assignStreamFilter").value||"All Streams"].join(" • ");
+    if(!confirm(`${forAllFiltered?"⚡ SAME FOR ALL FILTERED STUDENTS":"✅ BULK SUBJECT ASSIGN"}\n\nFilter: ${filtDesc}\nStudents Count: ${targets.length}\nMode: ${modeLbl}\nSubjects (${subjects.length}): ${subNames}\n\nKya aap save karna chahte hain?`))return;
+  }
+
+  $("btnSaveTickedStuSubs").disabled=true;$("btnSaveAllFilteredSubs").disabled=true;
+  try{
+    toast(`${targets.length} students ko ${subjects.length} subjects assign ho rahe hain...`);
+    const res=await executeBulkAssignSubjects(targets,subjects,mode);
+    if(res.success){
+      toast(`✅ ${targets.length} students ko ${subjects.length} subjects successfully assign ho gaye!`);
+      await loadAllData();
+    }else toast("Error: "+res.error);
+  }catch(e){toast("Assign failed: "+e.message);}
+  finally{$("btnSaveTickedStuSubs").disabled=false;$("btnSaveAllFilteredSubs").disabled=false;}
+}
+async function clearBulkStudentSubjects(){
+  const targets=FILTERED_ASSIGN_STUS.filter(s=>SELECTED_ASSIGN_STUS.has(stuAssignKey(s)));
+  if(!targets.length)return toast("Clear karne ke liye Step 2 me student(s) tick karein.");
+  if(!confirm(`Tick kiye gaye ${targets.length} students ke assigned subjects clear (hatayein) karein?`))return;
+  try{
+    toast("Clearing assigned subjects...");
+    const res=await executeBulkAssignSubjects(targets,[],"clear");
+    if(res.success){toast(`🗑️ ${targets.length} students ke assigned subjects clear ho gaye.`);await loadAllData();}
+    else toast(res.error);
+  }catch(e){toast("Error: "+e.message);}
 }
 
 // ---------- ATTENDANCE & TC ----------
@@ -1798,13 +2156,21 @@ function recalcExamFormFee(){const ex=DB.exam_setups.find(x=>x["Exam ID"]===$("e
 function loadStudentForExamForm(){
   const adm=$("efStuSel").value,ex=DB.exam_setups.find(x=>x["Exam ID"]===$("efExamSel").value),stu=DB.students.find(s=>s["Admission No"]===adm);
   if(!stu||!ex){$("efSubChks").innerHTML="";return;}
-  const attPct=getStudentAttendancePct(adm,ex["Academic Session"]),minAtt=Number(ex["Min Attendance %"]||0),st=$("efStuType").value;
+  const exSess=normSess(ex["Academic Session"]);
+  const attPct=getStudentAttendancePct(adm,exSess),minAtt=Number(ex["Min Attendance %"]||0),st=$("efStuType").value;
   const attOk=attPct===null||st==="Ex-Regular"||attPct>=minAtt;
-  const assigned=DB.student_subjects.filter(x=>x["Admission No"]===adm).map(x=>x["Subject Name"]);
+  let assignedRows=DB.student_subjects.filter(x=>x["Admission No"]===adm&&(!x["Academic Session"]||normSess(x["Academic Session"])===exSess));
+  if(!assignedRows.length)assignedRows=DB.student_subjects.filter(x=>x["Admission No"]===adm);
+  const assigned=assignedRows.map(x=>String(x["Subject Name"]||"").trim().toLowerCase());
   const feeDue=DB.fee_assignments.filter(f=>f["Admission No"]===adm).reduce((a,b)=>a+Number(b["Amount"]||0),0)-DB.fees.filter(f=>f["Admission No"]===adm).reduce((a,b)=>a+Number(b["Paid (₹)"]||0),0);
   $("efInfoBox").innerHTML=`<b>${esc(stu["Student Name"])}</b> (${esc(adm)}) | ${esc(stu["Class"])} ${esc(stuStream(stu))} | <span class="badge b-blue">${esc(st)}</span> | Attendance: <span class="badge ${attOk?"b-ok":"b-bad"}">${attPct===null?"No Record":attPct+"%"} (Min ${minAtt}%)</span> | Fee: <span class="badge ${feeDue<=0?"b-ok":"b-warn"}">${feeDue<=0?"Clear":"Due ₹"+feeDue}</span>`;
   $("efEligSt").value=attOk?"Eligible":"Hold";$("efRem").value=attOk?"Eligible for exam":`Attendance below ${minAtt}%`;
-  $("efSubChks").innerHTML=DB.subjects.map(sub=>`<label class="chk-pill"><input type="checkbox" class="ef-sub-chk" value="${esc(sub["Subject Name"])}" data-code="${esc(sub["Subject Code"])}" ${(assigned.length?assigned.includes(sub["Subject Name"]):sub["Class"]===stu["Class"])?"checked":""}> ${esc(sub["Subject Name"])} (${esc(sub["Subject Code"])})</label>`).join("")||`<small>Pehle subjects add karein.</small>`;
+  const uniqSubs=dedupeSubjectsList(DB.subjects,stu["Class"],stuStream(stu));
+  $("efSubChks").innerHTML=uniqSubs.map(sub=>{
+    const nm=String(sub["Subject Name"]||"").trim();
+    const isChk=assigned.length?assigned.includes(nm.toLowerCase()):((sub["Class"]===stu["Class"]||String(sub["Class"]).toLowerCase()==="all")&&(sub["Stream"]==="All"||!sub["Stream"]||sub["Stream"]===stuStream(stu)));
+    return`<label class="chk-pill"><input type="checkbox" class="ef-sub-chk" value="${esc(nm)}" data-code="${esc(sub["Subject Code"])}" ${isChk?"checked":""}> ${esc(nm)}${sub["Subject Code"]?` (${esc(sub["Subject Code"])})`:""}</label>`;
+  }).join("")||`<small>Pehle subjects add karein.</small>`;
 }
 async function saveExamForm(){
   const ex=DB.exam_setups.find(x=>x["Exam ID"]===$("efExamSel").value),stu=DB.students.find(s=>s["Admission No"]===$("efStuSel").value);
@@ -1818,10 +2184,13 @@ async function bulkFillRegularEligible(){
   if(!list.length)return toast("Koi active student nahi mila.");
   if(!confirm(`${list.length} Regular students ke exam forms bulk generate karein?`))return;
   const minAtt=Number(ex["Min Attendance %"]||0);
+  const exSess=normSess(ex["Academic Session"]);
   const forms=list.map(stu=>{
-    const attPct=getStudentAttendancePct(stu["Admission No"],ex["Academic Session"]),ok=attPct===null||attPct>=minAtt;
-    const subs=DB.student_subjects.filter(x=>x["Admission No"]===stu["Admission No"]).map(x=>({subject_name:x["Subject Name"],subject_code:x["Subject Code"]}));
-    const fb=subs.length?subs:DB.subjects.filter(sb=>sb["Class"]===stu["Class"]).map(sb=>({subject_name:sb["Subject Name"],subject_code:sb["Subject Code"]}));
+    const attPct=getStudentAttendancePct(stu["Admission No"],exSess),ok=attPct===null||attPct>=minAtt;
+    let sRows=DB.student_subjects.filter(x=>x["Admission No"]===stu["Admission No"]&&(!x["Academic Session"]||normSess(x["Academic Session"])===exSess));
+    if(!sRows.length)sRows=DB.student_subjects.filter(x=>x["Admission No"]===stu["Admission No"]);
+    const subs=sRows.map(x=>({subject_name:x["Subject Name"],subject_code:x["Subject Code"]}));
+    const fb=subs.length?subs:dedupeSubjectsList(DB.subjects.filter(sb=>(sb["Class"]===stu["Class"]||String(sb["Class"]).toLowerCase()==="all")&&(!sb["Stream"]||sb["Stream"]==="All"||sb["Stream"]===stuStream(stu))),stu["Class"],stuStream(stu)).map(sb=>({subject_name:sb["Subject Name"],subject_code:sb["Subject Code"]}));
     return{exam_id:ex["Exam ID"],exam_category:ex["Exam Category"],exam_name:ex["Exam Name"],academic_session:ex["Academic Session"],student_type:"Regular",admission_no:stu["Admission No"],roll_no:stu["Roll No"],student_name:stu["Student Name"],father_name:stu["Father Name"],mother_name:stu["Mother Name"],dob:stu["DOB"],gender:stu["Gender"],category:stu["Category"],class_name:stu["Class"],section:stu["Section"],stream:stuStream(stu),mobile_no:stu["Mobile No"],pen_no:stu["PEN No"],apaar_id:stu["APAAR ID"],attendance_pct:attPct,subjects:fb,base_fee:ex["Regular Fee"]||0,practical_fee:ex["Practical Fee"]||0,late_fine:0,payment_status:"Pending",eligibility_status:ok?"Eligible":"Hold",eligibility_remarks:ok?"Auto-eligible":`Attendance below ${minAtt}%`};
   });
   try{const res=await apiPost({action:"bulk_save_exam_forms",school_id:DB.school_id,forms});if(res.success){toast(`Added: ${res.added}, Skipped: ${res.skipped}`);loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
