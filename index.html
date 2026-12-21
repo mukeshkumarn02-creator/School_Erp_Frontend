@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Soumya Smart School ERP — Full Cloud Edition</title>
-  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+  <script src="[https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js](https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js)"></script>
   <style>
     :root { --primary:#1e3a8a; --accent:#2563eb; --bg:#f1f5f9; --card:#ffffff; --text:#0f172a; --muted:#64748b; --line:#e2e8f0; --ok:#16a34a; --warn:#d97706; --bad:#dc2626; }
     * { box-sizing:border-box; font-family:'Segoe UI',system-ui,-apple-system,sans-serif; }
@@ -69,7 +69,19 @@
     .btn-sm { padding:5px 10px; font-size:11.5px; }
     .row-actions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
 
-    /* Progress Bar for Excel Student Upload */
+    /* Upload Target Selector Box */
+    .upload-step { background:#eff6ff; border:1px solid #bfdbfe; border-radius:9px; padding:12px 14px; margin-bottom:12px; }
+    .upload-step-title { font-size:12px; font-weight:700; color:var(--primary); margin-bottom:8px; }
+    .preview-box { margin-top:10px; padding:10px 12px; background:#f0fdf4; border:1px solid #bbf7d0; border-radius:8px; font-size:12px; color:#166534; }
+    .preview-box.warn { background:#fffbeb; border-color:#fde68a; color:#92400e; }
+
+    /* Class-Stream Summary Filter Chips */
+    .chip-bar { display:flex; flex-wrap:wrap; gap:6px; margin:8px 0 6px; }
+    .cs-chip { background:#f1f5f9; border:1px solid #cbd5e1; color:#1e293b; padding:5px 10px; border-radius:99px; font-size:12px; font-weight:600; cursor:pointer; }
+    .cs-chip:hover { border-color:var(--accent); color:var(--primary); }
+    .cs-chip.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+
+    /* Progress Bar */
     .prog-wrap { margin-top:12px; padding:12px 14px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:9px; }
     .prog-top { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; font-size:12.5px; font-weight:600; color:var(--primary); }
     .prog-track { width:100%; height:14px; background:#e2e8f0; border-radius:99px; overflow:hidden; position:relative; }
@@ -116,7 +128,7 @@
   <div id="authScreen" class="auth-wrap">
     <div class="auth-card">
       <h2>Soumya Smart School ERP</h2>
-      <small style="color:#64748b">V8 Multi-School Cloud ERP (Auto Google Sheets DB)</small>
+      <small style="color:#64748b">V8.1 Multi-School Cloud ERP (Auto Google Sheets DB)</small>
       <div class="auth-tabs">
         <button id="tabLogin" class="active" onclick="switchAuthTab('login')">Login</button>
         <button id="tabReg" onclick="switchAuthTab('register')">New School Register</button>
@@ -213,24 +225,56 @@
           </div>
         </section>
 
-        <!-- 2. STUDENTS (EXACT 37-COLUMN FORM + CHUNKED EXCEL PROGRESS BAR + EDIT/DELETE) -->
+        <!-- 2. STUDENTS (SESSION + CLASS + STREAM EXCEL UPLOAD + SMART MAPPING + CLASS-STREAM VIEW) -->
         <section id="sec-students" class="hidden">
           <div class="card">
             <h3>
-              <span>📥 Bulk Excel Import & Export (Exact 37-Column ERP Format)</span>
+              <span>📥 Class-Wise Bulk Excel Import & Export</span>
               <div class="row-actions">
-                <button class="btn btn-out btn-sm" onclick="downloadSampleExcel37()">⬇️ Sample Excel (37 Cols)</button>
-                <button class="btn btn-out btn-sm" onclick="exportStudentsExcel37()">📤 Export Register (.xlsx)</button>
+                <button class="btn btn-out btn-sm" onclick="downloadSampleExcel38()">⬇️ Sample Excel (38 Cols)</button>
+                <button class="btn btn-out btn-sm" onclick="exportStudentsExcel38()">📤 Export Filtered (.xlsx)</button>
               </div>
             </h3>
+
+            <!-- Step 1: Select Target Session, Class & Stream BEFORE Upload -->
+            <div class="upload-step">
+              <div class="upload-step-title">Step 1: Upload se pehle Session, Class aur Stream select karein (Zaroori *)</div>
+              <div class="form-grid">
+                <div>
+                  <label>Academic Session *</label>
+                  <select id="impSess"></select>
+                </div>
+                <div>
+                  <label>Class *</label>
+                  <select id="impCls" onchange="onImpClsChange()"></select>
+                </div>
+                <div>
+                  <label>Stream *</label>
+                  <select id="impStream"></select>
+                </div>
+                <div>
+                  <label>Section</label>
+                  <input id="impSec" value="A" placeholder="A">
+                </div>
+              </div>
+            </div>
+
+            <!-- Step 2: File Select & Upload -->
             <div class="row-actions">
-              <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" style="max-width:280px" />
+              <input type="file" id="excelFile" accept=".xlsx,.xls,.csv" onchange="previewExcelFile()" style="max-width:270px" />
               <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer">
-                <input type="checkbox" id="impOverwrite" style="width:auto"> Update existing Admission No
+                <input type="checkbox" id="impForceTarget" checked style="width:auto"> Selected Session/Class/Stream sabhi rows me lagayein
+              </label>
+              <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer">
+                <input type="checkbox" id="impOverwrite" style="width:auto"> Update existing Adm No
               </label>
               <button id="btnImportExcel" class="btn btn-ok" onclick="importExcelStudents()">⬆️ Import Excel</button>
               <button id="btnCancelImport" class="btn btn-bad btn-sm hidden" onclick="CANCEL_IMPORT=true">✖ Cancel</button>
             </div>
+
+            <!-- Instant File Detection Preview -->
+            <div id="excelPreviewBox" class="preview-box hidden"></div>
+
             <!-- Live Upload Progress Bar -->
             <div id="uploadProgBox" class="prog-wrap hidden">
               <div class="prog-top">
@@ -246,7 +290,7 @@
 
           <div id="stuFormCard" class="card">
             <h3>
-              <span id="stuFormTitle">➕ Student Admission / Edit Form (37 Fields)</span>
+              <span id="stuFormTitle">➕ Student Admission / Edit Form (38 Fields)</span>
               <div class="row-actions">
                 <button class="btn btn-out btn-sm" onclick="autoFillAdmNo()">Auto Adm No</button>
                 <button class="btn btn-out btn-sm" onclick="clearStudentForm()">Clear Form</button>
@@ -262,7 +306,8 @@
               <div><label>Admission No</label><input id="f_adm" placeholder="Auto if blank"></div>
               <div><label>Academic Session *</label><input id="f_sess"></div>
               <div><label>Roll No</label><input id="f_roll"></div>
-              <div><label>Class *</label><input id="f_cls" list="dlClasses" value="Class 1"></div>
+              <div><label>Class *</label><input id="f_cls" list="dlClasses" value="XI"></div>
+              <div><label>Stream *</label><select id="f_stream"><option>General</option><option>Arts</option><option>Science</option><option>Commerce</option><option>Vocational</option></select></div>
               <div><label>Section</label><input id="f_sec" value="A"></div>
               <div><label>Student Name *</label><input id="f_name"></div>
               <div><label>DOB</label><input id="f_dob" type="date"></div>
@@ -309,21 +354,25 @@
             </div>
           </div>
 
+          <!-- Student Register with Class-Wise & Stream-Wise Views -->
           <div class="card">
             <h3>
               <span>📋 Student Register (<span id="stuCountLbl">0</span>)</span>
               <div class="row-actions">
                 <label style="display:flex;align-items:center;gap:4px;margin:0"><input type="checkbox" id="stuAllSess" onchange="renderStudents()" style="width:auto"> All Sessions</label>
-                <select id="stuFilterCls" onchange="renderStudents()" style="width:130px"><option value="">All Classes</option></select>
-                <input id="stuSearch" placeholder="Search name/adm/roll/mob..." oninput="renderStudents()" style="width:210px">
+                <select id="stuFilterCls" onchange="renderStudents()" style="width:125px"><option value="">All Classes</option></select>
+                <select id="stuFilterStream" onchange="renderStudents()" style="width:130px"><option value="">All Streams</option></select>
+                <input id="stuSearch" placeholder="Search name/adm/roll/mob..." oninput="renderStudents()" style="width:200px">
               </div>
             </h3>
+            <!-- 1-Click Class & Stream Summary Chips -->
+            <div id="stuSummaryChips" class="chip-bar"></div>
             <div class="table-scroll">
               <table class="stu-tbl">
                 <thead>
                   <tr>
                     <th>Adm No</th><th>Session</th><th>Roll</th><th>Student Name</th>
-                    <th>Class</th><th>Father</th><th>Mobile</th><th>PEN</th><th>Status</th>
+                    <th>Class</th><th>Stream</th><th>Father</th><th>Mobile</th><th>PEN</th><th>Status</th>
                     <th class="act-col">Actions</th>
                   </tr>
                 </thead>
@@ -353,7 +402,7 @@
           </div>
         </section>
 
-        <!-- 4. CLASSES & SUBJECTS (WITH CLASS EDIT + CANCEL EDIT) -->
+        <!-- 4. CLASSES & SUBJECTS (WITH CLASS EDIT) -->
         <section id="sec-classes" class="hidden">
           <div id="clsFormCard" class="card">
             <h3>
@@ -364,7 +413,7 @@
             </h3>
             <input type="hidden" id="cId" value="">
             <div class="form-grid">
-              <div><label>Class Name *</label><input id="cName" placeholder="e.g. +2 2nd Year"></div>
+              <div><label>Class Name *</label><input id="cName" placeholder="e.g. XI or XII"></div>
               <div><label>Section</label><input id="cSec" value="A"></div>
               <div><label>Stream</label><select id="cStream"><option>General</option><option>Arts</option><option>Science</option><option>Commerce</option><option>Vocational</option></select></div>
               <div><label>Class Teacher</label><input id="cTeach" placeholder="Teacher Name"></div>
@@ -382,7 +431,7 @@
           <div class="card">
             <h3>📚 Subjects Master</h3>
             <div class="form-grid">
-              <div><label>Class</label><input id="subCls" list="dlClasses" value="Class 10"></div>
+              <div><label>Class</label><input id="subCls" list="dlClasses" value="XI"></div>
               <div><label>Stream</label><select id="subStream"><option>All</option><option>General</option><option>Arts</option><option>Science</option><option>Commerce</option><option>Vocational</option></select></div>
               <div><label>Subject Name *</label><input id="subName" placeholder="e.g. Mathematics"></div>
               <div><label>Subject Code</label><input id="subCode" placeholder="e.g. MAT"></div>
@@ -408,10 +457,11 @@
         <!-- 5. DAILY ATTENDANCE -->
         <section id="sec-attendance" class="hidden">
           <div class="card">
-            <h3>📅 Daily Attendance (<span class="sessLbl"></span>)</h3>
+            <h3><span>📅 Daily Attendance (<span class="sessLbl"></span>)</span></h3>
             <div class="form-grid">
               <div><label>Date</label><input id="attDate" type="date"></div>
               <div><label>Class</label><select id="attCls"></select></div>
+              <div><label>Stream</label><select id="attStream"><option value="">All Streams</option><option>General</option><option>Arts</option><option>Science</option><option>Commerce</option><option>Vocational</option></select></div>
               <div><label>Section</label><input id="attSec" value="A"></div>
             </div>
             <div class="row-actions" style="margin-top:10px">
@@ -420,7 +470,7 @@
               <button class="btn btn-bad btn-sm" onclick="markAllAtt('A')">All Absent (A)</button>
               <button class="btn btn-warn btn-sm" onclick="markAllAtt('L')">All Leave (L)</button>
             </div>
-            <table><thead><tr><th>Adm No</th><th>Roll</th><th>Student Name</th><th>Status</th><th>Remarks</th></tr></thead><tbody id="tblAtt"></tbody></table>
+            <table><thead><tr><th>Adm No</th><th>Roll</th><th>Student Name</th><th>Stream</th><th>Status</th><th>Remarks</th></tr></thead><tbody id="tblAtt"></tbody></table>
             <button class="btn btn-ok" style="margin-top:12px" onclick="saveAttendance()">💾 Save Attendance</button>
           </div>
         </section>
@@ -469,7 +519,7 @@
                 <div><label>Exam Category</label><select id="exCat"><option>Class Exam</option><option>HSC Exam</option><option>CHSE Exam</option></select></div>
                 <div><label>Exam Name *</label><input id="exName" placeholder="e.g. CHSE Annual Exam 2027"></div>
                 <div><label>Academic Session</label><input id="exSess"></div>
-                <div><label>Target Class</label><input id="exCls" list="dlClasses" placeholder="e.g. +2 2nd Year"></div>
+                <div><label>Target Class</label><input id="exCls" list="dlClasses" placeholder="e.g. XII"></div>
                 <div><label>Stream</label><select id="exStream"><option>All</option><option>General</option><option>Arts</option><option>Science</option><option>Commerce</option><option>Vocational</option></select></div>
                 <div><label>Board / Center Code</label><input id="exBoardCode" placeholder="e.g. CHSE-4510"></div>
                 <div><label>Form Start Date</label><input id="exStart" type="date"></div>
@@ -488,7 +538,7 @@
               </table>
             </div>
 
-            <!-- EXAM TAB 2: FORM FILL-UP (REGULAR / EX-REGULAR + ELIGIBILITY) -->
+            <!-- EXAM TAB 2: FORM FILL-UP -->
             <div id="etab-fillup" class="hidden">
               <div class="form-grid">
                 <div><label>Select Exam Name *</label><select id="efExamSel" onchange="onEfExamChange()"></select></div>
@@ -743,17 +793,16 @@
     </div>
   </div>
 
-  <!-- Shared datalists -->
   <datalist id="dlClasses"></datalist>
   <datalist id="dlSubjects"></datalist>
   <datalist id="dlFeeHeads"></datalist>
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const API_URL = "https://script.google.com/macros/s/AKfycbyq64cahrKFX7bt4oq6NhUr42jsk8WwEkAxCROYoR16LN96t71sgA7oEAh81HgKcTGl/exec".trim();
+    const API_URL = "[https://script.google.com/macros/s/AKfycbyq64cahrKFX7bt4oq6NhUr42jsk8WwEkAxCROYoR16LN96t71sgA7oEAh81HgKcTGl/exec](https://script.google.com/macros/s/AKfycbyq64cahrKFX7bt4oq6NhUr42jsk8WwEkAxCROYoR16LN96t71sgA7oEAh81HgKcTGl/exec)".trim();
 
-    const STUDENT_HEADERS_37 = [
-      "Admission No","PEN No","APAAR ID","Roll No","Academic Session","Class","Section",
+    const STUDENT_HEADERS_38 = [
+      "Admission No","PEN No","APAAR ID","Roll No","Academic Session","Class","Section","Stream",
       "Student Name","Father Name","Father's Aadhaar No","Mother Name","Mother's Aadhaar No",
       "DOB","Gender","Category","Blood Group","Aadhaar No","Religion","Mobile No",
       "Alternate Mobile","Father Occupation","Mother Occupation","Address","Village/City",
@@ -761,6 +810,8 @@
       "Bus Stop / Route","Hostel (Yes/No)","Bus (Yes/No)",
       "Student App User ID","Student App Password","Student App Enabled","Student App Disabled Message"
     ];
+
+    const DEFAULT_STREAMS = ["Arts", "Science", "Commerce", "Vocational", "General"];
 
     let DB = {
       school_id: "", school: {}, sessions: ["2024-25","2025-26","2026-27","2027-28"], activeSession: "2026-27",
@@ -772,11 +823,13 @@
     let ACTIVE_EXAM_CAT = "CHSE Exam";
     let CURRENT_STU_LIST = [];
     let CANCEL_IMPORT = false;
+    let PARSED_EXCEL_ROWS = null;
 
     const $ = id => document.getElementById(id);
     const esc = v => String(v === undefined || v === null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
     const todayIso = () => new Date().toISOString().slice(0,10);
     const stuStatus = s => String(s["Status"] || "Active").trim() || "Active";
+    const stuStream = s => String(s["Stream"] || "General").trim() || "General";
 
     function toast(msg) {
       const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
@@ -799,8 +852,8 @@
     }
 
     async function apiPost(payload) {
-      if (!API_URL || !API_URL.startsWith("https://script.google.com/macros/s/") || !API_URL.endsWith("/exec")) {
-        throw new Error("API_URL galat hai. Sirf Google Apps Script /exec URL daalein. Current: " + API_URL);
+      if (!API_URL || !API_URL.startsWith("[https://script.google.com/macros/s/](https://script.google.com/macros/s/)") || !API_URL.endsWith("/exec")) {
+        throw new Error("API_URL galat hai. Sirf Google Apps Script /exec URL daalein.");
       }
       const res = await fetch(API_URL, {
         method: "POST",
@@ -809,9 +862,133 @@
         body: JSON.stringify(payload)
       });
       const text = await res.text();
-      if (!res.ok) throw new Error("HTTP " + res.status + " (" + res.url + "): " + text.slice(0, 140));
+      if (!res.ok) throw new Error("HTTP " + res.status + ": " + text.slice(0, 140));
       try { return JSON.parse(text); }
       catch (_) { throw new Error("Non-JSON response (HTTP " + res.status + "): " + text.slice(0, 140)); }
+    }
+
+    // ---------- SMART EXCEL PARSER & HEADER MAPPER ----------
+    function normHdr(h) {
+      return String(h || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    }
+
+    const HEADER_ALIASES = {
+      "Admission No": ["admissionno","admno","admissionnumber","barcode","barcodeno","samsbarcode","barcodenumber","regdno","registrationno","regno","indexno","studentid","cafno"],
+      "PEN No": ["penno","pen","studentpen","permanentedu","permanenteducationnumber"],
+      "APAAR ID": ["apaarid","apaar","aparid"],
+      "Roll No": ["rollno","roll","rollnumber","classrollno","collegerollno","rollnum"],
+      "Academic Session": ["academicsession","session","academicyear","year"],
+      "Class": ["class","classname","std","standard","grade"],
+      "Section": ["section","sec"],
+      "Stream": ["stream","faculty","branch","group","trade"],
+      "Student Name": ["studentname","applicantname","name","nameofstudent","nameofthestudent","candidatename","fullname","studentsname","pupilname"],
+      "Father Name": ["fathername","fathersname","father","nameofFather","fname","guardianname"],
+      "Father's Aadhaar No": ["fathersaadhaarno","fatheraadhaarno","fatheraadhaar","fatheraadhar","fathersaadhar"],
+      "Mother Name": ["mothername","mothersname","mother","mname"],
+      "Mother's Aadhaar No": ["mothersaadhaarno","motheraadhaarno","motheraadhaar","motheraadhar","mothersaadhar"],
+      "DOB": ["dob","dateofbirth","birthdate","dobddmmyyyy"],
+      "Gender": ["gender","sex"],
+      "Category": ["category","caste","socialcategory","cat"],
+      "Blood Group": ["bloodgroup","blood"],
+      "Aadhaar No": ["aadhaarno","aadhaar","aadharno","aadhar","uid","uidno","studentaadhaar"],
+      "Religion": ["religion"],
+      "Mobile No": ["mobileno","mobile","mobilenumber","phone","phoneno","contactno","contact","whatsappno","mobno"],
+      "Alternate Mobile": ["alternatemobile","altmobile","alternatephone","parentmobile","fathermobile"],
+      "Father Occupation": ["fatheroccupation","fathersoccupation"],
+      "Mother Occupation": ["motheroccupation","mothersoccupation"],
+      "Address": ["address","permanentaddress","presentaddress","correspondenceaddress","atpo"],
+      "Village/City": ["villagecity","village","city","town","at"],
+      "District": ["district","dist"],
+      "State": ["state"],
+      "PIN": ["pin","pincode","zip"],
+      "Date of Admission": ["dateofadmission","admissiondate","doa","admdt"],
+      "Previous School": ["previousschool","lastschool","prevschool","schoolname"],
+      "Status": ["status"],
+      "Bus Stop / Route": ["busstoproute","busstop","route"],
+      "Hostel (Yes/No)": ["hostelyesno","hostel","ishostel"],
+      "Bus (Yes/No)": ["busyesno","bus","isbus"],
+      "Student App User ID": ["studentappuserid","appuserid"],
+      "Student App Password": ["studentapppassword","apppassword"],
+      "Student App Enabled": ["studentappenabled"],
+      "Student App Disabled Message": ["studentappdisabledmessage"]
+    };
+
+    function mapHeaderToCanonical(rawHeader) {
+      const n = normHdr(rawHeader);
+      if (!n) return null;
+      // Direct match against canonical 38 headers
+      for (const h of STUDENT_HEADERS_38) {
+        if (normHdr(h) === n) return h;
+      }
+      // Alias match
+      for (const [canon, list] of Object.entries(HEADER_ALIASES)) {
+        if (list.includes(n)) return canon;
+      }
+      // Partial safe match for common patterns
+      if (n.includes("applicantname") || n.includes("studentname") || n.includes("candidatename")) return "Student Name";
+      if (n.includes("father") && n.includes("name")) return "Father Name";
+      if (n.includes("mother") && n.includes("name")) return "Mother Name";
+      if (n.includes("barcode") || n.includes("admissionno")) return "Admission No";
+      if (n.includes("roll")) return "Roll No";
+      if (n.includes("mobile") || n.includes("phone") || n.includes("contact")) return "Mobile No";
+      if (n.includes("dateofbirth") || n === "dob") return "DOB";
+      return null;
+    }
+
+    function excelCellToString(val, canonKey) {
+      if (val === undefined || val === null) return "";
+      if (val instanceof Date && !isNaN(val.getTime())) {
+        return val.toISOString().slice(0, 10);
+      }
+      // Handle Excel serial date numbers for DOB / Date of Admission
+      if (typeof val === "number" && (canonKey === "DOB" || canonKey === "Date of Admission") && val > 15000 && val < 70000) {
+        const dt = new Date(Math.round((val - 25569) * 86400 * 1000));
+        if (!isNaN(dt.getTime())) return dt.toISOString().slice(0, 10);
+      }
+      return String(val).trim();
+    }
+
+    function parseExcelWorkbookToStudents(arrayBuffer) {
+      const wb = XLSX.read(new Uint8Array(arrayBuffer), { type: "array", cellDates: true });
+      const ws = wb.Sheets[wb.SheetNames[0]];
+      const grid = XLSX.utils.sheet_to_json(ws, { header: 1, defval: "" });
+      if (!grid.length) return { rows: [], mappedCols: {}, headerRowIdx: 0 };
+
+      // Scan first 10 rows to find the real header row (handles title banners on Row 1)
+      let bestRowIdx = 0, bestScore = -1;
+      for (let r = 0; r < Math.min(10, grid.length); r++) {
+        let score = 0;
+        const row = grid[r] || [];
+        for (const cell of row) {
+          const canon = mapHeaderToCanonical(cell);
+          if (canon === "Student Name") score += 5;
+          else if (canon) score += 1;
+        }
+        if (score > bestScore) { bestScore = score; bestRowIdx = r; }
+      }
+
+      const hdrRow = grid[bestRowIdx] || [];
+      const colMap = []; // [{ idx, canon, raw }]
+      const mappedCols = {};
+      hdrRow.forEach((cell, idx) => {
+        const canon = mapHeaderToCanonical(cell);
+        if (canon && !mappedCols[canon]) {
+          colMap.push({ idx, canon, raw: String(cell).trim() });
+          mappedCols[canon] = String(cell).trim();
+        }
+      });
+
+      const rows = [];
+      for (let r = bestRowIdx + 1; r < grid.length; r++) {
+        const rawRow = grid[r] || [];
+        if (!rawRow.some(v => String(v === undefined || v === null ? "" : v).trim() !== "")) continue;
+        const obj = {};
+        colMap.forEach(m => {
+          obj[m.canon] = excelCellToString(rawRow[m.idx], m.canon);
+        });
+        if (String(obj["Student Name"] || "").trim()) rows.push(obj);
+      }
+      return { rows, mappedCols, headerRowIdx: bestRowIdx + 1, rawHeaders: hdrRow.filter(Boolean) };
     }
 
     // ---------- AUTH ----------
@@ -838,9 +1015,8 @@
         alert("School Registered!\nAapka School ID: " + res.school_id + "\nIsse note kar lein.");
         $("lSchoolId").value = res.school_id;
         switchAuthTab("login");
-      } catch (e) {
-        alert("Registration Error:\n" + e.message);
-      } finally { $("btnReg").disabled = false; }
+      } catch (e) { alert("Registration Error:\n" + e.message); }
+      finally { $("btnReg").disabled = false; }
     }
 
     async function doLogin() {
@@ -851,9 +1027,8 @@
         const res = await apiPost({ action: "login", school_id: sid, username: $("lUser").value.trim(), password: $("lPass").value });
         if (!res.success) return toast(res.error);
         openApp(sid, res.school);
-      } catch (e) {
-        alert("Login Error:\n" + e.message);
-      } finally { $("btnLogin").disabled = false; }
+      } catch (e) { alert("Login Error:\n" + e.message); }
+      finally { $("btnLogin").disabled = false; }
     }
 
     function openApp(sid, school) {
@@ -951,6 +1126,28 @@
       } catch (e) { toast("Error: " + e.message); }
     }
 
+    // ---------- UPLOAD CLASS/STREAM DROPDOWN HELPERS ----------
+    function populateImportSelectors() {
+      const prevSess = $("impSess").value || DB.activeSession;
+      const prevCls = $("impCls").value;
+
+      $("impSess").innerHTML = DB.sessions.map(s => `<option value="${esc(s)}" ${s===prevSess?"selected":""}>${esc(s)}</option>`).join("");
+      if (!$("impSess").value) $("impSess").value = DB.activeSession;
+
+      const classNames = [...new Set([...DB.classes.map(c => c["Class Name"]), ...DB.students.map(s => s["Class"])].filter(Boolean))];
+      $("impCls").innerHTML = `<option value="">-- Select Class --</option>` + classNames.map(c => `<option value="${esc(c)}" ${c===prevCls?"selected":""}>${esc(c)}</option>`).join("");
+      onImpClsChange();
+    }
+
+    function onImpClsChange() {
+      const cls = $("impCls").value;
+      const prevSt = $("impStream").value;
+      const clsStreams = DB.classes.filter(c => c["Class Name"] === cls).map(c => c["Stream"]).filter(Boolean);
+      const streams = clsStreams.length ? [...new Set(clsStreams)] : DEFAULT_STREAMS;
+      $("impStream").innerHTML = `<option value="">-- Select Stream --</option>` + streams.map(s => `<option value="${esc(s)}" ${s===prevSt?"selected":""}>${esc(s)}</option>`).join("");
+      if (streams.length === 1) $("impStream").value = streams[0];
+    }
+
     // ---------- RENDER ALL ----------
     function renderEverything() {
       $("navSchoolName").textContent = DB.school["School Name"] || "School ERP";
@@ -961,13 +1158,22 @@
       $("exSess").value = DB.activeSession;
 
       const classNames = [...new Set([...DB.classes.map(c => c["Class Name"]), ...DB.students.map(s => s["Class"])].filter(Boolean))];
+      const streamNames = [...new Set([...DB.classes.map(c => c["Stream"]), ...DB.students.map(s => stuStream(s)), ...DEFAULT_STREAMS].filter(Boolean))];
+
       $("dlClasses").innerHTML = classNames.map(c => `<option value="${esc(c)}">`).join("");
       $("dlSubjects").innerHTML = [...new Set(DB.subjects.map(s => s["Subject Name"]).filter(Boolean))].map(s => `<option value="${esc(s)}">`).join("");
       $("dlFeeHeads").innerHTML = [...new Set(DB.fee_heads.map(f => f["Head Name"]).filter(Boolean))].map(s => `<option value="${esc(s)}">`).join("");
 
+      const prevFCls = $("stuFilterCls").value;
+      const prevFStr = $("stuFilterStream").value;
       const clsOpts = classNames.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
       $("stuFilterCls").innerHTML = `<option value="">All Classes</option>` + clsOpts;
+      $("stuFilterCls").value = prevFCls;
+      $("stuFilterStream").innerHTML = `<option value="">All Streams</option>` + streamNames.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+      $("stuFilterStream").value = prevFStr;
+
       $("prFromCls").innerHTML = clsOpts; $("attCls").innerHTML = clsOpts; $("mkClsSel").innerHTML = clsOpts;
+      populateImportSelectors();
 
       const sessStu = DB.students.filter(s => String(s["Academic Session"] || "") === DB.activeSession && stuStatus(s) === "Active");
       const boys = sessStu.filter(s => String(s["Gender"] || "").toLowerCase() === "male").length;
@@ -984,8 +1190,8 @@
       $("kpiForms").textContent = sessForms;
       $("kpiClsSub").textContent = `${classNames.length} / ${DB.subjects.length}`;
 
-      const allStuOpts = DB.students.map(s => `<option value="${esc(s["Admission No"])}">${esc(s["Student Name"])} (${esc(s["Class"])} • ${esc(s["Academic Session"])} • ${esc(s["Admission No"])})</option>`).join("");
-      const activeStuOpts = DB.students.filter(s => stuStatus(s) === "Active").map(s => `<option value="${esc(s["Admission No"])}">${esc(s["Student Name"])} (${esc(s["Class"])} - ${esc(s["Admission No"])})</option>`).join("");
+      const allStuOpts = DB.students.map(s => `<option value="${esc(s["Admission No"])}">${esc(s["Student Name"])} (${esc(s["Class"])} ${esc(stuStream(s))} • ${esc(s["Academic Session"])} • ${esc(s["Admission No"])})</option>`).join("");
+      const activeStuOpts = DB.students.filter(s => stuStatus(s) === "Active").map(s => `<option value="${esc(s["Admission No"])}">${esc(s["Student Name"])} (${esc(s["Class"])} ${esc(stuStream(s))} - ${esc(s["Admission No"])})</option>`).join("");
       $("assignStuSel").innerHTML = activeStuOpts || `<option value="">No Students</option>`;
       $("feeStuSel").innerHTML = allStuOpts || `<option value="">No Students</option>`;
       $("faStuSel").innerHTML = activeStuOpts || `<option value="">No Students</option>`;
@@ -1005,16 +1211,41 @@
       fillSettings();
     }
 
-    // ---------- STUDENTS (37 COLS + STICKY EDIT/DELETE + CHUNKED PROGRESS BAR) ----------
+    // ---------- STUDENTS (CLASS + STREAM VIEW + CHIPS + EDIT/DELETE + EXCEL UPLOAD) ----------
+    function applyClassStreamChip(cls, stream) {
+      $("stuFilterCls").value = cls || "";
+      $("stuFilterStream").value = stream || "";
+      renderStudents();
+    }
+
     function renderStudents() {
       const q = ($("stuSearch").value || "").toLowerCase();
       const cls = $("stuFilterCls").value;
+      const strm = $("stuFilterStream").value;
       const allSess = $("stuAllSess").checked;
-      CURRENT_STU_LIST = DB.students.filter(s => {
-        if (!allSess && String(s["Academic Session"] || "") !== DB.activeSession) return false;
+
+      // Build 1-click Class-Stream summary chips for the active session (or all sessions)
+      const basePool = DB.students.filter(s => allSess || String(s["Academic Session"] || "") === DB.activeSession);
+      const groupCounts = {};
+      basePool.forEach(s => {
+        const key = `${s["Class"] || "Unassigned"}|||${stuStream(s)}`;
+        groupCounts[key] = (groupCounts[key] || 0) + 1;
+      });
+      const chipHtml = [
+        `<button type="button" class="cs-chip ${!cls && !strm ? "active" : ""}" onclick="applyClassStreamChip('','')">All (${basePool.length})</button>`
+      ];
+      Object.keys(groupCounts).sort().forEach(k => {
+        const [c, st] = k.split("|||");
+        const isAct = cls === c && strm === st;
+        chipHtml.push(`<button type="button" class="cs-chip ${isAct ? "active" : ""}" onclick="applyClassStreamChip('${esc(c)}','${esc(st)}')">${esc(c)} - ${esc(st)} (${groupCounts[k]})</button>`);
+      });
+      $("stuSummaryChips").innerHTML = basePool.length ? chipHtml.join("") : "";
+
+      CURRENT_STU_LIST = basePool.filter(s => {
         if (cls && String(s["Class"] || "") !== cls) return false;
+        if (strm && stuStream(s) !== strm) return false;
         if (!q) return true;
-        return [s["Admission No"], s["Student Name"], s["Roll No"], s["Father Name"], s["Mobile No"], s["PEN No"]]
+        return [s["Admission No"], s["Student Name"], s["Roll No"], s["Father Name"], s["Mobile No"], s["PEN No"], stuStream(s)]
           .some(v => String(v || "").toLowerCase().includes(q));
       });
       $("stuCountLbl").textContent = CURRENT_STU_LIST.length;
@@ -1023,16 +1254,17 @@
         return `<tr>
           <td>${esc(s["Admission No"])}</td><td>${esc(s["Academic Session"])}</td><td>${esc(s["Roll No"])}</td>
           <td><b>${esc(s["Student Name"])}</b></td><td>${esc(s["Class"])}-${esc(s["Section"])}</td>
+          <td><span class="badge b-blue">${esc(stuStream(s))}</span></td>
           <td>${esc(s["Father Name"])}</td><td>${esc(s["Mobile No"])}</td><td>${esc(s["PEN No"])}</td>
           <td><span class="badge ${st==="Active"?"b-ok":"b-warn"}">${esc(st)}</span></td>
           <td class="act-col">
             <div class="row-actions" style="flex-wrap:nowrap">
-              <button type="button" class="btn btn-sm" onclick="editStudentByIdx(${idx})" title="Edit Student">✏️ Edit</button>
-              <button type="button" class="btn btn-bad btn-sm" onclick="deleteStudentByIdx(${idx})" title="Delete Student">🗑️ Delete</button>
+              <button type="button" class="btn btn-sm" onclick="editStudentByIdx(${idx})">✏️ Edit</button>
+              <button type="button" class="btn btn-bad btn-sm" onclick="deleteStudentByIdx(${idx})">🗑️ Delete</button>
             </div>
           </td>
         </tr>`;
-      }).join("") || `<tr><td colspan="10">Is session/filter me koi student nahi mila.</td></tr>`;
+      }).join("") || `<tr><td colspan="11">Is session/class/stream filter me koi student nahi mila.</td></tr>`;
     }
 
     function autoFillAdmNo() {
@@ -1042,12 +1274,13 @@
     function clearStudentForm() {
       ["f_adm","f_roll","f_name","f_dob","f_blood","f_rel","f_prev","f_pen","f_apaar","f_aadhaar","f_father","f_faadhaar","f_focc","f_mother","f_maadhaar","f_mocc","f_mob","f_altmob","f_addr","f_vil","f_dist","f_pin","f_busstop","f_appuid","f_apppwd","f_appmsg"].forEach(id => $(id).value = "");
       $("f_sess").value = DB.activeSession;
-      $("f_cls").value = "Class 1"; $("f_sec").value = "A";
+      $("f_cls").value = $("impCls").value || "XI"; $("f_sec").value = "A";
+      $("f_stream").value = $("impStream").value || "General";
       $("f_gender").value = "Male"; $("f_cat").value = "General";
       $("f_doa").value = todayIso(); $("f_state").value = "Odisha";
       $("f_status").value = "Active"; $("f_hostel").value = "No";
       $("f_bus").value = "No"; $("f_appena").value = "Yes";
-      $("stuFormTitle").textContent = "➕ Student Admission / Edit Form (37 Fields)";
+      $("stuFormTitle").textContent = "➕ Student Admission / Edit Form (38 Fields)";
       $("btnSaveStu").textContent = "💾 Save Student Record";
       $("btnCancelEditStu").classList.add("hidden");
       showStuTab("sTabBasic", document.querySelector("#stuFormCard .subtabs button"));
@@ -1056,13 +1289,14 @@
     function editStudentByIdx(idx) {
       const s = CURRENT_STU_LIST[idx];
       if (!s) return;
-      editStudentObj(s);
-    }
-
-    function editStudentObj(s) {
       showStuTab("sTabBasic", document.querySelector("#stuFormCard .subtabs button"));
       $("f_adm").value = s["Admission No"] || ""; $("f_sess").value = s["Academic Session"] || DB.activeSession;
       $("f_roll").value = s["Roll No"] || ""; $("f_cls").value = s["Class"] || ""; $("f_sec").value = s["Section"] || "A";
+      const strm = stuStream(s);
+      if (!Array.from($("f_stream").options).some(o => o.value === strm)) {
+        const opt = document.createElement("option"); opt.value = strm; opt.textContent = strm; $("f_stream").appendChild(opt);
+      }
+      $("f_stream").value = strm;
       $("f_name").value = s["Student Name"] || ""; $("f_dob").value = String(s["DOB"] || "").slice(0,10);
       $("f_gender").value = s["Gender"] || "Male"; $("f_cat").value = s["Category"] || "General";
       $("f_blood").value = s["Blood Group"] || ""; $("f_rel").value = s["Religion"] || "";
@@ -1082,22 +1316,19 @@
       $("btnCancelEditStu").classList.remove("hidden");
       const card = $("stuFormCard");
       card.scrollIntoView({ behavior: "smooth", block: "start" });
-      card.classList.remove("card-highlight");
-      void card.offsetWidth;
-      card.classList.add("card-highlight");
+      card.classList.remove("card-highlight"); void card.offsetWidth; card.classList.add("card-highlight");
     }
 
     async function deleteStudentByIdx(idx) {
       const s = CURRENT_STU_LIST[idx];
       if (!s) return;
       const adm = String(s["Admission No"] || "").trim();
-      if (!adm) return toast("Is student ka Admission No khali hai. Pehle Google Sheet me Admission No daalein.");
+      if (!adm) return toast("Is student ka Admission No khali hai.");
       if (!confirm(`Delete student "${s["Student Name"]}" (${adm})?`)) return;
       try {
         toast("Student delete ho raha hai...");
         const res = await apiPost({ action: "delete_record", school_id: DB.school_id, tab: "Students", key_col: "Admission No", key_val: adm });
-        if (res.success) { toast("Deleted: " + adm); await loadAllData(); }
-        else toast(res.error);
+        if (res.success) { toast("Deleted: " + adm); await loadAllData(); } else toast(res.error);
       } catch (e) { toast("Delete failed: " + e.message); }
     }
 
@@ -1109,7 +1340,8 @@
       const student = {
         "Admission No": $("f_adm").value.trim(), "PEN No": $("f_pen").value.trim(), "APAAR ID": $("f_apaar").value.trim(),
         "Roll No": $("f_roll").value.trim(), "Academic Session": $("f_sess").value.trim() || DB.activeSession,
-        "Class": $("f_cls").value.trim(), "Section": $("f_sec").value.trim() || "A", "Student Name": name,
+        "Class": $("f_cls").value.trim(), "Section": $("f_sec").value.trim() || "A", "Stream": $("f_stream").value,
+        "Student Name": name,
         "Father Name": $("f_father").value.trim(), "Father's Aadhaar No": $("f_faadhaar").value.trim(),
         "Mother Name": $("f_mother").value.trim(), "Mother's Aadhaar No": $("f_maadhaar").value.trim(),
         "DOB": $("f_dob").value, "Gender": $("f_gender").value, "Category": $("f_cat").value,
@@ -1132,138 +1364,181 @@
       finally { btn.disabled = false; }
     }
 
-    function downloadSampleExcel37() {
+    function downloadSampleExcel38() {
       const row = {};
-      STUDENT_HEADERS_37.forEach(h => row[h] = "");
-      row["Academic Session"] = DB.activeSession; row["Class"] = "Class 10"; row["Section"] = "A";
+      STUDENT_HEADERS_38.forEach(h => row[h] = "");
+      row["Academic Session"] = $("impSess").value || DB.activeSession;
+      row["Class"] = $("impCls").value || "XI";
+      row["Section"] = $("impSec").value || "A";
+      row["Stream"] = $("impStream").value || "Arts";
       row["Roll No"] = "1"; row["Student Name"] = "Sample Student"; row["Father Name"] = "Sample Father";
-      row["Mother Name"] = "Sample Mother"; row["DOB"] = "2010-05-15"; row["Gender"] = "Male";
+      row["Mother Name"] = "Sample Mother"; row["DOB"] = "2009-05-15"; row["Gender"] = "Male";
       row["Category"] = "General"; row["Mobile No"] = "9876543210"; row["State"] = "Odisha";
       row["Status"] = "Active"; row["Hostel (Yes/No)"] = "No"; row["Bus (Yes/No)"] = "No"; row["Student App Enabled"] = "Yes";
-      const ws = XLSX.utils.json_to_sheet([row], { header: STUDENT_HEADERS_37 });
+      const ws = XLSX.utils.json_to_sheet([row], { header: STUDENT_HEADERS_38 });
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Students");
-      XLSX.writeFile(wb, "Soumya_ERP_Students_37Col_Template.xlsx");
+      XLSX.writeFile(wb, "Soumya_ERP_Students_38Col_Template.xlsx");
     }
 
-    function exportStudentsExcel37() {
-      const ws = XLSX.utils.json_to_sheet(DB.students, { header: STUDENT_HEADERS_37 });
+    function exportStudentsExcel38() {
+      const ws = XLSX.utils.json_to_sheet(CURRENT_STU_LIST, { header: STUDENT_HEADERS_38 });
       const wb = XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb, ws, "Students");
-      XLSX.writeFile(wb, `Students_${DB.school_id}_${DB.activeSession}.xlsx`);
+      const clsTag = $("stuFilterCls").value || "AllClass";
+      const strTag = $("stuFilterStream").value || "AllStream";
+      XLSX.writeFile(wb, `Students_${DB.activeSession}_${clsTag}_${strTag}.xlsx`);
     }
 
-    function importExcelStudents() {
+    function previewExcelFile() {
+      const file = $("excelFile").files[0];
+      const box = $("excelPreviewBox");
+      PARSED_EXCEL_ROWS = null;
+      if (!file) { box.classList.add("hidden"); return; }
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const parsed = parseExcelWorkbookToStudents(e.target.result);
+          PARSED_EXCEL_ROWS = parsed.rows;
+          box.classList.remove("hidden", "warn");
+          if (!parsed.rows.length) {
+            box.classList.add("warn");
+            box.innerHTML = `⚠️ Is Excel me <b>Student Name</b> wala column nahi mila (Row ${parsed.headerRowIdx} headers: ${esc((parsed.rawHeaders||[]).slice(0,8).join(", "))}). Kripya Name column ka naam <code>Student Name</code> ya <code>Name</code> rakhein.`;
+          } else {
+            const cols = Object.entries(parsed.mappedCols).slice(0, 7).map(([k, v]) => `<b>${esc(k)}</b> ← "${esc(v)}"`).join(" &nbsp;|&nbsp; ");
+            box.innerHTML = `✅ <b>${parsed.rows.length} students</b> ready to upload (Header Row ${parsed.headerRowIdx})<br><small>Mapped: ${cols}</small>`;
+          }
+        } catch (err) {
+          box.classList.remove("hidden"); box.classList.add("warn");
+          box.textContent = "Excel read error: " + err.message;
+        }
+      };
+      reader.readAsArrayBuffer(file);
+    }
+
+    async function importExcelStudents() {
+      const targetSess = $("impSess").value.trim();
+      const targetCls = $("impCls").value.trim();
+      const targetStream = $("impStream").value.trim();
+      const targetSec = $("impSec").value.trim() || "A";
+
+      if (!targetSess || !targetCls || !targetStream) {
+        return toast("⚠️ Upload se pehle Session, Class aur Stream select karein!");
+      }
       const file = $("excelFile").files[0];
       if (!file) return toast("Pehle Excel file select karein.");
+
       const btn = $("btnImportExcel");
       const cancelBtn = $("btnCancelImport");
+      const forceTarget = $("impForceTarget").checked;
       const overwrite = $("impOverwrite").checked;
       CANCEL_IMPORT = false;
       btn.disabled = true;
       cancelBtn.classList.remove("hidden");
-      setUploadProgress(5, "Excel file read ho rahi hai...", `<span>File: <b>${esc(file.name)}</b></span>`, "working");
+      setUploadProgress(5, `Preparing upload for ${targetCls} - ${targetStream} (${targetSess})...`, `<span>File: <b>${esc(file.name)}</b></span>`, "working");
 
-      const reader = new FileReader();
-      reader.onerror = () => {
-        setUploadProgress(100, "Excel file read karne me error aaya.", "", "err");
-        btn.disabled = false;
-        cancelBtn.classList.add("hidden");
-      };
-      reader.onload = async e => {
-        let imported = 0, updated = 0, skipped = 0, failed = 0, processed = 0;
-        try {
-          const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
-          const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
-          const rows = rawRows.map(r => {
-            const clean = {};
-            Object.keys(r).forEach(k => clean[String(k).trim()] = r[k]);
-            return clean;
-          }).filter(r => Object.values(r).some(v => String(v || "").trim() !== ""));
+      let imported = 0, updated = 0, skipped = 0, failed = 0, processed = 0;
+      try {
+        let rows = PARSED_EXCEL_ROWS;
+        if (!rows) {
+          const buf = await file.arrayBuffer();
+          rows = parseExcelWorkbookToStudents(buf).rows;
+        }
+        if (!rows.length) {
+          setUploadProgress(0, "Excel me valid Student Name rows nahi mili.", "", "err");
+          return toast("Student Name column match nahi hua. Sample Excel format check karein.");
+        }
 
-          if (!rows.length) {
-            setUploadProgress(0, "Excel me koi valid row nahi mili.", "", "err");
-            return toast("Excel me koi data nahi mila.");
+        // Apply selected Session, Class, Stream & Section cleanly to every student row
+        const prepared = rows.map(r => {
+          const copy = Object.assign({}, r);
+          if (forceTarget || !copy["Academic Session"]) copy["Academic Session"] = targetSess;
+          if (forceTarget || !copy["Class"]) copy["Class"] = targetCls;
+          if (forceTarget || !copy["Stream"]) copy["Stream"] = targetStream;
+          if (!copy["Section"]) copy["Section"] = targetSec;
+          return copy;
+        });
+
+        const total = prepared.length;
+        const CHUNK_SIZE = 20;
+        const totalBatches = Math.ceil(total / CHUNK_SIZE);
+
+        for (let b = 0; b < totalBatches; b++) {
+          if (CANCEL_IMPORT) {
+            setUploadProgress(
+              10 + (processed / total) * 80,
+              `Upload cancelled (${processed} / ${total} students)`,
+              `<span>Imported: <b>${imported}</b></span><span>Updated: <b>${updated}</b></span><span>Skipped: <b>${skipped}</b></span>`,
+              "err"
+            );
+            toast("Upload cancelled.");
+            break;
           }
+          const chunk = prepared.slice(b * CHUNK_SIZE, (b + 1) * CHUNK_SIZE);
+          setUploadProgress(
+            10 + (processed / total) * 80,
+            `Uploading ${targetCls} - ${targetStream} | Batch ${b + 1} / ${totalBatches} (${processed} / ${total})...`,
+            `<span>Total: <b>${total}</b></span><span>Imported: <b>${imported}</b></span><span>Updated: <b>${updated}</b></span><span>Skipped: <b>${skipped}</b></span>`,
+            "working"
+          );
 
-          rows.forEach(r => {
-            if (!String(r["Academic Session"] || r.academic_session || "").trim()) {
-              r["Academic Session"] = DB.activeSession;
-            }
+          const res = await apiPost({
+            action: "import_students_bulk",
+            school_id: DB.school_id,
+            students: chunk,
+            overwrite,
+            defaults: { session: targetSess, class_name: targetCls, stream: targetStream, section: targetSec }
           });
-
-          const total = rows.length;
-          const CHUNK_SIZE = 20;
-          const totalBatches = Math.ceil(total / CHUNK_SIZE);
-
-          for (let b = 0; b < totalBatches; b++) {
-            if (CANCEL_IMPORT) {
-              setUploadProgress(
-                10 + (processed / total) * 80,
-                `Upload cancelled (${processed} / ${total} students)`,
-                `<span>Imported: <b>${imported}</b></span><span>Updated: <b>${updated}</b></span><span>Skipped: <b>${skipped}</b></span>`,
-                "err"
-              );
-              toast("Upload cancelled.");
-              break;
-            }
-            const chunk = rows.slice(b * CHUNK_SIZE, (b + 1) * CHUNK_SIZE);
-            setUploadProgress(
-              10 + (processed / total) * 80,
-              `Uploading batch ${b + 1} / ${totalBatches} (${processed} / ${total} students)...`,
-              `<span>Total: <b>${total}</b></span><span>Imported: <b>${imported}</b></span><span>Updated: <b>${updated}</b></span><span>Skipped: <b>${skipped}</b></span>`,
-              "working"
-            );
-
-            const res = await apiPost({ action: "import_students_bulk", school_id: DB.school_id, students: chunk, overwrite });
-            if (!res.success) {
-              failed += chunk.length;
-              throw new Error(`Batch ${b + 1} error: ` + (res.error || "Upload rejected"));
-            }
-            imported += Number(res.imported || 0);
-            updated += Number(res.updated || 0);
-            skipped += Number(res.skipped || 0);
-            processed += chunk.length;
-
-            setUploadProgress(
-              10 + (processed / total) * 80,
-              `Uploaded ${processed} / ${total} students...`,
-              `<span>Total: <b>${total}</b></span><span>Imported: <b>${imported}</b></span><span>Updated: <b>${updated}</b></span><span>Skipped: <b>${skipped}</b></span>`,
-              "working"
-            );
+          if (!res.success) {
+            failed += chunk.length;
+            throw new Error(`Batch ${b + 1} error: ` + (res.error || "Upload rejected"));
           }
+          imported += Number(res.imported || 0);
+          updated += Number(res.updated || 0);
+          skipped += Number(res.skipped || 0);
+          processed += chunk.length;
 
-          if (!CANCEL_IMPORT) {
-            setUploadProgress(
-              95,
-              "Database sync ho raha hai...",
-              `<span>Total: <b>${total}</b></span><span>Imported: <b>${imported}</b></span><span>Updated: <b>${updated}</b></span><span>Skipped: <b>${skipped}</b></span>`,
-              "working"
-            );
-            await loadAllData();
-            setUploadProgress(
-              100,
-              `✅ Upload Complete! (${processed} / ${total} students)`,
-              `<span>Imported: <b style="color:#16a34a">${imported}</b></span><span>Updated: <b style="color:#2563eb">${updated}</b></span><span>Skipped: <b style="color:#d97706">${skipped}</b></span>`,
-              "done"
-            );
-            toast(`Imported: ${imported}, Updated: ${updated}, Skipped: ${skipped}`);
-            $("excelFile").value = "";
-          } else if (imported > 0 || updated > 0) {
-            await loadAllData();
-          }
-        } catch (err) {
+          setUploadProgress(
+            10 + (processed / total) * 80,
+            `Uploaded ${processed} / ${total} students to ${targetCls} - ${targetStream}...`,
+            `<span>Total: <b>${total}</b></span><span>Imported: <b>${imported}</b></span><span>Updated: <b>${updated}</b></span><span>Skipped: <b>${skipped}</b></span>`,
+            "working"
+          );
+        }
+
+        if (!CANCEL_IMPORT) {
+          setUploadProgress(95, "Database sync ho raha hai...", `<span>Imported: <b>${imported}</b></span><span>Updated: <b>${updated}</b></span><span>Skipped: <b>${skipped}</b></span>`, "working");
+          DB.activeSession = targetSess;
+          localStorage.setItem("soumya_erp_sess", targetSess);
+          await loadAllData();
+          // Auto-switch Student Register view to the newly uploaded Class + Stream
+          $("stuFilterCls").value = targetCls;
+          $("stuFilterStream").value = targetStream;
+          renderStudents();
+
           setUploadProgress(
             100,
-            "Upload failed: " + err.message,
-            `<span>Imported: <b>${imported}</b></span><span>Updated: <b>${updated}</b></span><span>Skipped: <b>${skipped}</b></span><span>Failed: <b style="color:#dc2626">${failed}</b></span>`,
-            "err"
+            `✅ Upload Complete! ${targetCls} - ${targetStream} (${processed} / ${total})`,
+            `<span>Imported: <b style="color:#16a34a">${imported}</b></span><span>Updated: <b style="color:#2563eb">${updated}</b></span><span>Skipped: <b style="color:#d97706">${skipped}</b></span>`,
+            "done"
           );
-          toast("Import failed: " + err.message);
-        } finally {
-          btn.disabled = false;
-          cancelBtn.classList.add("hidden");
+          toast(`Imported: ${imported}, Updated: ${updated}, Skipped: ${skipped}`);
+          $("excelFile").value = "";
+          $("excelPreviewBox").classList.add("hidden");
+          PARSED_EXCEL_ROWS = null;
+        } else if (imported > 0 || updated > 0) {
+          await loadAllData();
         }
-      };
-      reader.readAsArrayBuffer(file);
+      } catch (err) {
+        setUploadProgress(
+          100,
+          "Upload failed: " + err.message,
+          `<span>Imported: <b>${imported}</b></span><span>Updated: <b>${updated}</b></span><span>Skipped: <b>${skipped}</b></span><span>Failed: <b style="color:#dc2626">${failed}</b></span>`,
+          "err"
+        );
+        toast("Import failed: " + err.message);
+      } finally {
+        btn.disabled = false;
+        cancelBtn.classList.add("hidden");
+      }
     }
 
     async function delRecord(tab, keyCol, keyVal) {
@@ -1330,9 +1605,7 @@
       $("cSec").value = c["Section"] || "A";
       const st = String(c["Stream"] || "General").trim();
       if (!Array.from($("cStream").options).some(o => o.value === st)) {
-        const opt = document.createElement("option");
-        opt.value = st; opt.textContent = st;
-        $("cStream").appendChild(opt);
+        const opt = document.createElement("option"); opt.value = st; opt.textContent = st; $("cStream").appendChild(opt);
       }
       $("cStream").value = st;
       $("cTeach").value = c["Class Teacher"] || "";
@@ -1343,18 +1616,12 @@
       $("btnCancelEditCls").classList.remove("hidden");
       const card = $("clsFormCard");
       card.scrollIntoView({ behavior: "smooth", block: "start" });
-      card.classList.remove("card-highlight");
-      void card.offsetWidth;
-      card.classList.add("card-highlight");
+      card.classList.remove("card-highlight"); void card.offsetWidth; card.classList.add("card-highlight");
     }
 
     function clearClassForm() {
-      $("cId").value = "";
-      $("cName").value = "";
-      $("cSec").value = "A";
-      $("cStream").value = "General";
-      $("cTeach").value = "";
-      $("cCap").value = "60";
+      $("cId").value = ""; $("cName").value = ""; $("cSec").value = "A";
+      $("cStream").value = "General"; $("cTeach").value = ""; $("cCap").value = "60";
       $("clsFormTitle").textContent = "🏢 Add Class / Section";
       $("btnSaveCls").textContent = "💾 Save Class";
       $("btnSaveCls").classList.remove("btn-ok");
@@ -1366,7 +1633,7 @@
       const stu = DB.students.find(s => s["Admission No"] === adm);
       const assigned = new Set(DB.student_subjects.filter(x => x["Admission No"] === adm && (!x["Academic Session"] || x["Academic Session"] === DB.activeSession)).map(x => x["Subject Name"]));
       $("assignSubChks").innerHTML = DB.subjects.map(sub => `
-        <label class="chk-pill"><input type="checkbox" class="sub-chk" value="${esc(sub["Subject Name"])}" data-code="${esc(sub["Subject Code"])}" data-max="${esc(sub["Max Marks"])}" data-pass="${esc(sub["Pass Marks"])}" ${assigned.has(sub["Subject Name"]) || (stu && sub["Class"]===stu["Class"] && !assigned.size) ? "checked" : ""}> ${esc(sub["Subject Name"])} (${esc(sub["Class"])})</label>
+        <label class="chk-pill"><input type="checkbox" class="sub-chk" value="${esc(sub["Subject Name"])}" data-code="${esc(sub["Subject Code"])}" data-max="${esc(sub["Max Marks"])}" data-pass="${esc(sub["Pass Marks"])}" ${assigned.has(sub["Subject Name"]) || (stu && sub["Class"]===stu["Class"] && !assigned.size) ? "checked" : ""}> ${esc(sub["Subject Name"])} (${esc(sub["Class"])} ${esc(sub["Stream"])})</label>
       `).join("") || `<small>Pehle upar se Subject add karein.</small>`;
     }
 
@@ -1378,22 +1645,11 @@
       try {
         toast(cid ? "Updating class..." : "Saving class...");
         const res = await apiPost({
-          action: "save_class",
-          school_id: DB.school_id,
-          item: {
-            class_id: cid,
-            class_name: $("cName").value.trim(),
-            section: $("cSec").value.trim() || "A",
-            stream: $("cStream").value,
-            class_teacher: $("cTeach").value.trim(),
-            capacity: $("cCap").value
-          }
+          action: "save_class", school_id: DB.school_id,
+          item: { class_id: cid, class_name: $("cName").value.trim(), section: $("cSec").value.trim() || "A", stream: $("cStream").value, class_teacher: $("cTeach").value.trim(), capacity: $("cCap").value }
         });
-        if (res.success) {
-          toast(cid ? "Class updated!" : "Class saved!");
-          clearClassForm();
-          await loadAllData();
-        } else toast(res.error);
+        if (res.success) { toast(cid ? "Class updated!" : "Class saved!"); clearClassForm(); await loadAllData(); }
+        else toast(res.error);
       } catch (e) { toast("Error: " + e.message); }
       finally { btn.disabled = false; }
     }
@@ -1417,17 +1673,17 @@
 
     // ---------- ATTENDANCE ----------
     function loadAttendanceSheet() {
-      const cls = $("attCls").value, sec = $("attSec").value.trim(), dt = $("attDate").value;
-      const list = DB.students.filter(s => s["Academic Session"] === DB.activeSession && s["Class"] === cls && (!sec || s["Section"] === sec) && stuStatus(s) === "Active");
+      const cls = $("attCls").value, strm = $("attStream").value, sec = $("attSec").value.trim(), dt = $("attDate").value;
+      const list = DB.students.filter(s => s["Academic Session"] === DB.activeSession && s["Class"] === cls && (!strm || stuStream(s) === strm) && (!sec || s["Section"] === sec) && stuStatus(s) === "Active");
       const existing = {}; DB.attendance.filter(a => a["Date"] === dt).forEach(a => existing[a["Admission No"]] = a);
       $("tblAtt").innerHTML = list.map(s => {
         const cur = existing[s["Admission No"]] ? existing[s["Admission No"]]["Status"] : "P";
         return `<tr data-adm="${esc(s["Admission No"])}" data-name="${esc(s["Student Name"])}">
-          <td>${esc(s["Admission No"])}</td><td>${esc(s["Roll No"])}</td><td>${esc(s["Student Name"])}</td>
+          <td>${esc(s["Admission No"])}</td><td>${esc(s["Roll No"])}</td><td>${esc(s["Student Name"])}</td><td>${esc(stuStream(s))}</td>
           <td><select class="att-st" style="width:90px"><option ${cur==="P"?"selected":""}>P</option><option ${cur==="A"?"selected":""}>A</option><option ${cur==="L"?"selected":""}>L</option></select></td>
           <td><input class="att-rem" value="${esc(existing[s["Admission No"]]?.Remarks || "")}"></td>
         </tr>`;
-      }).join("") || `<tr><td colspan="5">Is class/session me koi student nahi mila.</td></tr>`;
+      }).join("") || `<tr><td colspan="6">Is class/stream/session me koi student nahi mila.</td></tr>`;
     }
     function markAllAtt(st) { document.querySelectorAll(".att-st").forEach(s => s.value = st); }
     async function saveAttendance() {
@@ -1450,13 +1706,10 @@
       const adm = $("tcStuSel").value;
       const s = DB.students.find(x => x["Admission No"] === adm);
       $("tcPreviewBox").innerHTML = s
-        ? `<b>${esc(s["Student Name"])}</b> | Father: ${esc(s["Father Name"])} | Mother: ${esc(s["Mother Name"])} | Class: ${esc(s["Class"])} | DOB: ${esc(s["DOB"])} | Adm Date: ${esc(s["Date of Admission"])}`
+        ? `<b>${esc(s["Student Name"])}</b> | Father: ${esc(s["Father Name"])} | Mother: ${esc(s["Mother Name"])} | Class: ${esc(s["Class"])} (${esc(stuStream(s))}) | DOB: ${esc(s["DOB"])} | Adm Date: ${esc(s["Date of Admission"])}`
         : "Student select karein details preview karne ke liye.";
     }
-    function printTcByNo(tcNo) {
-      const tc = DB.tcs.find(x => String(x["TC No"]) === String(tcNo));
-      if (tc) printTc(tc);
-    }
+    function printTcByNo(tcNo) { const tc = DB.tcs.find(x => String(x["TC No"]) === String(tcNo)); if (tc) printTc(tc); }
     async function issueTc() {
       const adm = $("tcStuSel").value, s = DB.students.find(x => x["Admission No"] === adm);
       if (!s) return toast("Student select karein.");
@@ -1493,7 +1746,7 @@
       w.document.close();
     }
 
-    // ---------- EXAM MODULE (CLASS / HSC / CHSE) ----------
+    // ---------- EXAM MODULE ----------
     function getStudentAttendancePct(adm, sess) {
       const recs = DB.attendance.filter(a => a["Admission No"] === adm && (!sess || a["Academic Session"] === sess));
       if (!recs.length) return null;
@@ -1513,7 +1766,7 @@
           <td><button class="btn btn-bad btn-sm" onclick="delRecord('Exam_Setup','Exam ID','${esc(e["Exam ID"])}')">Del</button></td>
         </tr>`).join("") || `<tr><td colspan="9">Abhi koi ${esc(ACTIVE_EXAM_CAT)} setup nahi hai. Upar se naya banayein.</td></tr>`;
 
-      const opts = setups.map(e => `<option value="${esc(e["Exam ID"])}">${esc(e["Exam Name"])} (${esc(e["Academic Session"])} • ${esc(e["Target Class"])})</option>`).join("") || `<option value="">Pehle Exam Setup banayein</option>`;
+      const opts = setups.map(e => `<option value="${esc(e["Exam ID"])}">${esc(e["Exam Name"])} (${esc(e["Academic Session"])} • ${esc(e["Target Class"])} ${esc(e["Stream"])})</option>`).join("") || `<option value="">Pehle Exam Setup banayein</option>`;
       $("efExamSel").innerHTML = opts; $("fgExamSel").innerHTML = opts; $("mkExamSel").innerHTML = opts;
       onEfExamChange();
       renderExamFormsTable();
@@ -1542,10 +1795,10 @@
       if (!ex) { $("efStuSel").innerHTML = `<option value="">No Exam</option>`; $("efInfoBox").innerHTML = "Pehle Exam Setup banayein."; $("efSubChks").innerHTML = ""; return; }
 
       const list = DB.students.filter(s => stuType === "Regular"
-        ? (stuStatus(s) === "Active" && s["Academic Session"] === ex["Academic Session"] && (!ex["Target Class"] || s["Class"] === ex["Target Class"]))
+        ? (stuStatus(s) === "Active" && s["Academic Session"] === ex["Academic Session"] && (!ex["Target Class"] || s["Class"] === ex["Target Class"]) && (!ex["Stream"] || ex["Stream"] === "All" || stuStream(s) === ex["Stream"]))
         : true
       );
-      $("efStuSel").innerHTML = list.map(s => `<option value="${esc(s["Admission No"])}">${esc(s["Student Name"])} (${esc(s["Class"])} • ${esc(s["Academic Session"])} • ${esc(stuStatus(s))})</option>`).join("") || `<option value="">No matching students</option>`;
+      $("efStuSel").innerHTML = list.map(s => `<option value="${esc(s["Admission No"])}">${esc(s["Student Name"])} (${esc(s["Class"])} ${esc(stuStream(s))} • ${esc(s["Academic Session"])} • ${esc(stuStatus(s))})</option>`).join("") || `<option value="">No matching students</option>`;
       $("efBaseFee").value = stuType === "Regular" ? (ex["Regular Fee"] || 0) : (ex["Ex-Regular Fee"] || 0);
       $("efPracFee").value = ex["Practical Fee"] || 0;
       $("efLateFee").value = $("efLateFlag").value === "yes" ? (ex["Late Fine"] || 0) : 0;
@@ -1574,7 +1827,7 @@
 
       $("efInfoBox").innerHTML = `
         <b>Student:</b> ${esc(stu["Student Name"])} (${esc(stu["Admission No"])}) &nbsp;|&nbsp;
-        <b>Class:</b> ${esc(stu["Class"])} &nbsp;|&nbsp;
+        <b>Class:</b> ${esc(stu["Class"])} (${esc(stuStream(stu))}) &nbsp;|&nbsp;
         <b>Type:</b> <span class="badge b-blue">${esc(stuType)}</span> &nbsp;|&nbsp;
         <b>Attendance:</b> <span class="badge ${attOk?"b-ok":"b-bad"}">${attPct===null?"No Record":attPct+"%"} (Min ${minAtt}%)</span> &nbsp;|&nbsp;
         <b>Fee Balance:</b> <span class="badge ${feeDue<=0?"b-ok":"b-warn"}">${feeDue<=0?"Clear":"Due ₹"+feeDue}</span>
@@ -1600,7 +1853,7 @@
           admission_no: stu["Admission No"], roll_no: stu["Roll No"], student_name: stu["Student Name"],
           father_name: stu["Father Name"], mother_name: stu["Mother Name"], dob: stu["DOB"],
           gender: stu["Gender"], category: stu["Category"], class_name: stu["Class"], section: stu["Section"],
-          stream: ex["Stream"], mobile_no: stu["Mobile No"], pen_no: stu["PEN No"], apaar_id: stu["APAAR ID"],
+          stream: stuStream(stu), mobile_no: stu["Mobile No"], pen_no: stu["PEN No"], apaar_id: stu["APAAR ID"],
           attendance_pct: getStudentAttendancePct(stu["Admission No"], ex["Academic Session"]),
           subjects, base_fee: $("efBaseFee").value, practical_fee: $("efPracFee").value, late_fine: $("efLateFee").value,
           payment_status: $("efPaySt").value, eligibility_status: $("efEligSt").value, eligibility_remarks: $("efRem").value
@@ -1612,8 +1865,12 @@
     async function bulkFillRegularEligible() {
       const ex = DB.exam_setups.find(x => x["Exam ID"] === $("efExamSel").value);
       if (!ex) return toast("Exam select karein.");
-      const eligStudents = DB.students.filter(s => stuStatus(s) === "Active" && s["Academic Session"] === ex["Academic Session"] && (!ex["Target Class"] || s["Class"] === ex["Target Class"]));
-      if (!eligStudents.length) return toast("Is exam ke session/class me koi active student nahi mila.");
+      const eligStudents = DB.students.filter(s =>
+        stuStatus(s) === "Active" && s["Academic Session"] === ex["Academic Session"] &&
+        (!ex["Target Class"] || s["Class"] === ex["Target Class"]) &&
+        (!ex["Stream"] || ex["Stream"] === "All" || stuStream(s) === ex["Stream"])
+      );
+      if (!eligStudents.length) return toast("Is exam ke session/class/stream me koi active student nahi mila.");
       if (!confirm(`${eligStudents.length} Regular students ke exam forms bulk generate karein?`)) return;
       const minAtt = Number(ex["Min Attendance %"] || 0);
       const forms = eligStudents.map(stu => {
@@ -1627,7 +1884,7 @@
           admission_no: stu["Admission No"], roll_no: stu["Roll No"], student_name: stu["Student Name"],
           father_name: stu["Father Name"], mother_name: stu["Mother Name"], dob: stu["DOB"],
           gender: stu["Gender"], category: stu["Category"], class_name: stu["Class"], section: stu["Section"],
-          stream: ex["Stream"], mobile_no: stu["Mobile No"], pen_no: stu["PEN No"], apaar_id: stu["APAAR ID"],
+          stream: stuStream(stu), mobile_no: stu["Mobile No"], pen_no: stu["PEN No"], apaar_id: stu["APAAR ID"],
           attendance_pct: attPct, subjects: fallbackSubs,
           base_fee: ex["Regular Fee"] || 0, practical_fee: ex["Practical Fee"] || 0, late_fine: 0,
           payment_status: "Pending", eligibility_status: ok ? "Eligible" : "Hold",
@@ -1651,7 +1908,7 @@
         <tr>
           <td><b>${esc(f["Form No"])}</b></td>
           <td><span class="badge b-blue">${esc(f["Student Type"])}</span></td>
-          <td>${esc(f["Admission No"])}</td><td>${esc(f["Student Name"])}</td><td>${esc(f["Class"])}</td>
+          <td>${esc(f["Admission No"])}</td><td>${esc(f["Student Name"])}</td><td>${esc(f["Class"])} (${esc(f["Stream"])})</td>
           <td>${f["Attendance %"] !== "" ? esc(f["Attendance %"])+"%" : "—"}</td>
           <td>₹${esc(f["Total Fee"])}</td>
           <td><span class="badge ${f["Payment Status"]==="Paid"?"b-ok":"b-warn"}" style="cursor:pointer" onclick="toggleExamFormPay('${esc(f["Form No"])}','${f["Payment Status"]==="Paid"?"Pending":"Paid"}')">${esc(f["Payment Status"])}</span></td>
@@ -1663,14 +1920,8 @@
         </tr>`).join("") || `<tr><td colspan="10">Abhi koi exam form fill-up nahi hua hai.</td></tr>`;
     }
 
-    function printExamFormByNo(no) {
-      const f = DB.exam_forms.find(x => String(x["Form No"]) === String(no));
-      if (f) printExamApplicationForm(f);
-    }
-    function printAdmitCardByNo(no) {
-      const f = DB.exam_forms.find(x => String(x["Form No"]) === String(no));
-      if (f) printAdmitCard(f);
-    }
+    function printExamFormByNo(no) { const f = DB.exam_forms.find(x => String(x["Form No"]) === String(no)); if (f) printExamApplicationForm(f); }
+    function printAdmitCardByNo(no) { const f = DB.exam_forms.find(x => String(x["Form No"]) === String(no)); if (f) printAdmitCard(f); }
 
     async function toggleExamFormPay(formNo, nextStatus) {
       try {
@@ -1811,7 +2062,7 @@
       const w = window.open("","_blank","width=800,height=700");
       w.document.write(`<html><head><title>Marksheet</title><style>body{font-family:Segoe UI,sans-serif;padding:24px}.box{border:2px solid #1e3a8a;padding:20px}table{width:100%;border-collapse:collapse;margin-top:14px}th,td{border:1px solid #94a3b8;padding:7px;text-align:left}</style></head><body><div class="box">
         <h2 style="text-align:center;color:#1e3a8a;margin:0">${esc(DB.school["School Name"])}</h2><h4 style="text-align:center;margin:4px 0">REPORT CARD — ${esc(examName)}</h4>
-        <p><b>Student:</b> ${esc(stu["Student Name"])} | <b>Adm No:</b> ${esc(adm)} | <b>Class:</b> ${esc(stu["Class"])} | <b>Father:</b> ${esc(stu["Father Name"])}</p>
+        <p><b>Student:</b> ${esc(stu["Student Name"])} | <b>Adm No:</b> ${esc(adm)} | <b>Class:</b> ${esc(stu["Class"])} (${esc(stuStream(stu))}) | <b>Father:</b> ${esc(stu["Father Name"])}</p>
         <table><thead><tr><th>Subject</th><th>Max</th><th>Theory</th><th>Practical</th><th>Total</th><th>Grade</th><th>Result</th></tr></thead><tbody>
         ${rows.map(r=>`<tr><td>${esc(r["Subject"])}</td><td>${esc(r["Max Marks"])}</td><td>${esc(r["Theory Marks"])}</td><td>${esc(r["Practical Marks"])}</td><td><b>${esc(r["Marks Obtained"])}</b></td><td>${esc(r["Grade"])}</td><td>${esc(r["Result"])}</td></tr>`).join("")}
         <tr><th colspan="4">Grand Total</th><th>${totObt} / ${totMax}</th><th colspan="2">${pct}%</th></tr>
@@ -1825,10 +2076,7 @@
       $("tblFeeHeads").innerHTML = DB.fee_heads.map(f => `<tr><td>${esc(f["Head Name"])}</td><td>${esc(f["Class"])}</td><td>₹${esc(f["Default Amount"])}</td><td>${esc(f["Frequency"])}</td></tr>`).join("");
       $("tblFees").innerHTML = DB.fees.slice().reverse().map(f => `<tr><td>${esc(f["Receipt No"])}</td><td>${esc(f["Date"])}</td><td>${esc(f["Academic Session"])}</td><td>${esc(f["Student Name"])}</td><td>${esc(f["Fee Head"])}</td><td>₹${esc(f["Paid (₹)"])}</td><td>₹${esc(f["Balance (₹)"])}</td><td>${esc(f["Payment Mode"])}</td><td><button class="btn btn-out btn-sm" onclick="printFeeReceiptByNo('${esc(f["Receipt No"])}')">🖨️</button></td></tr>`).join("");
     }
-    function printFeeReceiptByNo(no) {
-      const f = DB.fees.find(x => String(x["Receipt No"]) === String(no));
-      if (f) printFeeReceipt(f);
-    }
+    function printFeeReceiptByNo(no) { const f = DB.fees.find(x => String(x["Receipt No"]) === String(no)); if (f) printFeeReceipt(f); }
     async function saveFeeHead() {
       if (!$("fhName").value.trim()) return toast("Fee Head Name daalein.");
       try {
