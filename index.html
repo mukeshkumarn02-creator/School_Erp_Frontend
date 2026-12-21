@@ -361,29 +361,118 @@ tr:hover td{background:#f8fafc}
           </h3>
           <input type="hidden" id="subId" value="">
           <div class="form-grid">
-            <div><label>Class</label><input id="subCls" list="dlClasses" value="XI"></div>
+            <div><label>Class (e.g. XI, XII or All)</label><input id="subCls" list="dlClasses" value="XI"></div>
             <div><label>Stream</label><select id="subStream"><option>All</option><option>General</option><option>Arts</option><option>Science</option><option>Commerce</option><option>Vocational</option></select></div>
             <div><label>Subject Name *</label><input id="subName" placeholder="e.g. Mathematics"></div>
             <div><label>Subject Code</label><input id="subCode" placeholder="e.g. MAT"></div>
             <div><label>Max Marks</label><input id="subMax" type="number" value="100"></div>
             <div><label>Pass Marks</label><input id="subPass" type="number" value="33"></div>
-            <div><label>Type</label><select id="subType"><option>Core</option><option>Elective</option><option>Practical</option><option>MIL</option></select></div>
+            <div><label>Type</label><select id="subType"><option>Core</option><option>Elective</option><option>Practical</option><option>MIL</option><option>Fourth Elective</option></select></div>
           </div>
-          <button id="btnSaveSub" class="btn" style="margin-top:10px" onclick="saveSubject()">➕ Add Subject</button>
+          <div class="row-actions" style="margin-top:10px">
+            <button id="btnSaveSub" class="btn" onclick="saveSubject()">➕ Add Subject</button>
+            <label id="lblSubBothCls" style="display:inline-flex;align-items:center;gap:6px;margin:0;cursor:pointer;background:#eff6ff;border:1px solid #bfdbfe;padding:6px 11px;border-radius:7px;color:var(--primary);font-size:12px"><input type="checkbox" id="subBothXiXii" style="width:auto;margin:0"> XI &amp; XII dono class me ek saath add karein</label>
+          </div>
+          <div class="upload-step" style="margin-top:12px;margin-bottom:10px">
+            <div class="upload-step-title">📋 Same Subjects as Another Class (e.g. XI ke subjects XII me ya XII ke XI me 1-Click Copy karein)</div>
+            <div class="form-grid" style="align-items:end">
+              <div><label>Same As (Copy From Class)</label><select id="copySubFromCls"></select></div>
+              <div><label>Stream Filter</label><select id="copySubStream"><option value="">All Streams</option><option>All</option><option>General</option><option>Arts</option><option>Science</option><option>Commerce</option><option>Vocational</option></select></div>
+              <div><label>Target (Copy To Class)</label><select id="copySubToCls"></select></div>
+              <div><button type="button" class="btn btn-ok" style="width:100%" onclick="copySubjectsBetweenClasses()">⚡ Same As Selected Class (Copy)</button></div>
+            </div>
+          </div>
+          <div class="row-actions" style="margin-top:8px;justify-content:space-between">
+            <strong style="font-size:12.5px;color:var(--muted)">Saved Subjects (<span id="subCountLbl">0</span>)</strong>
+            <div class="row-actions">
+              <select id="subTblFilterCls" onchange="renderClassesSubjects()" style="width:140px"><option value="">All Classes</option></select>
+              <select id="subTblFilterStream" onchange="renderClassesSubjects()" style="width:140px"><option value="">All Streams</option><option>All</option><option>General</option><option>Arts</option><option>Science</option><option>Commerce</option><option>Vocational</option></select>
+            </div>
+          </div>
           <table><thead><tr><th>Class</th><th>Stream</th><th>Subject</th><th>Code</th><th>Max/Pass</th><th>Type</th><th>Actions</th></tr></thead><tbody id="tblSubjects"></tbody></table>
         </div>
 
         <div class="card">
-          <h3><span>🔗 Assign Subjects to Student</span></h3>
-          <div class="form-grid">
-            <div><label>Academic Session</label><select id="assignSessFilter" onchange="populateAssignStudentDropdown()"></select></div>
-            <div><label>Class Filter</label><select id="assignClsFilter" onchange="populateAssignStudentDropdown()"><option value="">All Classes</option></select></div>
-            <div><label>Stream Filter</label><select id="assignStreamFilter" onchange="populateAssignStudentDropdown()"><option value="">All Streams</option></select></div>
-            <div><label>Select Student</label><select id="assignStuSel" onchange="renderAssignSubChecks()"></select></div>
+          <h3>
+            <span>🔗 Assign Subjects to Students (Any Subject → Single / Multi-Tick / Same for All)</span>
+          </h3>
+
+          <!-- STEP 1: SELECT SUBJECTS -->
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:12px 14px;margin-bottom:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+              <strong style="color:var(--primary);font-size:13px">1️⃣ Step 1: Subjects Select (Tick) Karein — Selected: <span id="selSubCountLbl" class="badge b-blue">0</span></strong>
+              <div class="row-actions">
+                <select id="assignSubViewFilter" onchange="renderAssignSubChecks()" style="width:245px">
+                  <option value="ALL_UNIQUE">🔓 All Subjects (Assign Any Subject)</option>
+                  <option value="MATCH_FILTER">🎯 Match Selected Class &amp; Stream</option>
+                  <option value="CLS_XI">📘 Same as Class XI Subjects</option>
+                  <option value="CLS_XII">📗 Same as Class XII Subjects</option>
+                  <option value="STRM_Science">🔬 Science + Core/MIL Subjects</option>
+                  <option value="STRM_Arts">🎨 Arts + Core/MIL Subjects</option>
+                  <option value="STRM_Commerce">📊 Commerce + Core/MIL Subjects</option>
+                  <option value="STRM_Vocational">🛠️ Vocational + Core/MIL Subjects</option>
+                </select>
+                <button type="button" class="btn btn-out btn-sm" onclick="toggleVisibleAssignSubs(true)">☑️ Tick Visible</button>
+                <button type="button" class="btn btn-out btn-sm" onclick="clearTickedAssignSubs()">✖ Clear Subjects</button>
+              </div>
+            </div>
+            <div id="assignSubChks" class="chk-wrap"></div>
           </div>
-          <div id="assignSubChks" class="chk-wrap"></div>
-          <button class="btn btn-ok" style="margin-top:12px" onclick="saveStudentSubjects()">Save Assigned Subjects</button>
-          <table><thead><tr><th>Adm No</th><th>Student</th><th>Class</th><th>Subject</th><th>Code</th><th>Session</th></tr></thead><tbody id="tblStuSubs"></tbody></table>
+
+          <!-- STEP 2: FILTER & TICK STUDENTS -->
+          <div style="background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:12px 14px;margin-bottom:12px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+              <strong style="color:var(--primary);font-size:13px">2️⃣ Step 2: Students Filter &amp; Tick Karein — Selected: <span id="selAssignStuCount" class="badge b-ok">0</span> / <span id="totAssignStuCount">0</span></strong>
+              <div class="row-actions">
+                <button type="button" class="btn btn-sm" onclick="toggleAllAssignStudents(true)">☑️ Select All (Same for All)</button>
+                <button type="button" class="btn btn-out btn-sm" onclick="selectUnassignedStudentsOnly()">⏳ Only Unassigned</button>
+                <button type="button" class="btn btn-out btn-sm" onclick="toggleAllAssignStudents(false)">⬜ Unselect All</button>
+              </div>
+            </div>
+            <div class="form-grid" style="margin-bottom:8px">
+              <div><label>Academic Session</label><select id="assignSessFilter" onchange="renderAssignStudentChecklist()"></select></div>
+              <div><label>Class Filter</label><select id="assignClsFilter" onchange="onAssignFilterChange()"><option value="">All Classes</option></select></div>
+              <div><label>Stream Filter</label><select id="assignStreamFilter" onchange="onAssignFilterChange()"><option value="">All Streams</option></select></div>
+              <div><label>Search Student (Roll / Name / Adm)</label><input id="assignStuSearch" placeholder="Search roll / name / adm..." oninput="renderAssignStudentChecklist()"></div>
+            </div>
+            <div style="max-height:320px;overflow-y:auto;border:1px solid #cbd5e1;border-radius:8px;background:#fff">
+              <table style="margin-top:0">
+                <thead style="position:sticky;top:0;z-index:2">
+                  <tr>
+                    <th style="width:36px"><input type="checkbox" id="chkAllAssignStu" onchange="toggleAllAssignStudents(this.checked)" style="width:auto;margin:0"></th>
+                    <th>Roll No</th>
+                    <th>Adm No</th>
+                    <th>Student Name</th>
+                    <th>Class / Stream</th>
+                    <th>Currently Assigned Subjects</th>
+                    <th>Single Edit</th>
+                  </tr>
+                </thead>
+                <tbody id="tblAssignStudentsPick"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- STEP 3: SAVE / SAME FOR ALL -->
+          <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:12px 14px;margin-bottom:14px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px">
+              <div class="row-actions">
+                <strong style="color:#166534;font-size:12.5px">3️⃣ Assign Mode:</strong>
+                <label class="chk-pill" style="margin:0;background:#fff"><input type="radio" name="assignSubMode" value="replace" checked> 🔄 Set / Replace Subjects (Full Set)</label>
+                <label class="chk-pill" style="margin:0;background:#fff"><input type="radio" name="assignSubMode" value="add"> ➕ Add to Existing Subjects (Keep Old + Add Selected)</label>
+              </div>
+              <div class="row-actions">
+                <button type="button" id="btnSaveTickedStuSubs" class="btn btn-ok" onclick="saveBulkStudentSubjects(false)">💾 Assign to Ticked Students</button>
+                <button type="button" id="btnSaveAllFilteredSubs" class="btn" onclick="saveBulkStudentSubjects(true)">⚡ Selected Subjects Same for ALL Filtered</button>
+                <button type="button" class="btn btn-bad btn-sm" onclick="clearBulkStudentSubjects()" title="Clear assigned subjects of ticked students">🗑️ Clear Ticked</button>
+              </div>
+            </div>
+          </div>
+
+          <h4 style="margin:10px 0 6px;color:var(--primary);font-size:13.5px">📋 Assigned Student Subjects Summary (<span id="stuSubSummaryCount">0</span> Students)</h4>
+          <div class="table-scroll">
+            <table><thead><tr><th>Adm No</th><th>Session</th><th>Roll</th><th>Student Name</th><th>Class / Stream</th><th>Assigned Subjects</th><th>Action</th></tr></thead><tbody id="tblStuSubs"></tbody></table>
+          </div>
         </div>
       </section>
 
