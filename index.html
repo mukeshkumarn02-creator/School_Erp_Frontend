@@ -49,6 +49,9 @@
 
     .card { background:#fff; padding:16px 18px; border-radius:10px; border:1px solid var(--line); margin-bottom:16px; overflow-x:auto; }
     .card h3 { margin:0 0 12px; font-size:15px; color:var(--primary); display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px; }
+    .card-highlight { animation:flashCard 1.1s ease; }
+    @keyframes flashCard { 0%{box-shadow:0 0 0 3px rgba(37,99,235,0.55);} 100%{box-shadow:none;} }
+
     .subtabs { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:14px; border-bottom:1px solid var(--line); padding-bottom:8px; }
     .subtabs button { background:#f1f5f9; border:1px solid #cbd5e1; color:#334155; padding:7px 14px; border-radius:7px; cursor:pointer; font-weight:600; font-size:12.5px; }
     .subtabs button.active { background:var(--primary); color:#fff; border-color:var(--primary); }
@@ -63,13 +66,29 @@
     .btn-warn { background:var(--warn); }
     .btn-bad { background:var(--bad); }
     .btn-out { background:#fff; color:var(--text); border:1px solid #cbd5e1; }
-    .btn-sm { padding:4px 9px; font-size:11.5px; }
+    .btn-sm { padding:5px 10px; font-size:11.5px; }
     .row-actions { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
 
+    /* Progress Bar for Excel Student Upload */
+    .prog-wrap { margin-top:12px; padding:12px 14px; background:#f8fafc; border:1px solid #cbd5e1; border-radius:9px; }
+    .prog-top { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:7px; font-size:12.5px; font-weight:600; color:var(--primary); }
+    .prog-track { width:100%; height:14px; background:#e2e8f0; border-radius:99px; overflow:hidden; position:relative; }
+    .prog-fill { height:100%; width:0%; background:linear-gradient(90deg,#2563eb,#16a34a); border-radius:99px; transition:width 0.3s ease; position:relative; }
+    .prog-fill.working::after { content:""; position:absolute; inset:0; background:linear-gradient(120deg,transparent 25%,rgba(255,255,255,0.42) 50%,transparent 75%); background-size:200% 100%; animation:progShimmer 1.1s linear infinite; }
+    .prog-fill.err { background:linear-gradient(90deg,#dc2626,#ef4444); }
+    .prog-stats { display:flex; flex-wrap:wrap; gap:12px; margin-top:7px; font-size:11.5px; color:#475569; }
+    @keyframes progShimmer { 0%{background-position:200% 0;} 100%{background-position:-200% 0;} }
+
+    /* Tables & Sticky Actions Column */
+    .table-scroll { width:100%; overflow-x:auto; }
     table { width:100%; border-collapse:collapse; margin-top:8px; font-size:12.5px; }
     th, td { padding:8px 9px; border-bottom:1px solid var(--line); text-align:left; vertical-align:middle; }
     th { background:#f8fafc; color:#475569; font-weight:600; white-space:nowrap; }
     tr:hover td { background:#f8fafc; }
+    .stu-tbl th.act-col, .stu-tbl td.act-col { position:sticky; right:0; background:#fff; box-shadow:-4px 0 8px rgba(15,23,42,0.06); z-index:2; white-space:nowrap; }
+    .stu-tbl th.act-col { background:#f8fafc; z-index:3; }
+    .stu-tbl tr:hover td.act-col { background:#f1f5f9; }
+
     .badge { display:inline-block; padding:2px 8px; border-radius:99px; font-size:11px; font-weight:700; }
     .b-ok { background:#dcfce7; color:#166534; }
     .b-warn { background:#fef3c7; color:#92400e; }
@@ -194,7 +213,7 @@
           </div>
         </section>
 
-        <!-- 2. STUDENTS (EXACT 37-COLUMN FORM + EXCEL IMPORT/EXPORT) -->
+        <!-- 2. STUDENTS (EXACT 37-COLUMN FORM + CHUNKED EXCEL PROGRESS BAR + EDIT/DELETE) -->
         <section id="sec-students" class="hidden">
           <div class="card">
             <h3>
@@ -209,11 +228,23 @@
               <label style="display:flex;align-items:center;gap:5px;margin:0;cursor:pointer">
                 <input type="checkbox" id="impOverwrite" style="width:auto"> Update existing Admission No
               </label>
-              <button class="btn btn-ok" onclick="importExcelStudents()">Import Excel</button>
+              <button id="btnImportExcel" class="btn btn-ok" onclick="importExcelStudents()">⬆️ Import Excel</button>
+              <button id="btnCancelImport" class="btn btn-bad btn-sm hidden" onclick="CANCEL_IMPORT=true">✖ Cancel</button>
+            </div>
+            <!-- Live Upload Progress Bar -->
+            <div id="uploadProgBox" class="prog-wrap hidden">
+              <div class="prog-top">
+                <span id="uploadProgLabel">Preparing upload...</span>
+                <span id="uploadProgPct">0%</span>
+              </div>
+              <div class="prog-track">
+                <div id="uploadProgFill" class="prog-fill working"></div>
+              </div>
+              <div id="uploadProgStats" class="prog-stats"></div>
             </div>
           </div>
 
-          <div class="card">
+          <div id="stuFormCard" class="card">
             <h3>
               <span id="stuFormTitle">➕ Student Admission / Edit Form (37 Fields)</span>
               <div class="row-actions">
@@ -272,8 +303,9 @@
               <div><label>Student App Enabled</label><select id="f_appena"><option>Yes</option><option>No</option></select></div>
               <div><label>Student App Disabled Message</label><input id="f_appmsg"></div>
             </div>
-            <div style="margin-top:14px">
-              <button class="btn btn-ok" onclick="saveStudentForm()">💾 Save Student Record</button>
+            <div class="row-actions" style="margin-top:14px">
+              <button id="btnSaveStu" class="btn btn-ok" onclick="saveStudentForm()">💾 Save Student Record</button>
+              <button id="btnCancelEditStu" class="btn btn-out hidden" onclick="clearStudentForm()">Cancel Edit</button>
             </div>
           </div>
 
@@ -286,10 +318,18 @@
                 <input id="stuSearch" placeholder="Search name/adm/roll/mob..." oninput="renderStudents()" style="width:210px">
               </div>
             </h3>
-            <table>
-              <thead><tr><th>Adm No</th><th>Session</th><th>Roll</th><th>Student Name</th><th>Class</th><th>Father</th><th>Mobile</th><th>PEN</th><th>Status</th><th>Actions</th></tr></thead>
-              <tbody id="tblStudents"></tbody>
-            </table>
+            <div class="table-scroll">
+              <table class="stu-tbl">
+                <thead>
+                  <tr>
+                    <th>Adm No</th><th>Session</th><th>Roll</th><th>Student Name</th>
+                    <th>Class</th><th>Father</th><th>Mobile</th><th>PEN</th><th>Status</th>
+                    <th class="act-col">Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="tblStudents"></tbody>
+              </table>
+            </div>
           </div>
         </section>
 
@@ -719,6 +759,8 @@
       notices: [], users: []
     };
     let ACTIVE_EXAM_CAT = "CHSE Exam";
+    let CURRENT_STU_LIST = [];
+    let CANCEL_IMPORT = false;
 
     const $ = id => document.getElementById(id);
     const esc = v => String(v === undefined || v === null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
@@ -729,6 +771,20 @@
       const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
       clearTimeout(window._tTimer);
       window._tTimer = setTimeout(() => t.classList.add("hidden"), 4200);
+    }
+
+    function setUploadProgress(pct, label, statsHtml, state) {
+      const box = $("uploadProgBox");
+      const fill = $("uploadProgFill");
+      box.classList.remove("hidden");
+      const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+      fill.style.width = clamped + "%";
+      $("uploadProgPct").textContent = clamped + "%";
+      $("uploadProgLabel").textContent = label || "";
+      $("uploadProgStats").innerHTML = statsHtml || "";
+      fill.classList.remove("working", "err");
+      if (state === "working") fill.classList.add("working");
+      if (state === "err") fill.classList.add("err");
     }
 
     async function apiPost(payload) {
@@ -938,29 +994,31 @@
       fillSettings();
     }
 
-    // ---------- STUDENTS (37 COLS) ----------
+    // ---------- STUDENTS (37 COLS + STICKY EDIT/DELETE + CHUNKED PROGRESS BAR) ----------
     function renderStudents() {
       const q = ($("stuSearch").value || "").toLowerCase();
       const cls = $("stuFilterCls").value;
       const allSess = $("stuAllSess").checked;
-      const list = DB.students.filter(s => {
+      CURRENT_STU_LIST = DB.students.filter(s => {
         if (!allSess && String(s["Academic Session"] || "") !== DB.activeSession) return false;
         if (cls && String(s["Class"] || "") !== cls) return false;
         if (!q) return true;
         return [s["Admission No"], s["Student Name"], s["Roll No"], s["Father Name"], s["Mobile No"], s["PEN No"]]
           .some(v => String(v || "").toLowerCase().includes(q));
       });
-      $("stuCountLbl").textContent = list.length;
-      $("tblStudents").innerHTML = list.map(s => {
+      $("stuCountLbl").textContent = CURRENT_STU_LIST.length;
+      $("tblStudents").innerHTML = CURRENT_STU_LIST.map((s, idx) => {
         const st = stuStatus(s);
         return `<tr>
           <td>${esc(s["Admission No"])}</td><td>${esc(s["Academic Session"])}</td><td>${esc(s["Roll No"])}</td>
           <td><b>${esc(s["Student Name"])}</b></td><td>${esc(s["Class"])}-${esc(s["Section"])}</td>
           <td>${esc(s["Father Name"])}</td><td>${esc(s["Mobile No"])}</td><td>${esc(s["PEN No"])}</td>
           <td><span class="badge ${st==="Active"?"b-ok":"b-warn"}">${esc(st)}</span></td>
-          <td class="row-actions">
-            <button class="btn btn-out btn-sm" onclick="editStudent('${esc(s["Admission No"])}')">Edit</button>
-            <button class="btn btn-bad btn-sm" onclick="delRecord('Students','Admission No','${esc(s["Admission No"])}')">Del</button>
+          <td class="act-col">
+            <div class="row-actions" style="flex-wrap:nowrap">
+              <button type="button" class="btn btn-sm" onclick="editStudentByIdx(${idx})" title="Edit Student">✏️ Edit</button>
+              <button type="button" class="btn btn-bad btn-sm" onclick="deleteStudentByIdx(${idx})" title="Delete Student">🗑️ Delete</button>
+            </div>
           </td>
         </tr>`;
       }).join("") || `<tr><td colspan="10">Is session/filter me koi student nahi mila.</td></tr>`;
@@ -972,13 +1030,26 @@
 
     function clearStudentForm() {
       ["f_adm","f_roll","f_name","f_dob","f_blood","f_rel","f_prev","f_pen","f_apaar","f_aadhaar","f_father","f_faadhaar","f_focc","f_mother","f_maadhaar","f_mocc","f_mob","f_altmob","f_addr","f_vil","f_dist","f_pin","f_busstop","f_appuid","f_apppwd","f_appmsg"].forEach(id => $(id).value = "");
-      $("f_sess").value = DB.activeSession; $("f_state").value = "Odisha"; $("f_status").value = "Active";
+      $("f_sess").value = DB.activeSession;
+      $("f_cls").value = "Class 1"; $("f_sec").value = "A";
+      $("f_gender").value = "Male"; $("f_cat").value = "General";
+      $("f_doa").value = todayIso(); $("f_state").value = "Odisha";
+      $("f_status").value = "Active"; $("f_hostel").value = "No";
+      $("f_bus").value = "No"; $("f_appena").value = "Yes";
       $("stuFormTitle").textContent = "➕ Student Admission / Edit Form (37 Fields)";
+      $("btnSaveStu").textContent = "💾 Save Student Record";
+      $("btnCancelEditStu").classList.add("hidden");
+      showStuTab("sTabBasic", document.querySelector("#stuFormCard .subtabs button"));
     }
 
-    function editStudent(adm) {
-      const s = DB.students.find(x => String(x["Admission No"]) === String(adm));
+    function editStudentByIdx(idx) {
+      const s = CURRENT_STU_LIST[idx];
       if (!s) return;
+      editStudentObj(s);
+    }
+
+    function editStudentObj(s) {
+      showStuTab("sTabBasic", document.querySelector("#stuFormCard .subtabs button"));
       $("f_adm").value = s["Admission No"] || ""; $("f_sess").value = s["Academic Session"] || DB.activeSession;
       $("f_roll").value = s["Roll No"] || ""; $("f_cls").value = s["Class"] || ""; $("f_sec").value = s["Section"] || "A";
       $("f_name").value = s["Student Name"] || ""; $("f_dob").value = String(s["DOB"] || "").slice(0,10);
@@ -995,13 +1066,35 @@
       $("f_busstop").value = s["Bus Stop / Route"] || ""; $("f_hostel").value = s["Hostel (Yes/No)"] || "No"; $("f_bus").value = s["Bus (Yes/No)"] || "No";
       $("f_appuid").value = s["Student App User ID"] || ""; $("f_apppwd").value = s["Student App Password"] || "";
       $("f_appena").value = s["Student App Enabled"] || "Yes"; $("f_appmsg").value = s["Student App Disabled Message"] || "";
-      $("stuFormTitle").textContent = "✏️ Editing Student: " + adm;
-      window.scrollTo({ top: 0, behavior: "smooth" });
+      $("stuFormTitle").textContent = "✏️ Editing Student: " + (s["Admission No"] || s["Student Name"]);
+      $("btnSaveStu").textContent = "✅ Update Student Record";
+      $("btnCancelEditStu").classList.remove("hidden");
+      const card = $("stuFormCard");
+      card.scrollIntoView({ behavior: "smooth", block: "start" });
+      card.classList.remove("card-highlight");
+      void card.offsetWidth;
+      card.classList.add("card-highlight");
+    }
+
+    async function deleteStudentByIdx(idx) {
+      const s = CURRENT_STU_LIST[idx];
+      if (!s) return;
+      const adm = String(s["Admission No"] || "").trim();
+      if (!adm) return toast("Is student ka Admission No khali hai. Pehle Google Sheet me Admission No daalein.");
+      if (!confirm(`Delete student "${s["Student Name"]}" (${adm})?`)) return;
+      try {
+        toast("Student delete ho raha hai...");
+        const res = await apiPost({ action: "delete_record", school_id: DB.school_id, tab: "Students", key_col: "Admission No", key_val: adm });
+        if (res.success) { toast("Deleted: " + adm); await loadAllData(); }
+        else toast(res.error);
+      } catch (e) { toast("Delete failed: " + e.message); }
     }
 
     async function saveStudentForm() {
       const name = $("f_name").value.trim();
       if (!name) return toast("Student Name zaroori hai.");
+      const btn = $("btnSaveStu");
+      btn.disabled = true;
       const student = {
         "Admission No": $("f_adm").value.trim(), "PEN No": $("f_pen").value.trim(), "APAAR ID": $("f_apaar").value.trim(),
         "Roll No": $("f_roll").value.trim(), "Academic Session": $("f_sess").value.trim() || DB.activeSession,
@@ -1020,10 +1113,12 @@
         "Student App Enabled": $("f_appena").value, "Student App Disabled Message": $("f_appmsg").value.trim()
       };
       try {
+        toast("Saving student record...");
         const res = await apiPost({ action: "save_student", school_id: DB.school_id, student });
-        if (res.success) { toast((res.updated ? "Updated: " : "Added: ") + res.admission_no); clearStudentForm(); loadAllData(); }
+        if (res.success) { toast((res.updated ? "Updated: " : "Added: ") + res.admission_no); clearStudentForm(); await loadAllData(); }
         else toast(res.error);
       } catch (e) { toast("Save failed: " + e.message); }
+      finally { btn.disabled = false; }
     }
 
     function downloadSampleExcel37() {
@@ -1047,18 +1142,115 @@
 
     function importExcelStudents() {
       const file = $("excelFile").files[0];
-      if (!file) return toast("Excel file select karein.");
+      if (!file) return toast("Pehle Excel file select karein.");
+      const btn = $("btnImportExcel");
+      const cancelBtn = $("btnCancelImport");
+      const overwrite = $("impOverwrite").checked;
+      CANCEL_IMPORT = false;
+      btn.disabled = true;
+      cancelBtn.classList.remove("hidden");
+      setUploadProgress(5, "Excel file read ho rahi hai...", `<span>File: <b>${esc(file.name)}</b></span>`, "working");
+
       const reader = new FileReader();
+      reader.onerror = () => {
+        setUploadProgress(100, "Excel file read karne me error aaya.", "", "err");
+        btn.disabled = false;
+        cancelBtn.classList.add("hidden");
+      };
       reader.onload = async e => {
+        let imported = 0, updated = 0, skipped = 0, failed = 0, processed = 0;
         try {
           const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
-          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
-          if (!rows.length) return toast("Excel me koi data nahi mila.");
-          toast(rows.length + " rows upload ho rahi hain...");
-          const res = await apiPost({ action: "import_students_bulk", school_id: DB.school_id, students: rows, overwrite: $("impOverwrite").checked });
-          if (res.success) { toast(`Imported: ${res.imported}, Updated: ${res.updated}, Skipped: ${res.skipped}`); loadAllData(); }
-          else toast(res.error);
-        } catch (err) { toast("Import failed: " + err.message); }
+          const rawRows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+          const rows = rawRows.map(r => {
+            const clean = {};
+            Object.keys(r).forEach(k => clean[String(k).trim()] = r[k]);
+            return clean;
+          }).filter(r => Object.values(r).some(v => String(v || "").trim() !== ""));
+
+          if (!rows.length) {
+            setUploadProgress(0, "Excel me koi valid row nahi mili.", "", "err");
+            return toast("Excel me koi data nahi mila.");
+          }
+
+          rows.forEach(r => {
+            if (!String(r["Academic Session"] || r.academic_session || "").trim()) {
+              r["Academic Session"] = DB.activeSession;
+            }
+          });
+
+          const total = rows.length;
+          const CHUNK_SIZE = 20;
+          const totalBatches = Math.ceil(total / CHUNK_SIZE);
+
+          for (let b = 0; b < totalBatches; b++) {
+            if (CANCEL_IMPORT) {
+              setUploadProgress(
+                10 + (processed / total) * 80,
+                `Upload cancelled (${processed} / ${total} students)`,
+                `<span>Imported: <b>${imported}</b></span><span>Updated: <b>${updated}</b></span><span>Skipped: <b>${skipped}</b></span>`,
+                "err"
+              );
+              toast("Upload cancelled.");
+              break;
+            }
+            const chunk = rows.slice(b * CHUNK_SIZE, (b + 1) * CHUNK_SIZE);
+            setUploadProgress(
+              10 + (processed / total) * 80,
+              `Uploading batch ${b + 1} / ${totalBatches} (${processed} / ${total} students)...`,
+              `<span>Total: <b>${total}</b></span><span>Imported: <b>${imported}</b></span><span>Updated: <b>${updated}</b></span><span>Skipped: <b>${skipped}</b></span>`,
+              "working"
+            );
+
+            const res = await apiPost({ action: "import_students_bulk", school_id: DB.school_id, students: chunk, overwrite });
+            if (!res.success) {
+              failed += chunk.length;
+              throw new Error(`Batch ${b + 1} error: ` + (res.error || "Upload rejected"));
+            }
+            imported += Number(res.imported || 0);
+            updated += Number(res.updated || 0);
+            skipped += Number(res.skipped || 0);
+            processed += chunk.length;
+
+            setUploadProgress(
+              10 + (processed / total) * 80,
+              `Uploaded ${processed} / ${total} students...`,
+              `<span>Total: <b>${total}</b></span><span>Imported: <b>${imported}</b></span><span>Updated: <b>${updated}</b></span><span>Skipped: <b>${skipped}</b></span>`,
+              "working"
+            );
+          }
+
+          if (!CANCEL_IMPORT) {
+            setUploadProgress(
+              95,
+              "Database sync ho raha hai...",
+              `<span>Total: <b>${total}</b></span><span>Imported: <b>${imported}</b></span><span>Updated: <b>${updated}</b></span><span>Skipped: <b>${skipped}</b></span>`,
+              "working"
+            );
+            await loadAllData();
+            setUploadProgress(
+              100,
+              `✅ Upload Complete! (${processed} / ${total} students)`,
+              `<span>Imported: <b style="color:#16a34a">${imported}</b></span><span>Updated: <b style="color:#2563eb">${updated}</b></span><span>Skipped: <b style="color:#d97706">${skipped}</b></span>`,
+              "done"
+            );
+            toast(`Imported: ${imported}, Updated: ${updated}, Skipped: ${skipped}`);
+            $("excelFile").value = "";
+          } else if (imported > 0 || updated > 0) {
+            await loadAllData();
+          }
+        } catch (err) {
+          setUploadProgress(
+            100,
+            "Upload failed: " + err.message,
+            `<span>Imported: <b>${imported}</b></span><span>Updated: <b>${updated}</b></span><span>Skipped: <b>${skipped}</b></span><span>Failed: <b style="color:#dc2626">${failed}</b></span>`,
+            "err"
+          );
+          toast("Import failed: " + err.message);
+        } finally {
+          btn.disabled = false;
+          cancelBtn.classList.add("hidden");
+        }
       };
       reader.readAsArrayBuffer(file);
     }
