@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Soumya Smart School ERP — Full Cloud Edition</title>
-  <script src="[https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js](https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js)"></script>
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
     :root { --primary:#1e3a8a; --accent:#2563eb; --bg:#f1f5f9; --card:#ffffff; --text:#0f172a; --muted:#64748b; --line:#e2e8f0; --ok:#16a34a; --warn:#d97706; --bad:#dc2626; }
     * { box-sizing:border-box; font-family:'Segoe UI',system-ui,-apple-system,sans-serif; }
@@ -79,8 +79,9 @@
     .chk-wrap { display:flex; flex-wrap:wrap; gap:8px; margin-top:6px; }
     .chk-pill { display:flex; align-items:center; gap:6px; background:#f8fafc; border:1px solid #cbd5e1; padding:6px 10px; border-radius:7px; cursor:pointer; font-size:12.5px; }
     .chk-pill input { width:auto; margin:0; }
+    .info-box { margin-top:12px; padding:12px; border-radius:8px; background:#f8fafc; border:1px solid var(--line); font-size:12.5px; }
 
-    .toast { position:fixed; bottom:18px; right:18px; background:#0f172a; color:#fff; padding:11px 16px; border-radius:8px; z-index:9999; max-width:380px; box-shadow:0 12px 28px rgba(0,0,0,0.28); }
+    .toast { position:fixed; bottom:18px; right:18px; background:#0f172a; color:#fff; padding:11px 16px; border-radius:8px; z-index:9999; max-width:420px; box-shadow:0 12px 28px rgba(0,0,0,0.28); word-break:break-word; }
 
     @media (max-width:850px) {
       .app-layout { flex-direction:column; }
@@ -102,7 +103,7 @@
         <button id="tabReg" onclick="switchAuthTab('register')">New School Register</button>
       </div>
       <div id="loginBox">
-        <div style="margin-bottom:10px"><label>School ID</label><input id="lSchoolId" placeholder="e.g. SCH-2026-4821"></div>
+        <div style="margin-bottom:10px"><label>School ID</label><input id="lSchoolId" placeholder="e.g. SCH-2026-8843"></div>
         <div style="margin-bottom:10px"><label>Username</label><input id="lUser" value="admin"></div>
         <div style="margin-bottom:14px"><label>Password</label><input id="lPass" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter')doLogin()"></div>
         <button id="btnLogin" class="btn" style="width:100%;padding:11px" onclick="doLogin()">Login to ERP</button>
@@ -173,7 +174,7 @@
           <div class="kpi-grid">
             <div class="kpi"><small>Active Students (<span class="sessLbl"></span>)</small><h3 id="kpiStudents">0</h3></div>
             <div class="kpi" style="border-left-color:#8b5cf6"><small>Boys / Girls</small><h3 id="kpiRatio">0 / 0</h3></div>
-            <div class="kpi" style="border-left-color:#0ea5e9"><small>Today's Attendance</small><h3 id="kpiAtt">0%</h3></div>
+            <div class="kpi" style="border-left-color:#0ea5e9"><small>Today's Attendance</small><h3 id="kpiAtt">—</h3></div>
             <div class="kpi" style="border-left-color:#16a34a"><small>Fees Collected (<span class="sessLbl"></span>)</small><h3 id="kpiFees">₹0</h3></div>
             <div class="kpi" style="border-left-color:#d97706"><small>Exam Forms Filled</small><h3 id="kpiForms">0</h3></div>
             <div class="kpi" style="border-left-color:#ec4899"><small>Classes / Subjects</small><h3 id="kpiClsSub">0 / 0</h3></div>
@@ -384,6 +385,7 @@
               <div><label>General Conduct</label><input id="tcConduct" value="Good"></div>
               <div><label>Fee Clearance</label><select id="tcFeeSt"><option>Cleared</option><option>Pending</option></select></div>
             </div>
+            <div id="tcPreviewBox" class="info-box">Student select karein details preview karne ke liye.</div>
             <button class="btn btn-ok" style="margin-top:12px" onclick="issueTc()">Issue & Save TC</button>
           </div>
           <div class="card">
@@ -455,9 +457,7 @@
                 <div><label>Eligibility Override</label><select id="efEligSt"><option>Eligible</option><option>Hold</option><option>Not Eligible</option></select></div>
               </div>
 
-              <div id="efInfoBox" style="margin-top:12px;padding:12px;border-radius:8px;background:#f8fafc;border:1px solid var(--line);font-size:12.5px">
-                Pehle upar se Exam Name aur Student select karein.
-              </div>
+              <div id="efInfoBox" class="info-box">Pehle upar se Exam Name aur Student select karein.</div>
               <div style="margin-top:10px">
                 <label>Exam Subjects (Auto-loaded from Subject Assign, edit/tick as needed):</label>
                 <div id="efSubChks" class="chk-wrap"></div>
@@ -699,7 +699,7 @@
   <div id="toast" class="toast hidden"></div>
 
   <script>
-    const API_URL = "[https://script.google.com/macros/s/AKfycbyq64cahrKFX7bt4oq6NhUr42jsk8WwEkAxCROYoR16LN96t71sgA7oEAh81HgKcTGl/exec](https://script.google.com/macros/s/AKfycbyq64cahrKFX7bt4oq6NhUr42jsk8WwEkAxCROYoR16LN96t71sgA7oEAh81HgKcTGl/exec)";
+    const API_URL = "https://script.google.com/macros/s/AKfycbyq64cahrKFX7bt4oq6NhUr42jsk8WwEkAxCROYoR16LN96t71sgA7oEAh81HgKcTGl/exec".trim();
 
     const STUDENT_HEADERS_37 = [
       "Admission No","PEN No","APAAR ID","Roll No","Academic Session","Class","Section",
@@ -723,14 +723,18 @@
     const $ = id => document.getElementById(id);
     const esc = v => String(v === undefined || v === null ? "" : v).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");
     const todayIso = () => new Date().toISOString().slice(0,10);
+    const stuStatus = s => String(s["Status"] || "Active").trim() || "Active";
 
     function toast(msg) {
       const t = $("toast"); t.textContent = msg; t.classList.remove("hidden");
       clearTimeout(window._tTimer);
-      window._tTimer = setTimeout(() => t.classList.add("hidden"), 3800);
+      window._tTimer = setTimeout(() => t.classList.add("hidden"), 4200);
     }
 
     async function apiPost(payload) {
+      if (!API_URL || !API_URL.startsWith("https://script.google.com/macros/s/") || !API_URL.endsWith("/exec")) {
+        throw new Error("API_URL galat hai. Sirf Google Apps Script /exec URL daalein. Current: " + API_URL);
+      }
       const res = await fetch(API_URL, {
         method: "POST",
         redirect: "follow",
@@ -738,8 +742,9 @@
         body: JSON.stringify(payload)
       });
       const text = await res.text();
+      if (!res.ok) throw new Error("HTTP " + res.status + " (" + res.url + "): " + text.slice(0, 140));
       try { return JSON.parse(text); }
-      catch (_) { throw new Error("HTTP " + res.status + ": " + text.slice(0, 160)); }
+      catch (_) { throw new Error("Non-JSON response (HTTP " + res.status + "): " + text.slice(0, 140)); }
     }
 
     // ---------- AUTH ----------
@@ -751,20 +756,23 @@
     }
 
     async function doRegister() {
+      if (!$("rSchoolName").value.trim() || !$("rUser").value.trim() || !$("rPass").value.trim()) {
+        return toast("School Name, Username aur Password zaroori hai.");
+      }
       $("btnReg").disabled = true;
       toast("School aur alag Google Sheet database ban raha hai...");
       try {
         const res = await apiPost({
           action: "register_school",
-          school_name: $("rSchoolName").value, mobile: $("rMobile").value,
-          address: $("rAddress").value, username: $("rUser").value, password: $("rPass").value
+          school_name: $("rSchoolName").value.trim(), mobile: $("rMobile").value.trim(),
+          address: $("rAddress").value.trim(), username: $("rUser").value.trim(), password: $("rPass").value
         });
         if (!res.success) return toast("Error: " + res.error);
         alert("School Registered!\nAapka School ID: " + res.school_id + "\nIsse note kar lein.");
         $("lSchoolId").value = res.school_id;
         switchAuthTab("login");
       } catch (e) {
-        alert("Error:\n" + e.message);
+        alert("Registration Error:\n" + e.message);
       } finally { $("btnReg").disabled = false; }
     }
 
@@ -773,7 +781,7 @@
       if (!sid) return toast("School ID daalein.");
       $("btnLogin").disabled = true;
       try {
-        const res = await apiPost({ action: "login", school_id: sid, username: $("lUser").value, password: $("lPass").value });
+        const res = await apiPost({ action: "login", school_id: sid, username: $("lUser").value.trim(), password: $("lPass").value });
         if (!res.success) return toast(res.error);
         openApp(sid, res.school);
       } catch (e) {
@@ -803,26 +811,23 @@
 
     // ---------- NAVIGATION & SESSION ----------
     function go(sec, btn) {
-      document.querySelectorAll("main section, .content > section").forEach(s => s.classList.add("hidden"));
+      document.querySelectorAll(".content > section").forEach(s => s.classList.add("hidden"));
       $("sec-" + sec).classList.remove("hidden");
       document.querySelectorAll(".menu-btn").forEach(b => b.classList.remove("active"));
-      if (btn) btn.classList.add("active");
-      else {
-        const found = document.querySelector(`.menu-btn[data-sec="${sec}"]`);
-        if (found) found.classList.add("active");
-      }
-      $("pageTitle").textContent = btn ? btn.textContent.trim() : sec.toUpperCase();
+      const target = btn || document.querySelector(`.menu-btn[data-sec="${sec}"]`);
+      if (target) target.classList.add("active");
+      $("pageTitle").textContent = target ? target.textContent.trim() : sec.toUpperCase();
     }
 
     function openExamCategory(cat, btn) {
       ACTIVE_EXAM_CAT = cat;
       $("exCat").value = cat;
       $("examHeaderTitle").textContent = (cat === "CHSE Exam" ? "🎓 " : cat === "HSC Exam" ? "🏫 " : "📝 ") + cat;
-      document.querySelectorAll("main section, .content > section").forEach(s => s.classList.add("hidden"));
+      document.querySelectorAll(".content > section").forEach(s => s.classList.add("hidden"));
       $("sec-exams").classList.remove("hidden");
       document.querySelectorAll(".menu-btn").forEach(b => b.classList.remove("active"));
-      const targetBtn = btn || document.querySelector(`.menu-btn[data-ecat="${cat}"]`);
-      if (targetBtn) targetBtn.classList.add("active");
+      const target = btn || document.querySelector(`.menu-btn[data-ecat="${cat}"]`);
+      if (target) target.classList.add("active");
       $("pageTitle").textContent = cat;
       renderExamModule();
     }
@@ -834,11 +839,11 @@
     }
     function showStuTab(id, btn) {
       ["sTabBasic","sTabParent","sTabAddr","sTabTrans"].forEach(t => $(t).classList.toggle("hidden", t !== id));
-      btn.parentNode.querySelectorAll("button").forEach(b => b.classList.remove("active")); btn.classList.add("active");
+      if (btn) { btn.parentNode.querySelectorAll("button").forEach(b => b.classList.remove("active")); btn.classList.add("active"); }
     }
     function showFeeTab(id, btn) {
       ["feeTabCol","feeTabHead","feeTabLed"].forEach(t => $(t).classList.toggle("hidden", t !== id));
-      btn.parentNode.querySelectorAll("button").forEach(b => b.classList.remove("active")); btn.classList.add("active");
+      if (btn) { btn.parentNode.querySelectorAll("button").forEach(b => b.classList.remove("active")); btn.classList.add("active"); }
     }
 
     async function loadAllData() {
@@ -847,9 +852,11 @@
         const res = await apiPost({ action: "get_all_data", school_id: DB.school_id });
         if (!res.success) return toast("Sync Error: " + res.error);
         Object.keys(res).forEach(k => { if (k in DB) DB[k] = res[k]; });
+        if (!Array.isArray(DB.sessions) || !DB.sessions.length) DB.sessions = ["2024-25","2025-26","2026-27","2027-28"];
         const savedSess = localStorage.getItem("soumya_erp_sess");
         if (savedSess && DB.sessions.includes(savedSess)) DB.activeSession = savedSess;
         else DB.activeSession = res.default_session || "2026-27";
+        if (!DB.sessions.includes(DB.activeSession)) DB.sessions.push(DB.activeSession);
         renderEverything();
         toast("All ERP data synced!");
       } catch (e) { toast("Sync Failed: " + e.message); }
@@ -865,36 +872,37 @@
       const s = prompt("Naya Academic Session enter karein (e.g. 2028-29):");
       if (!s) return;
       const clean = s.trim();
+      if (!clean) return;
       if (!DB.sessions.includes(clean)) DB.sessions.push(clean);
       DB.activeSession = clean;
       localStorage.setItem("soumya_erp_sess", clean);
-      await apiPost({ action: "save_sessions", school_id: DB.school_id, sessions: DB.sessions, default_session: clean });
-      renderEverything();
-      toast("Session " + clean + " add ho gaya!");
+      try {
+        const res = await apiPost({ action: "save_sessions", school_id: DB.school_id, sessions: DB.sessions, default_session: clean });
+        if (!res.success) return toast(res.error);
+        renderEverything();
+        toast("Session " + clean + " add ho gaya!");
+      } catch (e) { toast("Error: " + e.message); }
     }
 
     // ---------- RENDER ALL ----------
     function renderEverything() {
       $("navSchoolName").textContent = DB.school["School Name"] || "School ERP";
-      // Global Session select
-      $("globalSession").innerHTML = DB.sessions.map(s => `<option ${s===DB.activeSession?"selected":""}>${esc(s)}</option>`).join("");
+      $("globalSession").innerHTML = DB.sessions.map(s => `<option value="${esc(s)}" ${s===DB.activeSession?"selected":""}>${esc(s)}</option>`).join("");
       document.querySelectorAll(".sessLbl").forEach(el => el.textContent = DB.activeSession);
       $("f_sess").value = DB.activeSession;
       $("prFromSess").value = DB.activeSession;
       $("exSess").value = DB.activeSession;
 
-      // Datalists
       const classNames = [...new Set([...DB.classes.map(c => c["Class Name"]), ...DB.students.map(s => s["Class"])].filter(Boolean))];
       $("dlClasses").innerHTML = classNames.map(c => `<option value="${esc(c)}">`).join("");
-      $("dlSubjects").innerHTML = [...new Set(DB.subjects.map(s => s["Subject Name"]))].map(s => `<option value="${esc(s)}">`).join("");
-      $("dlFeeHeads").innerHTML = [...new Set(DB.fee_heads.map(f => f["Head Name"]))].map(f => `<option value="${esc(f)}">`).join("");
+      $("dlSubjects").innerHTML = [...new Set(DB.subjects.map(s => s["Subject Name"]).filter(Boolean))].map(s => `<option value="${esc(s)}">`).join("");
+      $("dlFeeHeads").innerHTML = [...new Set(DB.fee_heads.map(f => f["Head Name"]).filter(Boolean))].map(s => `<option value="${esc(s)}">`).join("");
 
       const clsOpts = classNames.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
       $("stuFilterCls").innerHTML = `<option value="">All Classes</option>` + clsOpts;
       $("prFromCls").innerHTML = clsOpts; $("attCls").innerHTML = clsOpts; $("mkClsSel").innerHTML = clsOpts;
 
-      // Dashboard KPIs
-      const sessStu = DB.students.filter(s => String(s["Academic Session"] || "") === DB.activeSession && s["Status"] === "Active");
+      const sessStu = DB.students.filter(s => String(s["Academic Session"] || "") === DB.activeSession && stuStatus(s) === "Active");
       const boys = sessStu.filter(s => String(s["Gender"] || "").toLowerCase() === "male").length;
       const girls = sessStu.filter(s => String(s["Gender"] || "").toLowerCase() === "female").length;
       const todayAtt = DB.attendance.filter(a => a["Date"] === todayIso());
@@ -909,9 +917,8 @@
       $("kpiForms").textContent = sessForms;
       $("kpiClsSub").textContent = `${classNames.length} / ${DB.subjects.length}`;
 
-      // Student selects
       const allStuOpts = DB.students.map(s => `<option value="${esc(s["Admission No"])}">${esc(s["Student Name"])} (${esc(s["Class"])} • ${esc(s["Academic Session"])} • ${esc(s["Admission No"])})</option>`).join("");
-      const activeStuOpts = DB.students.filter(s => s["Status"] === "Active").map(s => `<option value="${esc(s["Admission No"])}">${esc(s["Student Name"])} (${esc(s["Class"])} - ${esc(s["Admission No"])})</option>`).join("");
+      const activeStuOpts = DB.students.filter(s => stuStatus(s) === "Active").map(s => `<option value="${esc(s["Admission No"])}">${esc(s["Student Name"])} (${esc(s["Class"])} - ${esc(s["Admission No"])})</option>`).join("");
       $("assignStuSel").innerHTML = activeStuOpts || `<option value="">No Students</option>`;
       $("feeStuSel").innerHTML = allStuOpts || `<option value="">No Students</option>`;
       $("faStuSel").innerHTML = activeStuOpts || `<option value="">No Students</option>`;
@@ -922,6 +929,7 @@
       renderClassesSubjects();
       renderFees();
       renderTcs();
+      fillTcPreview();
       renderExamModule();
       renderCashbook();
       renderStore();
@@ -943,17 +951,19 @@
           .some(v => String(v || "").toLowerCase().includes(q));
       });
       $("stuCountLbl").textContent = list.length;
-      $("tblStudents").innerHTML = list.map(s => `
-        <tr>
+      $("tblStudents").innerHTML = list.map(s => {
+        const st = stuStatus(s);
+        return `<tr>
           <td>${esc(s["Admission No"])}</td><td>${esc(s["Academic Session"])}</td><td>${esc(s["Roll No"])}</td>
           <td><b>${esc(s["Student Name"])}</b></td><td>${esc(s["Class"])}-${esc(s["Section"])}</td>
           <td>${esc(s["Father Name"])}</td><td>${esc(s["Mobile No"])}</td><td>${esc(s["PEN No"])}</td>
-          <td><span class="badge ${s["Status"]==="Active"?"b-ok":"b-warn"}">${esc(s["Status"])}</span></td>
+          <td><span class="badge ${st==="Active"?"b-ok":"b-warn"}">${esc(st)}</span></td>
           <td class="row-actions">
             <button class="btn btn-out btn-sm" onclick="editStudent('${esc(s["Admission No"])}')">Edit</button>
             <button class="btn btn-bad btn-sm" onclick="delRecord('Students','Admission No','${esc(s["Admission No"])}')">Del</button>
           </td>
-        </tr>`).join("");
+        </tr>`;
+      }).join("") || `<tr><td colspan="10">Is session/filter me koi student nahi mila.</td></tr>`;
     }
 
     function autoFillAdmNo() {
@@ -975,7 +985,7 @@
       $("f_gender").value = s["Gender"] || "Male"; $("f_cat").value = s["Category"] || "General";
       $("f_blood").value = s["Blood Group"] || ""; $("f_rel").value = s["Religion"] || "";
       $("f_doa").value = String(s["Date of Admission"] || "").slice(0,10);
-      $("f_prev").value = s["Previous School"] || ""; $("f_status").value = s["Status"] || "Active";
+      $("f_prev").value = s["Previous School"] || ""; $("f_status").value = stuStatus(s);
       $("f_pen").value = s["PEN No"] || ""; $("f_apaar").value = s["APAAR ID"] || ""; $("f_aadhaar").value = s["Aadhaar No"] || "";
       $("f_father").value = s["Father Name"] || ""; $("f_faadhaar").value = s["Father's Aadhaar No"] || ""; $("f_focc").value = s["Father Occupation"] || "";
       $("f_mother").value = s["Mother Name"] || ""; $("f_maadhaar").value = s["Mother's Aadhaar No"] || ""; $("f_mocc").value = s["Mother Occupation"] || "";
@@ -1009,9 +1019,11 @@
         "Student App User ID": $("f_appuid").value.trim(), "Student App Password": $("f_apppwd").value.trim(),
         "Student App Enabled": $("f_appena").value, "Student App Disabled Message": $("f_appmsg").value.trim()
       };
-      const res = await apiPost({ action: "save_student", school_id: DB.school_id, student });
-      if (res.success) { toast((res.updated ? "Updated: " : "Added: ") + res.admission_no); clearStudentForm(); loadAllData(); }
-      else toast(res.error);
+      try {
+        const res = await apiPost({ action: "save_student", school_id: DB.school_id, student });
+        if (res.success) { toast((res.updated ? "Updated: " : "Added: ") + res.admission_no); clearStudentForm(); loadAllData(); }
+        else toast(res.error);
+      } catch (e) { toast("Save failed: " + e.message); }
     }
 
     function downloadSampleExcel37() {
@@ -1038,27 +1050,31 @@
       if (!file) return toast("Excel file select karein.");
       const reader = new FileReader();
       reader.onload = async e => {
-        const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
-        const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
-        if (!rows.length) return toast("Excel me koi data nahi mila.");
-        toast(rows.length + " rows upload ho rahi hain...");
-        const res = await apiPost({ action: "import_students_bulk", school_id: DB.school_id, students: rows, overwrite: $("impOverwrite").checked });
-        if (res.success) { toast(`Imported: ${res.imported}, Updated: ${res.updated}, Skipped: ${res.skipped}`); loadAllData(); }
-        else toast(res.error);
+        try {
+          const wb = XLSX.read(new Uint8Array(e.target.result), { type: "array" });
+          const rows = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { defval: "" });
+          if (!rows.length) return toast("Excel me koi data nahi mila.");
+          toast(rows.length + " rows upload ho rahi hain...");
+          const res = await apiPost({ action: "import_students_bulk", school_id: DB.school_id, students: rows, overwrite: $("impOverwrite").checked });
+          if (res.success) { toast(`Imported: ${res.imported}, Updated: ${res.updated}, Skipped: ${res.skipped}`); loadAllData(); }
+          else toast(res.error);
+        } catch (err) { toast("Import failed: " + err.message); }
       };
       reader.readAsArrayBuffer(file);
     }
 
     async function delRecord(tab, keyCol, keyVal) {
       if (!confirm(`Delete ${keyVal} from ${tab}?`)) return;
-      const res = await apiPost({ action: "delete_record", school_id: DB.school_id, tab, key_col: keyCol, key_val: keyVal });
-      if (res.success) { toast("Deleted!"); loadAllData(); } else toast(res.error);
+      try {
+        const res = await apiPost({ action: "delete_record", school_id: DB.school_id, tab, key_col: keyCol, key_val: keyVal });
+        if (res.success) { toast("Deleted!"); loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Delete failed: " + e.message); }
     }
 
     // ---------- PROMOTION ----------
     function loadPromoList() {
       const fromSess = $("prFromSess").value.trim(), fromCls = $("prFromCls").value;
-      const list = DB.students.filter(s => s["Academic Session"] === fromSess && s["Class"] === fromCls && s["Status"] === "Active");
+      const list = DB.students.filter(s => s["Academic Session"] === fromSess && s["Class"] === fromCls && stuStatus(s) === "Active");
       $("tblPromo").innerHTML = list.map((s, i) => `
         <tr data-adm="${esc(s["Admission No"])}" data-name="${esc(s["Student Name"])}" data-cls="${esc(s["Class"])}">
           <td>${esc(s["Admission No"])}</td><td>${esc(s["Student Name"])}</td><td>${esc(s["Roll No"])}</td>
@@ -1073,12 +1089,14 @@
         action: tr.querySelector(".prm-act").value, new_roll_no: tr.querySelector(".prm-roll").value
       }));
       if (!items.length) return toast("Pehle Load Students click karein.");
-      const res = await apiPost({
-        action: "promote_students", school_id: DB.school_id,
-        from_session: $("prFromSess").value, to_session: $("prToSess").value,
-        to_class: $("prToCls").value, to_section: $("prToSec").value, items
-      });
-      if (res.success) { toast(res.count + " students promoted!"); loadAllData(); } else toast(res.error);
+      try {
+        const res = await apiPost({
+          action: "promote_students", school_id: DB.school_id,
+          from_session: $("prFromSess").value, to_session: $("prToSess").value,
+          to_class: $("prToCls").value, to_section: $("prToSec").value, items
+        });
+        if (res.success) { toast(res.count + " students promoted!"); loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Promotion failed: " + e.message); }
     }
 
     // ---------- CLASSES & SUBJECTS ----------
@@ -1092,32 +1110,40 @@
     function renderAssignSubChecks() {
       const adm = $("assignStuSel").value;
       const stu = DB.students.find(s => s["Admission No"] === adm);
-      const assigned = new Set(DB.student_subjects.filter(x => x["Admission No"] === adm && x["Academic Session"] === DB.activeSession).map(x => x["Subject Name"]));
+      const assigned = new Set(DB.student_subjects.filter(x => x["Admission No"] === adm && (!x["Academic Session"] || x["Academic Session"] === DB.activeSession)).map(x => x["Subject Name"]));
       $("assignSubChks").innerHTML = DB.subjects.map(sub => `
         <label class="chk-pill"><input type="checkbox" class="sub-chk" value="${esc(sub["Subject Name"])}" data-code="${esc(sub["Subject Code"])}" data-max="${esc(sub["Max Marks"])}" data-pass="${esc(sub["Pass Marks"])}" ${assigned.has(sub["Subject Name"]) || (stu && sub["Class"]===stu["Class"] && !assigned.size) ? "checked" : ""}> ${esc(sub["Subject Name"])} (${esc(sub["Class"])})</label>
       `).join("") || `<small>Pehle upar se Subject add karein.</small>`;
     }
 
     async function saveClass() {
-      const res = await apiPost({ action: "save_class", school_id: DB.school_id, item: { class_name: $("cName").value, section: $("cSec").value, stream: $("cStream").value, class_teacher: $("cTeach").value, capacity: $("cCap").value } });
-      if (res.success) { toast("Class saved!"); loadAllData(); }
+      if (!$("cName").value.trim()) return toast("Class Name zaroori hai.");
+      try {
+        const res = await apiPost({ action: "save_class", school_id: DB.school_id, item: { class_name: $("cName").value.trim(), section: $("cSec").value.trim(), stream: $("cStream").value, class_teacher: $("cTeach").value.trim(), capacity: $("cCap").value } });
+        if (res.success) { toast("Class saved!"); $("cName").value = ""; loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
     async function saveSubject() {
       if (!$("subName").value.trim()) return toast("Subject Name zaroori hai.");
-      const res = await apiPost({ action: "save_subject", school_id: DB.school_id, subject: { class_name: $("subCls").value, stream: $("subStream").value, subject_name: $("subName").value, subject_code: $("subCode").value, max_marks: $("subMax").value, pass_marks: $("subPass").value, subject_type: $("subType").value } });
-      if (res.success) { toast("Subject added!"); $("subName").value=""; $("subCode").value=""; loadAllData(); }
+      try {
+        const res = await apiPost({ action: "save_subject", school_id: DB.school_id, subject: { class_name: $("subCls").value.trim(), stream: $("subStream").value, subject_name: $("subName").value.trim(), subject_code: $("subCode").value.trim(), max_marks: $("subMax").value, pass_marks: $("subPass").value, subject_type: $("subType").value } });
+        if (res.success) { toast("Subject added!"); $("subName").value=""; $("subCode").value=""; loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
     async function saveStudentSubjects() {
       const adm = $("assignStuSel").value, stu = DB.students.find(s => s["Admission No"] === adm);
       const subjects = Array.from(document.querySelectorAll(".sub-chk:checked")).map(c => ({ subject_name: c.value, subject_code: c.dataset.code, max_marks: c.dataset.max, pass_marks: c.dataset.pass }));
-      const res = await apiPost({ action: "assign_student_subjects", school_id: DB.school_id, admission_no: adm, student_name: stu?stu["Student Name"]:"", class_name: stu?stu["Class"]:"", academic_session: DB.activeSession, subjects });
-      if (res.success) { toast(res.count + " subjects assigned!"); loadAllData(); } else toast(res.error);
+      if (!adm || !subjects.length) return toast("Student aur kam se kam 1 subject select karein.");
+      try {
+        const res = await apiPost({ action: "assign_student_subjects", school_id: DB.school_id, admission_no: adm, student_name: stu?stu["Student Name"]:"", class_name: stu?stu["Class"]:"", academic_session: DB.activeSession, subjects });
+        if (res.success) { toast(res.count + " subjects assigned!"); loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
 
     // ---------- ATTENDANCE ----------
     function loadAttendanceSheet() {
       const cls = $("attCls").value, sec = $("attSec").value.trim(), dt = $("attDate").value;
-      const list = DB.students.filter(s => s["Academic Session"] === DB.activeSession && s["Class"] === cls && (!sec || s["Section"] === sec) && s["Status"] === "Active");
+      const list = DB.students.filter(s => s["Academic Session"] === DB.activeSession && s["Class"] === cls && (!sec || s["Section"] === sec) && stuStatus(s) === "Active");
       const existing = {}; DB.attendance.filter(a => a["Date"] === dt).forEach(a => existing[a["Admission No"]] = a);
       $("tblAtt").innerHTML = list.map(s => {
         const cur = existing[s["Admission No"]] ? existing[s["Admission No"]]["Status"] : "P";
@@ -1135,29 +1161,43 @@
         status: tr.querySelector(".att-st").value, remarks: tr.querySelector(".att-rem").value
       }));
       if (!records.length) return toast("Pehle Load List click karein.");
-      const res = await apiPost({ action: "save_attendance", school_id: DB.school_id, date: $("attDate").value, academic_session: DB.activeSession, class_name: $("attCls").value, section: $("attSec").value, records });
-      if (res.success) { toast("Attendance saved!"); loadAllData(); } else toast(res.error);
+      try {
+        const res = await apiPost({ action: "save_attendance", school_id: DB.school_id, date: $("attDate").value, academic_session: DB.activeSession, class_name: $("attCls").value, section: $("attSec").value, records });
+        if (res.success) { toast("Attendance saved!"); loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
 
     // ---------- TC ----------
     function renderTcs() {
-      $("tblTcs").innerHTML = DB.tcs.slice().reverse().map(tc => `<tr><td>${esc(tc["TC No"])}</td><td>${esc(tc["Issue Date"])}</td><td>${esc(tc["Admission No"])}</td><td>${esc(tc["Student Name"])}</td><td>${esc(tc["Class Last Studied"])}</td><td><span class="badge b-ok">${esc(tc["Status"])}</span></td><td><button class="btn btn-out btn-sm" onclick='printTc(${JSON.stringify(tc).replace(/'/g,"&#39;")})'>🖨️ Print</button></td></tr>`).join("");
+      $("tblTcs").innerHTML = DB.tcs.slice().reverse().map(tc => `<tr><td>${esc(tc["TC No"])}</td><td>${esc(tc["Issue Date"])}</td><td>${esc(tc["Admission No"])}</td><td>${esc(tc["Student Name"])}</td><td>${esc(tc["Class Last Studied"])}</td><td><span class="badge b-ok">${esc(tc["Status"])}</span></td><td><button class="btn btn-out btn-sm" onclick="printTcByNo('${esc(tc["TC No"])}')">🖨️ Print</button></td></tr>`).join("");
     }
-    function fillTcPreview() {}
+    function fillTcPreview() {
+      const adm = $("tcStuSel").value;
+      const s = DB.students.find(x => x["Admission No"] === adm);
+      $("tcPreviewBox").innerHTML = s
+        ? `<b>${esc(s["Student Name"])}</b> | Father: ${esc(s["Father Name"])} | Mother: ${esc(s["Mother Name"])} | Class: ${esc(s["Class"])} | DOB: ${esc(s["DOB"])} | Adm Date: ${esc(s["Date of Admission"])}`
+        : "Student select karein details preview karne ke liye.";
+    }
+    function printTcByNo(tcNo) {
+      const tc = DB.tcs.find(x => String(x["TC No"]) === String(tcNo));
+      if (tc) printTc(tc);
+    }
     async function issueTc() {
       const adm = $("tcStuSel").value, s = DB.students.find(x => x["Admission No"] === adm);
       if (!s) return toast("Student select karein.");
-      const res = await apiPost({ action: "issue_tc", school_id: DB.school_id, tc: {
-        admission_no: adm, academic_session: DB.activeSession, issue_date: $("tcDate").value,
-        student_name: s["Student Name"], father_name: s["Father Name"], mother_name: s["Mother Name"],
-        dob: s["DOB"], class_name: s["Class"], date_of_admission: s["Date of Admission"],
-        reason: $("tcReason").value, conduct: $("tcConduct").value, fee_status: $("tcFeeSt").value
-      }});
-      if (res.success) { toast("TC Issued: " + res.tc_no); loadAllData(); printTc(res.tc); } else toast(res.error);
+      try {
+        const res = await apiPost({ action: "issue_tc", school_id: DB.school_id, tc: {
+          admission_no: adm, academic_session: DB.activeSession, issue_date: $("tcDate").value,
+          student_name: s["Student Name"], father_name: s["Father Name"], mother_name: s["Mother Name"],
+          dob: s["DOB"], class_name: s["Class"], date_of_admission: s["Date of Admission"],
+          reason: $("tcReason").value, conduct: $("tcConduct").value, fee_status: $("tcFeeSt").value
+        }});
+        if (res.success) { toast("TC Issued: " + res.tc_no); loadAllData(); printTc(res.tc); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
     function printTc(tc) {
       const w = window.open("","_blank","width=800,height=950");
-      w.document.write(`<html><head><title>TC ${tc["TC No"]}</title><style>body{font-family:Segoe UI,serif;padding:30px}.box{border:2px solid #0f172a;padding:24px}h2,h4{text-align:center;margin:2px}table{width:100%;border-collapse:collapse;margin-top:16px}td{border:1px solid #94a3b8;padding:8px;font-size:13px}.sig{display:flex;justify-content:space-between;margin-top:55px;font-weight:bold}</style></head><body><div class="box">
+      w.document.write(`<html><head><title>TC ${esc(tc["TC No"])}</title><style>body{font-family:Segoe UI,serif;padding:30px}.box{border:2px solid #0f172a;padding:24px}h2,h4{text-align:center;margin:2px}table{width:100%;border-collapse:collapse;margin-top:16px}td{border:1px solid #94a3b8;padding:8px;font-size:13px}.sig{display:flex;justify-content:space-between;margin-top:55px;font-weight:bold}</style></head><body><div class="box">
         <h2>${esc(DB.school["School Name"])}</h2><h4>${esc(DB.school["Address"])}</h4><h4 style="text-decoration:underline;margin-top:12px">TRANSFER CERTIFICATE / SLC</h4>
         <p style="display:flex;justify-content:space-between"><span><b>TC No:</b> ${esc(tc["TC No"])}</span><span><b>Date:</b> ${esc(tc["Issue Date"])}</span></p>
         <table>
@@ -1193,7 +1233,7 @@
           <td>${esc(e["Exam ID"])}</td><td><span class="badge b-blue">${esc(e["Exam Category"])}</span></td>
           <td><b>${esc(e["Exam Name"])}</b></td><td>${esc(e["Academic Session"])}</td>
           <td>${esc(e["Target Class"])} (${esc(e["Stream"])})</td>
-          <td>₹${e["Regular Fee"]} / ₹${e["Ex-Regular Fee"]}</td><td>${e["Min Attendance %"]}%</td>
+          <td>₹${esc(e["Regular Fee"])} / ₹${esc(e["Ex-Regular Fee"])}</td><td>${esc(e["Min Attendance %"])}%</td>
           <td><span class="badge ${e["Status"]==="Open"?"b-ok":"b-bad"}">${esc(e["Status"])}</span></td>
           <td><button class="btn btn-bad btn-sm" onclick="delRecord('Exam_Setup','Exam ID','${esc(e["Exam ID"])}')">Del</button></td>
         </tr>`).join("") || `<tr><td colspan="9">Abhi koi ${esc(ACTIVE_EXAM_CAT)} setup nahi hai. Upar se naya banayein.</td></tr>`;
@@ -1206,30 +1246,31 @@
 
     async function saveExamSetup() {
       if (!$("exName").value.trim()) return toast("Exam Name zaroori hai.");
-      const res = await apiPost({ action: "save_exam_setup", school_id: DB.school_id, exam: {
-        exam_category: $("exCat").value, exam_name: $("exName").value.trim(), academic_session: $("exSess").value || DB.activeSession,
-        target_class: $("exCls").value.trim(), stream: $("exStream").value, board_code: $("exBoardCode").value.trim(),
-        form_start_date: $("exStart").value, form_end_date: $("exEnd").value,
-        regular_fee: $("exRegFee").value, ex_regular_fee: $("exExRegFee").value,
-        practical_fee: $("exPracFee").value, late_fine: $("exLateFee").value,
-        min_attendance: $("exMinAtt").value, status: $("exStatus").value
-      }});
-      if (res.success) { toast("Exam Setup saved: " + res.exam_id); $("exName").value=""; ACTIVE_EXAM_CAT = $("exCat").value; loadAllData(); }
-      else toast(res.error);
+      try {
+        const res = await apiPost({ action: "save_exam_setup", school_id: DB.school_id, exam: {
+          exam_category: $("exCat").value, exam_name: $("exName").value.trim(), academic_session: $("exSess").value || DB.activeSession,
+          target_class: $("exCls").value.trim(), stream: $("exStream").value, board_code: $("exBoardCode").value.trim(),
+          form_start_date: $("exStart").value, form_end_date: $("exEnd").value,
+          regular_fee: $("exRegFee").value, ex_regular_fee: $("exExRegFee").value,
+          practical_fee: $("exPracFee").value, late_fine: $("exLateFee").value,
+          min_attendance: $("exMinAtt").value, status: $("exStatus").value
+        }});
+        if (res.success) { toast("Exam Setup saved: " + res.exam_id); $("exName").value=""; ACTIVE_EXAM_CAT = $("exCat").value; loadAllData(); }
+        else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
 
     function onEfExamChange() {
       const exId = $("efExamSel").value;
       const ex = DB.exam_setups.find(x => x["Exam ID"] === exId);
       const stuType = $("efStuType").value;
-      if (!ex) { $("efStuSel").innerHTML = `<option value="">No Exam</option>`; $("efInfoBox").innerHTML = "Pehle Exam Setup banayein."; return; }
+      if (!ex) { $("efStuSel").innerHTML = `<option value="">No Exam</option>`; $("efInfoBox").innerHTML = "Pehle Exam Setup banayein."; $("efSubChks").innerHTML = ""; return; }
 
-      // Regular pulls active students of target session/class; Ex-Regular pulls ALL students (including previous sessions / TC / Retained)
       const list = DB.students.filter(s => stuType === "Regular"
-        ? (s["Status"] === "Active" && s["Academic Session"] === ex["Academic Session"] && (!ex["Target Class"] || s["Class"] === ex["Target Class"]))
+        ? (stuStatus(s) === "Active" && s["Academic Session"] === ex["Academic Session"] && (!ex["Target Class"] || s["Class"] === ex["Target Class"]))
         : true
       );
-      $("efStuSel").innerHTML = list.map(s => `<option value="${esc(s["Admission No"])}">${esc(s["Student Name"])} (${esc(s["Class"])} • ${esc(s["Academic Session"])} • ${esc(s["Status"])})</option>`).join("") || `<option value="">No matching students</option>`;
+      $("efStuSel").innerHTML = list.map(s => `<option value="${esc(s["Admission No"])}">${esc(s["Student Name"])} (${esc(s["Class"])} • ${esc(s["Academic Session"])} • ${esc(stuStatus(s))})</option>`).join("") || `<option value="">No matching students</option>`;
       $("efBaseFee").value = stuType === "Regular" ? (ex["Regular Fee"] || 0) : (ex["Ex-Regular Fee"] || 0);
       $("efPracFee").value = ex["Practical Fee"] || 0;
       $("efLateFee").value = $("efLateFlag").value === "yes" ? (ex["Late Fine"] || 0) : 0;
@@ -1246,7 +1287,7 @@
     function loadStudentForExamForm() {
       const adm = $("efStuSel").value, ex = DB.exam_setups.find(x => x["Exam ID"] === $("efExamSel").value);
       const stu = DB.students.find(s => s["Admission No"] === adm);
-      if (!stu || !ex) return;
+      if (!stu || !ex) { $("efSubChks").innerHTML = ""; return; }
 
       const attPct = getStudentAttendancePct(adm, ex["Academic Session"]);
       const minAtt = Number(ex["Min Attendance %"] || 0);
@@ -1277,24 +1318,26 @@
       const stu = DB.students.find(s => s["Admission No"] === $("efStuSel").value);
       if (!ex || !stu) return toast("Exam aur Student select karein.");
       const subjects = Array.from(document.querySelectorAll(".ef-sub-chk:checked")).map(c => ({ subject_name: c.value, subject_code: c.dataset.code }));
-      const res = await apiPost({ action: "save_exam_form", school_id: DB.school_id, form: {
-        exam_id: ex["Exam ID"], exam_category: ex["Exam Category"], exam_name: ex["Exam Name"],
-        academic_session: ex["Academic Session"], student_type: $("efStuType").value,
-        admission_no: stu["Admission No"], roll_no: stu["Roll No"], student_name: stu["Student Name"],
-        father_name: stu["Father Name"], mother_name: stu["Mother Name"], dob: stu["DOB"],
-        gender: stu["Gender"], category: stu["Category"], class_name: stu["Class"], section: stu["Section"],
-        stream: ex["Stream"], mobile_no: stu["Mobile No"], pen_no: stu["PEN No"], apaar_id: stu["APAAR ID"],
-        attendance_pct: getStudentAttendancePct(stu["Admission No"], ex["Academic Session"]),
-        subjects, base_fee: $("efBaseFee").value, practical_fee: $("efPracFee").value, late_fine: $("efLateFee").value,
-        payment_status: $("efPaySt").value, eligibility_status: $("efEligSt").value, eligibility_remarks: $("efRem").value
-      }});
-      if (res.success) { toast("Form Saved! No: " + res.form_no); loadAllData(); } else toast(res.error);
+      try {
+        const res = await apiPost({ action: "save_exam_form", school_id: DB.school_id, form: {
+          exam_id: ex["Exam ID"], exam_category: ex["Exam Category"], exam_name: ex["Exam Name"],
+          academic_session: ex["Academic Session"], student_type: $("efStuType").value,
+          admission_no: stu["Admission No"], roll_no: stu["Roll No"], student_name: stu["Student Name"],
+          father_name: stu["Father Name"], mother_name: stu["Mother Name"], dob: stu["DOB"],
+          gender: stu["Gender"], category: stu["Category"], class_name: stu["Class"], section: stu["Section"],
+          stream: ex["Stream"], mobile_no: stu["Mobile No"], pen_no: stu["PEN No"], apaar_id: stu["APAAR ID"],
+          attendance_pct: getStudentAttendancePct(stu["Admission No"], ex["Academic Session"]),
+          subjects, base_fee: $("efBaseFee").value, practical_fee: $("efPracFee").value, late_fine: $("efLateFee").value,
+          payment_status: $("efPaySt").value, eligibility_status: $("efEligSt").value, eligibility_remarks: $("efRem").value
+        }});
+        if (res.success) { toast("Form Saved! No: " + res.form_no); loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
 
     async function bulkFillRegularEligible() {
       const ex = DB.exam_setups.find(x => x["Exam ID"] === $("efExamSel").value);
       if (!ex) return toast("Exam select karein.");
-      const eligStudents = DB.students.filter(s => s["Status"] === "Active" && s["Academic Session"] === ex["Academic Session"] && (!ex["Target Class"] || s["Class"] === ex["Target Class"]));
+      const eligStudents = DB.students.filter(s => stuStatus(s) === "Active" && s["Academic Session"] === ex["Academic Session"] && (!ex["Target Class"] || s["Class"] === ex["Target Class"]));
       if (!eligStudents.length) return toast("Is exam ke session/class me koi active student nahi mila.");
       if (!confirm(`${eligStudents.length} Regular students ke exam forms bulk generate karein?`)) return;
       const minAtt = Number(ex["Min Attendance %"] || 0);
@@ -1316,8 +1359,10 @@
           eligibility_remarks: ok ? "Auto-eligible" : `Attendance below ${minAtt}%`
         };
       });
-      const res = await apiPost({ action: "bulk_save_exam_forms", school_id: DB.school_id, forms });
-      if (res.success) { toast(`Added: ${res.added}, Already existed: ${res.skipped}`); loadAllData(); } else toast(res.error);
+      try {
+        const res = await apiPost({ action: "bulk_save_exam_forms", school_id: DB.school_id, forms });
+        if (res.success) { toast(`Added: ${res.added}, Already existed: ${res.skipped}`); loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
 
     function getFilteredExamForms() {
@@ -1333,19 +1378,30 @@
           <td><span class="badge b-blue">${esc(f["Student Type"])}</span></td>
           <td>${esc(f["Admission No"])}</td><td>${esc(f["Student Name"])}</td><td>${esc(f["Class"])}</td>
           <td>${f["Attendance %"] !== "" ? esc(f["Attendance %"])+"%" : "—"}</td>
-          <td>₹${f["Total Fee"]}</td>
+          <td>₹${esc(f["Total Fee"])}</td>
           <td><span class="badge ${f["Payment Status"]==="Paid"?"b-ok":"b-warn"}" style="cursor:pointer" onclick="toggleExamFormPay('${esc(f["Form No"])}','${f["Payment Status"]==="Paid"?"Pending":"Paid"}')">${esc(f["Payment Status"])}</span></td>
           <td><span class="badge ${f["Eligibility Status"]==="Eligible"?"b-ok":f["Eligibility Status"]==="Hold"?"b-warn":"b-bad"}">${esc(f["Eligibility Status"])}</span></td>
           <td class="row-actions">
-            <button class="btn btn-out btn-sm" onclick='printExamApplicationForm(${JSON.stringify(f).replace(/'/g,"&#39;")})'>📄 Form</button>
-            <button class="btn btn-sm" onclick='printAdmitCard(${JSON.stringify(f).replace(/'/g,"&#39;")})'>🎫 Admit Card</button>
+            <button class="btn btn-out btn-sm" onclick="printExamFormByNo('${esc(f["Form No"])}')">📄 Form</button>
+            <button class="btn btn-sm" onclick="printAdmitCardByNo('${esc(f["Form No"])}')">🎫 Admit Card</button>
           </td>
         </tr>`).join("") || `<tr><td colspan="10">Abhi koi exam form fill-up nahi hua hai.</td></tr>`;
     }
 
+    function printExamFormByNo(no) {
+      const f = DB.exam_forms.find(x => String(x["Form No"]) === String(no));
+      if (f) printExamApplicationForm(f);
+    }
+    function printAdmitCardByNo(no) {
+      const f = DB.exam_forms.find(x => String(x["Form No"]) === String(no));
+      if (f) printAdmitCard(f);
+    }
+
     async function toggleExamFormPay(formNo, nextStatus) {
-      const res = await apiPost({ action: "update_exam_form_status", school_id: DB.school_id, form_no: formNo, payment_status: nextStatus });
-      if (res.success) { toast("Payment status updated: " + nextStatus); loadAllData(); }
+      try {
+        const res = await apiPost({ action: "update_exam_form_status", school_id: DB.school_id, form_no: formNo, payment_status: nextStatus });
+        if (res.success) { toast("Payment status updated: " + nextStatus); loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
 
     function printExamApplicationForm(f) {
@@ -1360,7 +1416,7 @@
         .sig{display:flex;justify-content:space-between;margin-top:55px;font-weight:bold;font-size:12.5px}
       </style></head><body><div class="box">
         <div class="hdr">
-          <div><h2 style="margin:0;color:#1e3a8a">${esc(DB.school["School Name"])}</h2><div>${esc(DB.school["Address"])} | Center/Board Code: <b>${esc(ex["Board Code"] || ex["Center/Board Code"] || "-")}</b></div>
+          <div><h2 style="margin:0;color:#1e3a8a">${esc(DB.school["School Name"])}</h2><div>${esc(DB.school["Address"])} | Center/Board Code: <b>${esc(ex["Center/Board Code"] || ex["Board Code"] || "-")}</b></div>
           <h3 style="margin:6px 0 0">${esc(f["Exam Category"])} — ${esc(f["Exam Name"])} (${esc(f["Academic Session"])})</h3></div>
           <div class="photo">Affix Photo</div>
         </div>
@@ -1378,7 +1434,7 @@
         </tbody></table>
         <h4>Exam Fee Details</h4>
         <table><tr><th>Base Fee (₹)</th><th>Practical Fee (₹)</th><th>Late Fine (₹)</th><th>Total Fee (₹)</th><th>Payment Status</th></tr>
-        <tr><td>${f["Base Fee"]}</td><td>${f["Practical Fee"]}</td><td>${f["Late Fine"]}</td><td><b>₹${f["Total Fee"]}</b></td><td>${esc(f["Payment Status"])}</td></tr></table>
+        <tr><td>${esc(f["Base Fee"])}</td><td>${esc(f["Practical Fee"])}</td><td>${esc(f["Late Fine"])}</td><td><b>₹${esc(f["Total Fee"])}</b></td><td>${esc(f["Payment Status"])}</td></tr></table>
         <p style="font-size:11.5px;margin-top:10px">Declaration: I certify that the particulars filled above are true and correct to the best of my knowledge.</p>
         <div class="sig"><span>Student Signature</span><span>Parent / Guardian</span><span>Principal / Verifying Officer</span></div>
       </div><script>window.print();<\/script></body></html>`);
@@ -1421,7 +1477,7 @@
         <h2 style="margin:0">${esc(DB.school["School Name"])} — Nominal Roll (${esc(exName)})</h2>
         <p>Total Candidates: <b>${list.length}</b> | Regular: <b>${list.filter(x=>x["Student Type"]==="Regular").length}</b> | Ex-Regular: <b>${list.filter(x=>x["Student Type"]==="Ex-Regular").length}</b></p>
         <table><thead><tr><th>#</th><th>Form No</th><th>Type</th><th>Adm No</th><th>Roll</th><th>Student Name</th><th>Father Name</th><th>Category</th><th>Class</th><th>Subjects</th><th>Fee</th><th>Eligibility</th></tr></thead><tbody>
-        ${list.map((f,i)=>{let sb=[];try{sb=JSON.parse(f["Subjects JSON"]||"[]").map(x=>x.subject_code||x.subject_name).join(", ");}catch(_){} return `<tr><td>${i+1}</td><td>${esc(f["Form No"])}</td><td>${esc(f["Student Type"])}</td><td>${esc(f["Admission No"])}</td><td>${esc(f["Roll No"])}</td><td>${esc(f["Student Name"])}</td><td>${esc(f["Father Name"])}</td><td>${esc(f["Category"])}</td><td>${esc(f["Class"])}</td><td>${esc(sb)}</td><td>₹${f["Total Fee"]}</td><td>${esc(f["Eligibility Status"])}</td></tr>`;}).join("")}
+        ${list.map((f,i)=>{let sb=[];try{sb=JSON.parse(f["Subjects JSON"]||"[]").map(x=>x.subject_code||x.subject_name).join(", ");}catch(_){} return `<tr><td>${i+1}</td><td>${esc(f["Form No"])}</td><td>${esc(f["Student Type"])}</td><td>${esc(f["Admission No"])}</td><td>${esc(f["Roll No"])}</td><td>${esc(f["Student Name"])}</td><td>${esc(f["Father Name"])}</td><td>${esc(f["Category"])}</td><td>${esc(f["Class"])}</td><td>${esc(sb)}</td><td>₹${esc(f["Total Fee"])}</td><td>${esc(f["Eligibility Status"])}</td></tr>`;}).join("")}
         </tbody></table><script>window.print();<\/script></body></html>`);
       w.document.close();
     }
@@ -1449,7 +1505,7 @@
           <td class="mk-tot"><b>${tot}</b></td><td class="mk-grd">${grd}</td><td class="mk-res">${pct>=33?"Pass":"Needs Imp."}</td>
           <td><button class="btn btn-out btn-sm" onclick="printMarksheet('${esc(s["Admission No"])}','${esc(ex["Exam Name"])}')">🖨️ Card</button></td>
         </tr>`;
-      }).join("");
+      }).join("") || `<tr><td colspan="9">Is class/session me koi student nahi mila.</td></tr>`;
     }
     function recalcMarkRow(inp, maxM) {
       const tr = inp.closest("tr");
@@ -1466,12 +1522,15 @@
         subject: sub, max_marks: maxM, theory_marks: tr.querySelector(".mk-th").value, practical_marks: tr.querySelector(".mk-pr").value
       }));
       if (!ex || !marks.length) return toast("Pehle Load Students click karein.");
-      const res = await apiPost({ action: "save_marks", school_id: DB.school_id, academic_session: ex["Academic Session"], exam_category: ex["Exam Category"], exam_name: ex["Exam Name"], marks });
-      if (res.success) { toast("Marks saved!"); loadAllData(); } else toast(res.error);
+      try {
+        const res = await apiPost({ action: "save_marks", school_id: DB.school_id, academic_session: ex["Academic Session"], exam_category: ex["Exam Category"], exam_name: ex["Exam Name"], marks });
+        if (res.success) { toast("Marks saved!"); loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
     function printMarksheet(adm, examName) {
       const stu = DB.students.find(s => s["Admission No"] === adm) || {};
       const rows = DB.exams.filter(m => m["Admission No"] === adm && m["Exam Name"] === examName);
+      if (!rows.length) return toast("Is exam ke saved marks nahi mile. Pehle Save Marks karein.");
       const totMax = rows.reduce((a,b)=>a+Number(b["Max Marks"]||0),0), totObt = rows.reduce((a,b)=>a+Number(b["Marks Obtained"]||0),0);
       const pct = totMax > 0 ? ((totObt/totMax)*100).toFixed(2) : 0;
       const w = window.open("","_blank","width=800,height=700");
@@ -1479,7 +1538,7 @@
         <h2 style="text-align:center;color:#1e3a8a;margin:0">${esc(DB.school["School Name"])}</h2><h4 style="text-align:center;margin:4px 0">REPORT CARD — ${esc(examName)}</h4>
         <p><b>Student:</b> ${esc(stu["Student Name"])} | <b>Adm No:</b> ${esc(adm)} | <b>Class:</b> ${esc(stu["Class"])} | <b>Father:</b> ${esc(stu["Father Name"])}</p>
         <table><thead><tr><th>Subject</th><th>Max</th><th>Theory</th><th>Practical</th><th>Total</th><th>Grade</th><th>Result</th></tr></thead><tbody>
-        ${rows.map(r=>`<tr><td>${esc(r["Subject"])}</td><td>${r["Max Marks"]}</td><td>${r["Theory Marks"]}</td><td>${r["Practical Marks"]}</td><td><b>${r["Marks Obtained"]}</b></td><td>${esc(r["Grade"])}</td><td>${esc(r["Result"])}</td></tr>`).join("")}
+        ${rows.map(r=>`<tr><td>${esc(r["Subject"])}</td><td>${esc(r["Max Marks"])}</td><td>${esc(r["Theory Marks"])}</td><td>${esc(r["Practical Marks"])}</td><td><b>${esc(r["Marks Obtained"])}</b></td><td>${esc(r["Grade"])}</td><td>${esc(r["Result"])}</td></tr>`).join("")}
         <tr><th colspan="4">Grand Total</th><th>${totObt} / ${totMax}</th><th colspan="2">${pct}%</th></tr>
         </tbody></table><div style="display:flex;justify-content:space-between;margin-top:50px;font-weight:bold"><span>Class Teacher</span><span>Principal</span></div>
       </div><script>window.print();<\/script></body></html>`);
@@ -1488,26 +1547,38 @@
 
     // ---------- FEES ----------
     function renderFees() {
-      $("tblFeeHeads").innerHTML = DB.fee_heads.map(f => `<tr><td>${esc(f["Head Name"])}</td><td>${esc(f["Class"])}</td><td>₹${f["Default Amount"]}</td><td>${esc(f["Frequency"])}</td></tr>`).join("");
-      $("tblFees").innerHTML = DB.fees.slice().reverse().map(f => `<tr><td>${esc(f["Receipt No"])}</td><td>${esc(f["Date"])}</td><td>${esc(f["Academic Session"])}</td><td>${esc(f["Student Name"])}</td><td>${esc(f["Fee Head"])}</td><td>₹${f["Paid (₹)"]}</td><td>₹${f["Balance (₹)"]}</td><td>${esc(f["Payment Mode"])}</td><td><button class="btn btn-out btn-sm" onclick='printFeeReceipt(${JSON.stringify(f).replace(/'/g,"&#39;")})'>🖨️</button></td></tr>`).join("");
+      $("tblFeeHeads").innerHTML = DB.fee_heads.map(f => `<tr><td>${esc(f["Head Name"])}</td><td>${esc(f["Class"])}</td><td>₹${esc(f["Default Amount"])}</td><td>${esc(f["Frequency"])}</td></tr>`).join("");
+      $("tblFees").innerHTML = DB.fees.slice().reverse().map(f => `<tr><td>${esc(f["Receipt No"])}</td><td>${esc(f["Date"])}</td><td>${esc(f["Academic Session"])}</td><td>${esc(f["Student Name"])}</td><td>${esc(f["Fee Head"])}</td><td>₹${esc(f["Paid (₹)"])}</td><td>₹${esc(f["Balance (₹)"])}</td><td>${esc(f["Payment Mode"])}</td><td><button class="btn btn-out btn-sm" onclick="printFeeReceiptByNo('${esc(f["Receipt No"])}')">🖨️</button></td></tr>`).join("");
+    }
+    function printFeeReceiptByNo(no) {
+      const f = DB.fees.find(x => String(x["Receipt No"]) === String(no));
+      if (f) printFeeReceipt(f);
     }
     async function saveFeeHead() {
-      const res = await apiPost({ action: "save_fee_head", school_id: DB.school_id, fee_head: { head_name: $("fhName").value, class_name: $("fhCls").value, default_amount: $("fhAmt").value, frequency: $("fhFreq").value } });
-      if (res.success) { toast("Fee Head saved!"); loadAllData(); }
+      if (!$("fhName").value.trim()) return toast("Fee Head Name daalein.");
+      try {
+        const res = await apiPost({ action: "save_fee_head", school_id: DB.school_id, fee_head: { head_name: $("fhName").value.trim(), class_name: $("fhCls").value.trim(), default_amount: $("fhAmt").value, frequency: $("fhFreq").value } });
+        if (res.success) { toast("Fee Head saved!"); $("fhName").value = ""; loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
     async function assignStudentFee() {
       const adm = $("faStuSel").value, stu = DB.students.find(s => s["Admission No"] === adm);
-      const res = await apiPost({ action: "assign_student_fee", school_id: DB.school_id, assignment: { academic_session: DB.activeSession, admission_no: adm, student_name: stu?stu["Student Name"]:"", class_name: stu?stu["Class"]:"", fee_head: $("faHead").value, amount: $("faAmt").value } });
-      if (res.success) { toast("Fee assigned!"); loadAllData(); }
+      if (!stu || !$("faHead").value.trim()) return toast("Student aur Fee Head select karein.");
+      try {
+        const res = await apiPost({ action: "assign_student_fee", school_id: DB.school_id, assignment: { academic_session: DB.activeSession, admission_no: adm, student_name: stu["Student Name"], class_name: stu["Class"], fee_head: $("faHead").value.trim(), amount: $("faAmt").value } });
+        if (res.success) { toast("Fee assigned!"); loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
     async function collectFee() {
       const adm = $("feeStuSel").value, stu = DB.students.find(s => s["Admission No"] === adm);
       if (!stu) return toast("Student select karein.");
-      const res = await apiPost({ action: "collect_fee", school_id: DB.school_id, fee: {
-        academic_session: DB.activeSession, date: $("feeDate").value, admission_no: adm, student_name: stu["Student Name"], class_name: stu["Class"],
-        fee_head: $("feeHead").value, amount_due: $("feeDue").value, discount: $("feeDisc").value, fine: $("feeFine").value, amount_paid: $("feePaid").value, payment_mode: $("feeMode").value
-      }});
-      if (res.success) { toast("Receipt saved: " + res.receipt_no); loadAllData(); } else toast(res.error);
+      try {
+        const res = await apiPost({ action: "collect_fee", school_id: DB.school_id, fee: {
+          academic_session: DB.activeSession, date: $("feeDate").value, admission_no: adm, student_name: stu["Student Name"], class_name: stu["Class"],
+          fee_head: $("feeHead").value, amount_due: $("feeDue").value, discount: $("feeDisc").value, fine: $("feeFine").value, amount_paid: $("feePaid").value, payment_mode: $("feeMode").value
+        }});
+        if (res.success) { toast("Receipt saved: " + res.receipt_no); loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
     function printFeeReceipt(f) {
       const w = window.open("","_blank","width=850,height=600");
@@ -1515,8 +1586,8 @@
         <div style="text-align:center"><b>${esc(DB.school["School Name"])}</b><br><small>${esc(DB.school["Address"])}</small><br><b>FEE RECEIPT (${label})</b></div>
         <p style="font-size:12px">Receipt: <b>${esc(f["Receipt No"])}</b> | Date: ${esc(f["Date"])}<br>Student: <b>${esc(f["Student Name"])}</b> (${esc(f["Admission No"])}) | Class: ${esc(f["Class"])}</p>
         <table style="width:100%;border-collapse:collapse;font-size:12px"><tr><th style="border:1px solid #94a3b8;padding:4px">Head</th><th style="border:1px solid #94a3b8;padding:4px">Due</th><th style="border:1px solid #94a3b8;padding:4px">Fine</th><th style="border:1px solid #94a3b8;padding:4px">Disc</th><th style="border:1px solid #94a3b8;padding:4px">Paid</th></tr>
-        <tr><td style="border:1px solid #94a3b8;padding:4px">${esc(f["Fee Head"])}</td><td style="border:1px solid #94a3b8;padding:4px">${f["Due (₹)"]}</td><td style="border:1px solid #94a3b8;padding:4px">${f["Fine (₹)"]}</td><td style="border:1px solid #94a3b8;padding:4px">${f["Discount (₹)"]}</td><td style="border:1px solid #94a3b8;padding:4px"><b>₹${f["Paid (₹)"]}</b></td></tr></table>
-        <p style="font-size:12px">Balance: ₹${f["Balance (₹)"]} | Mode: ${esc(f["Payment Mode"])}</p>
+        <tr><td style="border:1px solid #94a3b8;padding:4px">${esc(f["Fee Head"])}</td><td style="border:1px solid #94a3b8;padding:4px">${esc(f["Due (₹)"])}</td><td style="border:1px solid #94a3b8;padding:4px">${esc(f["Fine (₹)"])}</td><td style="border:1px solid #94a3b8;padding:4px">${esc(f["Discount (₹)"])}</td><td style="border:1px solid #94a3b8;padding:4px"><b>₹${esc(f["Paid (₹)"])}</b></td></tr></table>
+        <p style="font-size:12px">Balance: ₹${esc(f["Balance (₹)"])} | Mode: ${esc(f["Payment Mode"])}</p>
         <p style="text-align:right;margin-top:30px;font-size:12px">Authorized Signatory</p>
       </div>`;
       w.document.write(`<html><body style="font-family:Segoe UI,sans-serif;padding:16px"><div style="display:flex;justify-content:space-between">${copyHtml("SCHOOL COPY")}${copyHtml("PARENT COPY")}</div><script>window.print();<\/script></body></html>`);
@@ -1525,50 +1596,68 @@
 
     // ---------- CASHBOOK / STORE / STAFF / NOTICES / SETTINGS ----------
     function renderCashbook() {
-      $("tblExp").innerHTML = DB.expenditures.slice().reverse().map(e => `<tr><td>${esc(e["Voucher No"])}</td><td>${esc(e["Date"])}</td><td>${esc(e["Category"])}</td><td>${esc(e["Title"])}</td><td>₹${e["Amount (₹)"]}</td><td>${esc(e["Mode"])}</td></tr>`).join("");
-      $("tblContra").innerHTML = DB.contra_entries.slice().reverse().map(c => `<tr><td>${esc(c["Voucher No"])}</td><td>${esc(c["Date"])}</td><td>${esc(c["Contra Type"])}</td><td>₹${c["Amount (₹)"]}</td><td>${esc(c["Bank Name"])}</td><td>${esc(c["Reference No"])}</td></tr>`).join("");
+      $("tblExp").innerHTML = DB.expenditures.slice().reverse().map(e => `<tr><td>${esc(e["Voucher No"])}</td><td>${esc(e["Date"])}</td><td>${esc(e["Category"])}</td><td>${esc(e["Title"])}</td><td>₹${esc(e["Amount (₹)"])}</td><td>${esc(e["Mode"])}</td></tr>`).join("");
+      $("tblContra").innerHTML = DB.contra_entries.slice().reverse().map(c => `<tr><td>${esc(c["Voucher No"])}</td><td>${esc(c["Date"])}</td><td>${esc(c["Contra Type"])}</td><td>₹${esc(c["Amount (₹)"])}</td><td>${esc(c["Bank Name"])}</td><td>${esc(c["Reference No"])}</td></tr>`).join("");
     }
     async function saveExp() {
-      const res = await apiPost({ action: "save_expenditure", school_id: DB.school_id, exp: { date: $("expDate").value, academic_session: DB.activeSession, category: $("expCat").value, title: $("expTitle").value, amount: $("expAmt").value, paid_to: $("expTo").value, payment_mode: $("expMode").value } });
-      if (res.success) { toast("Expenditure saved!"); loadAllData(); }
+      if (!$("expTitle").value.trim() || !$("expAmt").value) return toast("Title aur Amount zaroori hai.");
+      try {
+        const res = await apiPost({ action: "save_expenditure", school_id: DB.school_id, exp: { date: $("expDate").value, academic_session: DB.activeSession, category: $("expCat").value, title: $("expTitle").value.trim(), amount: $("expAmt").value, paid_to: $("expTo").value.trim(), payment_mode: $("expMode").value } });
+        if (res.success) { toast("Expenditure saved!"); $("expTitle").value = ""; $("expAmt").value = ""; loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
     async function saveContra() {
-      const res = await apiPost({ action: "save_contra", school_id: DB.school_id, contra: { date: $("cntDate").value, contra_type: $("cntType").value, amount: $("cntAmt").value, bank_name: $("cntBank").value, reference_no: $("cntRef").value } });
-      if (res.success) { toast("Contra saved!"); loadAllData(); }
+      if (!$("cntAmt").value) return toast("Amount zaroori hai.");
+      try {
+        const res = await apiPost({ action: "save_contra", school_id: DB.school_id, contra: { date: $("cntDate").value, contra_type: $("cntType").value, amount: $("cntAmt").value, bank_name: $("cntBank").value.trim(), reference_no: $("cntRef").value.trim() } });
+        if (res.success) { toast("Contra saved!"); $("cntAmt").value = ""; loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
 
     function renderStore() {
-      $("tblStoreItems").innerHTML = DB.store_items.map(i => `<tr><td>${esc(i["Item Code"])}</td><td>${esc(i["Item Name"])}</td><td>${esc(i["Category"])}</td><td>₹${i["Unit Price"]}</td><td>${i["Stock Quantity"]}</td></tr>`).join("");
-      $("slItemSel").innerHTML = DB.store_items.map(i => `<option value="${esc(i["Item Name"])}" data-rate="${i["Unit Price"]}">${esc(i["Item Name"])} (₹${i["Unit Price"]} • Stock ${i["Stock Quantity"]})</option>`).join("");
+      $("tblStoreItems").innerHTML = DB.store_items.map(i => `<tr><td>${esc(i["Item Code"])}</td><td>${esc(i["Item Name"])}</td><td>${esc(i["Category"])}</td><td>₹${esc(i["Unit Price"])}</td><td>${esc(i["Stock Quantity"])}</td></tr>`).join("");
+      $("slItemSel").innerHTML = DB.store_items.map(i => `<option value="${esc(i["Item Name"])}" data-rate="${esc(i["Unit Price"])}">${esc(i["Item Name"])} (₹${esc(i["Unit Price"])} • Stock ${esc(i["Stock Quantity"])})</option>`).join("");
       fillSaleRate();
-      $("tblStoreSales").innerHTML = DB.store_sales.slice().reverse().map(s => `<tr><td>${esc(s["Invoice No"])}</td><td>${esc(s["Date"])}</td><td>${esc(s["Student Name"])}</td><td>${esc(s["Item Name"])}</td><td>${s["Quantity"]}</td><td>₹${s["Total Amount"]}</td></tr>`).join("");
+      $("tblStoreSales").innerHTML = DB.store_sales.slice().reverse().map(s => `<tr><td>${esc(s["Invoice No"])}</td><td>${esc(s["Date"])}</td><td>${esc(s["Student Name"])}</td><td>${esc(s["Item Name"])}</td><td>${esc(s["Quantity"])}</td><td>₹${esc(s["Total Amount"])}</td></tr>`).join("");
     }
     function fillSaleRate() { const opt = $("slItemSel").selectedOptions[0]; if (opt) $("slRate").value = opt.dataset.rate || 0; }
     async function saveStoreItem() {
-      const res = await apiPost({ action: "save_store_item", school_id: DB.school_id, item: { item_name: $("stName").value, item_code: $("stCode").value, category: $("stCat").value, unit_price: $("stPrice").value, stock_quantity: $("stQty").value } });
-      if (res.success) { toast("Store item saved!"); loadAllData(); }
+      if (!$("stName").value.trim()) return toast("Item Name zaroori hai.");
+      try {
+        const res = await apiPost({ action: "save_store_item", school_id: DB.school_id, item: { item_name: $("stName").value.trim(), item_code: $("stCode").value.trim(), category: $("stCat").value.trim(), unit_price: $("stPrice").value, stock_quantity: $("stQty").value } });
+        if (res.success) { toast("Store item saved!"); $("stName").value = ""; loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
     async function saveStoreSale() {
       const adm = $("slStuSel").value, stu = DB.students.find(s => s["Admission No"] === adm);
-      const res = await apiPost({ action: "save_store_sale", school_id: DB.school_id, sale: { academic_session: DB.activeSession, admission_no: adm, student_name: stu?stu["Student Name"]:"", class_name: stu?stu["Class"]:"", item_name: $("slItemSel").value, quantity: $("slQty").value, unit_price: $("slRate").value, payment_mode: $("slMode").value } });
-      if (res.success) { toast("Sale recorded: " + res.invoice_no); loadAllData(); }
+      if (!$("slItemSel").value) return toast("Item select karein.");
+      try {
+        const res = await apiPost({ action: "save_store_sale", school_id: DB.school_id, sale: { academic_session: DB.activeSession, admission_no: adm, student_name: stu?stu["Student Name"]:"", class_name: stu?stu["Class"]:"", item_name: $("slItemSel").value, quantity: $("slQty").value, unit_price: $("slRate").value, payment_mode: $("slMode").value } });
+        if (res.success) { toast("Sale recorded: " + res.invoice_no); loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
 
     function renderStaff() {
-      $("tblEmps").innerHTML = DB.employees.map(e => `<tr><td>${esc(e["Emp Code"])}</td><td>${esc(e["Full Name"])}</td><td>${esc(e["Designation"])}</td><td>${esc(e["Mobile No"])}</td><td>₹${e["Basic Salary (₹)"]}</td></tr>`).join("");
-      $("salEmpSel").innerHTML = DB.employees.map(e => `<option value="${esc(e["Emp Code"])}" data-basic="${e["Basic Salary (₹)"]}">${esc(e["Full Name"])} (${esc(e["Designation"])})</option>`).join("");
+      $("tblEmps").innerHTML = DB.employees.map(e => `<tr><td>${esc(e["Emp Code"])}</td><td>${esc(e["Full Name"])}</td><td>${esc(e["Designation"])}</td><td>${esc(e["Mobile No"])}</td><td>₹${esc(e["Basic Salary (₹)"])}</td></tr>`).join("");
+      $("salEmpSel").innerHTML = DB.employees.map(e => `<option value="${esc(e["Emp Code"])}" data-basic="${esc(e["Basic Salary (₹)"])}">${esc(e["Full Name"])} (${esc(e["Designation"])})</option>`).join("");
       fillEmpBasic();
-      $("tblSals").innerHTML = DB.salaries.slice().reverse().map(s => `<tr><td>${esc(s["Voucher No"])}</td><td>${esc(s["Month"])}</td><td>${esc(s["Staff Name"])}</td><td>₹${s["Net Salary (₹)"]}</td><td>${esc(s["Mode"])}</td></tr>`).join("");
+      $("tblSals").innerHTML = DB.salaries.slice().reverse().map(s => `<tr><td>${esc(s["Voucher No"])}</td><td>${esc(s["Month"])}</td><td>${esc(s["Staff Name"])}</td><td>₹${esc(s["Net Salary (₹)"])}</td><td>${esc(s["Mode"])}</td></tr>`).join("");
     }
     function fillEmpBasic() { const o = $("salEmpSel").selectedOptions[0]; if (o) $("salBasic").value = o.dataset.basic || 0; }
     async function saveEmp() {
-      const res = await apiPost({ action: "save_employee", school_id: DB.school_id, emp: { full_name: $("empName").value, designation: $("empDesig").value, department: $("empDept").value, mobile_no: $("empMob").value, basic_salary: $("empBasic").value } });
-      if (res.success) { toast("Employee saved!"); loadAllData(); }
+      if (!$("empName").value.trim()) return toast("Employee Name zaroori hai.");
+      try {
+        const res = await apiPost({ action: "save_employee", school_id: DB.school_id, emp: { full_name: $("empName").value.trim(), designation: $("empDesig").value.trim(), department: $("empDept").value.trim(), mobile_no: $("empMob").value.trim(), basic_salary: $("empBasic").value } });
+        if (res.success) { toast("Employee saved!"); $("empName").value = ""; loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
     async function saveSalary() {
       const code = $("salEmpSel").value, e = DB.employees.find(x => x["Emp Code"] === code);
-      const res = await apiPost({ action: "save_salary", school_id: DB.school_id, sal: { emp_code: code, full_name: e?e["Full Name"]:"", designation: e?e["Designation"]:"", salary_month: $("salMonth").value, basic_salary: $("salBasic").value, allowances: $("salAllow").value, absent_deduction: $("salAbsDed").value, payment_mode: $("salMode").value } });
-      if (res.success) { toast("Salary recorded!"); loadAllData(); }
+      if (!e) return toast("Employee select karein.");
+      try {
+        const res = await apiPost({ action: "save_salary", school_id: DB.school_id, sal: { emp_code: code, full_name: e["Full Name"], designation: e["Designation"], salary_month: $("salMonth").value, basic_salary: $("salBasic").value, allowances: $("salAllow").value, absent_deduction: $("salAbsDed").value, payment_mode: $("salMode").value } });
+        if (res.success) { toast("Salary recorded!"); loadAllData(); } else toast(res.error);
+      } catch (err) { toast("Error: " + err.message); }
     }
 
     function renderNoticesUsers() {
@@ -1576,12 +1665,18 @@
       $("tblUsers").innerHTML = DB.users.map(u => `<tr><td>${esc(u["Username"])}</td><td>${esc(u["Display Name"])}</td><td>${esc(u["Role"])}</td><td>${esc(u["Active"])}</td></tr>`).join("");
     }
     async function saveNotice() {
-      const res = await apiPost({ action: "save_notice", school_id: DB.school_id, notice: { target_class: $("ntCls").value, title: $("ntTitle").value, message: $("ntMsg").value, priority: $("ntPrio").value } });
-      if (res.success) { toast("Notice sent!"); loadAllData(); }
+      if (!$("ntTitle").value.trim()) return toast("Title zaroori hai.");
+      try {
+        const res = await apiPost({ action: "save_notice", school_id: DB.school_id, notice: { target_class: $("ntCls").value.trim(), title: $("ntTitle").value.trim(), message: $("ntMsg").value.trim(), priority: $("ntPrio").value } });
+        if (res.success) { toast("Notice sent!"); $("ntTitle").value = ""; $("ntMsg").value = ""; loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
     async function saveUser() {
-      const res = await apiPost({ action: "save_user", school_id: DB.school_id, user: { username: $("uName").value, password: $("uPass").value, display_name: $("uDisp").value, role: $("uRole").value } });
-      if (res.success) { toast("User saved!"); loadAllData(); }
+      if (!$("uName").value.trim() || !$("uPass").value.trim()) return toast("Username aur Password zaroori hai.");
+      try {
+        const res = await apiPost({ action: "save_user", school_id: DB.school_id, user: { username: $("uName").value.trim(), password: $("uPass").value, display_name: $("uDisp").value.trim(), role: $("uRole").value } });
+        if (res.success) { toast("User saved!"); $("uName").value = ""; $("uPass").value = ""; loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
 
     function fillSettings() {
@@ -1592,17 +1687,21 @@
       $("setAddress").value = DB.school["Address"] || "";
     }
     async function saveSchoolProfile() {
-      const res = await apiPost({ action: "save_school_profile", school_id: DB.school_id, profile: { school_name: $("setSchoolName").value, school_code: $("setSchoolCode").value, principal_name: $("setPrincipal").value, mobile_no: $("setMobile").value, address: $("setAddress").value } });
-      if (res.success) { toast("School profile updated!"); loadAllData(); }
+      try {
+        const res = await apiPost({ action: "save_school_profile", school_id: DB.school_id, profile: { school_name: $("setSchoolName").value.trim(), school_code: $("setSchoolCode").value.trim(), principal_name: $("setPrincipal").value.trim(), mobile_no: $("setMobile").value.trim(), address: $("setAddress").value.trim() } });
+        if (res.success) { toast("School profile updated!"); loadAllData(); } else toast(res.error);
+      } catch (e) { toast("Error: " + e.message); }
     }
     async function downloadJsonBackup() {
       toast("Backup prepare ho raha hai...");
-      const res = await apiPost({ action: "export_backup", school_id: DB.school_id });
-      if (!res.success) return toast(res.error);
-      const blob = new Blob([JSON.stringify(res, null, 2)], { type: "application/json" });
-      const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
-      a.download = `ERP_Backup_${DB.school_id}_${todayIso()}.json`; a.click();
-      toast("Backup downloaded!");
+      try {
+        const res = await apiPost({ action: "export_backup", school_id: DB.school_id });
+        if (!res.success) return toast(res.error);
+        const blob = new Blob([JSON.stringify(res, null, 2)], { type: "application/json" });
+        const a = document.createElement("a"); a.href = URL.createObjectURL(blob);
+        a.download = `ERP_Backup_${DB.school_id}_${todayIso()}.json`; a.click();
+        toast("Backup downloaded!");
+      } catch (e) { toast("Error: " + e.message); }
     }
 
     window.addEventListener("DOMContentLoaded", () => {
