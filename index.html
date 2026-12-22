@@ -524,6 +524,56 @@ body.dark-blue-theme #office-main-dashboard .md-glance-row,body.dark-blue-theme 
  #fee-office-window .fo-kpi b,#fee-office-window .fo-kpi:nth-child(2) b,#fee-office-window .fo-kpi:nth-child(3) b{font-size:14px}
 }
 
+/* Centered collection workspace, following the selected software theme */
+#fee-office-window{
+ --fw-bg:#f5f7fa;--fw-panel:#fff;--fw-line:#c6d3e0;--fw-text:#243c55;--fw-muted:#526b83;--fw-input:#fff;--fw-row:#f1f5f9;--fw-head:#dce7f2;--fw-accent:#dbeafe;
+ width:min(1100px,88vw);height:min(720px,82vh);max-width:96vw;max-height:94vh;
+ left:calc((100vw - min(1100px,88vw))/2);top:calc((100vh - min(720px,82vh))/2);
+ background:var(--fw-bg);color:var(--fw-text);border-color:var(--fw-line);color-scheme:light;overflow:auto
+}
+#fee-office-window .fo-title{min-height:52px;background:linear-gradient(105deg,#183354,#323caa)}
+#fee-office-window .fo-body{padding:12px}
+#fee-office-window .fo-desk{display:grid;grid-template-columns:clamp(160px,21%,225px) minmax(0,1fr);gap:12px;min-height:calc(100% - 4px);align-items:stretch}
+#fee-office-window .fo-sidebar,#fee-office-window .fo-workspace{background:var(--fw-panel);border:1px solid var(--fw-line);border-radius:9px;padding:14px;color:var(--fw-text);min-width:0}
+#fee-office-window .fo-side-label{color:var(--fw-muted);margin-bottom:12px}
+#fee-office-window .fo-side-nav{display:grid;gap:4px;margin-bottom:22px}
+#fee-office-window .fo-side-nav button{color:var(--fw-text);padding:9px 10px}
+#fee-office-window .fo-side-nav button.active,#fee-office-window .fo-side-nav button:hover{background:var(--fw-accent);color:var(--fw-text)}
+#fee-office-window .fo-kpis{display:grid;grid-template-columns:1fr;gap:14px;margin:0}
+#fee-office-window .fo-kpi,#fee-office-window .fo-kpi:nth-child(2),#fee-office-window .fo-kpi:nth-child(3){background:transparent;border:0;color:var(--fw-muted);padding:2px 0;min-height:0}
+#fee-office-window .fo-kpi small{font-size:12px;text-transform:none;font-weight:500}
+#fee-office-window .fo-kpi b{color:#2674c4;font-size:22px;margin-top:3px}
+#fee-office-window .fo-kpi:nth-child(2) b{color:#14805c}
+#fee-office-window .fo-kpi:nth-child(3) b{color:#c43c50}
+#fee-office-window .fo-workspace h3{display:block;color:var(--fw-text);font-size:17px;margin:0 0 12px;padding:0}
+#fee-office-window .fo-collection-panel,#fee-office-window .fo-structure-panel,#fee-office-window .fo-panel{background:transparent;border:0;padding:0;margin:0;width:100%}
+#fee-office-window .fo-collection-panel>h3{display:none}
+#fee-office-window .fo-table{border:1px solid var(--fw-line);border-radius:6px}
+#fee-office-window th{background:var(--fw-head);color:var(--fw-text);border-color:var(--fw-line);padding:7px;font-size:10px}
+#fee-office-window td,#fee-office-window tr:nth-child(even) td{background:var(--fw-panel);color:var(--fw-text);border-color:var(--fw-line);padding:6px 7px;font-size:12px}
+#fee-office-window tr:nth-child(odd) td{background:var(--fw-row)}
+#fee-office-window input,#fee-office-window select{background:var(--fw-input);color:var(--fw-text);border-color:var(--fw-line);color-scheme:inherit}
+#fee-office-window label,#fee-office-window .fo-select-heading,#fee-office-window .fo-select-heading span{color:var(--fw-muted)}
+#fee-office-window .fo-book,#fee-office-window .fo-account,#fee-office-window .fo-installments{background:var(--fw-row);color:var(--fw-text);border-color:var(--fw-line)}
+#fee-office-window .fo-payment-footer{flex-wrap:wrap}
+#fee-office-window .fo-payment-footer .fo-total{flex:1;min-width:125px}
+#fee-office-window .fo-actions{margin-left:auto}
+body.dark-blue-theme #fee-office-window{
+ --fw-bg:#101318;--fw-panel:#191e24;--fw-line:#34404f;--fw-text:#e3eaf3;--fw-muted:#aab8ca;--fw-input:#232a34;--fw-row:#202630;--fw-head:#283341;--fw-accent:#253b60;
+ color-scheme:dark
+}
+body.dark-blue-theme #fee-office-window .fo-kpi b{color:#60a5fa}
+body.dark-blue-theme #fee-office-window .fo-kpi:nth-child(2) b{color:#32d6a2}
+body.dark-blue-theme #fee-office-window .fo-kpi:nth-child(3) b{color:#fb7185}
+body.dark-blue-theme #fee-office-window .fo-payment-footer .fo-total{background:#12352c;border-color:#186047;color:#6ee7b7}
+@media(max-width:700px){
+ #fee-office-window{width:96vw;height:92vh;left:2vw;top:4vh}
+ #fee-office-window .fo-desk{grid-template-columns:1fr;gap:8px;min-height:0}
+ #fee-office-window .fo-side-nav{display:flex;flex-wrap:wrap;margin-bottom:8px}
+ #fee-office-window .fo-kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+ #fee-office-window .fo-kpi b{font-size:16px}
+}
+
 </style>
 <!-- MAIN OFFICE DASHBOARD STYLE -->
 <style>
@@ -581,6 +631,59 @@ body.dark-blue-theme #office-main-dashboard .md-glance-row,body.dark-blue-theme 
 .md-class-bar i{display:block;background:#2879df;border-radius:4px 4px 0 0;margin:3px auto;width:70%;max-width:35px}
 @media(max-width:1200px){.md-dashboard-grid{grid-template-columns:1fr}.md-attendance,.md-glance{min-height:150px}.md-donut{width:110px}}
 @media(max-width:650px){.md-right{grid-template-columns:1fr}.md-enrollment{grid-column:auto}.md-metrics,.md-finance-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.md-heading small{display:none}.md-quick{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+</style>
+<!-- STUDENT 360 WORKSPACE -->
+<style>
+#modal360Student{--sp-bg:#f4f7fa;--sp-card:#fff;--sp-line:#cbd8e5;--sp-text:#243b53;--sp-muted:#58718a;--sp-tint:#e5effb}
+#modal360Student .modal-box{width:min(1500px,96vw);height:90vh;max-height:94vh;background:var(--sp-bg);color:var(--sp-text);border-color:var(--sp-line)}
+#modal360Student .modal-head{background:linear-gradient(105deg,#152b43,#28439a);padding:10px 15px;gap:12px}
+#modal360Student .sp-head-person{display:flex;align-items:center;gap:10px;min-width:0}
+#modal360Student .sp-head-avatar{display:grid;place-items:center;width:38px;height:38px;border-radius:8px;background:#41659a;color:#fff;font-size:15px;font-weight:750;flex-shrink:0}
+#modal360Student .sp-head-avatar{overflow:hidden}
+#modal360Student .sp-head-avatar img{width:100%;height:100%;object-fit:cover}
+#modal360Student .sp-head-person strong,#modal360Student .sp-head-person small{display:block;color:#fff}
+#modal360Student .sp-head-person strong{font-size:16px}
+#modal360Student .sp-head-person small{font-size:11px;color:#d7e5ff;margin-top:3px}
+#modal360Student .sp-head-stats{display:flex;gap:6px;margin-left:auto}
+#modal360Student .sp-head-stats span{background:#ffffff16;border:1px solid #ffffff32;color:#dce8ff;border-radius:6px;padding:5px 9px;font-size:10px}
+#modal360Student .sp-head-stats b{display:block;color:#fff;font-size:14px}
+#modal360Student .modal-body{padding:0;overflow:auto}
+#modal360Student .sp-tabs{position:sticky;top:0;z-index:2;display:flex;gap:6px;flex-wrap:wrap;padding:9px 12px;background:var(--sp-bg);border-bottom:1px solid var(--sp-line)}
+#modal360Student .sp-tabs button{background:var(--sp-card);color:var(--sp-text);border:1px solid var(--sp-line);border-radius:6px;padding:8px 11px;font-weight:650;font-size:12px;cursor:pointer}
+#modal360Student .sp-tabs button.active{background:var(--sp-tint);border-color:#6b9dda;color:var(--sp-text)}
+#modal360Student .sp-content{padding:14px}
+#modal360Student .sp-bio-layout{display:grid;grid-template-columns:170px minmax(220px,.8fr) minmax(360px,1.5fr);gap:12px;align-items:start}
+#modal360Student .sp-portrait,#modal360Student .sp-panel{background:var(--sp-card);border:1px solid var(--sp-line);border-radius:8px;padding:12px;min-width:0}
+#modal360Student .sp-portrait{display:flex;flex-direction:column;gap:8px;align-items:center;text-align:center}
+#modal360Student .sp-portrait img,#modal360Student .sp-no-photo{width:130px;height:160px;object-fit:cover;border-radius:7px;border:1px solid var(--sp-line)}
+#modal360Student .sp-no-photo{display:grid;place-items:center;background:var(--sp-bg);color:var(--sp-muted)}
+#modal360Student .sp-panel{margin-bottom:10px}
+#modal360Student .sp-panel h3{font-size:14px;color:var(--sp-text);margin:0 0 9px;padding-bottom:7px;border-bottom:1px solid var(--sp-line)}
+#modal360Student .sp-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(115px,1fr));gap:7px}
+#modal360Student .sp-field{background:var(--sp-tint);border:1px solid var(--sp-line);border-radius:6px;padding:8px;overflow-wrap:anywhere;min-width:0}
+#modal360Student .sp-field small,#modal360Student .sp-field b{display:block}
+#modal360Student .sp-field small{font-size:10px;color:var(--sp-muted);text-transform:uppercase}
+#modal360Student .sp-field b{font-size:12px;color:var(--sp-text);margin-top:3px}
+#modal360Student .sp-table{overflow:auto}
+#modal360Student .sp-table table{border-collapse:collapse;width:100%;font-size:12px;color:var(--sp-text)}
+#modal360Student .sp-table th,#modal360Student .sp-table td{padding:7px;border:1px solid var(--sp-line);text-align:left}
+#modal360Student .sp-table th{background:var(--sp-tint)}
+#modal360Student .sp-empty{color:var(--sp-muted);font-size:12px;margin:4px 0}
+#modal360Student .sp-actions{display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap;margin-top:10px}
+body.dark-blue-theme #modal360Student{--sp-bg:#101318;--sp-card:#191e24;--sp-line:#34404f;--sp-text:#e3eaf3;--sp-muted:#aab8ca;--sp-tint:#25354a}
+@media(max-width:900px){
+ #modal360Student .sp-bio-layout{grid-template-columns:150px minmax(0,1fr)}
+ #modal360Student .sp-bio-right{grid-column:1/-1}
+ #modal360Student .sp-head-stats{display:none}
+ #modal360Student .modal-head>[data-sp-close]{margin-left:auto}
+}
+@media(max-width:520px){
+ #modal360Student .sp-bio-layout{grid-template-columns:1fr}
+ #modal360Student .sp-bio-right{grid-column:auto}
+ #modal360Student .sp-content{padding:8px}
+ #modal360Student .sp-tabs button{font-size:11px;padding:6px}
+}
 
 </style>
 </head>
@@ -6208,6 +6311,8 @@ window.addEventListener("DOMContentLoaded",()=>{
  <section class="fo-panel"><h3>Saved Collections</h3><div class="fo-table"><table><thead><tr><th>Receipt</th><th>Date</th><th>Amount</th><th>Mode</th><th>Actions</th></tr></thead><tbody id="fo-records"></tbody></table></div></section></div>`;
  // Keep the approved compact collection window in reading order.
  const collection=win.querySelector(".fo-collection-panel"),form=win.querySelector("#fo-form");
+ const selectHeading=form.querySelector(".fo-select-heading"),payTable=form.querySelector("table[data-excel-title='Fee Collection Heads']").parentElement;
+ form.prepend(selectHeading,payTable);
  const bookLabel=win.querySelector("#fo-book").closest("label");
  win.querySelector(".fo-book").insertBefore(bookLabel,win.querySelector("#fo-books"));
  const totalBox=document.createElement("div");totalBox.className="fo-total";totalBox.innerHTML='<span>Total payable</span><b id="fo-total">₹0</b>';
@@ -6215,9 +6320,22 @@ window.addEventListener("DOMContentLoaded",()=>{
  form.querySelector(".fo-actions").before(footer);
  footer.append(win.querySelector("#fo-qr"),totalBox,form.querySelector(".fo-actions"));
  win.querySelector("#fo-save").textContent="Confirm payment";
- const history=win.querySelector("#fo-records").closest("section"),details=document.createElement("details");
- details.className="fo-history";const summary=document.createElement("summary");summary.textContent="Payment history";
- history.before(details);details.append(summary,history);
+ const history=win.querySelector("#fo-records").closest("section");
+ const desk=document.createElement("div");desk.className="fo-desk";
+ desk.innerHTML=`<aside class="fo-sidebar"><div class="fo-side-label">Collection</div>
+ <nav class="fo-side-nav" aria-label="Collection sections"><button type="button" class="active" data-view="overview">Overview</button><button type="button" data-view="heads">Fee heads</button><button type="button" data-view="history">Payment history</button></nav></aside>
+ <div class="fo-workspace"><h3 id="fo-view-title">Payment workspace</h3><div data-view-pane="overview"></div><div data-view-pane="heads" hidden></div><div data-view-pane="history" hidden></div></div>`;
+ desk.querySelector(".fo-sidebar").append(win.querySelector("#fo-student-kpis"));
+ desk.querySelector('[data-view-pane="overview"]').append(collection);
+ desk.querySelector('[data-view-pane="heads"]').append(win.querySelector(".fo-structure-panel"));
+ desk.querySelector('[data-view-pane="history"]').append(history);
+ win.querySelector(".fo-body").append(desk);
+ function setView(view){
+   desk.querySelectorAll("[data-view-pane]").forEach(p=>p.hidden=p.dataset.viewPane!==view);
+   desk.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
+   desk.querySelector("#fo-view-title").textContent=({overview:"Payment workspace",heads:"Assigned fee heads",history:"Payment history"})[view];
+ }
+ desk.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>setView(b.dataset.view));
  document.body.appendChild(win);
  const scrim=document.createElement("div");scrim.id="fo-scrim";scrim.setAttribute("aria-hidden","true");document.body.appendChild(scrim);
  const dock=document.createElement("button");dock.id="fee-office-dock";dock.className="btn";dock.textContent="▣ Restore Fee Collection";dock.hidden=true;document.body.appendChild(dock);
@@ -6298,6 +6416,7 @@ window.addEventListener("DOMContentLoaded",()=>{
    el("fo-kpis").innerHTML=kpis([["Collected",paid],["Pending dues",Math.max(0,total-paid-discount)],["Today's collection",today]]);graph();
  }
  function open(adm="",no=""){
+   setView("overview");
    currentAdm=String(adm||"");editingNo=String(no||"");win.hidden=false;dock.hidden=true;win.classList.remove("fo-max");win.style.cssText="";
    el("fo-search").value="";el("fo-date").value=todayIso();el("fo-status").hidden=true;
    el("fo-student").disabled=Boolean(editingNo);el("fo-book").disabled=Boolean(editingNo);el("fo-number").readOnly=Boolean(editingNo);
@@ -6606,6 +6725,80 @@ window.addEventListener("DOMContentLoaded",()=>{
    }catch(err){reset();message(`Stopped after ${done} students. ${err.message}. Refresh data and preview before retrying.`);await loadAllData();}
    finally{busy=false;panel.querySelectorAll("button,input,select").forEach(x=>x.disabled=false);e("save").disabled=!plan.length;}
  };
+})();
+
+</script>
+<!-- STUDENT 360 SCRIPT -->
+<script>
+/* Student profile workspace */
+(()=>{
+ const modal=$("modal360Student"),body=$("m360Body"),head=modal.querySelector(".modal-head");
+ let current=null,view="bio";
+ const tabs=[["bio","Student bio"],["fees","Fees & payments"],["library","Library & books"],["marks","Mark entry"],["subjects","Assign subjects"],["attendance","Attendance"],["certificates","Certificates"],["store","Store purchases"],["pocket","Pocket money"],["messages","Messages"],["documents","Documents"]];
+ const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
+ const value=v=>v===undefined||v===null||v===""?"—":esc(v);
+ const fields=(pairs)=>`<div class="sp-fields">${pairs.map(([label,v])=>`<div class="sp-field"><small>${esc(label)}</small><b>${value(v)}</b></div>`).join("")}</div>`;
+ const panel=(title,content)=>`<section class="sp-panel"><h3>${esc(title)}</h3>${content}</section>`;
+ function records(list,cols){
+   if(!list.length)return '<p class="sp-empty">No records available for this student.</p>';
+   return `<div class="sp-table"><table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${list.map(r=>`<tr>${cols.map(c=>`<td>${value(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+ }
+ function data(){
+   const adm=String(current["Admission No"]||""),sess=stuSess(current);
+   const match=r=>String(r["Admission No"]||"")===adm&&(!r["Academic Session"]||normSess(r["Academic Session"])===sess);
+   const get=k=>(Array.isArray(DB[k])?DB[k]:[]).filter(match);
+   const fees=get("fees").filter(f=>f.Status!=="Cancelled"),alloc=get("fee_assignments");
+   const total=alloc.reduce((n,r)=>n+Number(r.Amount||0),0),paid=fees.reduce((n,r)=>n+Number(r["Paid (₹)"]||0),0),discount=fees.reduce((n,r)=>n+Number(r["Discount (₹)"]||0),0);
+   return {get,fees,alloc,total,paid,due:Math.max(0,total-paid-discount),att:get("attendance"),subs:get("student_subjects")};
+ }
+ function render(){
+   if(!current)return;
+   const s=current,d=data(),adm=String(s["Admission No"]||""),pct=d.att.length?Math.round(d.att.filter(a=>a.Status==="P").length/d.att.length*100):null;
+   head.innerHTML=`<div class="sp-head-person"><span class="sp-head-avatar">${s["Student Photo"]?`<img src="${esc(s["Student Photo"])}" alt="">`:esc(String(s["Student Name"]||"S").slice(0,2).toUpperCase())}</span><div><strong>${value(s["Student Name"])} · ${value(stuStatus(s))}</strong><small>Class ${value(s.Class)}-${value(s.Section)} · ${value(stuSess(s))} · ${value(adm)}</small></div></div>
+   <button type="button" class="btn btn-ok btn-sm" data-sp-header-pay>Pay fees</button>
+   <div class="sp-head-stats"><span>Fees <b>${money(d.total)}</b></span><span>Paid <b>${money(d.paid)}</b></span><span>Due <b>${money(d.due)}</b></span><span>Attendance <b>${pct===null?"—":pct+"%"}</b></span></div>
+   <button type="button" class="btn btn-bad btn-sm" data-sp-close aria-label="Close profile">×</button>`;
+   body.innerHTML=`<nav class="sp-tabs" aria-label="Student profile sections">${tabs.map(([id,label])=>`<button type="button" data-sp-tab="${id}" class="${id===view?"active":""}">${esc(label)}</button>`).join("")}</nav><div class="sp-content" id="sp-content"></div>`;
+   head.querySelector("[data-sp-close]").onclick=()=>modal.classList.add("hidden");
+   const pay=()=>{if(stuSess(s)!==normSess(DB.activeSession))return toast("Select this student's academic session first.");modal.classList.add("hidden");go("fees");if(window.openOfficeFeeCollection)window.openOfficeFeeCollection(adm);};
+   head.querySelector("[data-sp-header-pay]").onclick=pay;
+   body.querySelectorAll("[data-sp-tab]").forEach(b=>b.onclick=()=>{view=b.dataset.spTab;render();});
+   const content=$("sp-content");
+   if(view==="bio"){
+     const photo=s["Student Photo"]?`<img src="${esc(s["Student Photo"])}" alt="Student photo">`:'<div class="sp-no-photo">No photo</div>';
+     content.innerHTML=`<div class="sp-bio-layout"><aside class="sp-portrait">${photo}<b>${value(s["Student Name"])}</b><small>${value(adm)}</small><button type="button" class="btn btn-out btn-sm" data-sp-photo>Change photo</button></aside>
+     <div class="sp-bio-left">${panel("Personal details",fields([["Date of birth",s.DOB],["Gender",s.Gender],["Blood group",s["Blood Group"]],["Category",s.Category],["Religion",s.Religion],["Status",stuStatus(s)]]))}
+     ${panel("Parents & guardians",fields([["Father",s["Father Name"]],["Father occupation",s["Father Occupation"]],["Mother",s["Mother Name"]],["Mother occupation",s["Mother Occupation"]]]))}
+     ${panel("Contact & address",fields([["Mobile",s["Mobile No"]],["Alternate mobile",s["Alternate Mobile"]],["Address",[s.Address,s["Village/City"],s.District,s.State,s.PIN].filter(Boolean).join(", ")]]))}</div>
+     <div class="sp-bio-right">${panel("Academic enrollment",fields([["Class",s.Class],["Stream",stuStream(s)],["Section",s.Section],["Session",stuSess(s)],["Admission date",s["Date of Admission"]],["Previous school",s["Previous School"]],["Hostel",s["Hostel (Yes/No)"]],["Bus",s["Bus (Yes/No)"]],["Bus route",s["Bus Stop / Route"]]]))}
+     ${panel("Official identifiers",fields([["Admission no.",adm],["Roll no.",s["Roll No"]],["PEN",s["PEN No"]],["APAAR ID",s["APAAR ID"]],["Aadhaar",s["Aadhaar No"]],["Father Aadhaar",s["Father's Aadhaar No"]],["Mother Aadhaar",s["Mother's Aadhaar No"]]]))}
+     ${panel("Assigned curriculum",records(d.subs,["Subject Name","Subject Code","Max Marks","Pass Marks"]))}</div></div>
+     <div class="sp-actions"><button class="btn btn-out btn-sm" data-sp-edit>Edit profile</button><button class="btn btn-ok btn-sm" data-sp-pay>Collect fee</button><button class="btn btn-out btn-sm" data-sp-print>Print admission folio</button></div>`;
+     content.querySelector("[data-sp-photo]").onclick=()=>triggerQuickStuPhoto(adm,stuSess(s));
+     content.querySelector("[data-sp-edit]").onclick=()=>{modal.classList.add("hidden");go("students");const old=CURRENT_STU_LIST;try{CURRENT_STU_LIST=[s];editStudentByIdx(0);}finally{CURRENT_STU_LIST=old;}};
+     content.querySelector("[data-sp-pay]").onclick=pay;
+     content.querySelector("[data-sp-print]").onclick=()=>printFolioSheetsForList([s]);
+   }else{
+     const views={
+       fees:()=>panel("Fee allocations",records(d.alloc,["Fee Head","Amount","Frequency"]))+panel("Payment history",records(d.fees,["Receipt No","Date","Fee Head","Paid (₹)","Discount (₹)","Payment Mode","Status"])),
+       library:()=>panel("Library & books",records([...d.get("library_loans"),...d.get("library_issues")],["Book Name","Issue Date","Return Date","Status"])),
+       marks:()=>panel("Exam marks",records(d.get("exams"),["Exam Name","Subject","Max Marks","Theory Marks","Practical Marks","Marks Obtained","Grade","Result"])),
+       subjects:()=>panel("Assigned subjects",records(d.subs,["Subject Name","Subject Code","Max Marks","Pass Marks"])),
+       attendance:()=>panel("Attendance register",records(d.att,["Date","Status","Remarks"])),
+       certificates:()=>panel("Transfer / study certificates",records(d.get("tcs"),["TC No","Issue Date","Status"])),
+       store:()=>panel("Store purchases",records(d.get("store_sales"),["Invoice No","Date","Item Name","Quantity","Total Amount","Status"])),
+       pocket:()=>panel("Pocket money",records(d.get("pocket_money"),["TX ID","Date","Type","Amount (₹)","Balance After (₹)","Notes"])),
+       messages:()=>panel("Student messages",records((DB.notices||[]).filter(n=>String(n["Target Admission No"]||"")===adm),["Created At","Title","Message","Status"])),
+       documents:()=>panel("Student documents",fields([["PEN",s["PEN No"]],["APAAR ID",s["APAAR ID"]],["Previous school",s["Previous School"]]]))+panel("Certificate records",records(d.get("tcs"),["TC No","Issue Date","Status"]))
+     };
+     content.innerHTML=views[view]?views[view]():"";
+     if(view==="subjects"&&stuSess(s)===normSess(DB.activeSession)){
+       const b=document.createElement("button");b.className="btn btn-out btn-sm";b.textContent="Open subject allotment";
+       b.onclick=()=>{modal.classList.add("hidden");go("classes");switchSubTab("page-classes","tab-student-subjects");};content.append(b);
+     }
+   }
+ }
+ show360ModalForStudentObj=function(s){if(!s)return;current=s;view="bio";render();modal.classList.remove("hidden");};
 })();
 
 </script>
