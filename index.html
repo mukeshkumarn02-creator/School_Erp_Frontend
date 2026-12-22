@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#132c47">
 <title id="appDocumentTitle">Soumya Smart School ERP — V7 Complete Cloud &amp; Sheets Edition</title>
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+
 <style>
 :root{
   --primary:#132c47;--primary-mid:#1e3a8a;--accent:#1d4ed8;--excel:#217346;
@@ -573,6 +573,7 @@ body.dark-blue-theme #fee-office-window .fo-payment-footer .fo-total{background:
  #fee-office-window .fo-kpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
  #fee-office-window .fo-kpi b{font-size:16px}
 }
+#fee-office-window .fo-qr canvas,#fee-office-window .fo-qr svg{width:115px;height:115px;background:#fff;image-rendering:pixelated;flex-shrink:0}
 
 </style>
 <!-- MAIN OFFICE DASHBOARD STYLE -->
@@ -672,6 +673,11 @@ body.dark-blue-theme #fee-office-window .fo-payment-footer .fo-total{background:
 #modal360Student .sp-empty{color:var(--sp-muted);font-size:12px;margin:4px 0}
 #modal360Student .sp-actions{display:flex;justify-content:flex-end;gap:7px;flex-wrap:wrap;margin-top:10px}
 body.dark-blue-theme #modal360Student{--sp-bg:#101318;--sp-card:#191e24;--sp-line:#34404f;--sp-text:#e3eaf3;--sp-muted:#aab8ca;--sp-tint:#25354a}
+body:has(#fee-office-window:not([hidden])) #modal360Student{z-index:10000}
+#modal360Student .sp-cert-fields{display:flex;gap:10px;flex-wrap:wrap}
+#modal360Student .sp-cert-fields label{display:grid;gap:4px;font-size:12px;color:var(--sp-muted)}
+#modal360Student [data-sp-mark-grid] input{width:85px;min-width:55px}
+#modal360Student [data-sp-mark-status]{font-size:12px;color:var(--sp-muted)}
 @media(max-width:900px){
  #modal360Student .sp-bio-layout{grid-template-columns:150px minmax(0,1fr)}
  #modal360Student .sp-bio-right{grid-column:1/-1}
@@ -685,6 +691,1335 @@ body.dark-blue-theme #modal360Student{--sp-bg:#101318;--sp-card:#191e24;--sp-lin
  #modal360Student .sp-tabs button{font-size:11px;padding:6px}
 }
 
+</style>
+<style>#sei-results[hidden]{display:none!important}</style>
+<!-- LOCAL QR -->
+<script>
+(function(global){
+var modules={}; var cache={};
+modules['./QRMode']=function(module,exports,require){
+module.exports = {
+    MODE_NUMBER :       1 << 0,
+    MODE_ALPHA_NUM :    1 << 1,
+    MODE_8BIT_BYTE :    1 << 2,
+    MODE_KANJI :        1 << 3
+};
+
+};
+modules['./QRErrorCorrectLevel']=function(module,exports,require){
+module.exports = {
+	L : 1,
+	M : 0,
+	Q : 3,
+	H : 2
+};
+
+
+};
+modules['./QRMaskPattern']=function(module,exports,require){
+module.exports = {
+	PATTERN000 : 0,
+	PATTERN001 : 1,
+	PATTERN010 : 2,
+	PATTERN011 : 3,
+	PATTERN100 : 4,
+	PATTERN101 : 5,
+	PATTERN110 : 6,
+	PATTERN111 : 7
+};
+
+};
+modules['./QRMath']=function(module,exports,require){
+var QRMath = {
+
+	glog : function(n) {
+	
+		if (n < 1) {
+			throw new Error("glog(" + n + ")");
+		}
+		
+		return QRMath.LOG_TABLE[n];
+	},
+	
+	gexp : function(n) {
+	
+		while (n < 0) {
+			n += 255;
+		}
+	
+		while (n >= 256) {
+			n -= 255;
+		}
+	
+		return QRMath.EXP_TABLE[n];
+	},
+	
+	EXP_TABLE : new Array(256),
+	
+	LOG_TABLE : new Array(256)
+
+};
+	
+for (var i = 0; i < 8; i++) {
+	QRMath.EXP_TABLE[i] = 1 << i;
+}
+for (var i = 8; i < 256; i++) {
+	QRMath.EXP_TABLE[i] = QRMath.EXP_TABLE[i - 4]
+		^ QRMath.EXP_TABLE[i - 5]
+		^ QRMath.EXP_TABLE[i - 6]
+		^ QRMath.EXP_TABLE[i - 8];
+}
+for (var i = 0; i < 255; i++) {
+	QRMath.LOG_TABLE[QRMath.EXP_TABLE[i] ] = i;
+}
+
+module.exports = QRMath;
+
+};
+modules['./QRPolynomial']=function(module,exports,require){
+var QRMath = require('./QRMath');
+
+function QRPolynomial(num, shift) {
+	if (num.length === undefined) {
+		throw new Error(num.length + "/" + shift);
+	}
+
+	var offset = 0;
+
+	while (offset < num.length && num[offset] === 0) {
+		offset++;
+	}
+
+	this.num = new Array(num.length - offset + shift);
+	for (var i = 0; i < num.length - offset; i++) {
+		this.num[i] = num[i + offset];
+	}
+}
+
+QRPolynomial.prototype = {
+
+	get : function(index) {
+		return this.num[index];
+	},
+	
+	getLength : function() {
+		return this.num.length;
+	},
+	
+	multiply : function(e) {
+	
+		var num = new Array(this.getLength() + e.getLength() - 1);
+	
+		for (var i = 0; i < this.getLength(); i++) {
+			for (var j = 0; j < e.getLength(); j++) {
+				num[i + j] ^= QRMath.gexp(QRMath.glog(this.get(i) ) + QRMath.glog(e.get(j) ) );
+			}
+		}
+	
+		return new QRPolynomial(num, 0);
+	},
+	
+	mod : function(e) {
+	
+		if (this.getLength() - e.getLength() < 0) {
+			return this;
+		}
+	
+		var ratio = QRMath.glog(this.get(0) ) - QRMath.glog(e.get(0) );
+	
+		var num = new Array(this.getLength() );
+		
+		for (var i = 0; i < this.getLength(); i++) {
+			num[i] = this.get(i);
+		}
+		
+		for (var x = 0; x < e.getLength(); x++) {
+			num[x] ^= QRMath.gexp(QRMath.glog(e.get(x) ) + ratio);
+		}
+	
+		// recursive call
+		return new QRPolynomial(num, 0).mod(e);
+	}
+};
+
+module.exports = QRPolynomial;
+
+};
+modules['./QRBitBuffer']=function(module,exports,require){
+function QRBitBuffer() {
+	this.buffer = [];
+	this.length = 0;
+}
+
+QRBitBuffer.prototype = {
+
+	get : function(index) {
+		var bufIndex = Math.floor(index / 8);
+		return ( (this.buffer[bufIndex] >>> (7 - index % 8) ) & 1) == 1;
+	},
+	
+	put : function(num, length) {
+		for (var i = 0; i < length; i++) {
+			this.putBit( ( (num >>> (length - i - 1) ) & 1) == 1);
+		}
+	},
+	
+	getLengthInBits : function() {
+		return this.length;
+	},
+	
+	putBit : function(bit) {
+	
+		var bufIndex = Math.floor(this.length / 8);
+		if (this.buffer.length <= bufIndex) {
+			this.buffer.push(0);
+		}
+	
+		if (bit) {
+			this.buffer[bufIndex] |= (0x80 >>> (this.length % 8) );
+		}
+	
+		this.length++;
+	}
+};
+
+module.exports = QRBitBuffer;
+
+};
+modules['./QR8bitByte']=function(module,exports,require){
+var QRMode = require('./QRMode');
+
+function QR8bitByte(data) {
+	this.mode = QRMode.MODE_8BIT_BYTE;
+	this.data = data;
+}
+
+QR8bitByte.prototype = {
+
+	getLength : function() {
+		return this.data.length;
+	},
+	
+	write : function(buffer) {
+		for (var i = 0; i < this.data.length; i++) {
+			// not JIS ...
+			buffer.put(this.data.charCodeAt(i), 8);
+		}
+	}
+};
+
+module.exports = QR8bitByte;
+
+};
+modules['./QRRSBlock']=function(module,exports,require){
+var QRErrorCorrectLevel = require('./QRErrorCorrectLevel');
+
+function QRRSBlock(totalCount, dataCount) {
+	this.totalCount = totalCount;
+	this.dataCount  = dataCount;
+}
+
+QRRSBlock.RS_BLOCK_TABLE = [
+
+	// L
+	// M
+	// Q
+	// H
+
+	// 1
+	[1, 26, 19],
+	[1, 26, 16],
+	[1, 26, 13],
+	[1, 26, 9],
+	
+	// 2
+	[1, 44, 34],
+	[1, 44, 28],
+	[1, 44, 22],
+	[1, 44, 16],
+
+	// 3
+	[1, 70, 55],
+	[1, 70, 44],
+	[2, 35, 17],
+	[2, 35, 13],
+
+	// 4		
+	[1, 100, 80],
+	[2, 50, 32],
+	[2, 50, 24],
+	[4, 25, 9],
+	
+	// 5
+	[1, 134, 108],
+	[2, 67, 43],
+	[2, 33, 15, 2, 34, 16],
+	[2, 33, 11, 2, 34, 12],
+	
+	// 6
+	[2, 86, 68],
+	[4, 43, 27],
+	[4, 43, 19],
+	[4, 43, 15],
+	
+	// 7		
+	[2, 98, 78],
+	[4, 49, 31],
+	[2, 32, 14, 4, 33, 15],
+	[4, 39, 13, 1, 40, 14],
+	
+	// 8
+	[2, 121, 97],
+	[2, 60, 38, 2, 61, 39],
+	[4, 40, 18, 2, 41, 19],
+	[4, 40, 14, 2, 41, 15],
+	
+	// 9
+	[2, 146, 116],
+	[3, 58, 36, 2, 59, 37],
+	[4, 36, 16, 4, 37, 17],
+	[4, 36, 12, 4, 37, 13],
+	
+	// 10		
+	[2, 86, 68, 2, 87, 69],
+	[4, 69, 43, 1, 70, 44],
+	[6, 43, 19, 2, 44, 20],
+	[6, 43, 15, 2, 44, 16],
+
+	// 11
+	[4, 101, 81],
+	[1, 80, 50, 4, 81, 51],
+	[4, 50, 22, 4, 51, 23],
+	[3, 36, 12, 8, 37, 13],
+
+	// 12
+	[2, 116, 92, 2, 117, 93],
+	[6, 58, 36, 2, 59, 37],
+	[4, 46, 20, 6, 47, 21],
+	[7, 42, 14, 4, 43, 15],
+
+	// 13
+	[4, 133, 107],
+	[8, 59, 37, 1, 60, 38],
+	[8, 44, 20, 4, 45, 21],
+	[12, 33, 11, 4, 34, 12],
+
+	// 14
+	[3, 145, 115, 1, 146, 116],
+	[4, 64, 40, 5, 65, 41],
+	[11, 36, 16, 5, 37, 17],
+	[11, 36, 12, 5, 37, 13],
+
+	// 15
+	[5, 109, 87, 1, 110, 88],
+	[5, 65, 41, 5, 66, 42],
+	[5, 54, 24, 7, 55, 25],
+	[11, 36, 12],
+
+	// 16
+	[5, 122, 98, 1, 123, 99],
+	[7, 73, 45, 3, 74, 46],
+	[15, 43, 19, 2, 44, 20],
+	[3, 45, 15, 13, 46, 16],
+
+	// 17
+	[1, 135, 107, 5, 136, 108],
+	[10, 74, 46, 1, 75, 47],
+	[1, 50, 22, 15, 51, 23],
+	[2, 42, 14, 17, 43, 15],
+
+	// 18
+	[5, 150, 120, 1, 151, 121],
+	[9, 69, 43, 4, 70, 44],
+	[17, 50, 22, 1, 51, 23],
+	[2, 42, 14, 19, 43, 15],
+
+	// 19
+	[3, 141, 113, 4, 142, 114],
+	[3, 70, 44, 11, 71, 45],
+	[17, 47, 21, 4, 48, 22],
+	[9, 39, 13, 16, 40, 14],
+
+	// 20
+	[3, 135, 107, 5, 136, 108],
+	[3, 67, 41, 13, 68, 42],
+	[15, 54, 24, 5, 55, 25],
+	[15, 43, 15, 10, 44, 16],
+
+	// 21
+	[4, 144, 116, 4, 145, 117],
+	[17, 68, 42],
+	[17, 50, 22, 6, 51, 23],
+	[19, 46, 16, 6, 47, 17],
+
+	// 22
+	[2, 139, 111, 7, 140, 112],
+	[17, 74, 46],
+	[7, 54, 24, 16, 55, 25],
+	[34, 37, 13],
+
+	// 23
+	[4, 151, 121, 5, 152, 122],
+	[4, 75, 47, 14, 76, 48],
+	[11, 54, 24, 14, 55, 25],
+	[16, 45, 15, 14, 46, 16],
+
+	// 24
+	[6, 147, 117, 4, 148, 118],
+	[6, 73, 45, 14, 74, 46],
+	[11, 54, 24, 16, 55, 25],
+	[30, 46, 16, 2, 47, 17],
+
+	// 25
+	[8, 132, 106, 4, 133, 107],
+	[8, 75, 47, 13, 76, 48],
+	[7, 54, 24, 22, 55, 25],
+	[22, 45, 15, 13, 46, 16],
+
+	// 26
+	[10, 142, 114, 2, 143, 115],
+	[19, 74, 46, 4, 75, 47],
+	[28, 50, 22, 6, 51, 23],
+	[33, 46, 16, 4, 47, 17],
+
+	// 27
+	[8, 152, 122, 4, 153, 123],
+	[22, 73, 45, 3, 74, 46],
+	[8, 53, 23, 26, 54, 24],
+	[12, 45, 15, 28, 46, 16],
+
+	// 28
+	[3, 147, 117, 10, 148, 118],
+	[3, 73, 45, 23, 74, 46],
+	[4, 54, 24, 31, 55, 25],
+	[11, 45, 15, 31, 46, 16],
+
+	// 29
+	[7, 146, 116, 7, 147, 117],
+	[21, 73, 45, 7, 74, 46],
+	[1, 53, 23, 37, 54, 24],
+	[19, 45, 15, 26, 46, 16],
+
+	// 30
+	[5, 145, 115, 10, 146, 116],
+	[19, 75, 47, 10, 76, 48],
+	[15, 54, 24, 25, 55, 25],
+	[23, 45, 15, 25, 46, 16],
+
+	// 31
+	[13, 145, 115, 3, 146, 116],
+	[2, 74, 46, 29, 75, 47],
+	[42, 54, 24, 1, 55, 25],
+	[23, 45, 15, 28, 46, 16],
+
+	// 32
+	[17, 145, 115],
+	[10, 74, 46, 23, 75, 47],
+	[10, 54, 24, 35, 55, 25],
+	[19, 45, 15, 35, 46, 16],
+
+	// 33
+	[17, 145, 115, 1, 146, 116],
+	[14, 74, 46, 21, 75, 47],
+	[29, 54, 24, 19, 55, 25],
+	[11, 45, 15, 46, 46, 16],
+
+	// 34
+	[13, 145, 115, 6, 146, 116],
+	[14, 74, 46, 23, 75, 47],
+	[44, 54, 24, 7, 55, 25],
+	[59, 46, 16, 1, 47, 17],
+
+	// 35
+	[12, 151, 121, 7, 152, 122],
+	[12, 75, 47, 26, 76, 48],
+	[39, 54, 24, 14, 55, 25],
+	[22, 45, 15, 41, 46, 16],
+
+	// 36
+	[6, 151, 121, 14, 152, 122],
+	[6, 75, 47, 34, 76, 48],
+	[46, 54, 24, 10, 55, 25],
+	[2, 45, 15, 64, 46, 16],
+
+	// 37
+	[17, 152, 122, 4, 153, 123],
+	[29, 74, 46, 14, 75, 47],
+	[49, 54, 24, 10, 55, 25],
+	[24, 45, 15, 46, 46, 16],
+
+	// 38
+	[4, 152, 122, 18, 153, 123],
+	[13, 74, 46, 32, 75, 47],
+	[48, 54, 24, 14, 55, 25],
+	[42, 45, 15, 32, 46, 16],
+
+	// 39
+	[20, 147, 117, 4, 148, 118],
+	[40, 75, 47, 7, 76, 48],
+	[43, 54, 24, 22, 55, 25],
+	[10, 45, 15, 67, 46, 16],
+
+	// 40
+	[19, 148, 118, 6, 149, 119],
+	[18, 75, 47, 31, 76, 48],
+	[34, 54, 24, 34, 55, 25],
+	[20, 45, 15, 61, 46, 16]
+];
+
+QRRSBlock.getRSBlocks = function(typeNumber, errorCorrectLevel) {
+	
+	var rsBlock = QRRSBlock.getRsBlockTable(typeNumber, errorCorrectLevel);
+	
+	if (rsBlock === undefined) {
+		throw new Error("bad rs block @ typeNumber:" + typeNumber + "/errorCorrectLevel:" + errorCorrectLevel);
+	}
+
+	var length = rsBlock.length / 3;
+	
+	var list = [];
+	
+	for (var i = 0; i < length; i++) {
+
+		var count = rsBlock[i * 3 + 0];
+		var totalCount = rsBlock[i * 3 + 1];
+		var dataCount  = rsBlock[i * 3 + 2];
+
+		for (var j = 0; j < count; j++) {
+			list.push(new QRRSBlock(totalCount, dataCount) );	
+		}
+	}
+	
+	return list;
+};
+
+QRRSBlock.getRsBlockTable = function(typeNumber, errorCorrectLevel) {
+
+	switch(errorCorrectLevel) {
+	case QRErrorCorrectLevel.L :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 0];
+	case QRErrorCorrectLevel.M :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 1];
+	case QRErrorCorrectLevel.Q :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 2];
+	case QRErrorCorrectLevel.H :
+		return QRRSBlock.RS_BLOCK_TABLE[(typeNumber - 1) * 4 + 3];
+	default :
+		return undefined;
+	}
+};
+
+module.exports = QRRSBlock;
+
+};
+modules['./QRUtil']=function(module,exports,require){
+var QRMode = require('./QRMode');
+var QRPolynomial = require('./QRPolynomial');
+var QRMath = require('./QRMath');
+var QRMaskPattern = require('./QRMaskPattern');
+
+var QRUtil = {
+
+    PATTERN_POSITION_TABLE : [
+        [],
+        [6, 18],
+        [6, 22],
+        [6, 26],
+        [6, 30],
+        [6, 34],
+        [6, 22, 38],
+        [6, 24, 42],
+        [6, 26, 46],
+        [6, 28, 50],
+        [6, 30, 54],        
+        [6, 32, 58],
+        [6, 34, 62],
+        [6, 26, 46, 66],
+        [6, 26, 48, 70],
+        [6, 26, 50, 74],
+        [6, 30, 54, 78],
+        [6, 30, 56, 82],
+        [6, 30, 58, 86],
+        [6, 34, 62, 90],
+        [6, 28, 50, 72, 94],
+        [6, 26, 50, 74, 98],
+        [6, 30, 54, 78, 102],
+        [6, 28, 54, 80, 106],
+        [6, 32, 58, 84, 110],
+        [6, 30, 58, 86, 114],
+        [6, 34, 62, 90, 118],
+        [6, 26, 50, 74, 98, 122],
+        [6, 30, 54, 78, 102, 126],
+        [6, 26, 52, 78, 104, 130],
+        [6, 30, 56, 82, 108, 134],
+        [6, 34, 60, 86, 112, 138],
+        [6, 30, 58, 86, 114, 142],
+        [6, 34, 62, 90, 118, 146],
+        [6, 30, 54, 78, 102, 126, 150],
+        [6, 24, 50, 76, 102, 128, 154],
+        [6, 28, 54, 80, 106, 132, 158],
+        [6, 32, 58, 84, 110, 136, 162],
+        [6, 26, 54, 82, 110, 138, 166],
+        [6, 30, 58, 86, 114, 142, 170]
+    ],
+
+    G15 : (1 << 10) | (1 << 8) | (1 << 5) | (1 << 4) | (1 << 2) | (1 << 1) | (1 << 0),
+    G18 : (1 << 12) | (1 << 11) | (1 << 10) | (1 << 9) | (1 << 8) | (1 << 5) | (1 << 2) | (1 << 0),
+    G15_MASK : (1 << 14) | (1 << 12) | (1 << 10)    | (1 << 4) | (1 << 1),
+
+    getBCHTypeInfo : function(data) {
+        var d = data << 10;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) >= 0) {
+            d ^= (QRUtil.G15 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G15) ) );    
+        }
+        return ( (data << 10) | d) ^ QRUtil.G15_MASK;
+    },
+
+    getBCHTypeNumber : function(data) {
+        var d = data << 12;
+        while (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) >= 0) {
+            d ^= (QRUtil.G18 << (QRUtil.getBCHDigit(d) - QRUtil.getBCHDigit(QRUtil.G18) ) );    
+        }
+        return (data << 12) | d;
+    },
+
+    getBCHDigit : function(data) {
+
+        var digit = 0;
+
+        while (data !== 0) {
+            digit++;
+            data >>>= 1;
+        }
+
+        return digit;
+    },
+
+    getPatternPosition : function(typeNumber) {
+        return QRUtil.PATTERN_POSITION_TABLE[typeNumber - 1];
+    },
+
+    getMask : function(maskPattern, i, j) {
+        
+        switch (maskPattern) {
+            
+        case QRMaskPattern.PATTERN000 : return (i + j) % 2 === 0;
+        case QRMaskPattern.PATTERN001 : return i % 2 === 0;
+        case QRMaskPattern.PATTERN010 : return j % 3 === 0;
+        case QRMaskPattern.PATTERN011 : return (i + j) % 3 === 0;
+        case QRMaskPattern.PATTERN100 : return (Math.floor(i / 2) + Math.floor(j / 3) ) % 2 === 0;
+        case QRMaskPattern.PATTERN101 : return (i * j) % 2 + (i * j) % 3 === 0;
+        case QRMaskPattern.PATTERN110 : return ( (i * j) % 2 + (i * j) % 3) % 2 === 0;
+        case QRMaskPattern.PATTERN111 : return ( (i * j) % 3 + (i + j) % 2) % 2 === 0;
+
+        default :
+            throw new Error("bad maskPattern:" + maskPattern);
+        }
+    },
+
+    getErrorCorrectPolynomial : function(errorCorrectLength) {
+
+        var a = new QRPolynomial([1], 0);
+
+        for (var i = 0; i < errorCorrectLength; i++) {
+            a = a.multiply(new QRPolynomial([1, QRMath.gexp(i)], 0) );
+        }
+
+        return a;
+    },
+
+    getLengthInBits : function(mode, type) {
+
+        if (1 <= type && type < 10) {
+
+            // 1 - 9
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 10;
+            case QRMode.MODE_ALPHA_NUM  : return 9;
+            case QRMode.MODE_8BIT_BYTE  : return 8;
+            case QRMode.MODE_KANJI      : return 8;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 27) {
+
+            // 10 - 26
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 12;
+            case QRMode.MODE_ALPHA_NUM  : return 11;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 10;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else if (type < 41) {
+
+            // 27 - 40
+
+            switch(mode) {
+            case QRMode.MODE_NUMBER     : return 14;
+            case QRMode.MODE_ALPHA_NUM  : return 13;
+            case QRMode.MODE_8BIT_BYTE  : return 16;
+            case QRMode.MODE_KANJI      : return 12;
+            default :
+                throw new Error("mode:" + mode);
+            }
+
+        } else {
+            throw new Error("type:" + type);
+        }
+    },
+
+    getLostPoint : function(qrCode) {
+        
+        var moduleCount = qrCode.getModuleCount();
+        var lostPoint = 0;
+        var row = 0; 
+        var col = 0;
+
+        
+        // LEVEL1
+        
+        for (row = 0; row < moduleCount; row++) {
+
+            for (col = 0; col < moduleCount; col++) {
+
+                var sameCount = 0;
+                var dark = qrCode.isDark(row, col);
+
+                for (var r = -1; r <= 1; r++) {
+
+                    if (row + r < 0 || moduleCount <= row + r) {
+                        continue;
+                    }
+
+                    for (var c = -1; c <= 1; c++) {
+
+                        if (col + c < 0 || moduleCount <= col + c) {
+                            continue;
+                        }
+
+                        if (r === 0 && c === 0) {
+                            continue;
+                        }
+
+                        if (dark === qrCode.isDark(row + r, col + c) ) {
+                            sameCount++;
+                        }
+                    }
+                }
+
+                if (sameCount > 5) {
+                    lostPoint += (3 + sameCount - 5);
+                }
+            }
+        }
+
+        // LEVEL2
+
+        for (row = 0; row < moduleCount - 1; row++) {
+            for (col = 0; col < moduleCount - 1; col++) {
+                var count = 0;
+                if (qrCode.isDark(row,     col    ) ) count++;
+                if (qrCode.isDark(row + 1, col    ) ) count++;
+                if (qrCode.isDark(row,     col + 1) ) count++;
+                if (qrCode.isDark(row + 1, col + 1) ) count++;
+                if (count === 0 || count === 4) {
+                    lostPoint += 3;
+                }
+            }
+        }
+
+        // LEVEL3
+
+        for (row = 0; row < moduleCount; row++) {
+            for (col = 0; col < moduleCount - 6; col++) {
+                if (qrCode.isDark(row, col) && 
+                        !qrCode.isDark(row, col + 1) && 
+                         qrCode.isDark(row, col + 2) && 
+                         qrCode.isDark(row, col + 3) && 
+                         qrCode.isDark(row, col + 4) && 
+                        !qrCode.isDark(row, col + 5) && 
+                         qrCode.isDark(row, col + 6) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount - 6; row++) {
+                if (qrCode.isDark(row, col) &&
+                        !qrCode.isDark(row + 1, col) &&
+                         qrCode.isDark(row + 2, col) &&
+                         qrCode.isDark(row + 3, col) &&
+                         qrCode.isDark(row + 4, col) &&
+                        !qrCode.isDark(row + 5, col) &&
+                         qrCode.isDark(row + 6, col) ) {
+                    lostPoint += 40;
+                }
+            }
+        }
+
+        // LEVEL4
+        
+        var darkCount = 0;
+
+        for (col = 0; col < moduleCount; col++) {
+            for (row = 0; row < moduleCount; row++) {
+                if (qrCode.isDark(row, col) ) {
+                    darkCount++;
+                }
+            }
+        }
+        
+        var ratio = Math.abs(100 * darkCount / moduleCount / moduleCount - 50) / 5;
+        lostPoint += ratio * 10;
+
+        return lostPoint;       
+    }
+
+};
+
+module.exports = QRUtil;
+
+};
+modules['./index']=function(module,exports,require){
+//---------------------------------------------------------------------
+// QRCode for JavaScript
+//
+// Copyright (c) 2009 Kazuhiko Arase
+//
+// URL: http://www.d-project.com/
+//
+// Licensed under the MIT license:
+//   http://www.opensource.org/licenses/mit-license.php
+//
+// The word "QR Code" is registered trademark of 
+// DENSO WAVE INCORPORATED
+//   http://www.denso-wave.com/qrcode/faqpatent-e.html
+//
+//---------------------------------------------------------------------
+// Modified to work in node for this project (and some refactoring)
+//---------------------------------------------------------------------
+
+var QR8bitByte = require('./QR8bitByte');
+var QRUtil = require('./QRUtil');
+var QRPolynomial = require('./QRPolynomial');
+var QRRSBlock = require('./QRRSBlock');
+var QRBitBuffer = require('./QRBitBuffer');
+
+function QRCode(typeNumber, errorCorrectLevel) {
+	this.typeNumber = typeNumber;
+	this.errorCorrectLevel = errorCorrectLevel;
+	this.modules = null;
+	this.moduleCount = 0;
+	this.dataCache = null;
+	this.dataList = [];
+}
+
+QRCode.prototype = {
+	
+	addData : function(data) {
+		var newData = new QR8bitByte(data);
+		this.dataList.push(newData);
+		this.dataCache = null;
+	},
+	
+	isDark : function(row, col) {
+		if (row < 0 || this.moduleCount <= row || col < 0 || this.moduleCount <= col) {
+			throw new Error(row + "," + col);
+		}
+		return this.modules[row][col];
+	},
+
+	getModuleCount : function() {
+		return this.moduleCount;
+	},
+	
+	make : function() {
+		// Calculate automatically typeNumber if provided is < 1
+		if (this.typeNumber < 1 ){
+			var typeNumber = 1;
+			for (typeNumber = 1; typeNumber < 40; typeNumber++) {
+				var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, this.errorCorrectLevel);
+
+				var buffer = new QRBitBuffer();
+				var totalDataCount = 0;
+				for (var i = 0; i < rsBlocks.length; i++) {
+					totalDataCount += rsBlocks[i].dataCount;
+				}
+
+				for (var x = 0; x < this.dataList.length; x++) {
+					var data = this.dataList[x];
+					buffer.put(data.mode, 4);
+					buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+					data.write(buffer);
+				}
+				if (buffer.getLengthInBits() <= totalDataCount * 8)
+					break;
+			}
+			this.typeNumber = typeNumber;
+		}
+		this.makeImpl(false, this.getBestMaskPattern() );
+	},
+	
+	makeImpl : function(test, maskPattern) {
+		
+		this.moduleCount = this.typeNumber * 4 + 17;
+		this.modules = new Array(this.moduleCount);
+		
+		for (var row = 0; row < this.moduleCount; row++) {
+			
+			this.modules[row] = new Array(this.moduleCount);
+			
+			for (var col = 0; col < this.moduleCount; col++) {
+				this.modules[row][col] = null;//(col + row) % 3;
+			}
+		}
+	
+		this.setupPositionProbePattern(0, 0);
+		this.setupPositionProbePattern(this.moduleCount - 7, 0);
+		this.setupPositionProbePattern(0, this.moduleCount - 7);
+		this.setupPositionAdjustPattern();
+		this.setupTimingPattern();
+		this.setupTypeInfo(test, maskPattern);
+		
+		if (this.typeNumber >= 7) {
+			this.setupTypeNumber(test);
+		}
+	
+		if (this.dataCache === null) {
+			this.dataCache = QRCode.createData(this.typeNumber, this.errorCorrectLevel, this.dataList);
+		}
+	
+		this.mapData(this.dataCache, maskPattern);
+	},
+
+	setupPositionProbePattern : function(row, col)  {
+		
+		for (var r = -1; r <= 7; r++) {
+			
+			if (row + r <= -1 || this.moduleCount <= row + r) continue;
+			
+			for (var c = -1; c <= 7; c++) {
+				
+				if (col + c <= -1 || this.moduleCount <= col + c) continue;
+				
+				if ( (0 <= r && r <= 6 && (c === 0 || c === 6) ) || 
+                     (0 <= c && c <= 6 && (r === 0 || r === 6) ) || 
+                     (2 <= r && r <= 4 && 2 <= c && c <= 4) ) {
+					this.modules[row + r][col + c] = true;
+				} else {
+					this.modules[row + r][col + c] = false;
+				}
+			}		
+		}		
+	},
+	
+	getBestMaskPattern : function() {
+	
+		var minLostPoint = 0;
+		var pattern = 0;
+	
+		for (var i = 0; i < 8; i++) {
+			
+			this.makeImpl(true, i);
+	
+			var lostPoint = QRUtil.getLostPoint(this);
+	
+			if (i === 0 || minLostPoint >  lostPoint) {
+				minLostPoint = lostPoint;
+				pattern = i;
+			}
+		}
+	
+		return pattern;
+	},
+	
+	createMovieClip : function(target_mc, instance_name, depth) {
+	
+		var qr_mc = target_mc.createEmptyMovieClip(instance_name, depth);
+		var cs = 1;
+	
+		this.make();
+
+		for (var row = 0; row < this.modules.length; row++) {
+			
+			var y = row * cs;
+			
+			for (var col = 0; col < this.modules[row].length; col++) {
+	
+				var x = col * cs;
+				var dark = this.modules[row][col];
+			
+				if (dark) {
+					qr_mc.beginFill(0, 100);
+					qr_mc.moveTo(x, y);
+					qr_mc.lineTo(x + cs, y);
+					qr_mc.lineTo(x + cs, y + cs);
+					qr_mc.lineTo(x, y + cs);
+					qr_mc.endFill();
+				}
+			}
+		}
+		
+		return qr_mc;
+	},
+
+	setupTimingPattern : function() {
+		
+		for (var r = 8; r < this.moduleCount - 8; r++) {
+			if (this.modules[r][6] !== null) {
+				continue;
+			}
+			this.modules[r][6] = (r % 2 === 0);
+		}
+	
+		for (var c = 8; c < this.moduleCount - 8; c++) {
+			if (this.modules[6][c] !== null) {
+				continue;
+			}
+			this.modules[6][c] = (c % 2 === 0);
+		}
+	},
+	
+	setupPositionAdjustPattern : function() {
+	
+		var pos = QRUtil.getPatternPosition(this.typeNumber);
+		
+		for (var i = 0; i < pos.length; i++) {
+		
+			for (var j = 0; j < pos.length; j++) {
+			
+				var row = pos[i];
+				var col = pos[j];
+				
+				if (this.modules[row][col] !== null) {
+					continue;
+				}
+				
+				for (var r = -2; r <= 2; r++) {
+				
+					for (var c = -2; c <= 2; c++) {
+					
+						if (Math.abs(r) === 2 || 
+                            Math.abs(c) === 2 ||
+                            (r === 0 && c === 0) ) {
+							this.modules[row + r][col + c] = true;
+						} else {
+							this.modules[row + r][col + c] = false;
+						}
+					}
+				}
+			}
+		}
+	},
+	
+	setupTypeNumber : function(test) {
+	
+		var bits = QRUtil.getBCHTypeNumber(this.typeNumber);
+        var mod;
+	
+		for (var i = 0; i < 18; i++) {
+			mod = (!test && ( (bits >> i) & 1) === 1);
+			this.modules[Math.floor(i / 3)][i % 3 + this.moduleCount - 8 - 3] = mod;
+		}
+	
+		for (var x = 0; x < 18; x++) {
+			mod = (!test && ( (bits >> x) & 1) === 1);
+			this.modules[x % 3 + this.moduleCount - 8 - 3][Math.floor(x / 3)] = mod;
+		}
+	},
+	
+	setupTypeInfo : function(test, maskPattern) {
+	
+		var data = (this.errorCorrectLevel << 3) | maskPattern;
+		var bits = QRUtil.getBCHTypeInfo(data);
+        var mod;
+	
+		// vertical		
+		for (var v = 0; v < 15; v++) {
+	
+			mod = (!test && ( (bits >> v) & 1) === 1);
+	
+			if (v < 6) {
+				this.modules[v][8] = mod;
+			} else if (v < 8) {
+				this.modules[v + 1][8] = mod;
+			} else {
+				this.modules[this.moduleCount - 15 + v][8] = mod;
+			}
+		}
+	
+		// horizontal
+		for (var h = 0; h < 15; h++) {
+	
+			mod = (!test && ( (bits >> h) & 1) === 1);
+			
+			if (h < 8) {
+				this.modules[8][this.moduleCount - h - 1] = mod;
+			} else if (h < 9) {
+				this.modules[8][15 - h - 1 + 1] = mod;
+			} else {
+				this.modules[8][15 - h - 1] = mod;
+			}
+		}
+	
+		// fixed module
+		this.modules[this.moduleCount - 8][8] = (!test);
+	
+	},
+	
+	mapData : function(data, maskPattern) {
+		
+		var inc = -1;
+		var row = this.moduleCount - 1;
+		var bitIndex = 7;
+		var byteIndex = 0;
+		
+		for (var col = this.moduleCount - 1; col > 0; col -= 2) {
+	
+			if (col === 6) col--;
+	
+			while (true) {
+	
+				for (var c = 0; c < 2; c++) {
+					
+					if (this.modules[row][col - c] === null) {
+						
+						var dark = false;
+	
+						if (byteIndex < data.length) {
+							dark = ( ( (data[byteIndex] >>> bitIndex) & 1) === 1);
+						}
+	
+						var mask = QRUtil.getMask(maskPattern, row, col - c);
+	
+						if (mask) {
+							dark = !dark;
+						}
+						
+						this.modules[row][col - c] = dark;
+						bitIndex--;
+	
+						if (bitIndex === -1) {
+							byteIndex++;
+							bitIndex = 7;
+						}
+					}
+				}
+								
+				row += inc;
+	
+				if (row < 0 || this.moduleCount <= row) {
+					row -= inc;
+					inc = -inc;
+					break;
+				}
+			}
+		}
+		
+	}
+
+};
+
+QRCode.PAD0 = 0xEC;
+QRCode.PAD1 = 0x11;
+
+QRCode.createData = function(typeNumber, errorCorrectLevel, dataList) {
+	
+	var rsBlocks = QRRSBlock.getRSBlocks(typeNumber, errorCorrectLevel);
+	
+	var buffer = new QRBitBuffer();
+	
+	for (var i = 0; i < dataList.length; i++) {
+		var data = dataList[i];
+		buffer.put(data.mode, 4);
+		buffer.put(data.getLength(), QRUtil.getLengthInBits(data.mode, typeNumber) );
+		data.write(buffer);
+	}
+
+	// calc num max data.
+	var totalDataCount = 0;
+	for (var x = 0; x < rsBlocks.length; x++) {
+		totalDataCount += rsBlocks[x].dataCount;
+	}
+
+	if (buffer.getLengthInBits() > totalDataCount * 8) {
+		throw new Error("code length overflow. (" + 
+            buffer.getLengthInBits() + 
+            ">" +  
+            totalDataCount * 8 + 
+            ")");
+	}
+
+	// end code
+	if (buffer.getLengthInBits() + 4 <= totalDataCount * 8) {
+		buffer.put(0, 4);
+	}
+
+	// padding
+	while (buffer.getLengthInBits() % 8 !== 0) {
+		buffer.putBit(false);
+	}
+
+	// padding
+	while (true) {
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD0, 8);
+		
+		if (buffer.getLengthInBits() >= totalDataCount * 8) {
+			break;
+		}
+		buffer.put(QRCode.PAD1, 8);
+	}
+
+	return QRCode.createBytes(buffer, rsBlocks);
+};
+
+QRCode.createBytes = function(buffer, rsBlocks) {
+
+	var offset = 0;
+	
+	var maxDcCount = 0;
+	var maxEcCount = 0;
+	
+	var dcdata = new Array(rsBlocks.length);
+	var ecdata = new Array(rsBlocks.length);
+	
+	for (var r = 0; r < rsBlocks.length; r++) {
+
+		var dcCount = rsBlocks[r].dataCount;
+		var ecCount = rsBlocks[r].totalCount - dcCount;
+
+		maxDcCount = Math.max(maxDcCount, dcCount);
+		maxEcCount = Math.max(maxEcCount, ecCount);
+		
+		dcdata[r] = new Array(dcCount);
+		
+		for (var i = 0; i < dcdata[r].length; i++) {
+			dcdata[r][i] = 0xff & buffer.buffer[i + offset];
+		}
+		offset += dcCount;
+		
+		var rsPoly = QRUtil.getErrorCorrectPolynomial(ecCount);
+		var rawPoly = new QRPolynomial(dcdata[r], rsPoly.getLength() - 1);
+
+		var modPoly = rawPoly.mod(rsPoly);
+		ecdata[r] = new Array(rsPoly.getLength() - 1);
+		for (var x = 0; x < ecdata[r].length; x++) {
+            var modIndex = x + modPoly.getLength() - ecdata[r].length;
+			ecdata[r][x] = (modIndex >= 0)? modPoly.get(modIndex) : 0;
+		}
+
+	}
+	
+	var totalCodeCount = 0;
+	for (var y = 0; y < rsBlocks.length; y++) {
+		totalCodeCount += rsBlocks[y].totalCount;
+	}
+
+	var data = new Array(totalCodeCount);
+	var index = 0;
+
+	for (var z = 0; z < maxDcCount; z++) {
+		for (var s = 0; s < rsBlocks.length; s++) {
+			if (z < dcdata[s].length) {
+				data[index++] = dcdata[s][z];
+			}
+		}
+	}
+
+	for (var xx = 0; xx < maxEcCount; xx++) {
+		for (var t = 0; t < rsBlocks.length; t++) {
+			if (xx < ecdata[t].length) {
+				data[index++] = ecdata[t][xx];
+			}
+		}
+	}
+
+	return data;
+
+};
+
+module.exports = QRCode;
+
+};
+function req(name){ if(cache[name])return cache[name].exports; if(!modules[name])throw new Error('QR module not found: '+name); var m={exports:{}}; cache[name]=m; modules[name](m,m.exports,req); return m.exports; }
+var QRCode=req('./index'), Level=req('./QRErrorCorrectLevel');
+global.SoumyaQR={QRCode:QRCode,QRErrorCorrectLevel:Level,draw:function(el,text,size){var q=new QRCode(-1,Level.M);q.addData(String(text));q.make();var n=q.getModuleCount(),quiet=4,px=Math.max(2,Math.floor((size||320)/(n+quiet*2))),dim=(n+quiet*2)*px;var c=document.createElement('canvas');c.width=c.height=dim;var x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,dim,dim);x.fillStyle='#000';for(var r=0;r<n;r++)for(var col=0;col<n;col++)if(q.isDark(r,col))x.fillRect((col+quiet)*px,(r+quiet)*px,px,px);el.innerHTML='';el.appendChild(c);return c;}};
+})(typeof window!=='undefined'?window:this);
+/* Compatibility adapter for the application's QR rendering controls. */
+if(typeof window!=="undefined"&&!window.qrcode){
+ window.qrcode=function(typeNumber,level){
+  var code=new window.SoumyaQR.QRCode(typeNumber>0?typeNumber:-1,window.SoumyaQR.QRErrorCorrectLevel[level]||window.SoumyaQR.QRErrorCorrectLevel.M);
+  return {addData:function(s){code.addData(String(s));},make:function(){code.make();},
+   createSvgTag:function(options){
+    options=options||{};var n=code.getModuleCount(),cell=Number(options.cellSize)||3,margin=Math.max(4,Number(options.margin)||4),size=n+margin*2,path="";
+    for(var r=0;r<n;r++)for(var c=0;c<n;c++)if(code.isDark(r,c))path+="M"+(c+margin)+" "+(r+margin)+"h1v1h-1z";
+    return '<svg xmlns="http://www.w3.org/2000/svg" role="img" aria-label="QR code" viewBox="0 0 '+size+' '+size+'" width="'+size*cell+'" height="'+size*cell+'" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="'+path+'" fill="black"/></svg>';
+   }};
+ };
+}
+
+</script>
+<!-- OFFICE PROCESS STYLE -->
+<style>
+#office-processing{position:fixed;inset:0;z-index:300000;display:grid;place-items:center;background:rgba(15,23,42,.22);padding:16px}
+#office-processing[hidden]{display:none!important}
+#office-processing .op-card{width:min(370px,92vw);background:var(--card,#fff);color:var(--text,#203650);border:1px solid var(--line,#c5ccd6);border-radius:12px;padding:18px;box-shadow:0 15px 45px #14283b55}
+#office-processing .op-top{display:flex;align-items:center;gap:12px}
+#office-processing .op-top strong{font-size:16px}
+#office-processing .op-label,#office-processing .op-count{font-size:12px;color:var(--muted,#58718a);margin-top:3px}
+#office-processing .op-spinner{width:26px;height:26px;border:3px solid #c7d9ed;border-top-color:#2563eb;border-radius:50%;animation:op-spin .8s linear infinite;flex-shrink:0}
+#office-processing .op-track{height:8px;background:#cbd8e7;border-radius:8px;overflow:hidden;margin:15px 0 5px}
+#office-processing .op-bar{height:100%;background:linear-gradient(90deg,#1675c9,#3957d3);border-radius:8px;transition:width .2s}
+#office-processing .op-bar.indeterminate{width:38%;animation:op-slide 1.15s ease-in-out infinite}
+#office-processing .op-count{text-align:right;font-variant-numeric:tabular-nums}
+@keyframes op-spin{to{transform:rotate(360deg)}}
+@keyframes op-slide{0%{transform:translateX(-110%)}100%{transform:translateX(280%)}}
+@media(prefers-reduced-motion:reduce){#office-processing .op-spinner,#office-processing .op-bar.indeterminate{animation:none}}
+
+</style>
+<!-- SUBJECT EDIT STYLE -->
+<style>
+.se-backdrop{position:fixed;inset:0;z-index:11000;background:#10203688;display:grid;place-items:center;padding:16px}
+.se-dialog{width:min(880px,96vw);max-height:90vh;display:flex;flex-direction:column;background:var(--card,#fff);color:var(--text,#172a40);border:1px solid #aabccc;border-radius:14px;box-shadow:0 20px 65px #0004;overflow:hidden}
+.se-dialog header{background:linear-gradient(115deg,#173650,#285b85);color:white;padding:18px 22px;display:flex;justify-content:space-between;align-items:flex-start}
+.se-dialog h2,.se-dialog h3,.se-dialog p{margin:0}
+.se-dialog header small{color:#bcdcf5;letter-spacing:.08em;font-size:10px;font-weight:700}
+.se-dialog header h2{font-size:23px;margin:4px 0}.se-dialog header p{font-size:12px;color:#d4e6f5}
+.se-dialog button{cursor:pointer;border:1px solid #b8c9d8;border-radius:7px;padding:7px 12px;font-weight:600;background:#edf4fa;color:#214767}
+.se-dialog button:disabled{opacity:.6;cursor:default}.se-dialog .se-close{font-size:22px;line-height:1;background:#ffffff20;color:white;border-color:#ffffff55}
+.se-columns{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:18px;min-height:0;overflow:auto}
+.se-columns section{border:1px solid #aabccc70;border-radius:10px;padding:12px;min-width:0;background:#819db00a}
+.se-columns h3{font-size:15px;margin-bottom:10px}.se-columns h3 span{font-size:11px;background:#dceaf6;color:#24547a;border-radius:20px;padding:3px 8px}
+.se-columns input{width:100%;box-sizing:border-box;padding:8px 10px;border:1px solid #aabccc;border-radius:7px;background:transparent;color:inherit;margin-bottom:8px}
+.se-hint,.se-empty{font-size:12px;opacity:.75;padding:6px 0}
+.se-list{max-height:42vh;overflow:auto}
+.se-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 4px;border-bottom:1px solid #9baec53b}
+.se-row b{font-size:13px}.se-row small{display:block;font-size:11px;opacity:.72;margin-top:3px}
+.se-row button{font-size:11px;padding:5px 9px;white-space:nowrap}.se-row .se-remove{color:#a43b3b;background:#fff1f1;border-color:#edc6c6}
+.se-dialog footer{display:flex;gap:9px;align-items:center;justify-content:flex-end;padding:12px 18px;border-top:1px solid #aabccc70}
+.se-status{margin-right:auto;font-size:12px}.se-dialog .se-save{background:#177451;color:white;border-color:#177451}
+@media(max-width:600px){.se-columns{grid-template-columns:1fr}.se-list{max-height:25vh}}
+
+</style>
+<style id="xc-desk-style">
+.xc-desk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;max-height:460px;overflow:auto}
+.xc-desk-group,.xc-manual-panel{border:1px solid #91a8bc77;border-radius:8px;padding:8px;background:#7598b412}
+.xc-desk-pair{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px}
+.xc-desk{display:grid;gap:4px;border-top:2px solid #648aab;padding:4px 0}
+.xc-seat-btn{display:grid;gap:2px;text-align:left;border:1px solid #a4b7c8;border-radius:5px;padding:5px;background:#e7eef5;color:#19334b;cursor:pointer;overflow:hidden}
+.xc-seat-btn.filled{background:#d8efe7;color:#14533d}.xc-seat-btn b{overflow-wrap:anywhere;font-size:12px}.xc-seat-btn small{font-size:9px}
+.xc-manual-panel{margin-top:8px}.xc-manual-panel select{width:100%;margin:5px 0}
 </style>
 </head>
 <body class="v3-classic-horizontal v4-office-excel">
@@ -1324,7 +2659,8 @@ body.dark-blue-theme #modal360Student{--sp-bg:#101318;--sp-card:#191e24;--sp-lin
           <div class="form-grid">
             <div><label>Exam Paper</label><select id="xcPaper"></select></div>
             <div><label>Room No. *</label><input id="xcRoom" required></div>
-            <div><label>Room Capacity</label><select id="xcCapacity"><option>24</option><option selected>40</option><option>56</option></select></div>
+            <div><label>Room Capacity</label><input id="xcCapacity" type="number" min="1" max="200" value="40" required></div>
+            <div><label>Academic Session</label><select id="xcSeatSession"></select></div>
             <div><label>Student Class</label><select id="xcRoomClass"></select></div>
             <div><label>Invigilator 1</label><select id="xcInv1"></select></div>
             <div><label>Invigilator 2</label><select id="xcInv2"></select></div>
@@ -1335,9 +2671,9 @@ body.dark-blue-theme #modal360Student{--sp-bg:#101318;--sp-card:#191e24;--sp-lin
             <div><h3>Student Candidates</h3><div class="row-actions"><button type="button" class="btn btn-out" id="xcAuto">Auto-select Next Batch</button><button type="button" class="btn btn-out" id="xcNone">Deselect All</button></div>
               <p id="xcSeatCount"></p><div class="table-wrap xc-scroll"><table><thead><tr><th>Select</th><th>Roll</th><th>Student</th><th>Class</th></tr></thead><tbody id="xcCandidates"></tbody></table></div>
             </div>
-            <div><h3>Room Seating Preview</h3><div class="xc-seats" id="xcPreview"></div></div>
+            <div><h3>Room Seating Preview</h3><p>Two desks · Four students per group. Select any seat to assign a student from any session.</p><div class="xc-desk-grid" id="xcPreview"></div><div id="xcManual" hidden></div></div>
           </div>
-          <div class="row-actions" style="margin-top:12px"><button class="btn btn-ok" type="submit">💾 Save Room &amp; Duty</button></div>
+          <div class="row-actions" style="margin-top:12px"><button class="btn btn-ok" type="submit">Save Room &amp; Next Room</button><button class="btn btn-out" type="button" id="xcFill">Auto-fill seats</button></div>
         </form>
         <h3 style="margin-top:16px">Saved Rooms</h3>
         <div class="table-wrap"><table><thead><tr><th>Room</th><th>Students</th><th>Staff</th><th>Actions</th></tr></thead><tbody id="xcRoomRows"></tbody></table></div>
@@ -5379,7 +6715,13 @@ async function saveSchoolProfile(){
   if(TMP_MPHOTO!==undefined)prof.md_photo_data=TMP_MPHOTO;
   try{
     const res=await apiPost({action:"save_school_profile",school_id:DB.school_id,profile:prof});
-    if(res.success){TMP_LOGO=TMP_SIG=TMP_PPHOTO=TMP_MPHOTO=undefined;toast("School Profile & Branding updated!");await loadAllData();}else toast(res.error);
+    if(res.success){
+      if(!res.school||String(res.school["PhonePe Mobile"]||"")!==prof.phonepe_mobile||String(res.school["PhonePe UPI ID"]||"")!==prof.phonepe_upi){
+        toast("PhonePe details were not confirmed. Update the deployed Code.gs and save again.");return;
+      }
+      DB.school={...DB.school,...res.school};TMP_LOGO=TMP_SIG=TMP_PPHOTO=TMP_MPHOTO=undefined;
+      fillSettings();toast("School Profile & PhonePe details saved!");await loadAllData();
+    }else toast(res.error);
   }catch(e){toast("Error: "+e.message);}
 }
 
@@ -5914,7 +7256,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   const meta = id => records("setup").find(r => r.examId === id) || {};
   const rooms = id => records("room").filter(r => r.examId === id);
   const schedules = id => (DB.exam_schedules || []).filter(r => r["Exam ID"] === id);
-  const schedule = () => (DB.exam_schedules || []).find(s => s["Schedule ID"] === val("xcPaper"));
+  const schedule = () => (DB.exam_schedules || []).find(s => s["Schedule ID"] === val("xcPaper")) || (val("xcPaper")==="general" ? {"Schedule ID":"general"} : null);
   const options = (items, key, label, current = "") => items.map(x => `<option value="${esc(x[key])}" ${String(x[key])===String(current)?"selected":""}>${esc(label(x))}</option>`).join("");
   const classes = () => [...new Set([...(DB.classes || []).map(c=>c["Class Name"]), ...(DB.students || []).map(s=>s.Class)].filter(Boolean))].sort();
   const classOptions = () => '<option value="">All Classes</option>' + classes().map(c=>`<option>${esc(c)}</option>`).join("");
@@ -5989,10 +7331,10 @@ window.addEventListener("DOMContentLoaded",()=>{
   function renderPapers() {
     const x=exam(), old=val("xcPaper");
     const list=x?schedules(x["Exam ID"]):[];
-    el("xcPaper").innerHTML='<option value="">Select paper</option>'+options(list,"Schedule ID",s=>`${s["Exam Date"]} · ${s["Subject Name"]} · ${s["Shift/Time"]}`,old);
+    el("xcPaper").innerHTML='<option value="general">General room planning</option>'+options(list,"Schedule ID",s=>`${s["Exam Date"]} · ${s["Subject Name"]} · ${s["Shift/Time"]}`,old);
     if (!val("xcPaper") && list.length) el("xcPaper").value=list[0]["Schedule ID"];
     const chartOld=val("xcChartPaper");
-    el("xcChartPaper").innerHTML='<option value="">Select paper</option>'+options(list,"Schedule ID",s=>s["Exam Date"]+" · "+s["Subject Name"],chartOld);
+    el("xcChartPaper").innerHTML='<option value="general">General room planning</option>'+options(list,"Schedule ID",s=>s["Exam Date"]+" · "+s["Subject Name"],chartOld);
     if (!val("xcChartPaper") && list.length) el("xcChartPaper").value=list[0]["Schedule ID"];
     renderChartRows();
     el("xcScheduleRows").innerHTML=list.map(s=>`<tr><td>${esc(s["Exam Date"])}</td><td>${esc(s["Subject Name"])}</td><td>${esc(s.Stream)}</td><td>${esc(s["Shift/Time"])}</td><td>${esc(s.Class)}</td><td><button type="button" class="btn btn-sm" data-paper-edit="${esc(s["Schedule ID"])}">Edit</button> <button type="button" class="btn btn-sm" data-paper-del="${esc(s["Schedule ID"])}">Delete</button></td></tr>`).join("") || '<tr><td colspan="6">No papers scheduled.</td></tr>';
@@ -6040,55 +7382,101 @@ window.addEventListener("DOMContentLoaded",()=>{
       editingPaper="";el("xcSubject").value=""; await refreshData(); toast("Paper saved.");
     } catch(err){message(err);}
   });
+
+  // A student is identified by admission number and academic session together.
+  const seatKey = s => JSON.stringify([String(s.admission ?? s["Admission No"] ?? ""),normSess(s.session || stuSess(s))]);
+  const seatCap = () => Math.max(1,Math.min(200,Number(val("xcCapacity"))||40));
+  let seatMap=new Map(), manualSeat=-1;
+  function studentRecord(s) {return {admission:String(s["Admission No"]),session:stuSess(s),roll:s["Roll No"]||"",name:s["Student Name"]||"",className:s.Class||""};}
+  function usedSeats() {
+    const x=exam(),p=schedule(); if(!x||!p)return new Set();
+    return new Set(rooms(x["Exam ID"]).filter(r=>r.scheduleId===p["Schedule ID"]&&r.id!==editingRoom)
+      .flatMap(r=>(r.students||[]).map(s=>seatKey({...s,session:s.session||x["Academic Session"]}))));
+  }
   function candidates() {
-    const x=exam(), p=schedule(); if (!x || !p) return [];
-    const cls=val("xcRoomClass") || p.Class || x["Target Class"], stream=p.Stream;
-    const used=new Set(rooms(x["Exam ID"]).filter(r=>r.scheduleId===p["Schedule ID"] && r.id!==editingRoom)
-      .flatMap(r=>(r.students || []).map(s=>String(s.admission))));
-    return (DB.students || []).filter(s=>stuSess(s)===normSess(x["Academic Session"]) &&
-      (cls==="All Classes" || cls==="All" || s.Class===cls) && (!stream || stream==="All" || stuStream(s)===stream) &&
-      (!el("xcOpted").checked || (DB.student_subjects||[]).some(a=>String(a["Admission No"])===String(s["Admission No"]) &&
-        (!a["Academic Session"] || normSess(a["Academic Session"])===normSess(x["Academic Session"])) &&
-        String(a["Subject Name"]).toLowerCase()===String(p["Subject Name"]).toLowerCase())) &&
-      !used.has(String(s["Admission No"])) && s["Admission No"]).sort((a,b)=>String(a["Roll No"]).localeCompare(String(b["Roll No"]),undefined,{numeric:true}));
+    const x=exam(),p=schedule();if(!x||!p)return [];
+    const cls=val("xcRoomClass"),sess=val("xcSeatSession"),used=usedSeats();
+    return (DB.students||[]).filter(s=>s["Admission No"]&&(!sess||stuSess(s)===normSess(sess))&&
+      (!cls||s.Class===cls)&&!used.has(seatKey(studentRecord(s)))&&
+      (!el("xcOpted").checked||!p["Subject Name"]||(DB.student_subjects||[]).some(a=>String(a["Admission No"])===String(s["Admission No"])&&
+        (!a["Academic Session"]||normSess(a["Academic Session"])===normSess(stuSess(s)))&&
+        String(a["Subject Name"]).toLowerCase()===String(p["Subject Name"]).toLowerCase())))
+      .sort((a,b)=>String(a["Roll No"]).localeCompare(String(b["Roll No"]),undefined,{numeric:true}));
+  }
+  function fillSeats() {
+    const taken=new Set([...seatMap.values()].map(seatKey));
+    const list=candidates().map(studentRecord).filter(s=>!taken.has(seatKey(s)));
+    for(let i=0;i<seatCap()&&list.length;i++)if(!seatMap.has(i))seatMap.set(i,list.shift());
+    renderCandidates();
   }
   function renderRoomControls() {
-    const x=exam(), p=schedule();
-    el("xcPaperClass").innerHTML=classOptions(); el("xcPaperClass").value=x?.["Target Class"]==="All Classes"?"":x?.["Target Class"] || "";
-    el("xcRoomClass").value="";
-    selected.clear(); renderCandidates(); renderRoomTable();
+    const x=exam();
+    el("xcPaperClass").innerHTML=classOptions(); el("xcPaperClass").value=x?.["Target Class"]==="All Classes"?"":x?.["Target Class"]||"";
+    const sessions=[...new Set([...(DB.sessions||[]),...(DB.students||[]).map(s=>stuSess(s))].filter(Boolean))];
+    el("xcSeatSession").innerHTML='<option value="">All sessions</option>'+sessions.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
+    el("xcSeatSession").value=normSess(x?.["Academic Session"])||DB.activeSession;
+    el("xcRoomClass").value=x?.["Target Class"]==="All Classes"?"":x?.["Target Class"]||"";
+    seatMap.clear();selected.clear();manualSeat=-1;renderCandidates();renderRoomTable();
   }
   function renderCandidates() {
-    const list=candidates(), cap=Number(val("xcCapacity"));
-    el("xcCandidates").innerHTML=list.map(s=>{const a=String(s["Admission No"]);return `<tr><td><input type="checkbox" data-seat="${esc(a)}" ${selected.has(a)?"checked":""}></td><td>${esc(s["Roll No"])}</td><td>${esc(s["Student Name"])}</td><td>${esc(s.Class)}</td></tr>`;}).join("") || '<tr><td colspan="4">No available students for this session and paper.</td></tr>';
-    el("xcSeatCount").textContent=`${selected.size} / ${cap} selected · ${list.length} available`;
-    el("xcPreview").innerHTML=Array.from({length:cap},(_,i)=>{const a=[...selected][i],s=(DB.students||[]).find(t=>String(t["Admission No"])===a && stuSess(t)===normSess(exam()?.["Academic Session"]));return `<div class="xc-seat"><small>Seat ${i+1}</small><b>${esc(s?.["Roll No"] || "Empty")}</b></div>`;}).join("");
+    const list=candidates(),taken=new Set([...seatMap.values()].map(seatKey)),cap=seatCap();
+    el("xcCandidates").innerHTML=list.map(s=>{const k=seatKey(studentRecord(s));return `<tr><td><input type="checkbox" data-student-key="${esc(k)}" ${taken.has(k)?"checked":""}></td><td>${esc(s["Roll No"])}</td><td>${esc(s["Student Name"])}</td><td>${esc(s.Class)} · ${esc(stuSess(s))}</td></tr>`;}).join("")||'<tr><td colspan="4">No students match the selected session and class.</td></tr>';
+    el("xcSeatCount").textContent=`${seatMap.size} / ${cap} seats filled · ${list.length} candidates`;
+    el("xcPreview").innerHTML=Array.from({length:Math.ceil(cap/4)},(_,g)=>`<div class="xc-desk-group"><small>Desk pair ${g+1}</small><div class="xc-desk-pair">${[0,1].map(d=>`<div class="xc-desk"><small>Desk ${g*2+d+1}</small>${[0,1].map(n=>{const i=g*4+d*2+n,s=seatMap.get(i);return i>=cap?"":`<button type="button" data-seat-index="${i}" class="xc-seat-btn ${s?"filled":""}"><small>Seat ${i+1}</small><b>${esc(s?.roll||s?.name||"Empty")}</b></button>`;}).join("")}</div>`).join("")}</div></div>`).join("");
+    if(manualSeat>=0)renderManual();
   }
+  function renderManual(){
+    const box=el("xcManual"),used=usedSeats(),current=seatMap.get(manualSeat);
+    const list=(DB.students||[]).filter(s=>s["Admission No"]&&!used.has(seatKey(studentRecord(s))));
+    box.hidden=false;box.innerHTML=`<div class="xc-manual-panel"><b>Assign seat ${manualSeat+1}</b><label>Student from any session</label><select id="xcManualStudent"><option value="">Select student</option>${list.map(s=>{const k=seatKey(studentRecord(s));return `<option value="${esc(k)}" ${current&&seatKey(current)===k?"selected":""}>${esc(s["Roll No"])} · ${esc(s["Student Name"])} · ${esc(s.Class)} · ${esc(stuSess(s))}</option>`;}).join("")}</select><div class="row-actions"><button type="button" data-manual="assign">Assign</button><button type="button" data-manual="clear">Clear seat</button><button type="button" data-manual="close">Close</button></div></div>`;
+  }
+  function closeManual(){manualSeat=-1;el("xcManual").hidden=true;el("xcManual").innerHTML="";}
   function renderRoomTable() {
-    const x=exam(), p=schedule(), list=x?rooms(x["Exam ID"]).filter(r=>!p || r.scheduleId===p["Schedule ID"]):[];
-    el("xcRoomRows").innerHTML=list.map(r=>`<tr><td>${esc(r.room)}</td><td>${r.students.length} / ${esc(r.capacity)}</td><td>${esc([r.inv1,r.inv2,r.rel].filter(Boolean).map(staffName).join(", "))}</td><td><button class="btn btn-sm" data-room-edit="${esc(r.id)}">Edit</button> <button class="btn btn-sm btn-out" data-room-print="${esc(r.id)}">Roll Chart</button> <button class="btn btn-sm btn-out" data-room-pro="${esc(r.id)}">Proforma III</button> <button class="btn btn-sm" data-room-del="${esc(r.id)}">Delete</button></td></tr>`).join("") || '<tr><td colspan="4">No rooms saved for this paper.</td></tr>';
+    const x=exam(),p=schedule(),list=x?rooms(x["Exam ID"]).filter(r=>!p||r.scheduleId===p["Schedule ID"]):[];
+    el("xcRoomRows").innerHTML=list.map(r=>`<tr><td>${esc(r.room)}</td><td>${r.students.length} / ${esc(r.capacity)}</td><td>${esc([r.inv1,r.inv2,r.rel].filter(Boolean).map(staffName).join(", "))}</td><td><button type="button" class="btn btn-sm" data-room-edit="${esc(r.id)}">Edit</button> <button type="button" class="btn btn-sm btn-out" data-room-print="${esc(r.id)}">Roll Chart</button> <button type="button" class="btn btn-sm btn-out" data-room-pro="${esc(r.id)}">Proforma III</button> <button type="button" class="btn btn-sm" data-room-del="${esc(r.id)}">Delete</button></td></tr>`).join("")||'<tr><td colspan="4">No rooms saved for this paper.</td></tr>';
   }
   el("xcCandidates").addEventListener("change",e=>{
-    if (!e.target.dataset.seat) return;
-    const a=e.target.dataset.seat;
-    if (e.target.checked && selected.size>=Number(val("xcCapacity"))) {e.target.checked=false;return toast("Room capacity reached.");}
-    if (e.target.checked) selected.add(a); else selected.delete(a); renderCandidates();
+    const k=e.target.dataset.studentKey;if(!k)return;
+    if(!e.target.checked){for(const [i,s] of seatMap)if(seatKey(s)===k)seatMap.delete(i);}
+    else {const s=candidates().map(studentRecord).find(s=>seatKey(s)===k);let i=0;while(seatMap.has(i)&&i<seatCap())i++;
+      if(!s||i>=seatCap()){e.target.checked=false;return toast("Room capacity reached.");}seatMap.set(i,s);}
+    renderCandidates();
   });
-  el("xcAuto").onclick=()=>{selected=new Set(candidates().slice(0,Number(val("xcCapacity"))).map(s=>String(s["Admission No"])));renderCandidates();};
-  el("xcNone").onclick=()=>{selected.clear();renderCandidates();};
-  el("xcCapacity").onchange=()=>{selected.clear();renderCandidates();};
-  el("xcRoomClass").onchange=()=>{selected.clear();renderCandidates();};
-  el("xcOpted").onchange=()=>{selected.clear();renderCandidates();};
+  el("xcPreview").onclick=e=>{const b=e.target.closest("[data-seat-index]");if(b){manualSeat=Number(b.dataset.seatIndex);renderManual();}};
+  el("xcManual").onclick=e=>{
+    const action=e.target.dataset.manual;if(!action)return;
+    if(action==="assign"){
+      const k=el("xcManualStudent").value,s=(DB.students||[]).map(studentRecord).find(s=>seatKey(s)===k);
+      if(!s||usedSeats().has(k))return toast("Select an available student.");
+      for(const [i,t] of seatMap)if(seatKey(t)===k)seatMap.delete(i);
+      seatMap.set(manualSeat,s);
+    }else if(action==="clear")seatMap.delete(manualSeat);
+    closeManual();renderCandidates();
+  };
+  el("xcAuto").onclick=fillSeats;el("xcFill").onclick=fillSeats;
+  el("xcNone").onclick=()=>{seatMap.clear();closeManual();renderCandidates();};
+  function resetSeats(){seatMap.clear();closeManual();renderCandidates();if(val("xcRoom")&&!editingRoom)fillSeats();}
+  el("xcCapacity").onchange=resetSeats;el("xcRoomClass").onchange=resetSeats;
+  el("xcSeatSession").onchange=resetSeats;el("xcOpted").onchange=resetSeats;
+  el("xcRoom").addEventListener("change",()=>{if(!editingRoom)fillSeats();});
   el("xcRoomForm").addEventListener("submit",async e=>{
-    e.preventDefault(); const x=exam(), p=schedule();
-    if (!x || !p || !selected.size) return toast("Select a paper and students.");
+    e.preventDefault();const x=exam(),p=schedule(),cap=seatCap(),room=val("xcRoom");
+    if(!x||!p||!seatMap.size||!room)return toast("Select an exam, room and students.");
+    if([...seatMap.keys()].some(i=>i>=cap))return toast("Seats exceed capacity.");
+    if(rooms(x["Exam ID"]).some(r=>r.id!==editingRoom&&r.scheduleId===p["Schedule ID"]&&String(r.room).toLowerCase()===room.toLowerCase()))return toast("Room already saved. Edit it from Saved Rooms.");
     const inv1=val("xcInv1"),inv2=val("xcInv2"),rel=val("xcRel");
-    if (new Set([inv1,inv2,rel].filter(Boolean)).size!==[inv1,inv2,rel].filter(Boolean).length) return toast("Assign different staff members.");
-    const students=[...selected].map(a=>{const s=(DB.students||[]).find(t=>String(t["Admission No"])===a && stuSess(t)===normSess(x["Academic Session"]));return {admission:a,roll:s?.["Roll No"]||a,name:s?.["Student Name"]||""};});
-    try {
-      await work("room",x["Exam ID"],{scheduleId:p["Schedule ID"],room:val("xcRoom"),capacity:Number(val("xcCapacity")),inv1,inv2,rel,students},editingRoom);
-      editingRoom=""; selected.clear(); el("xcRoomForm").reset(); await refreshData(); toast("Room and duty saved.");
-    } catch(err){message(err);}
+    if(new Set([inv1,inv2,rel].filter(Boolean)).size!==[inv1,inv2,rel].filter(Boolean).length)return toast("Assign different staff members.");
+    const students=[...seatMap.entries()].sort((a,b)=>a[0]-b[0]).map(([i,s])=>({...s,seat:i+1}));
+    const submit=el("xcRoomForm").querySelector('[type="submit"]');submit.disabled=true;
+    try{
+      await work("room",x["Exam ID"],{scheduleId:p["Schedule ID"],room,capacity:cap,inv1,inv2,rel,students},editingRoom);
+      const next=String(Number(room)+1),keepSession=val("xcSeatSession"),keepClass=val("xcRoomClass"),keepPaper=val("xcPaper");editingRoom="";seatMap.clear();closeManual();
+      if(/^\d+$/.test(room))el("xcRoom").value=next;else el("xcRoom").value="";
+      await refreshData();
+      el("xcPaper").value=keepPaper;el("xcSeatSession").value=keepSession;el("xcRoomClass").value=keepClass;
+      if(/^\d+$/.test(room)){el("xcRoom").value=next;fillSeats();}
+      toast("Room saved. Next room is ready.");
+    }catch(err){message(err);}finally{submit.disabled=false;}
   });
   el("xcRoomRows").addEventListener("click",async e=>{
     const b=e.target.closest("button"), x=exam(); if (!b || !x) return;
@@ -6097,11 +7485,11 @@ window.addEventListener("DOMContentLoaded",()=>{
     if (b.dataset.roomEdit) {
       editingRoom=id; el("xcRoom").value=r.room; el("xcCapacity").value=r.capacity;
       el("xcInv1").value=r.inv1||"";el("xcInv2").value=r.inv2||"";el("xcRel").value=r.rel||"";
-      selected=new Set(r.students.map(s=>String(s.admission))); renderCandidates(); return;
+      seatMap=new Map(r.students.map((s,i)=>[(s.seat||i+1)-1,{...s,session:s.session||x["Academic Session"]}])); closeManual(); renderCandidates(); return;
     }
     if (b.dataset.roomDel) {
       if (!confirm("Delete this room allocation?")) return;
-      try {await post("delete_exam_work_record",{record_id:id});editingRoom="";selected.clear();await refreshData();} catch(err){message(err);} return;
+      try {await post("delete_exam_work_record",{record_id:id});editingRoom="";seatMap.clear();closeManual();await refreshData();} catch(err){message(err);} return;
     }
     printRoom(r,Boolean(b.dataset.roomPro));
   });
@@ -6117,10 +7505,9 @@ window.addEventListener("DOMContentLoaded",()=>{
       const rows=r.students.map(s=>`<tr><td>${esc(s.roll)}</td><td style="height:24px"></td><td></td><td></td><td></td><td></td></tr>`).join("");
       return printDoc("Proforma III",header+`<table><thead><tr><th>Roll No</th><th>Answer Book Main</th><th>Add.</th><th>Candidate Signature</th><th>Time</th><th>Invigilator Signature</th></tr></thead><tbody>${rows}</tbody></table><p>Signature of Centre Superintendent</p>`);
     }
-    const rowCount=Number(r.capacity)/4;
-    const rows=Array.from({length:rowCount},(_,row)=>"<tr>"+Array.from({length:4},(_,col)=>{
-      const i=col*rowCount+row, s=r.students[i];
-      return `<td style="width:25%;height:42px"><small>Seat ${i+1}</small><br><b>${esc(s?.roll || "Empty")}</b><br>${esc(s?.name || "")}</td>`;
+    const rows=Array.from({length:Math.ceil(Number(r.capacity)/4)},(_,g)=>"<tr>"+Array.from({length:4},(_,n)=>{
+      const i=g*4+n,s=r.students.find((t,j)=>(t.seat||j+1)===i+1);
+      return i>=Number(r.capacity)?"<td></td>":`<td style="width:25%;height:42px"><small>Desk ${g*2+Math.floor(n/2)+1} · Seat ${i+1}</small><br><b>${esc(s?.roll || "Empty")}</b><br>${esc(s?.name || "")}</td>`;
     }).join("")+"</tr>").join("");
     printDoc("Roll Chart",header+`<p>Blackboard / Front / Invigilator Desk</p><table>${rows}</table><p>Invigilators: ${esc([r.inv1,r.inv2,r.rel].filter(Boolean).map(staffName).join(", "))}</p>`);
   }
@@ -6178,7 +7565,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   };
   function renderPaperSelection() {renderPapers();renderRoomControls();renderExpenses();}
   el("xcExam").onchange=()=>{editingRoom="";editingExpense="";editingPaper="";renderPaperSelection();};
-  el("xcPaper").onchange=()=>{editingRoom="";selected.clear();renderCandidates();renderRoomTable();};
+  el("xcPaper").onchange=()=>{editingRoom="";seatMap.clear();closeManual();renderCandidates();renderRoomTable();};
   document.querySelectorAll("[data-xmode]").forEach(b=>b.onclick=()=>setMode(b.dataset.xmode));
   document.querySelectorAll("[data-xview]").forEach(b=>b.onclick=()=>{
     const v=b.dataset.xview;
@@ -6429,18 +7816,23 @@ window.addEventListener("DOMContentLoaded",()=>{
  function paymentMode(){
    const mode=value("fo-mode");el("fo-account").textContent="Destination account · "+(mode==="Cash"?"Cash in Hand":"Bank / UPI");
    el("fo-split").hidden=mode!=="Split";
-   el("fo-qr").hidden=mode!=="PhonePe";if(mode!=="PhonePe")return;
+   el("fo-qr").hidden=!["PhonePe","UPI"].includes(mode);if(el("fo-qr").hidden)return;
    const phone=DB.school?.["PhonePe Mobile"]||"",upi=DB.school?.["PhonePe UPI ID"]||"";
    el("fo-phone").textContent=phone?"Mobile: "+phone:"PhonePe mobile not configured";
    el("fo-qr-code").innerHTML="";el("fo-qr-note").textContent=upi?"UPI: "+upi:"Add PhonePe UPI ID in School Profile to generate QR.";
-   if(upi && typeof window.qrcode==="function"){try{const qr=window.qrcode(0,"M"),amount=num(el("fo-total").textContent.replace(/[^0-9.]/g,""));qr.addData("upi://pay?pa="+encodeURIComponent(upi)+"&pn="+encodeURIComponent(DB.school?.["School Name"]||"School")+(amount>0?"&am="+amount.toFixed(2)+"&cu=INR":""));qr.make();el("fo-qr-code").innerHTML=qr.createSvgTag({cellSize:3,margin:2});}catch(_){el("fo-qr-note").textContent="Unable to generate QR.";} }
+   if(upi){try{
+     const amount=num(el("fo-total").textContent.replace(/[^0-9.]/g,"")),uri="upi://pay?pa="+encodeURIComponent(upi)+"&pn="+encodeURIComponent(DB.school?.["School Name"]||"School")+(amount>0?"&am="+amount.toFixed(2)+"&cu=INR":"");
+     if(window.SoumyaQR)window.SoumyaQR.draw(el("fo-qr-code"),uri,200);
+     else if(typeof window.qrcode==="function"){const qr=window.qrcode(0,"M");qr.addData(uri);qr.make();el("fo-qr-code").innerHTML=qr.createSvgTag({cellSize:3,margin:4});}
+     else throw Error("QR unavailable");
+   }catch(_){el("fo-qr-note").textContent="Unable to generate QR.";}}
    else if(upi)el("fo-qr-note").textContent="QR library unavailable.";
  }
  function status(text){el("fo-status").hidden=false;el("fo-status").textContent=text;}
  function updateTotal(){
    const amount=getHeads().reduce((n,h)=>n+h.paid,0);
    el("fo-total").textContent=money(amount);
-   if(value("fo-mode")==="PhonePe")paymentMode();
+   if(["PhonePe","UPI"].includes(value("fo-mode")))paymentMode();
  }
  function getHeads(){const heads=structure();return [...el("fo-payrows").querySelectorAll("tr[data-index]")].map(tr=>{
    const h=heads[Number(tr.dataset.index)];return {head:h.head,due:h.due,discount:num(tr.querySelector(".fo-discount").value),paid:num(tr.querySelector(".fo-paying").value),checked:tr.querySelector(".fo-check").checked};
@@ -6605,8 +7997,283 @@ window.addEventListener("DOMContentLoaded",()=>{
 })();
 
 </script>
+<!-- STUDENT 360 SCRIPT -->
+<script>
+/* Student profile workspace */
+(()=>{
+ const modal=$("modal360Student"),body=$("m360Body"),head=modal.querySelector(".modal-head");
+ let current=null,view="bio";
+ const tabs=[["bio","Student bio"],["fees","Fees & payments"],["library","Library & books"],["marks","Mark entry"],["subjects","Assign subjects"],["attendance","Attendance"],["certificates","Certificates"],["store","Store purchases"],["pocket","Pocket money"],["messages","Messages"],["documents","Documents"]];
+ const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
+ const value=v=>v===undefined||v===null||v===""?"—":esc(v);
+ const fields=(pairs)=>`<div class="sp-fields">${pairs.map(([label,v])=>`<div class="sp-field"><small>${esc(label)}</small><b>${value(v)}</b></div>`).join("")}</div>`;
+ const panel=(title,content)=>`<section class="sp-panel"><h3>${esc(title)}</h3>${content}</section>`;
+ function records(list,cols){
+   if(!list.length)return '<p class="sp-empty">No records available for this student.</p>';
+   return `<div class="sp-table"><table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${list.map(r=>`<tr>${cols.map(c=>`<td>${value(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+ }
+ function data(){
+   const adm=String(current["Admission No"]||""),sess=stuSess(current);
+   const match=r=>String(r["Admission No"]||"")===adm&&(!r["Academic Session"]||normSess(r["Academic Session"])===sess);
+   const get=k=>(Array.isArray(DB[k])?DB[k]:[]).filter(match);
+   const fees=get("fees").filter(f=>f.Status!=="Cancelled"),alloc=get("fee_assignments");
+   const total=alloc.reduce((n,r)=>n+Number(r.Amount||0),0),paid=fees.reduce((n,r)=>n+Number(r["Paid (₹)"]||0),0),discount=fees.reduce((n,r)=>n+Number(r["Discount (₹)"]||0),0);
+   return {get,fees,alloc,total,paid,due:Math.max(0,total-paid-discount),att:get("attendance"),subs:get("student_subjects")};
+ }
+ function render(){
+   if(!current)return;
+   const s=current,d=data(),adm=String(s["Admission No"]||""),pct=d.att.length?Math.round(d.att.filter(a=>a.Status==="P").length/d.att.length*100):null;
+   head.innerHTML=`<div class="sp-head-person"><span class="sp-head-avatar">${s["Student Photo"]?`<img src="${esc(s["Student Photo"])}" alt="">`:esc(String(s["Student Name"]||"S").slice(0,2).toUpperCase())}</span><div><strong>${value(s["Student Name"])} · ${value(stuStatus(s))}</strong><small>Class ${value(s.Class)}-${value(s.Section)} · ${value(stuSess(s))} · ${value(adm)}</small></div></div>
+   <button type="button" class="btn btn-ok btn-sm" data-sp-header-pay>Pay fees</button>
+   <div class="sp-head-stats"><span>Fees <b>${money(d.total)}</b></span><span>Paid <b>${money(d.paid)}</b></span><span>Due <b>${money(d.due)}</b></span><span>Attendance <b>${pct===null?"—":pct+"%"}</b></span></div>
+   <button type="button" class="btn btn-bad btn-sm" data-sp-close aria-label="Close profile">×</button>`;
+   body.innerHTML=`<nav class="sp-tabs" aria-label="Student profile sections">${tabs.map(([id,label])=>`<button type="button" data-sp-tab="${id}" class="${id===view?"active":""}">${esc(label)}</button>`).join("")}</nav><div class="sp-content" id="sp-content"></div>`;
+   head.querySelector("[data-sp-close]").onclick=()=>modal.classList.add("hidden");
+   const pay=()=>{if(stuSess(s)!==normSess(DB.activeSession))return toast("Select this student's academic session first.");if(window.openOfficeFeeCollection)window.openOfficeFeeCollection(adm);};
+   head.querySelector("[data-sp-header-pay]").onclick=pay;
+   body.querySelectorAll("[data-sp-tab]").forEach(b=>b.onclick=()=>{view=b.dataset.spTab;render();});
+   const content=$("sp-content");
+   if(view==="bio"){
+     const photo=s["Student Photo"]?`<img src="${esc(s["Student Photo"])}" alt="Student photo">`:'<div class="sp-no-photo">No photo</div>';
+     content.innerHTML=`<div class="sp-bio-layout"><aside class="sp-portrait">${photo}<b>${value(s["Student Name"])}</b><small>${value(adm)}</small><button type="button" class="btn btn-out btn-sm" data-sp-photo>Change photo</button></aside>
+     <div class="sp-bio-left">${panel("Personal details",fields([["Date of birth",s.DOB],["Gender",s.Gender],["Blood group",s["Blood Group"]],["Category",s.Category],["Religion",s.Religion],["Status",stuStatus(s)]]))}
+     ${panel("Parents & guardians",fields([["Father",s["Father Name"]],["Father occupation",s["Father Occupation"]],["Mother",s["Mother Name"]],["Mother occupation",s["Mother Occupation"]]]))}
+     ${panel("Contact & address",fields([["Mobile",s["Mobile No"]],["Alternate mobile",s["Alternate Mobile"]],["Address",[s.Address,s["Village/City"],s.District,s.State,s.PIN].filter(Boolean).join(", ")]]))}</div>
+     <div class="sp-bio-right">${panel("Academic enrollment",fields([["Class",s.Class],["Stream",stuStream(s)],["Section",s.Section],["Session",stuSess(s)],["Admission date",s["Date of Admission"]],["Previous school",s["Previous School"]],["Hostel",s["Hostel (Yes/No)"]],["Bus",s["Bus (Yes/No)"]],["Bus route",s["Bus Stop / Route"]]]))}
+     ${panel("Official identifiers",fields([["Admission no.",adm],["Roll no.",s["Roll No"]],["PEN",s["PEN No"]],["APAAR ID",s["APAAR ID"]],["Aadhaar",s["Aadhaar No"]],["Father Aadhaar",s["Father's Aadhaar No"]],["Mother Aadhaar",s["Mother's Aadhaar No"]]]))}
+     ${panel("Student app",fields([["User ID",s["Student App User ID"]||adm],["Enabled",s["Student App Enabled"]],["Disabled message",s["Student App Disabled Message"]]]))}
+     ${panel("Assigned curriculum",records(d.subs,["Subject Name","Subject Code","Max Marks","Pass Marks"]))}</div></div>
+     <div class="sp-actions"><button class="btn btn-out btn-sm" data-sp-edit>Edit profile</button><button class="btn btn-ok btn-sm" data-sp-pay>Collect fee</button><button class="btn btn-out btn-sm" data-sp-print>Print admission folio</button></div>`;
+     content.querySelector("[data-sp-photo]").onclick=()=>triggerQuickStuPhoto(adm,stuSess(s));
+     content.querySelector("[data-sp-edit]").onclick=()=>{modal.classList.add("hidden");go("students");const old=CURRENT_STU_LIST;try{CURRENT_STU_LIST=[s];editStudentByIdx(0);}finally{CURRENT_STU_LIST=old;}};
+     content.querySelector("[data-sp-pay]").onclick=pay;
+     content.querySelector("[data-sp-print]").onclick=()=>printFolioSheetsForList([s]);
+   }else{
+     const views={
+       fees:()=>panel("Fee allocations",records(d.alloc,["Fee Head","Amount","Frequency"]))+panel("Payment history",records(d.fees,["Receipt No","Date","Fee Head","Paid (₹)","Discount (₹)","Payment Mode","Status"])),
+       library:()=>panel("Library & books",records([...d.get("library_loans"),...d.get("library_issues")],["Book Name","Issue Date","Return Date","Status"])),
+       marks:()=>panel("Exam marks",records(d.get("exams"),["Exam Name","Subject","Max Marks","Theory Marks","Practical Marks","Marks Obtained","Grade","Result"])),
+       subjects:()=>panel("Assigned subjects",records(d.subs,["Subject Name","Subject Code","Max Marks","Pass Marks"])),
+       attendance:()=>panel("Attendance register",records(d.att,["Date","Status","Remarks"])),
+       certificates:()=>panel("Transfer / study certificates",records(d.get("tcs"),["TC No","Issue Date","Status"])),
+       store:()=>panel("Store purchases",records(d.get("store_sales"),["Invoice No","Date","Item Name","Quantity","Total Amount","Status"])),
+       pocket:()=>panel("Pocket money",records(d.get("pocket_money"),["TX ID","Date","Type","Amount (₹)","Balance After (₹)","Notes"])),
+       messages:()=>panel("Student messages",records((DB.notices||[]).filter(n=>String(n["Target Admission No"]||"")===adm),["Created At","Title","Message","Status"])),
+       documents:()=>panel("Student documents",fields([["PEN",s["PEN No"]],["APAAR ID",s["APAAR ID"]],["Previous school",s["Previous School"]]]))+panel("Certificate records",records(d.get("tcs"),["TC No","Issue Date","Status"]))
+     };
+     content.innerHTML=views[view]?views[view]():"";
+     if(view==="fees"){
+       const b=document.createElement("button");b.className="btn btn-ok btn-sm";b.textContent="Collect fee";b.onclick=pay;content.prepend(b);
+     }
+     if(view==="marks")renderMarksForm(content,s,d);
+     if(view==="certificates")renderCertificateForm(content,s);
+     if(view==="subjects"&&stuSess(s)===normSess(DB.activeSession)){
+       const b=document.createElement("button");b.className="btn btn-out btn-sm";b.textContent="Open subject allotment";
+       b.onclick=()=>{modal.classList.add("hidden");go("classes");switchSubTab("page-classes","tab-student-subjects");};content.append(b);
+     }
+   }
+ }
+ function renderMarksForm(host,s,d){
+   const exams=(DB.exam_setups||[]).filter(x=>normSess(x["Academic Session"])===stuSess(s)&&
+     (!x["Target Class"]||["all","all classes",String(s.Class).toLowerCase()].includes(String(x["Target Class"]).toLowerCase()))&&
+     (!x.Stream||["all","general",String(stuStream(s)).toLowerCase()].includes(String(x.Stream).toLowerCase())));
+   const box=document.createElement("section");box.className="sp-panel";
+   box.innerHTML=`<h3>Mark entry</h3><label>Examination <select data-sp-exam><option value="">Select exam</option>${exams.map((x,i)=>`<option value="${i}">${esc(x["Exam Name"])} · ${esc(x["Exam Category"])}</option>`).join("")}</select></label>
+   <div data-sp-mark-grid></div><p data-sp-mark-status role="status"></p>`;
+   host.prepend(box);
+   const select=box.querySelector("[data-sp-exam]"),grid=box.querySelector("[data-sp-mark-grid]"),status=box.querySelector("[data-sp-mark-status]");
+   function load(){
+     const ex=select.value===""?null:exams[Number(select.value)];grid.replaceChildren();if(!ex)return;
+     if(!d.subs.length){grid.innerHTML='<p class="sp-empty">Assign subjects before entering marks.</p>';return;}
+     grid.innerHTML=`<div class="sp-table"><table><thead><tr><th>Subject</th><th>Max marks</th><th>Theory</th><th>Practical</th><th>Total</th></tr></thead><tbody>
+     ${d.subs.map((sub,i)=>{
+       const old=d.get("exams").find(m=>m["Exam Name"]===ex["Exam Name"]&&m["Exam Category"]===ex["Exam Category"]&&m.Subject===sub["Subject Name"]);
+       const max=Number(old?.["Max Marks"]||sub["Max Marks"]||100);
+       return `<tr data-mark-index="${i}"><td>${value(sub["Subject Name"])}</td><td>${max}</td><td><input type="number" min="0" max="${max}" step="any" data-theory value="${old?Number(old["Theory Marks"]||0):""}"></td><td><input type="number" min="0" max="${max}" step="any" data-practical value="${old?Number(old["Practical Marks"]||0):""}"></td><td data-sum>${old?Number(old["Marks Obtained"]||0):"—"}</td></tr>`;
+     }).join("")}</tbody></table></div><div class="sp-actions"><button type="button" class="btn btn-ok btn-sm" data-save-marks>Save marks</button><button type="button" class="btn btn-out btn-sm" data-print-marks>Print marksheet</button></div>`;
+     grid.querySelectorAll("tr[data-mark-index]").forEach(tr=>tr.oninput=()=>{
+       tr.dataset.changed="1";tr.querySelector("[data-sum]").textContent=Number(tr.querySelector("[data-theory]").value||0)+Number(tr.querySelector("[data-practical]").value||0);
+     });
+     grid.querySelector("[data-save-marks]").onclick=async()=>{
+       const marks=[...grid.querySelectorAll("tr[data-changed]")].map(tr=>{
+         const sub=d.subs[Number(tr.dataset.markIndex)],max=Number(sub["Max Marks"]||100);
+         return {admission_no:s["Admission No"],student_name:s["Student Name"],class_name:s.Class,subject:sub["Subject Name"],max_marks:max,pass_marks:Number(sub["Pass Marks"]||max*.33),theory_marks:Number(tr.querySelector("[data-theory]").value||0),practical_marks:Number(tr.querySelector("[data-practical]").value||0)};
+       });
+       if(!marks.length){status.textContent="Enter or change marks first.";return;}
+       if(marks.some(m=>m.theory_marks<0||m.practical_marks<0||m.theory_marks+m.practical_marks>m.max_marks)){status.textContent="Total must be between 0 and maximum marks.";return;}
+       const b=grid.querySelector("[data-save-marks]");b.disabled=true;
+       try{
+         const r=await apiPost({action:"save_marks",school_id:DB.school_id,academic_session:stuSess(s),exam_category:ex["Exam Category"],exam_name:ex["Exam Name"],marks});
+         if(!r.success)throw Error(r.error||"Save failed");
+         marks.forEach(m=>{const rec={"Admission No":m.admission_no,"Academic Session":stuSess(s),"Exam Category":ex["Exam Category"],"Exam Name":ex["Exam Name"],Subject:m.subject,"Max Marks":m.max_marks,"Theory Marks":m.theory_marks,"Practical Marks":m.practical_marks,"Marks Obtained":m.theory_marks+m.practical_marks};
+           const idx=DB.exams.findIndex(x=>x["Admission No"]===m.admission_no&&normSess(x["Academic Session"])===stuSess(s)&&x["Exam Name"]===ex["Exam Name"]&&x.Subject===m.subject);
+           if(idx<0)DB.exams.push(rec);else DB.exams[idx]={...DB.exams[idx],...rec};});
+         status.textContent="Marks saved.";grid.querySelectorAll("[data-changed]").forEach(tr=>delete tr.dataset.changed);
+         await loadAllData();
+       }catch(err){status.textContent="Save failed: "+err.message;}finally{b.disabled=false;}
+     };
+     grid.querySelector("[data-print-marks]").onclick=()=>{
+       const html=buildMarksheetCardHtml(s["Admission No"],ex["Exam Name"],stuSess(s),ex["Exam Category"]);
+       if(!html){status.textContent="Save marks before printing.";return;}
+       printDocument(html,"Marksheet");
+     };
+   }
+   select.onchange=load;
+ }
+ function printDocument(html,title){
+   const w=window.open("","_blank","width=850,height=750");if(!w)return toast("Allow the print window.");
+   w.document.write(`<!doctype html><html><head><title>${esc(title)}</title></head><body style="font-family:Segoe UI,Arial,sans-serif;padding:24px;color:#14283f">${html}</body></html>`);
+   w.document.close();w.focus();setTimeout(()=>w.print(),250);
+ }
+ function renderCertificateForm(host,s){
+   const box=document.createElement("section");box.className="sp-panel";
+   box.innerHTML=`<h3>Print certificate</h3><div class="sp-cert-fields"><label>Certificate type <select data-cert-type><option>Bonafide / Study Certificate</option><option>Character Certificate</option></select></label>
+   <label>Issue date <input type="date" data-cert-date value="${todayIso()}"></label>
+   <label>Conduct <input data-cert-conduct value="Good"></label></div><div class="sp-actions"><button type="button" class="btn btn-ok btn-sm" data-cert-print>Print certificate</button></div>`;
+   host.prepend(box);
+   box.querySelector("[data-cert-print]").onclick=()=>{
+     const type=box.querySelector("[data-cert-type]").value,date=box.querySelector("[data-cert-date]").value,conduct=box.querySelector("[data-cert-conduct]").value||"Good";
+     if(!date)return toast("Choose an issue date.");
+     const text=type.startsWith("Bonafide")
+       ?`This is to certify that <b>${value(s["Student Name"])}</b>, child of <b>${value(s["Father Name"])}</b> and <b>${value(s["Mother Name"])}</b>, Admission No. <b>${value(s["Admission No"])}</b>, is a bonafide student of this institution in Class <b>${value(s.Class)}</b> during Academic Session <b>${value(stuSess(s))}</b>. The date of birth recorded in the admission register is <b>${value(s.DOB)}</b>.`
+       :`Certified that <b>${value(s["Student Name"])}</b>, child of <b>${value(s["Father Name"])}</b>, studied in Class <b>${value(s.Class)}</b> during Academic Session <b>${value(stuSess(s))}</b>. The student's general conduct and character are recorded as <b>${value(conduct)}</b>.`;
+     printDocument(`<div style="border:3px double #25446a;padding:30px;line-height:1.8">${brandHdrHtml()}<h2 style="text-align:center;text-decoration:underline">${esc(type.toUpperCase())}</h2><p>Issue date: ${value(date)} · Admission No: ${value(s["Admission No"])}</p><p style="font-size:16px;text-align:justify">${text}</p><div style="margin-top:60px;text-align:right">${sigHtml()}Principal / Head of Institution</div></div>`,type);
+   };
+ }
+ show360ModalForStudentObj=function(s){if(!s)return;current=s;view="bio";render();modal.classList.remove("hidden");};
+ const feeWindow=$("fee-office-window");
+ if(feeWindow)new MutationObserver(()=>{if(feeWindow.hidden&&!modal.classList.contains("hidden")&&current)render();}).observe(feeWindow,{attributes:true,attributeFilter:["hidden"]});
+})();
+
+</script>
+<!-- ID CARD GRAPHICS -->
+<script>
+/* Optional decorative backgrounds for the ID card front. */
+(()=>{
+ const theme=$("idcTheme");if(!theme)return;
+ const control=document.createElement("div");
+ control.innerHTML='<label for="idcGraphic">White area graphics</label><select id="idcGraphic"><option value="none">Plain white</option><option value="waves">Soft waves</option><option value="geometry">Geometric corners</option><option value="dots">Dot pattern</option><option value="lines">Diagonal lines</option></select>';
+ theme.closest("div").after(control);
+ const graphic=$("idcGraphic");graphic.onchange=()=>renderIdCardStudio();
+ function background(kind,color){
+   let art="";
+   if(kind==="waves")art='<path d="M0 240 Q70 195 150 235 T300 225 V300 H0Z" opacity=".13"/><path d="M0 255 Q80 220 155 250 T300 245" fill="none" stroke="'+color+'" stroke-width="2" opacity=".25"/>';
+   if(kind==="geometry")art='<path d="M0 0 H92 L0 90Z M300 210 V300 H208Z" opacity=".12"/><path d="M0 18 L65 0 M245 300 L300 250" fill="none" stroke="'+color+'" stroke-width="3" opacity=".28"/>';
+   if(kind==="dots")art='<defs><pattern id="p" width="12" height="12" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1.4" fill="'+color+'" opacity=".20"/></pattern></defs><path d="M0 0 H78 V300 H0Z M235 0 H300 V300 H235Z" fill="url(#p)"/>';
+   if(kind==="lines")art='<defs><pattern id="p" width="13" height="13" patternUnits="userSpaceOnUse"><path d="M0 13 L13 0" stroke="'+color+'" stroke-width="1.5" opacity=".18"/></pattern></defs><path d="M0 0 H55 L0 140Z M300 160 V300 H240Z" fill="url(#p)"/>';
+   if(!art)return "";
+   return "url(\"data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" preserveAspectRatio="none" fill="'+color+'"><rect width="300" height="300" fill="white"/>'+art+'</svg>')+"\")";
+ }
+ const original=buildSingleIdCardHtml;
+ buildSingleIdCardHtml=function(item,typ,orient,color,validTxt,showDob,showBack){
+   let html=original.apply(this,arguments);
+   const kind=graphic.value;if(kind==="none"||!/^#[0-9a-f]{6}$/i.test(color))return html;
+   const bg=background(kind,color);
+   const style=";background-image:"+bg+";background-size:100% 100%;background-repeat:no-repeat;-webkit-print-color-adjust:exact;print-color-adjust:exact";
+   if(orient==="portrait")html=html.replace("justify-content:space-between\">","justify-content:space-between"+style.replace(/"/g,"'")+"\">");
+   else html=html.replace("gap:10px;padding:8px 10px;flex:1;align-items:center\">","gap:10px;padding:8px 10px;flex:1;align-items:center"+style.replace(/"/g,"'")+"\">");
+   return html;
+ };
+})();
+
+</script>
+<!-- OFFICE PROCESS SCRIPT -->
+<script>
+/* Shared processing indicator for office operations. */
+(()=>{
+ const layer=document.createElement("div");layer.id="office-processing";layer.hidden=true;
+ layer.innerHTML=`<div class="op-card" role="status" aria-live="polite">
+ <div class="op-top"><span class="op-spinner" aria-hidden="true"></span><div><strong>Processing</strong><div class="op-label"></div></div></div>
+ <div class="op-track"><div class="op-bar"></div></div><div class="op-count"></div></div>`;
+ document.body.append(layer);
+ const label=layer.querySelector(".op-label"),bar=layer.querySelector(".op-bar"),count=layer.querySelector(".op-count");
+ const tasks=new Map();let timer=null;
+ function paint(){
+   const active=[...tasks.values()],task=active.find(t=>t.total>0)||active.at(-1);
+   if(!task){clearTimeout(timer);timer=null;layer.hidden=true;return;}
+   label.textContent=task.label;
+   const known=Number.isFinite(task.total)&&task.total>0;
+   bar.classList.toggle("indeterminate",!known);
+   bar.style.width=known?Math.min(100,Math.max(0,task.done/task.total*100))+"%":"";
+   count.textContent=known?`${task.done} / ${task.total}`:"Please wait…";
+   if(layer.hidden&&!timer)timer=setTimeout(()=>{timer=null;if(tasks.size)layer.hidden=false;},120);
+ }
+ function begin(title,total){
+   const id=Symbol(),task={label:title||"Working…",total:Number(total)||0,done:0};
+   tasks.set(id,task);paint();
+   return {update(done,title){task.done=Math.max(0,Number(done)||0);if(title)task.label=title;paint();},end(){tasks.delete(id);paint();}};
+ }
+ window.officeProcess={begin,paintFrame:()=>new Promise(resolve=>{const fallback=setTimeout(resolve,100);requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(fallback);resolve();}));})};
+ const names={save_student:"Saving student record",save_school_profile:"Saving school profile",collect_fee:"Saving fee payment",edit_fee_receipt:"Updating fee payment",save_marks:"Saving marks",bulk_assign_student_subjects:"Saving subject allotments",bulk_save_subjects:"Saving subject master",get_all_data:"Loading school data"};
+ const post=apiPost;
+ apiPost=async function(payload){const task=begin(names[payload?.action]||"Processing request");try{return await post.apply(this,arguments);}finally{task.end();}};
+})();
+
+</script>
+<!-- SUBJECT EDIT POPUP -->
+<script>
+(function(){
+  const key=v=>String(v||"").trim().toLowerCase();
+  const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let modal,student,available,selected,busy=false,previousFocus;
+  const record=r=>({subject_name:r["Subject Name"]||"",subject_code:r["Subject Code"]||"",max_marks:Number(r["Max Marks"]??100),pass_marks:Number(r["Pass Marks"]??33)});
+  function close(){
+    if(busy)return;
+    modal?.remove();modal=null;previousFocus?.focus();
+  }
+  function draw(){
+    if(!modal)return;
+    const q=key(modal.querySelector("input").value);
+    const rows=[...available.entries()].filter(([k,r])=>!q||key(r.subject_name+" "+r.subject_code).includes(q));
+    modal.querySelector(".se-available").innerHTML=rows.map(([k,r])=>`<div class="se-row"><div><b>${safe(r.subject_name)}</b><small>${safe(r.subject_code||"No code")} · Max ${r.max_marks}</small></div><button type="button" data-add="${safe(k)}" ${selected.has(k)?"disabled":""}>${selected.has(k)?"Added":"+ Add"}</button></div>`).join("")||'<p class="se-empty">No matching subjects.</p>';
+    modal.querySelector(".se-selected").innerHTML=[...selected.entries()].map(([k,r])=>`<div class="se-row"><div><b>${safe(r.subject_name)}</b><small>${safe(r.subject_code||"No code")} · Max ${r.max_marks}</small></div><button type="button" class="se-remove" data-remove="${safe(k)}">Remove</button></div>`).join("")||'<p class="se-empty">No subjects selected.</p>';
+    modal.querySelector(".se-count").textContent=selected.size;
+    modal.querySelector(".se-total").textContent=available.size;
+  }
+  function open(s){
+    if(!s||modal)return;
+    student=s;previousFocus=document.activeElement;available=new Map();selected=new Map();
+    const cls=key(s["Class"]),stream=key(stuStream(s));
+    (DB.subjects||[]).filter(r=>[cls,"all",""].includes(key(r["Class"]))&&["", "all",stream].includes(key(r["Stream"]))).forEach(r=>{
+      const v=record(r),k=key(v.subject_name);if(k&&!available.has(k))available.set(k,v);
+    });
+    getAssignedSubsForStudent(s).forEach(r=>{const v=record(r),k=key(v.subject_name);if(k){selected.set(k,v);if(!available.has(k))available.set(k,v);}});
+    modal=document.createElement("div");modal.className="se-backdrop";
+    modal.innerHTML=`<section class="se-dialog" role="dialog" aria-modal="true" aria-labelledby="se-title">
+      <header><div><small>STUDENT SUBJECT ALLOTMENT</small><h2 id="se-title">Edit subjects</h2><p>${safe(s["Student Name"])} · ${safe(s["Admission No"])} · ${safe(s["Class"])} · ${safe(stuSess(s))}</p></div><button type="button" class="se-close" aria-label="Close">×</button></header>
+      <div class="se-columns"><section><h3>Available subjects <span class="se-total"></span></h3><input type="search" placeholder="Search subjects or code" aria-label="Search subjects"><div class="se-list se-available"></div></section>
+      <section><h3>Assigned subjects <span class="se-count"></span></h3><p class="se-hint">Remove any subject you want to change.</p><div class="se-list se-selected"></div></section></div>
+      <footer><span class="se-status" role="status"></span><button type="button" class="se-cancel">Cancel</button><button type="button" class="se-save">Save changes</button></footer></section>`;
+    document.body.appendChild(modal);
+    modal.querySelector("input").addEventListener("input",draw);
+    modal.addEventListener("click",async e=>{
+      if(e.target===modal||e.target.closest(".se-close,.se-cancel"))return close();
+      const add=e.target.closest("[data-add]"),remove=e.target.closest("[data-remove]");
+      if(add&&available.has(add.dataset.add)){selected.set(add.dataset.add,available.get(add.dataset.add));draw();}
+      if(remove){selected.delete(remove.dataset.remove);draw();}
+      if(e.target.closest(".se-save"))await save();
+    });
+    draw();modal.querySelector("input").focus();
+  }
+  async function save(){
+    if(busy)return;
+    if(!selected.size&&!confirm("Is student ke sabhi assigned subjects clear karein?"))return;
+    busy=true;const btn=modal.querySelector(".se-save"),status=modal.querySelector(".se-status");
+    btn.disabled=true;status.textContent="Saving…";
+    try{
+      const res=await apiPost({action:"bulk_assign_student_subjects",school_id:DB.school_id,mode:selected.size?"replace":"clear",academic_session:stuSess(student),students:[{admission_no:student["Admission No"],student_name:student["Student Name"],class_name:student["Class"],academic_session:stuSess(student)}],subjects:[...selected.values()]});
+      if(!res.success)throw new Error(res.error||"Save failed");
+      status.textContent="Saved. Refreshing list…";
+      try{await loadAllData();}catch(e){toast("Saved. Refresh the list to see changes.");}
+      busy=false;close();toast("Student subjects saved.");
+    }catch(e){status.textContent=e.message;busy=false;btn.disabled=false;}
+  }
+  window.loadSingleStudentForAssign=idx=>open(FILTERED_ASSIGN_STUS[idx]);
+  document.addEventListener("keydown",e=>{if(modal&&e.key==="Escape"){e.preventDefault();close();}});
+})();
+
+</script>
 <!-- SUBJECT EXCEL ALLOTMENT -->
-<style>#sei-results[hidden]{display:none!important}</style>
 <script>
 /* Student subject allotment from the supplied roll-wise Excel format. */
 (()=>{
@@ -6687,13 +8354,19 @@ window.addEventListener("DOMContentLoaded",()=>{
    const ready=plan.filter(p=>p.reason==="Ready").length;
    e("results").hidden=false;e("save").disabled=!ready;message(`${ready} ready · ${plan.length-ready} skipped. Review before saving.`);
  }
- e("preview").onclick=()=>{try{preview();}catch(err){reset();message("Preview failed: "+err.message);}};
+ e("preview").onclick=async()=>{
+   const task=window.officeProcess?.begin("Preparing subject matches");
+   try{if(window.officeProcess)await window.officeProcess.paintFrame();preview();}
+   catch(err){reset();message("Preview failed: "+err.message);}
+   finally{task?.end();}
+ };
  e("save").onclick=async()=>{
    if(busy)return;
    const selected=[...e("rows").querySelectorAll("input:checked")].map(x=>plan[Number(x.dataset.index)]).filter(p=>p?.reason==="Ready");
    if(!selected.length)return;
    const mode=e("mode").value,cls=e("class").value.trim(),stream=e("stream").value,sess=e("session").value;
    if(!confirm(`Save subjects for ${selected.length} students? ${mode==="replace"?"Existing assignments will be replaced.":"Existing assignments will be kept."}`))return;
+   const task=window.officeProcess?.begin("Saving subject allotments",selected.length);
    busy=true;panel.querySelectorAll("button,input,select").forEach(x=>x.disabled=true);
    let done=0;
    try{
@@ -6720,85 +8393,12 @@ window.addEventListener("DOMContentLoaded",()=>{
        const r=await apiPost({action:"bulk_assign_student_subjects",school_id:DB.school_id,academic_session:sess,mode,students:g.students,subjects:g.subs});
        if(!r.success)throw Error(r.error||"Allotment save failed");
        done+=g.students.length;
+       task?.update(done,"Saving subject allotments");
      }
      reset();message(`Saved ${done} student allotments.`);await loadAllData();
    }catch(err){reset();message(`Stopped after ${done} students. ${err.message}. Refresh data and preview before retrying.`);await loadAllData();}
-   finally{busy=false;panel.querySelectorAll("button,input,select").forEach(x=>x.disabled=false);e("save").disabled=!plan.length;}
+   finally{task?.end();busy=false;panel.querySelectorAll("button,input,select").forEach(x=>x.disabled=false);e("save").disabled=!plan.length;}
  };
-})();
-
-</script>
-<!-- STUDENT 360 SCRIPT -->
-<script>
-/* Student profile workspace */
-(()=>{
- const modal=$("modal360Student"),body=$("m360Body"),head=modal.querySelector(".modal-head");
- let current=null,view="bio";
- const tabs=[["bio","Student bio"],["fees","Fees & payments"],["library","Library & books"],["marks","Mark entry"],["subjects","Assign subjects"],["attendance","Attendance"],["certificates","Certificates"],["store","Store purchases"],["pocket","Pocket money"],["messages","Messages"],["documents","Documents"]];
- const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
- const value=v=>v===undefined||v===null||v===""?"—":esc(v);
- const fields=(pairs)=>`<div class="sp-fields">${pairs.map(([label,v])=>`<div class="sp-field"><small>${esc(label)}</small><b>${value(v)}</b></div>`).join("")}</div>`;
- const panel=(title,content)=>`<section class="sp-panel"><h3>${esc(title)}</h3>${content}</section>`;
- function records(list,cols){
-   if(!list.length)return '<p class="sp-empty">No records available for this student.</p>';
-   return `<div class="sp-table"><table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${list.map(r=>`<tr>${cols.map(c=>`<td>${value(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
- }
- function data(){
-   const adm=String(current["Admission No"]||""),sess=stuSess(current);
-   const match=r=>String(r["Admission No"]||"")===adm&&(!r["Academic Session"]||normSess(r["Academic Session"])===sess);
-   const get=k=>(Array.isArray(DB[k])?DB[k]:[]).filter(match);
-   const fees=get("fees").filter(f=>f.Status!=="Cancelled"),alloc=get("fee_assignments");
-   const total=alloc.reduce((n,r)=>n+Number(r.Amount||0),0),paid=fees.reduce((n,r)=>n+Number(r["Paid (₹)"]||0),0),discount=fees.reduce((n,r)=>n+Number(r["Discount (₹)"]||0),0);
-   return {get,fees,alloc,total,paid,due:Math.max(0,total-paid-discount),att:get("attendance"),subs:get("student_subjects")};
- }
- function render(){
-   if(!current)return;
-   const s=current,d=data(),adm=String(s["Admission No"]||""),pct=d.att.length?Math.round(d.att.filter(a=>a.Status==="P").length/d.att.length*100):null;
-   head.innerHTML=`<div class="sp-head-person"><span class="sp-head-avatar">${s["Student Photo"]?`<img src="${esc(s["Student Photo"])}" alt="">`:esc(String(s["Student Name"]||"S").slice(0,2).toUpperCase())}</span><div><strong>${value(s["Student Name"])} · ${value(stuStatus(s))}</strong><small>Class ${value(s.Class)}-${value(s.Section)} · ${value(stuSess(s))} · ${value(adm)}</small></div></div>
-   <button type="button" class="btn btn-ok btn-sm" data-sp-header-pay>Pay fees</button>
-   <div class="sp-head-stats"><span>Fees <b>${money(d.total)}</b></span><span>Paid <b>${money(d.paid)}</b></span><span>Due <b>${money(d.due)}</b></span><span>Attendance <b>${pct===null?"—":pct+"%"}</b></span></div>
-   <button type="button" class="btn btn-bad btn-sm" data-sp-close aria-label="Close profile">×</button>`;
-   body.innerHTML=`<nav class="sp-tabs" aria-label="Student profile sections">${tabs.map(([id,label])=>`<button type="button" data-sp-tab="${id}" class="${id===view?"active":""}">${esc(label)}</button>`).join("")}</nav><div class="sp-content" id="sp-content"></div>`;
-   head.querySelector("[data-sp-close]").onclick=()=>modal.classList.add("hidden");
-   const pay=()=>{if(stuSess(s)!==normSess(DB.activeSession))return toast("Select this student's academic session first.");modal.classList.add("hidden");go("fees");if(window.openOfficeFeeCollection)window.openOfficeFeeCollection(adm);};
-   head.querySelector("[data-sp-header-pay]").onclick=pay;
-   body.querySelectorAll("[data-sp-tab]").forEach(b=>b.onclick=()=>{view=b.dataset.spTab;render();});
-   const content=$("sp-content");
-   if(view==="bio"){
-     const photo=s["Student Photo"]?`<img src="${esc(s["Student Photo"])}" alt="Student photo">`:'<div class="sp-no-photo">No photo</div>';
-     content.innerHTML=`<div class="sp-bio-layout"><aside class="sp-portrait">${photo}<b>${value(s["Student Name"])}</b><small>${value(adm)}</small><button type="button" class="btn btn-out btn-sm" data-sp-photo>Change photo</button></aside>
-     <div class="sp-bio-left">${panel("Personal details",fields([["Date of birth",s.DOB],["Gender",s.Gender],["Blood group",s["Blood Group"]],["Category",s.Category],["Religion",s.Religion],["Status",stuStatus(s)]]))}
-     ${panel("Parents & guardians",fields([["Father",s["Father Name"]],["Father occupation",s["Father Occupation"]],["Mother",s["Mother Name"]],["Mother occupation",s["Mother Occupation"]]]))}
-     ${panel("Contact & address",fields([["Mobile",s["Mobile No"]],["Alternate mobile",s["Alternate Mobile"]],["Address",[s.Address,s["Village/City"],s.District,s.State,s.PIN].filter(Boolean).join(", ")]]))}</div>
-     <div class="sp-bio-right">${panel("Academic enrollment",fields([["Class",s.Class],["Stream",stuStream(s)],["Section",s.Section],["Session",stuSess(s)],["Admission date",s["Date of Admission"]],["Previous school",s["Previous School"]],["Hostel",s["Hostel (Yes/No)"]],["Bus",s["Bus (Yes/No)"]],["Bus route",s["Bus Stop / Route"]]]))}
-     ${panel("Official identifiers",fields([["Admission no.",adm],["Roll no.",s["Roll No"]],["PEN",s["PEN No"]],["APAAR ID",s["APAAR ID"]],["Aadhaar",s["Aadhaar No"]],["Father Aadhaar",s["Father's Aadhaar No"]],["Mother Aadhaar",s["Mother's Aadhaar No"]]]))}
-     ${panel("Assigned curriculum",records(d.subs,["Subject Name","Subject Code","Max Marks","Pass Marks"]))}</div></div>
-     <div class="sp-actions"><button class="btn btn-out btn-sm" data-sp-edit>Edit profile</button><button class="btn btn-ok btn-sm" data-sp-pay>Collect fee</button><button class="btn btn-out btn-sm" data-sp-print>Print admission folio</button></div>`;
-     content.querySelector("[data-sp-photo]").onclick=()=>triggerQuickStuPhoto(adm,stuSess(s));
-     content.querySelector("[data-sp-edit]").onclick=()=>{modal.classList.add("hidden");go("students");const old=CURRENT_STU_LIST;try{CURRENT_STU_LIST=[s];editStudentByIdx(0);}finally{CURRENT_STU_LIST=old;}};
-     content.querySelector("[data-sp-pay]").onclick=pay;
-     content.querySelector("[data-sp-print]").onclick=()=>printFolioSheetsForList([s]);
-   }else{
-     const views={
-       fees:()=>panel("Fee allocations",records(d.alloc,["Fee Head","Amount","Frequency"]))+panel("Payment history",records(d.fees,["Receipt No","Date","Fee Head","Paid (₹)","Discount (₹)","Payment Mode","Status"])),
-       library:()=>panel("Library & books",records([...d.get("library_loans"),...d.get("library_issues")],["Book Name","Issue Date","Return Date","Status"])),
-       marks:()=>panel("Exam marks",records(d.get("exams"),["Exam Name","Subject","Max Marks","Theory Marks","Practical Marks","Marks Obtained","Grade","Result"])),
-       subjects:()=>panel("Assigned subjects",records(d.subs,["Subject Name","Subject Code","Max Marks","Pass Marks"])),
-       attendance:()=>panel("Attendance register",records(d.att,["Date","Status","Remarks"])),
-       certificates:()=>panel("Transfer / study certificates",records(d.get("tcs"),["TC No","Issue Date","Status"])),
-       store:()=>panel("Store purchases",records(d.get("store_sales"),["Invoice No","Date","Item Name","Quantity","Total Amount","Status"])),
-       pocket:()=>panel("Pocket money",records(d.get("pocket_money"),["TX ID","Date","Type","Amount (₹)","Balance After (₹)","Notes"])),
-       messages:()=>panel("Student messages",records((DB.notices||[]).filter(n=>String(n["Target Admission No"]||"")===adm),["Created At","Title","Message","Status"])),
-       documents:()=>panel("Student documents",fields([["PEN",s["PEN No"]],["APAAR ID",s["APAAR ID"]],["Previous school",s["Previous School"]]]))+panel("Certificate records",records(d.get("tcs"),["TC No","Issue Date","Status"]))
-     };
-     content.innerHTML=views[view]?views[view]():"";
-     if(view==="subjects"&&stuSess(s)===normSess(DB.activeSession)){
-       const b=document.createElement("button");b.className="btn btn-out btn-sm";b.textContent="Open subject allotment";
-       b.onclick=()=>{modal.classList.add("hidden");go("classes");switchSubTab("page-classes","tab-student-subjects");};content.append(b);
-     }
-   }
- }
- show360ModalForStudentObj=function(s){if(!s)return;current=s;view="bio";render();modal.classList.remove("hidden");};
 })();
 
 </script>
