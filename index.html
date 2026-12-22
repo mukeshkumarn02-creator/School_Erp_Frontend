@@ -2134,6 +2134,36 @@ window.getScheduledStudentPapers=function(s,x,assigned){
 };
 
 </script>
+<!-- STUDENT 360 SEARCH STYLE -->
+<style>
+.s360-search-overlay[hidden]{display:none!important}
+.s360-search-overlay{position:fixed;inset:0;z-index:11000;display:grid;place-items:center;background:#101b2e99;padding:14px}
+.s360-search-box{width:min(590px,96vw);max-height:90vh;overflow:auto;border:1px solid #cbd8e5;border-radius:16px;background:#fff;color:#173452;box-shadow:0 20px 60px #10243c50}
+.s360-search-box header{display:flex;align-items:center;justify-content:space-between;padding:15px 22px;border-bottom:1px solid #d8e2ec;font-size:16px}
+.s360-search-box button{cursor:pointer;border:1px solid #bdd0e2;border-radius:5px;background:#f2f6fa;color:#17436c;padding:8px 13px;font-weight:650}
+.s360-search-box header button{font-size:20px;line-height:1}
+.s360-search-body{padding:18px 21px}
+.s360-search-body label,.s360-search-count{display:block;color:#526d88;font-size:11px;margin-bottom:8px}
+#s360-query{width:100%;box-sizing:border-box;padding:11px;border:1px solid #aebfd0;border-radius:5px;background:#fff;color:#173452;font-size:14px}
+#s360-query:focus{outline:2px solid #21966a;outline-offset:1px}
+.s360-search-count{margin:9px 0 5px}
+.s360-search-list{max-height:48vh;overflow:auto;display:grid;gap:7px;padding-right:4px}
+.s360-search-row{display:flex;align-items:center;justify-content:space-between;gap:9px;padding:11px 12px;border:1px solid #d3dfeb;border-radius:8px;background:#f2f6fa}
+.s360-search-row b,.s360-search-row small{display:block;overflow-wrap:anywhere}
+.s360-search-row b{font-size:13px;color:#174573}
+.s360-search-row small{font-size:10px;color:#526d88;margin-top:4px}
+.s360-search-row button{white-space:nowrap;background:#204e78;color:white;border:0;font-size:11px}
+.s360-search-empty{padding:12px;color:#526d88}
+@media(max-width:440px){.s360-search-row{align-items:flex-start;flex-direction:column}}
+
+.s360-search-overlay{box-sizing:border-box;position:fixed!important;inset:0!important}
+.s360-search-box{box-sizing:border-box;display:flex;flex-direction:column;overflow:hidden}
+.s360-search-box>header{position:static!important;display:flex!important;flex-shrink:0;background:linear-gradient(105deg,#173453,#28439a);color:white;box-shadow:none}
+.s360-search-body{min-height:0;display:flex;flex-direction:column}
+.s360-search-list{min-height:0;overflow:auto}
+.s360-search-row small strong{display:inline;color:inherit}
+
+</style>
 </head>
 <body class="v3-classic-horizontal v4-office-excel">
 
@@ -7525,21 +7555,21 @@ window.addEventListener("DOMContentLoaded",()=>{
       const info=chartType==="pro"
         ? '<section class="info pro-info"><div>Name of the Centre: <b>'+esc(name)+'</b></div><div>Date: <b>'+esc(p["Exam Date"]||"")+'</b> &nbsp; Subject: <b>'+esc(p["Subject Name"]||"")+'</b> &nbsp; Sitting: <b>'+esc(p["Shift/Time"]||"")+'</b></div><div>Name of the Examination: <b>'+esc(x["Exam Name"])+'</b></div></section>'
         : '<section class="info roll-info"><div class="centre-line"><b>Centre: '+esc(name.toUpperCase())+' &nbsp; '+esc(district?"District: "+district.toUpperCase():"")+'</b></div><div>Examination: '+esc(x["Exam Name"])+' &nbsp; Date: '+esc(p["Exam Date"]||"—")+' &nbsp; Sitting: '+esc(p["Shift/Time"]||"—")+'</div><div>Stream: '+esc(p.Stream||x.Stream||"All")+' &nbsp; Subject &amp; Paper: '+esc(p["Subject Name"]||"—")+' &nbsp; Time: '+esc(p["Shift/Time"]||"—")+'</div><div class="room-line"><b>Room: '+esc(r.room)+' &nbsp; Capacity: '+cap+' &nbsp; Candidates: '+students.length+'</b></div><div class="room-line"><b>Layout: '+esc("(4×"+(cap===56?3:cap===24?1:2)+")+2 · Row-"+rows+" · Capacity "+cap)+'</b></div></section>';
-      const chunks=chartType==="pro"?Array.from({length:Math.max(1,Math.ceil(students.length/12))},(_,i)=>students.slice(i*12,(i+1)*12)):[students];
+      const chunks=chartType==="pro"?Array.from({length:Math.max(1,Math.ceil(students.length/24))*2},(_,i)=>students.slice(i*12,(i+1)*12)):[students];
       return chunks.map((chunk,part)=>{
       if(chartType==="pro"){
         const dateText=v=>{const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+"-"+m[2]+"-"+m[1]:String(v||"");};
-        const last=part===chunks.length-1;
-        const proHeader=part===0?'<div class="p3-heading"><div class="p3-label">Examination &nbsp;&nbsp; (C)</div><div class="p3-school">'+esc(name.toUpperCase())+'</div><div class="p3-district">'+esc(district?"DISTRICT: "+district.toUpperCase()+", ODISHA":"")+'</div><div class="p3-title">PROFORMA - III</div><div class="p3-subtitle">ATTENDANCE-CUM-PAPER DISTRIBUTION FORM</div></div>'+
-          '<div class="p3-info"><div>Name of the Centre &nbsp;'+esc(name)+'</div><div>Date: &nbsp;'+esc(dateText(p["Exam Date"]))+' &nbsp;&nbsp;&nbsp;&nbsp; Subject: &nbsp;'+esc(p["Subject Name"]||"")+'</div><div>Name of the Examination &nbsp;'+esc(x["Exam Name"])+' &nbsp;&nbsp;&nbsp; Sitting: '+esc(p["Shift/Time"]||"")+'</div></div>':"";
+        const first=part%2===0,last=!first;
+        const proHeader=first?'<div class="p3-heading"><div class="p3-label">Examination &nbsp;&nbsp; (C)<br>-------------------------<br>CHSE Form No.9</div><div class="p3-school">COUNCIL OF HIGHER SECONDARY EDUCATION, ODISHA,<br> BHUBNESWAR-13</div><div class="p3-title">PROFORMA – III</div><div class="p3-subtitle">ATTENDANCE-CUM-PAPER DISTRIBUTION FORM</div></div>'+
+          '<div class="p3-info"><div>Name of the Centre <span>'+esc(name)+'</span></div><div class="p3-info-pair"><span>Date: <i>'+esc(dateText(p["Exam Date"]))+'</i></span><span>Subject: <i>'+esc(p["Subject Name"]||"")+'</i></span></div><div class="p3-info-pair"><span>Name of the Examination <i>'+esc(x["Exam Name"])+'</i></span><span>Sitting <i>'+esc(p["Shift/Time"]||"")+'</i></span></div></div>':"";
         const tableHead='<colgroup><col style="width:11.7%"><col style="width:10%"><col style="width:10.8%"><col style="width:31.2%"><col style="width:12.4%">'+(inv?'<col style="width:23.9%">':'')+'</colgroup>'+
           '<thead><tr><th rowspan="2">Roll No.</th><th colspan="2">Sl. No. of the<br>answer book used</th><th rowspan="2">Full Name Signature of<br>the Candidate</th><th rowspan="2">Time*</th>'+(inv?'<th rowspan="2">Signature of<br>Invigilator</th>':'')+'</tr><tr><th>Main</th><th>Addl.</th></tr><tr>'+
-          Array.from({length:inv?6:5},(_,i)=>'<th>'+String(i+1)+'</th>').join("")+'</tr></thead>';
+          Array.from({length:inv?6:5},(_,i)=>'<th>'+String(last&&i===5?1:i+1)+'</th>').join("")+'</tr></thead>';
         const body=Array.from({length:12},(_,i)=>{
           const student=chunk[i],set=student&&setsOn&&sets?questionSet((student.seat||part*12+i+1)-1,cap,sets):"";
           return '<tr><td class="p3-roll">'+esc(student?.roll||"")+(set?'<small>SET-'+esc(set)+'</small>':'')+'</td><td></td><td></td><td></td><td></td>'+(inv?'<td></td>':'')+'</tr>';
         }).join("");
-        return '<article class="sheet p3-sheet '+(part===0?'p3-first':'p3-cont')+'">'+proHeader+
+        return '<article class="sheet p3-sheet '+(first?'p3-first':'p3-cont')+'">'+proHeader+
           '<div class="p3-table"><table>'+tableHead+'<tbody>'+body+'</tbody></table><div class="p3-note">* Time in Column-5 should be noted when the candidate hands over the answer book before the warning bell &nbsp; is given.</div></div>'+
           (last?'<div class="p3-sign"><span>Date: &nbsp;'+esc(dateText(p["Exam Date"]))+'</span><span>Signature of the<br>Centre Superintendent</span></div>':'')+'</article>';
       }
@@ -7577,6 +7607,7 @@ window.addEventListener("DOMContentLoaded",()=>{
       ".p3-heading{position:absolute;top:18mm;left:12mm;right:12mm;text-align:center;line-height:1.15}.p3-label{text-align:left;font: bold 11pt Arial,sans-serif}.p3-school{font-size:14pt;font-weight:bold;margin-top:1.5mm}.p3-district{font-size:9pt}.p3-title{font-weight:bold;font-size:12pt;margin-top:2mm}.p3-subtitle{font-size:10.5pt;font-weight:bold;text-decoration:underline;margin-top:1mm}"+
       ".p3-info{position:absolute;top:60mm;left:12mm;right:11mm;font:11pt/1.75 Arial,sans-serif}.p3-info div{white-space:nowrap}.p3-table{position:absolute;left:11mm;right:11mm;top:86mm}.p3-cont .p3-table{top:23mm}"+
       ".p3-table table{width:100%;border-collapse:collapse;table-layout:fixed}.p3-table th,.p3-table td{border:0.6pt solid #333;padding:0;text-align:center;vertical-align:middle;color:#111;background:white}.p3-table th{font:normal 11pt/1.12 Arial,sans-serif}.p3-table thead tr:nth-child(1){height:9mm}.p3-table thead tr:nth-child(2){height:7mm}.p3-table thead tr:nth-child(3){height:7mm}.p3-table tbody tr{height:13.6mm}.p3-table .p3-roll{font:bold 10pt 'Times New Roman',Times,serif}.p3-roll small{display:block;font:7pt Arial,sans-serif}.p3-note{font:10.5pt/1.35 Arial,sans-serif;margin:3mm 2mm 0}.p3-sign{position:absolute;bottom:15mm;left:12mm;right:12mm;display:flex;justify-content:space-between;align-items:flex-start;font:11pt/1.3 Arial,sans-serif}.p3-sign span:last-child{width:40mm}.p3-first .p3-sign{bottom:3mm;font-size:9pt}"+
+      ".sheet.p3-sheet{font-family:Arial,sans-serif}.p3-school{font:bold 16pt/1.15 Arial,sans-serif;margin-top:1mm}.p3-title{font:bold 11pt Arial,sans-serif;margin-top:0}.p3-subtitle{font:bold 10.5pt Arial,sans-serif;margin-top:0.5mm}.p3-label{font:bold 10pt/1.05 Arial,sans-serif}.p3-heading{top:18mm}.p3-info{top:60mm;font:11pt/1.75 Arial,sans-serif}.p3-info>div:first-child,.p3-info-pair>span{overflow:hidden;white-space:nowrap}.p3-info>div:first-child span,.p3-info-pair i{font-style:normal;border-bottom:1px dotted #444}.p3-info-pair{display:flex;gap:2mm}.p3-info-pair>span:first-child{flex:3;min-width:0}.p3-info-pair>span:last-child{flex:2;min-width:0}.p3-info-pair:last-child>span:first-child{flex:4}.p3-info-pair:last-child>span:last-child{flex:1}.p3-info-pair i{font-size:9pt}.p3-table th,.p3-table td{border-left:0;border-right:0}.p3-table th:not(:last-child),.p3-table td:not(:last-child){border-right:0.6pt solid #333}.p3-table th{font:normal 11pt/1.12 Arial,sans-serif}.p3-sign{bottom:20mm;font:11pt/1.3 Arial,sans-serif}.p3-note{margin-top:3mm}"+
       "@media print{.sheet.p3-sheet{width:210mm!important;height:297mm!important;min-height:297mm!important;padding:0!important;margin:0!important;break-after:page}.sheet.p3-sheet:last-child{break-after:auto}}"+
       '</style></head><body>'+(pages||'<p style="color:white;text-align:center;padding:30px">Select a paper with saved rooms to preview.</p>')+'</body></html>';
   }
@@ -8286,10 +8317,12 @@ window.addEventListener("DOMContentLoaded",()=>{
    const s=current,d=data(),adm=String(s["Admission No"]||""),pct=d.att.length?Math.round(d.att.filter(a=>a.Status==="P").length/d.att.length*100):null;
    head.innerHTML=`<div class="sp-head-person"><span class="sp-head-avatar">${s["Student Photo"]?`<img src="${esc(s["Student Photo"])}" alt="">`:esc(String(s["Student Name"]||"S").slice(0,2).toUpperCase())}</span><div><strong>${value(s["Student Name"])} · ${value(stuStatus(s))}</strong><small>Class ${value(s.Class)}-${value(s.Section)} · ${value(stuSess(s))} · ${value(adm)}</small></div></div>
    <button type="button" class="btn btn-ok btn-sm" data-sp-header-pay>Pay fees</button>
+   <button type="button" class="btn btn-out btn-sm" data-sp-next-search>🔍 Next student search</button>
    <div class="sp-head-stats"><span>Fees <b>${money(d.total)}</b></span><span>Paid <b>${money(d.paid)}</b></span><span>Due <b>${money(d.due)}</b></span><span>Attendance <b>${pct===null?"—":pct+"%"}</b></span></div>
    <button type="button" class="btn btn-bad btn-sm" data-sp-close aria-label="Close profile">×</button>`;
    body.innerHTML=`<nav class="sp-tabs" aria-label="Student profile sections">${tabs.map(([id,label])=>`<button type="button" data-sp-tab="${id}" class="${id===view?"active":""}">${esc(label)}</button>`).join("")}</nav><div class="sp-content" id="sp-content"></div>`;
    head.querySelector("[data-sp-close]").onclick=()=>modal.classList.add("hidden");
+   head.querySelector("[data-sp-next-search]").onclick=()=>{modal.classList.add("hidden");window.openStudent360Search();};
    const pay=()=>{if(stuSess(s)!==normSess(DB.activeSession))return toast("Select this student's academic session first.");if(window.openOfficeFeeCollection)window.openOfficeFeeCollection(adm);};
    head.querySelector("[data-sp-header-pay]").onclick=pay;
    body.querySelectorAll("[data-sp-tab]").forEach(b=>b.onclick=()=>{view=b.dataset.spTab;render();});
