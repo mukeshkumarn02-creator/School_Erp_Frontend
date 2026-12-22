@@ -3804,12 +3804,27 @@ window.createBoardExamWorkspace=function(api){
                 <button class="btn btn-out btn-sm" onclick="clearEmpForm()">Clear</button>
               </div>
             </h3>
+            <div class="card" style="margin:10px 0;padding:12px">
+              <h3>Import employee details from Excel</h3>
+              <p>Administrative and Programme Expenditure employees are imported together into the employee directory.</p>
+              <input type="file" id="empImportFile" accept=".xlsx,.xls,.csv">
+              <button type="button" class="btn btn-out" id="empImportPreview">Preview employees</button>
+              <button type="button" class="btn btn-ok" id="empImportSave" disabled>Import selected</button>
+              <p id="empImportStatus" role="status"></p>
+              <div id="empImportRows" style="max-height:320px;overflow:auto"></div>
+            </div>
             <input type="hidden" id="empCodeEdit" value="">
             <div class="form-grid">
               <div><label>Emp Code (Auto if blank)</label><input id="empCode" placeholder="e.g. EMP-001"></div>
               <div><label>Full Name *</label><input id="empName"></div>
               <div><label>Designation</label><input id="empDesig" value="Lecturer / Teacher"></div>
               <div><label>Department / Stream</label><input id="empDept" placeholder="Arts / Science / Office"></div>
+              <div><label>Expenditure category</label><select id="empCategory"><option value="">Select category</option><option>Administrative Expenditure</option><option>Programme Expenditure</option></select></div>
+              <div><label>Date of birth</label><input id="empDob" type="date"></div>
+              <div><label>Retirement date</label><input id="empRetire" type="date"></div>
+              <div><label>Staff type</label><input id="empStaffType"></div>
+              <div><label>Increment date</label><input id="empIncrement" type="date"></div>
+              <div><label>Email</label><input id="empEmail" type="email"></div>
               <div><label>Qualification</label><input id="empQual" placeholder="e.g. M.Sc, B.Ed"></div>
               <div><label>Mobile No</label><input id="empMob"></div>
               <div><label>Basic Salary (₹)</label><input id="empBasic" type="number" value="15000"></div>
@@ -3829,7 +3844,7 @@ window.createBoardExamWorkspace=function(api){
             </div>
             <button class="btn btn-ok" style="margin-top:10px" onclick="saveEmp()">💾 Save Employee</button>
             <div class="table-wrap">
-              <table id="employeesTable" data-excel-title="Employee Directory"><thead><tr><th>Code</th><th>Full Name</th><th>Designation</th><th>Dept</th><th>Mobile</th><th>Basic ₹</th><th>Bank / IFSC</th><th>Status</th><th>Actions</th></tr></thead><tbody id="tblEmps"></tbody></table>
+              <table id="employeesTable" data-excel-title="Employee Directory"><thead><tr><th>Code</th><th>Full Name</th><th>Designation</th><th>Dept</th><th>Expenditure category</th><th>Mobile</th><th>Basic ₹</th><th>Bank / IFSC</th><th>Status</th><th>Actions</th></tr></thead><tbody id="tblEmps"></tbody></table>
             </div>
           </div>
         </div>
@@ -6749,7 +6764,7 @@ async function saveContra(){
 // EMPLOYEES, PAYROLL PAYSLIPS & ACQUITTANCE ROLL
 // =========================================================================
 function renderStaff(){
-  $("tblEmps").innerHTML=(DB.employees||[]).map((e,idx)=>`<tr><td><b>${esc(e["Emp Code"])}</b></td><td><div style="display:flex;align-items:center;gap:6px">${e["Photo Data"]?`<img src="${esc(e["Photo Data"])}" style="width:26px;height:32px;object-fit:cover;border-radius:3px;border:1px solid #94a3b8">`:""}<b>${esc(e["Full Name"])}</b></div></td><td>${esc(e["Designation"])}</td><td>${esc(e["Department"])}</td><td>${esc(e["Mobile No"])}</td><td><b>₹${esc(e["Basic Salary (₹)"])}</b></td><td><small>${esc(e["Bank Account"]||"-")} ${esc(e["IFSC"]||"")}</small></td><td><span class="badge ${e["Status"]==="Active"?"b-ok":"b-warn"}">${esc(e["Status"]||"Active")}</span></td><td class="row-actions" style="flex-wrap:nowrap"><button class="btn btn-sm" onclick="editEmpByIdx(${idx})">✏️</button><button class="btn btn-bad btn-sm" onclick="delRecord('Employees','Emp Code','${esc(e["Emp Code"])}')">🗑️</button></td></tr>`).join("")||`<tr><td colspan="9">No employees added yet.</td></tr>`;
+  $("tblEmps").innerHTML=(DB.employees||[]).map((e,idx)=>`<tr><td><b>${esc(e["Emp Code"])}</b></td><td><div style="display:flex;align-items:center;gap:6px">${e["Photo Data"]?`<img src="${esc(e["Photo Data"])}" style="width:26px;height:32px;object-fit:cover;border-radius:3px;border:1px solid #94a3b8">`:""}<b>${esc(e["Full Name"])}</b></div></td><td>${esc(e["Designation"])}</td><td>${esc(e["Department"])}</td><td>${esc(e["Expenditure Category"]||"—")}</td><td>${esc(e["Mobile No"])}</td><td><b>₹${esc(e["Basic Salary (₹)"])}</b></td><td><small>${esc(e["Bank Account"]||"-")} ${esc(e["IFSC"]||"")}</small></td><td><span class="badge ${e["Status"]==="Active"?"b-ok":"b-warn"}">${esc(e["Status"]||"Active")}</span></td><td class="row-actions" style="flex-wrap:nowrap"><button class="btn btn-sm" onclick="editEmpByIdx(${idx})">✏️</button><button class="btn btn-bad btn-sm" onclick="delRecord('Employees','Emp Code','${esc(e["Emp Code"])}')">🗑️</button></td></tr>`).join("")||`<tr><td colspan="9">No employees added yet.</td></tr>`;
   fillSelectKeep("salEmpSel",(DB.employees||[]).map(e=>`<option value="${esc(e["Emp Code"])}" data-basic="${esc(e["Basic Salary (₹)"])}">${esc(e["Full Name"])} (${esc(e["Designation"])} • ${esc(e["Emp Code"])})</option>`).join(""));
   fillEmpBasic();
   $("tblSals").innerHTML=(DB.salaries||[]).slice().reverse().map(s=>`<tr><td><b>${esc(s["Voucher No"])}</b></td><td>${esc(s["Month"])}</td><td>${esc(s["Emp Code"])}</td><td><b>${esc(s["Staff Name"])}</b></td><td>₹${esc(s["Basic (₹)"])}</td><td>₹${esc(s["Allowances (₹)"])}</td><td>₹${Number(s["Absent Ded (₹)"]||0)+Number(s["Other Ded (₹)"]||0)}</td><td><b style="color:#16a34a">₹${esc(s["Net Salary (₹)"])}</b></td><td>${esc(s["Mode"])} ${s["Reference"]?"("+esc(s["Reference"])+")":""}</td><td><span class="badge ${s["Status"]==="Paid"?"b-ok":"b-warn"}">${esc(s["Status"])}</span></td><td class="row-actions"><button class="btn btn-out btn-sm" onclick="printPayslipByNo('${esc(s["Voucher No"])}')">🖨️ Slip</button><button class="btn btn-bad btn-sm" onclick="delRecord('Salaries','Voucher No','${esc(s["Voucher No"])}')">X</button></td></tr>`).join("")||`<tr><td colspan="11">No salary records yet.</td></tr>`;
@@ -6760,6 +6775,9 @@ function editEmpByIdx(idx){
   $("empDesig").value=e["Designation"]||"";$("empDept").value=e["Department"]||"";$("empQual").value=e["Qualification"]||"";
   $("empMob").value=e["Mobile No"]||"";$("empBasic").value=e["Basic Salary (₹)"]||0;$("empJoin").value=e["Join Date"]||"";
   $("empBankAc").value=e["Bank Account"]||"";$("empIfsc").value=e["IFSC"]||"";$("empUid").value=e["Aadhaar/PAN"]||"";$("empStatus").value=e["Status"]||"Active";
+  $("empCategory").value=e["Expenditure Category"]||"";$("empDob").value=e["Date of Birth"]||"";
+  $("empRetire").value=e["Retirement Date"]||"";$("empStaffType").value=e["Staff Type"]||"";
+  $("empIncrement").value=e["Increment Date"]||"";$("empEmail").value=e["Email"]||"";
   TMP_EMP_PHOTO=undefined;if($("empPhotoInp"))$("empPhotoInp").value="";
   if(e["Photo Data"]){$("prevEmpPhoto").src=e["Photo Data"];$("prevEmpPhoto").classList.remove("hidden");$("btnClearEmpPhoto").classList.remove("hidden");}
   else{$("prevEmpPhoto").classList.add("hidden");$("btnClearEmpPhoto").classList.add("hidden");}
@@ -6769,11 +6787,14 @@ function clearEmpForm(){
   $("empCodeEdit").value="";TMP_EMP_PHOTO=undefined;
   if($("empPhotoInp"))$("empPhotoInp").value="";if($("prevEmpPhoto"))$("prevEmpPhoto").classList.add("hidden");if($("btnClearEmpPhoto"))$("btnClearEmpPhoto").classList.add("hidden");
   ["empCode","empName","empDept","empQual","empMob","empBankAc","empIfsc","empUid"].forEach(id=>$(id).value="");
+  ["empCategory","empDob","empRetire","empStaffType","empIncrement","empEmail"].forEach(id=>$(id).value="");
+  $("empJoin").value="";
   $("empBasic").value="15000";$("empStatus").value="Active";$("empFormTitle").textContent="👔 Employee & Staff Directory";
 }
 async function saveEmp(){
   if(!$("empName").value.trim())return toast("Employee Full Name zaroori hai.");
   const empPayload={emp_code:$("empCodeEdit").value||$("empCode").value.trim(),full_name:$("empName").value.trim(),designation:$("empDesig").value.trim(),department:$("empDept").value.trim(),qualification:$("empQual").value.trim(),mobile_no:$("empMob").value.trim(),basic_salary:$("empBasic").value,join_date:$("empJoin").value,bank_account:$("empBankAc").value.trim(),ifsc:$("empIfsc").value.trim(),aadhaar_pan:$("empUid").value.trim(),status:$("empStatus").value};
+  Object.assign(empPayload,{expenditure_category:$("empCategory").value,dob:$("empDob").value,retirement_date:$("empRetire").value,staff_type:$("empStaffType").value.trim(),increment_date:$("empIncrement").value,email:$("empEmail").value.trim()});
   if(TMP_EMP_PHOTO!==undefined)empPayload.photo_data=TMP_EMP_PHOTO;
   try{
     const res=await apiPost({action:"save_employee",school_id:DB.school_id,emp:empPayload});
@@ -9301,6 +9322,78 @@ window.addEventListener("DOMContentLoaded",()=>{
      else if(!e.shiftKey&&document.activeElement===focusable.at(-1)){e.preventDefault();focusable[0].focus();}
    }
  });
+})();
+
+</script>
+<!-- EMPLOYEE EXCEL IMPORT -->
+<script>
+(function(){
+ const el=id=>document.getElementById(id);
+ let rows=[];
+ const norm=v=>String(v??"").trim().toLowerCase().replace(/[^a-z0-9]/g,"");
+ function dateValue(v){
+   if(v===""||v==null)return "";
+   if(v instanceof Date && !isNaN(v))return [v.getFullYear(),String(v.getMonth()+1).padStart(2,"0"),String(v.getDate()).padStart(2,"0")].join("-");
+   if(typeof v==="number"||/^\d+(\.\d+)?$/.test(String(v).trim())){
+     const d=XLSX.SSF.parse_date_code(Number(v));
+     return d?[d.y,String(d.m).padStart(2,"0"),String(d.d).padStart(2,"0")].join("-"):"";
+   }
+   const t=String(v).trim(),iso=t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+   if(iso)return iso[0];
+   const named=t.match(/^(\d{1,2})[- /]([A-Za-z]{3})[- /](\d{4})$/);
+   if(named){
+     const m=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"].indexOf(named[2].toLowerCase())+1;
+     return m?named[3]+"-"+String(m).padStart(2,"0")+"-"+named[1].padStart(2,"0"):"";
+   }
+   throw new Error("Unrecognized date: "+t);
+ }
+ function parse(grid){
+   const hi=grid.findIndex(r=>r.some(v=>norm(v)==="employeeCode".toLowerCase())&&r.some(v=>norm(v)==="name"));
+   if(hi<0)throw new Error("EmployeeCode and Name headers not found.");
+   const headers=grid[hi].map(norm),get=(r,k)=>r[headers.indexOf(k)]??"";
+   let category="";const out=[];
+   grid.slice(hi+1).forEach(r=>{
+     const section=r.map(v=>String(v||"").trim().toLowerCase()).find(v=>v==="administrative expenditure"||v==="programme expenditure");
+     if(section){category=section==="administrative expenditure"?"Administrative Expenditure":"Programme Expenditure";return;}
+     const name=String(get(r,"name")).trim();if(!name||!category)return;
+     out.push({emp_code:String(get(r,"employeecode")).trim(),full_name:name,designation:String(get(r,"designation")).trim(),
+       department:String(get(r,"department")).trim(),dob:dateValue(get(r,"dateofbirth")),join_date:dateValue(get(r,"joiningdate")),
+       retirement_date:dateValue(get(r,"retirementdate")),staff_type:String(get(r,"stafftype")).trim(),
+       basic_salary:Number(String(get(r,"pay")).replace(/[,₹ ]/g,""))||0,increment_date:dateValue(get(r,"incrementmonth")),
+       mobile_no:String(get(r,"phone")).trim(),email:String(get(r,"email")).trim(),expenditure_category:category});
+   });
+   return out;
+ }
+ function draw(){
+   const existing=new Set((DB.employees||[]).map(e=>String(e["Full Name"]||"").trim().toLowerCase().replace(/\s+/g," ")));
+   el("empImportRows").innerHTML=rows.length?`<table><thead><tr><th>Import</th><th>Name</th><th>Designation</th><th>Category</th><th>Pay</th><th>Existing</th></tr></thead><tbody>${rows.map((r,i)=>{
+     const found=existing.has(r.full_name.toLowerCase().replace(/\s+/g," "));
+     return `<tr><td><input type="checkbox" data-emp-import="${i}" style="width:auto" ${found?"disabled":"checked"}></td><td>${esc(r.full_name)}</td><td>${esc(r.designation)}</td><td>${esc(r.expenditure_category)}</td><td>${esc(r.basic_salary)}</td><td>${found?"Already exists":""}</td></tr>`;
+   }).join("")}</tbody></table>`:"";
+   el("empImportSave").disabled=!rows.length;
+ }
+ el("empImportFile").addEventListener("change",()=>{rows=[];draw();el("empImportStatus").textContent="";});
+ el("empImportPreview").onclick=async()=>{
+   rows=[];draw();const status=el("empImportStatus"),f=el("empImportFile").files[0];
+   if(!f){status.textContent="Select the employee Excel file.";return;}
+   try{
+     if(typeof XLSX==="undefined")throw new Error("Excel reader unavailable.");
+     const wb=XLSX.read(await f.arrayBuffer(),{type:"array",cellDates:false});
+     rows=wb.SheetNames.flatMap(n=>parse(XLSX.utils.sheet_to_json(wb.Sheets[n],{header:1,defval:"",raw:true})));
+     draw();status.textContent=rows.length+" employee rows found. Review before importing.";
+   }catch(e){status.textContent=e.message;}
+ };
+ el("empImportSave").onclick=async()=>{
+   const selected=[...document.querySelectorAll("[data-emp-import]:checked")].map(c=>rows[Number(c.dataset.empImport)]);
+   if(!selected.length)return;
+   const btn=el("empImportSave"),status=el("empImportStatus");btn.disabled=true;status.textContent="Saving employees…";
+   try{
+     const res=await apiPost({action:"import_employees",school_id:DB.school_id,employees:selected});
+     if(!res.success)throw new Error(res.error||"Import failed.");
+     await loadAllData();rows=[];draw();status.textContent=res.added+" employees added, "+res.skipped+" skipped.";
+     el("empImportFile").value="";
+   }catch(e){status.textContent=e.message;btn.disabled=false;}
+ };
 })();
 
 </script>
