@@ -2948,13 +2948,21 @@ window.createBoardExamWorkspace=function(api){
           <div><label>Exam Date *</label><input id="xcDate" type="date" required></div>
           <div><label>Class</label><select id="xcPaperClass"></select></div>
           <div><label>Stream *</label><select id="xcPaperStream" required><option value="">Select stream</option><option value="All">Common / All streams</option><option>General</option><option>Arts</option><option>Science</option><option>Commerce</option><option>Vocational</option></select></div>
-          <div><label>Subject / Paper *</label><input id="xcSubject" list="dlSubjects" required></div>
-          <div><label>Sitting / Time *</label><input id="xcTime" value="1st Sitting · 10:00 AM - 01:00 PM" required></div><div><label><input type="checkbox" id="xcAllowOverlap"> Allow simultaneous cross-stream exams</label></div>
+          <div><label>Subject / Paper *</label><input id="xcSubject" list="xcPaperSubjects" required><datalist id="xcPaperSubjects"></datalist></div>
+          <div><label>Subject code</label><input id="xcSubjectCode" placeholder="Subject code"></div>
+          <div><label>Sitting</label><select id="xcSitting"><option>1st Sitting</option><option>2nd Sitting</option><option>3rd Sitting</option></select></div>
+          <div><label>Start time</label><input id="xcStartTime" type="time" value="10:00" required></div>
+          <div><label>Duration (hours)</label><input id="xcHours" type="number" min="0.5" max="12" step="0.5" value="3" required></div>
+          <input id="xcTime" type="hidden" value="1st Sitting · 10:00 AM - 01:00 PM">
+          <div><label>Regular form-filled students</label><input id="xcRegularCount" readonly value="0"></div>
+          <div><label>Ex-Regular form-filled students</label><input id="xcExCount" readonly value="0"></div>
+          <div><label><input type="checkbox" id="xcAllowOverlap"> Allow simultaneous cross-stream exams</label></div>
           <div><label>Max Theory</label><input id="xcTh" type="number" min="0" value="100" required></div>
           <div><label>Max Practical</label><input id="xcPr" type="number" min="0" value="0" required></div>
           <div><label>Pass Marks</label><input id="xcPass" type="number" min="0" value="33" required></div>
-        </div><div class="row-actions" style="margin-top:10px"><button class="btn btn-ok" type="submit">Save Paper to Schedule</button><button class="btn btn-out" type="button" id="xcPrintSchedule">Print Schedule Notice</button></div></form>
-        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Subject</th><th>Stream</th><th>Time</th><th>Class</th><th>Actions</th></tr></thead><tbody id="xcScheduleRows"></tbody></table></div>
+        </div><div class="row-actions" style="margin-top:10px"><button class="btn btn-ok" type="submit">Save Paper to Schedule</button><button class="btn btn-out" type="button" id="xcImportSchedule">Import CHSE schedule</button><button class="btn btn-out" type="button" id="xcPreviewSchedule">Preview schedule</button><button class="btn btn-out" type="button" id="xcPrintSchedule">Print schedule</button></div></form>
+        <div id="xcSchedulePreview" style="background:#192334;padding:18px;overflow:auto;max-height:580px;margin:12px 0"></div>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Subject</th><th>Stream</th><th>Regular</th><th>Ex-Regular</th><th>Total</th><th>Actions</th></tr></thead><tbody id="xcScheduleRows"></tbody></table></div>
       </div>
       <div class="xc-panel hidden" id="xcChartPanel"><h3>Room-wise Roll Chart &amp; Proforma III</h3>
         <div class="form-grid"><div><label>Exam Paper<select id="xcChartPaper"></select></label></div>
@@ -3920,6 +3928,7 @@ window.createBoardExamWorkspace=function(api){
           <div class="form-grid">
             <div><label>School / College Name *</label><input id="setSchoolName"></div>
             <div><label>Examination Board *</label><input id="setExamBoard" list="examBoardNames" placeholder="Board name"></div>
+            <div><label><input type="checkbox" id="setBoardResults" style="width:auto"> Enable board Mark Entry &amp; Marksheet Print</label></div>
             <div><label>School / Board / CHSE Code</label><input id="setSchoolCode"></div>
             <div><label>UDISE / Affiliation No</label><input id="setUdise"></div>
             <div><label>Official Mobile No</label><input id="setMobile"></div>
@@ -4572,6 +4581,7 @@ function normalizeExamBoard(value){
 function validExamBoard(b){return /^[A-Z0-9][A-Z0-9 .&()-]*$/.test(b);}
 function schoolExamBoard(){return normalizeExamBoard(DB.school?.["Examination Board"]||"CHSE")||"CHSE";}
 function schoolBoardCategory(){return schoolExamBoard()+" Exam";}
+function boardResultsEnabled(){return String(DB.school?.["Board Results Enabled"]).toLowerCase()==="true";}
 function switchAuthTab(tab){
   $("loginBox").classList.toggle("hidden",tab!=="login");
   $("stuLoginBox").classList.toggle("hidden",tab!=="student");
@@ -7010,6 +7020,7 @@ function fillSettings(){
   $("setSchoolName").value=s["School Name"]||"";$("setSchoolCode").value=s["School Code"]||"";
   $("setUdise").value=s["UDISE Code"]||"";$("setMobile").value=s["Mobile No"]||"";
   $("setExamBoard").value=schoolExamBoard();
+  $("setBoardResults").checked=String(s["Board Results Enabled"]).toLowerCase()==="true";
   $("setPhonePeMobile").value=s["PhonePe Mobile"]||"";$("setPhonePeUpi").value=s["PhonePe UPI ID"]||"";
   $("setEmail").value=s["Email"]||"";$("setWebsite").value=s["Website"]||"";
   $("setPrincipal").value=s["Principal Name"]||"";$("setMdName").value=s["MD Name"]||"";$("setAddress").value=s["Address"]||"";
@@ -7026,7 +7037,7 @@ async function saveSchoolProfile(){
   const board=normalizeExamBoard($("setExamBoard").value);
   if(!validExamBoard(board))return toast("Valid examination board name enter karein.");
   const prof={
-    examination_board:board,school_name:$("setSchoolName").value.trim(),school_code:$("setSchoolCode").value.trim(),udise_code:$("setUdise").value.trim(),
+    board_results_enabled:$("setBoardResults").checked,examination_board:board,school_name:$("setSchoolName").value.trim(),school_code:$("setSchoolCode").value.trim(),udise_code:$("setUdise").value.trim(),
     mobile_no:$("setMobile").value.trim(),email:$("setEmail").value.trim(),website:$("setWebsite").value.trim(),
     phonepe_mobile:$("setPhonePeMobile").value.trim(),phonepe_upi:$("setPhonePeUpi").value.trim(),
     principal_name:$("setPrincipal").value.trim(),md_name:$("setMdName").value.trim(),address:$("setAddress").value.trim()
@@ -7042,6 +7053,7 @@ async function saveSchoolProfile(){
         toast("PhonePe details were not confirmed. Update the deployed Code.gs and save again.");return;
       }
       if(String(res.school?.["Examination Board"]||"")!==board){toast("Board save confirm nahi hua. Updated Code.gs deploy karein.");return;}
+      if(String(res.school?.["Board Results Enabled"]).toLowerCase()!==String(prof.board_results_enabled)){toast("Board results setting confirm nahi hua. Updated Code.gs deploy karein.");return;}
       DB.school={...DB.school,...res.school};TMP_LOGO=TMP_SIG=TMP_PPHOTO=TMP_MPHOTO=undefined;
       fillSettings();toast("School Profile & PhonePe details saved!");await loadAllData();
     }else toast(res.error);
@@ -7602,6 +7614,7 @@ window.addEventListener("DOMContentLoaded",()=>{
     el("xcWorkspace").classList.remove("hidden"); el("xcLegacy").classList.add("hidden"); render();
   }
   function setView(v) {
+    if(mode!=="Class Exam" && !boardResultsEnabled() && ["marks","reportcard"].includes(v))return;
     view = v; editingRoom = ""; editingExpense = "";
     if (v==="prepare") showPrep("room");
     el("xcWorkspace").classList.remove("hidden"); el("xcLegacy").classList.add("hidden");
@@ -7613,6 +7626,13 @@ window.addEventListener("DOMContentLoaded",()=>{
     el("xcBoardTitle").textContent="🎓 "+schoolExamBoard()+" Examination";
     if(mode!=="Class Exam" && mode!==boardCategory){mode="Class Exam";view="setup";board=null;}
     document.querySelector('[data-xview="fillup"]').classList.toggle("hidden",mode==="Class Exam");
+    ["marks","reportcard"].forEach(v=>{
+      const b=document.querySelector('[data-xview="'+v+'"]');
+      b.disabled=mode!=="Class Exam"&&!boardResultsEnabled();
+      b.style.opacity=b.disabled?".48":"";
+      b.style.cursor=b.disabled?"not-allowed":"";
+      b.title=b.disabled?"Enable in School Profile":"";
+    });
     if(board)board.refresh();
     document.querySelectorAll("[data-xmode]").forEach(b=>b.classList.toggle("active",b.dataset.xmode===mode));
     document.querySelectorAll("[data-xview]").forEach(b=>b.classList.toggle("active",b.dataset.xview===view));
@@ -7668,8 +7688,10 @@ window.addEventListener("DOMContentLoaded",()=>{
     const chartOld=changed?"":val("xcChartPaper");
     el("xcChartPaper").innerHTML='<option value="general">General room planning</option>'+options(list,"Schedule ID",s=>s["Exam Date"]+" · "+s["Subject Name"],chartOld);
     if (!chartOld && list.length) el("xcChartPaper").value=list[0]["Schedule ID"];
-    renderChartRows();
-    el("xcScheduleRows").innerHTML=list.map(s=>`<tr><td>${esc(s["Exam Date"])}</td><td>${esc(s["Subject Name"])}</td><td>${esc(s.Stream)}</td><td>${esc(s["Shift/Time"])}</td><td>${esc(s.Class)}</td><td><button type="button" class="btn btn-sm" data-paper-edit="${esc(s["Schedule ID"])}">Edit</button> <button type="button" class="btn btn-sm" data-paper-del="${esc(s["Schedule ID"])}">Delete</button></td></tr>`).join("") || '<tr><td colspan="6">No papers scheduled.</td></tr>';
+    el("xcImportSchedule").hidden=mode!=="CHSE Exam";
+    renderChartRows();updatePaperSubjects();updatePaperCounts();
+    el("xcScheduleRows").innerHTML=list.map(s=>{const c=paperCounts(s);return `<tr><td>${esc(s["Exam Date"])}</td><td>${esc(s["Subject Name"])}</td><td>${esc(s.Stream)}</td><td>${c[0]}</td><td>${c[1]}</td><td>${c[0]+c[1]}</td><td><button type="button" class="btn btn-sm" data-paper-edit="${esc(s["Schedule ID"])}">Edit</button> <button type="button" class="btn btn-sm" data-paper-del="${esc(s["Schedule ID"])}">Delete</button></td></tr>`;}).join("") || '<tr><td colspan="7">No papers scheduled.</td></tr>';
+    drawSchedulePreview();
     renderRoomTable();
   }
   el("xcScheduleRows").onclick=async e=>{
@@ -7678,6 +7700,8 @@ window.addEventListener("DOMContentLoaded",()=>{
     if (b.dataset.paperEdit) {
       editingPaper=id;
       Object.entries({xcDate:"Exam Date",xcPaperClass:"Class",xcPaperStream:"Stream",xcSubject:"Subject Name",xcTime:"Shift/Time",xcTh:"Max Theory",xcPr:"Max Practical",xcPass:"Pass Marks"}).forEach(([k,v])=>el(k).value=p[v]??"");
+      el("xcSubjectCode").value=p["Subject Code"]||"";
+      restorePaperTime(p["Shift/Time"]);
       el("xcSubject").focus();return;
     }
     if (rooms(x["Exam ID"]).some(r=>r.scheduleId===id)) return toast("Remove this paper's room allocations first.");
@@ -7816,6 +7840,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   el("xcPaperForm").addEventListener("submit", async e=>{
     e.preventDefault(); const x=exam(); if (!x) return toast("Select an examination.");
     if(!val("xcPaperStream"))return toast("Select the paper stream.");
+    updatePaperTime();
     const override=el("xcAllowOverlap").checked;
     if(override&&!confirm("Allow this paper to run at the same time as another stream?"))return;
     const max=Number(val("xcTh"))+Number(val("xcPr"));
@@ -7823,9 +7848,9 @@ window.addEventListener("DOMContentLoaded",()=>{
     try {
       await post("save_exam_schedule",{allow_cross_stream:override,schedule:{schedule_id:editingPaper,exam_id:x["Exam ID"],academic_session:x["Academic Session"],
         exam_name:x["Exam Name"],class_name:val("xcPaperClass") || x["Target Class"],stream:val("xcPaperStream"),
-        subject_name:val("xcSubject"),exam_date:val("xcDate"),shift_time:val("xcTime"),
+        subject_name:val("xcSubject"),subject_code:val("xcSubjectCode"),exam_date:val("xcDate"),shift_time:val("xcTime"),
         max_theory:Number(val("xcTh")),max_practical:Number(val("xcPr")),pass_marks:Number(val("xcPass"))}});
-      editingPaper="";el("xcSubject").value="";el("xcAllowOverlap").checked=false; await refreshData(); toast("Paper saved.");
+      editingPaper="";el("xcSubject").value="";el("xcSubjectCode").value="";el("xcAllowOverlap").checked=false; await refreshData(); toast("Paper saved.");
     } catch(err){message(err);}
   });
 
@@ -8005,10 +8030,121 @@ window.addEventListener("DOMContentLoaded",()=>{
     w.document.write(`<!doctype html><html><head><title>${esc(title)}</title><style>body{font-family:Arial,sans-serif;color:#111;padding:18px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #555;padding:7px;text-align:center}h2,h3,p{text-align:center}@page{margin:12mm}tr{break-inside:avoid}</style></head><body>${brandHdrHtml()}${body}</body></html>`);
     w.document.close(); w.focus(); setTimeout(()=>w.print(),300);
   }
-  el("xcPrintSchedule").onclick=()=>{
-    const x=exam();if (!x) return toast("Select an examination.");
-    printDoc("Examination Schedule",`<h3>EXAMINATION SCHEDULE</h3><p>${esc(x["Exam Name"])} · ${esc(x["Academic Session"])}</p><table><tr><th>Date</th><th>Subject</th><th>Stream</th><th>Time</th></tr>${schedules(x["Exam ID"]).map(s=>`<tr><td>${esc(s["Exam Date"])}</td><td>${esc(s["Subject Name"])}</td><td>${esc(s.Stream)}</td><td>${esc(s["Shift/Time"])}</td></tr>`).join("")}</table>`);
+  const chseScheduleTemplate=[
+    ["2027-02-16","Science","MIL(O)"],["2027-02-18","Arts","MIL(O)"],
+    ["2027-02-20","Science","English"],["2027-02-23","Arts","English"],
+    ["2027-02-26","Science","Physics"],["2027-02-27","Arts","History"],
+    ["2027-03-05","Science","Chemistry"],["2027-03-08","Arts","Alternative English"],
+    ["2027-03-08","Arts","MIL Hindi"],["2027-03-11","Science","Botany"],
+    ["2027-03-11","Arts","Education"],["2027-03-11","Science","Zoology"],
+    ["2027-03-13","Arts","Economics"],["2027-03-27","Science","Mathematics"],
+    ["2027-03-29","Arts","Optional Odia"],["2027-03-31","Arts","Logic"]
+  ];
+  el("xcImportSchedule").onclick=()=>{
+    const x=exam();if(!x||mode!=="CHSE Exam")return toast("Select a CHSE examination.");
+    const modal=document.createElement("dialog");
+    modal.style.cssText="width:min(780px,94vw);max-height:85vh;overflow:auto;border:1px solid #94a3b8;border-radius:12px;padding:18px;color:var(--text,#172b42);background:var(--card,#fff)";
+    modal.innerHTML=`<h3>Review CHSE schedule</h3><p>${esc(x["Exam Name"])} · ${esc(x["Academic Session"])}</p>
+      <p>Dates and subjects from the provided schedule. Edit or untick rows before saving.</p>
+      <div style="overflow:auto;max-height:40vh"><table style="width:100%"><thead><tr><th>Save</th><th>Date</th><th>Stream</th><th>Subject</th></tr></thead><tbody>${chseScheduleTemplate.map(([d,t,n])=>`<tr><td><input type="checkbox" checked style="width:auto"></td><td><input type="date" value="${d}"></td><td><input value="${esc(t)}"></td><td><input value="${esc(n)}"></td></tr>`).join("")}</tbody></table></div>
+      <div class="form-grid"><div><label>Shift / Time</label><input id="xiTime" value="${esc(val("xcTime"))}"></div><div><label>Class</label><input id="xiClass" value="${esc(x["Target Class"])}"></div></div>
+      <label><input id="xiOverlap" type="checkbox" style="width:auto"> Allow simultaneous papers across streams</label>
+      <p id="xiStatus"></p><div class="row-actions"><button class="btn btn-ok" id="xiSave">Save selected papers</button><button class="btn btn-out" id="xiClose">Close</button></div>`;
+    document.body.appendChild(modal);modal.showModal();
+    modal.querySelector("#xiClose").onclick=()=>modal.close();
+    modal.addEventListener("close",()=>modal.remove(),{once:true});
+    modal.querySelector("#xiSave").onclick=async()=>{
+      const rows=[...modal.querySelectorAll("tbody tr")].filter(r=>r.querySelector('[type="checkbox"]').checked);
+      const time=modal.querySelector("#xiTime").value.trim(),cls=modal.querySelector("#xiClass").value.trim();
+      const overlap=modal.querySelector("#xiOverlap").checked,status=modal.querySelector("#xiStatus"),button=modal.querySelector("#xiSave");
+      if(!rows.length||!time||!cls)return status.textContent="Select rows, class and time.";
+      const data=rows.map(r=>[...r.querySelectorAll("input")].slice(1).map(i=>i.value.trim()));
+      if(data.some(r=>r.some(v=>!v)))return status.textContent="Complete all selected rows.";
+      button.disabled=true;let saved=0,skipped=0;
+      try{
+        for(const [date,stream,subject] of data){
+          const same=(DB.exam_schedules||[]).some(p=>p["Exam ID"]===x["Exam ID"]&&p["Exam Date"]===date&&streamKey(p.Stream)===streamKey(stream)&&streamKey(p["Subject Name"])===streamKey(subject));
+          if(same){skipped++;continue;}
+          const sub=(DB.subjects||[]).find(s=>streamKey(s["Subject Name"])===streamKey(subject)&&streamKey(s.Stream)===streamKey(stream));
+          status.textContent="Saving "+(saved+skipped+1)+" / "+data.length;
+          await post("save_exam_schedule",{allow_cross_stream:overlap,schedule:{exam_id:x["Exam ID"],academic_session:x["Academic Session"],exam_name:x["Exam Name"],class_name:cls,stream,subject_name:subject,subject_code:sub?.["Subject Code"]||"",exam_date:date,shift_time:time,max_theory:Number(val("xcTh")),max_practical:Number(val("xcPr")),pass_marks:Number(val("xcPass"))}});
+          saved++;
+        }
+        await refreshData();modal.close();toast(saved+" papers saved, "+skipped+" already present.");
+      }catch(err){await refreshData();status.textContent=saved+" saved. "+err.message;button.disabled=false;}
+    };
   };
+  function paperCounts(p){
+    const stream=streamKey(p.Stream),subject=streamKey(p["Subject Name"]);
+    const seen=new Set(),counts=[0,0];
+    (DB.exam_forms||[]).filter(f=>String(f["Exam ID"])===String(p["Exam ID"]) &&
+      (["","all"].includes(stream)||streamKey(f.Stream)===stream) &&
+      (!p.Class||["all","all classes"].includes(streamKey(p.Class))||streamKey(f.Class)===streamKey(p.Class))).forEach(f=>{
+        let subs=[];try{subs=JSON.parse(f["Subjects JSON"]||"[]");}catch(_){}
+        if(!subs.some(a=>streamKey(typeof a==="string"?a:a.subject_name||a["Subject Name"])===subject))return;
+        const type=f["Student Type"],key=String(f["Admission No"]||f["Form No"]);
+        if(!key||seen.has(key)||!["Regular","Ex-Regular"].includes(type))return;
+        seen.add(key);counts[type==="Regular"?0:1]++;
+      });
+    return counts;
+  }
+  function scheduleDocument(){
+    const x=exam();if(!x)return "";
+    const rows=schedules(x["Exam ID"]).slice().sort((a,b)=>String(a["Exam Date"]).localeCompare(String(b["Exam Date"])));
+    const dateText=v=>{const t=String(v||"");const m=t.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+"-"+m[2]+"-"+m[1]:t;};
+    const day=v=>{const d=new Date(String(v||"").slice(0,10)+"T12:00:00");return isNaN(d)? "":d.toLocaleDateString("en-GB",{weekday:"short"}).toUpperCase();};
+    return `<div class="schedule-paper"><h3>${esc(x["Exam Name"])}</h3><h4>${esc(DB.school?.["School Name"]||"")}</h4><h4>EXAMINATION SCHEDULE</h4>
+      <table><thead><tr><th>Date</th><th>Day</th><th>Stream / Course</th><th>Subject</th><th>Regular students</th><th>Ex-Regular students</th><th>Total students</th></tr></thead><tbody>${rows.map(p=>{const c=paperCounts(p);return `<tr><td>${esc(dateText(p["Exam Date"]))}</td><td>${esc(day(p["Exam Date"]))}</td><td>${esc(String(p.Stream||"").toUpperCase())}</td><td>${esc(p["Subject Name"])}</td><td>${c[0]}</td><td>${c[1]}</td><td>${c[0]+c[1]}</td></tr>`;}).join("")}</tbody></table><small>Student counts are per paper; a student may appear in more than one subject.</small></div>`;
+  }
+  function drawSchedulePreview(){
+    const host=el("xcSchedulePreview");if(!host)return;
+    host.innerHTML=`<style>.schedule-paper{box-sizing:border-box;background:white;color:#111;margin:auto;padding:22px;max-width:800px;font:13px 'Times New Roman',serif;min-height:250px}.schedule-paper h3,.schedule-paper h4{text-align:center;margin:4px 0;color:#111}.schedule-paper table{width:100%;border-collapse:collapse;margin:9px 0 3px}.schedule-paper th,.schedule-paper td{border:1px solid #555;padding:5px;text-align:left;font-size:12px;color:#111}.schedule-paper th{background:#edf0f3}.schedule-paper small{font-size:10px}</style>`+scheduleDocument();
+  }
+  el("xcPreviewSchedule").onclick=()=>{drawSchedulePreview();el("xcSchedulePreview").scrollIntoView({behavior:"smooth",block:"nearest"});};
+  el("xcPrintSchedule").onclick=()=>{
+    if(!exam())return toast("Select an examination.");
+    const w=window.open("","_blank");if(!w)return toast("Please allow print windows.");
+    w.document.write(`<!doctype html><html><head><title>Examination Schedule</title><style>@page{size:A4 portrait;margin:12mm}body{font:12px 'Times New Roman',serif;color:#111}.schedule-paper h3,.schedule-paper h4{text-align:center;margin:4px 0}.schedule-paper table{border-collapse:collapse;width:100%;margin-top:8px}th,td{border:1px solid #555;padding:5px;text-align:left}th{background:#edf0f3}thead{display:table-header-group}tr{break-inside:avoid}small{font-size:10px}</style></head><body>${scheduleDocument()}</body></html>`);
+    w.document.close();w.focus();setTimeout(()=>w.print(),300);
+  };
+  function updatePaperSubjects(){
+    const cls=val("xcPaperClass"),stream=streamKey(val("xcPaperStream"));
+    const subs=(DB.subjects||[]).filter(s=>(!cls||["all","all classes"].includes(streamKey(s.Class))||streamKey(s.Class)===streamKey(cls))&&
+      (!stream||stream==="all"||["","all",stream].includes(streamKey(s.Stream))));
+    el("xcPaperSubjects").innerHTML=subs.map(s=>`<option value="${esc(s["Subject Name"])}" label="${esc(s["Subject Code"])}"></option>`).join("");
+  }
+  function clockText(minutes){
+    const m=((Math.round(minutes)%1440)+1440)%1440,h=Math.floor(m/60);
+    return String(h%12||12).padStart(2,"0")+":"+String(m%60).padStart(2,"0")+(h<12?" AM":" PM");
+  }
+  function updatePaperTime(){
+    const parts=val("xcStartTime").split(":").map(Number),start=(parts[0]||0)*60+(parts[1]||0);
+    el("xcTime").value=val("xcSitting")+" · "+clockText(start)+" - "+clockText(start+Number(val("xcHours"))*60);
+  }
+  function restorePaperTime(text){
+    const t=String(text||""),s=t.match(/([123](?:st|nd|rd) Sitting)/i),times=[...t.matchAll(/(\d{1,2}):(\d{2})\s*([AP]M)/gi)];
+    if(s)el("xcSitting").value=s[1];
+    if(times.length>=2){
+      const mins=m=>(Number(m[1])%12)*60+Number(m[2])+(m[3].toUpperCase()==="PM"?720:0);
+      const a=mins(times[0]),b=mins(times[1]);
+      el("xcStartTime").value=String(Math.floor(a/60)).padStart(2,"0")+":"+String(a%60).padStart(2,"0");
+      el("xcHours").value=((b-a+1440)%1440)/60||3;
+    }
+    updatePaperTime();
+  }
+  function updatePaperCounts(){
+    const x=exam(),c=x?paperCounts({"Exam ID":x["Exam ID"],Class:val("xcPaperClass"),Stream:val("xcPaperStream"),"Subject Name":val("xcSubject")}):[0,0];
+    el("xcRegularCount").value=c[0];el("xcExCount").value=c[1];
+  }
+  ["xcSitting","xcStartTime","xcHours"].forEach(id=>el(id).addEventListener("change",updatePaperTime));
+  ["xcPaperClass","xcPaperStream"].forEach(id=>el(id).addEventListener("change",()=>{updatePaperSubjects();updatePaperCounts();}));
+  el("xcSubject").addEventListener("input",()=>{
+    const sub=[...(DB.subjects||[])].find(s=>streamKey(s["Subject Name"])===streamKey(val("xcSubject"))&&
+      (!val("xcPaperClass")||streamKey(s.Class)===streamKey(val("xcPaperClass")))&&
+      (["","all"].includes(streamKey(val("xcPaperStream")))||["","all",streamKey(val("xcPaperStream"))].includes(streamKey(s.Stream))));
+    el("xcSubjectCode").value=sub?.["Subject Code"]||"";
+    updatePaperCounts();
+  });
   function renderExpenses() {
     const x=exam(), list=x?records("expense").filter(r=>r.examId===x["Exam ID"]):[];
     const old=val("xcDutyEmp");
