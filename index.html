@@ -2183,7 +2183,7 @@ window.createBoardExamWorkspace=function(api){
  <div class="board-grid">
  <label>Arts / Science college code<input id="bcCollege" placeholder="NC11"></label>
  <label>Vocational college code<input id="bcVoc" placeholder="NC01"></label>
- <label>Admit centre prefix<input id="bcPrefix" placeholder="NC"></label><label>HSC General admit series (optional)<input id="bcHscSeries" placeholder="Enter board series"></label>
+ <label>Admit centre prefix<input id="bcPrefix" placeholder="NC"></label><label>Board admit series prefix<input id="bcHscSeries" placeholder="Enter board series"></label>
  </div><div class="board-actions"><button class="btn btn-ok" id="bcSaveConfig">Save code settings</button></div></section>
  <section class="board-panel"><h3>Form Fill-up</h3>
  <div class="board-grid">
@@ -2268,7 +2268,7 @@ window.createBoardExamWorkspace=function(api){
    const x=api.exam();if(!x)return;
    if(lastExam!==x["Exam ID"]){
      lastExam=x["Exam ID"];selected.clear();
-     const streams=api.mode()==="HSC Exam"?["General"]:["Arts","Science","Vocational"];
+     const streams=api.mode()==="CHSE Exam"?["Arts","Science","Vocational"]:["General"];
      el("bcStream").innerHTML=streams.map(t=>'<option>'+e(t)+'</option>').join("");
      clear();
      const c=cfg();el("bcCollege").value=c.college;el("bcVoc").value=c.voc;el("bcPrefix").value=c.prefix;el("bcHscSeries").value=c.hsc;
@@ -2367,6 +2367,7 @@ window.createBoardExamWorkspace=function(api){
 
     <div id="regBox" class="hidden">
       <div style="margin-bottom:8px"><label>School Name *</label><input id="rSchoolName" placeholder="e.g. Saraswati Vidya Mandir"></div>
+      <div style="margin-bottom:8px"><label>Examination Board *</label><input id="rExamBoard" list="examBoardNames" placeholder="CHSE, HSC, ICSE, CBSE or custom" value="CHSE"><datalist id="examBoardNames"><option value="CHSE"><option value="HSC"><option value="ICSE"><option value="CBSE"></datalist></div>
       <div style="margin-bottom:8px"><label>Mobile No</label><input id="rMobile" placeholder="10-digit mobile"></div>
       <div style="margin-bottom:8px"><label>Address</label><input id="rAddress" placeholder="City / District"></div>
       <div style="margin-bottom:8px"><label>Admin Username *</label><input id="rUser" value="admin"></div>
@@ -2902,8 +2903,7 @@ window.createBoardExamWorkspace=function(api){
   <div class="xc-title">Examination Type</div>
   <div class="xc-tiles">
     <button type="button" class="xc-tile active" data-xmode="Class Exam"><b>🏫 Class Examination</b><small>Internal, Half Yearly, Annual and other exams</small></button>
-    <button type="button" class="xc-tile" data-xmode="CHSE Exam"><b>🎓 CHSE Examination</b><small>Board exam, form fill-up and preparation</small></button>
-    <button type="button" class="xc-tile" data-xmode="HSC Exam"><b>📚 HSC Examination</b><small>Class 10 board examination</small></button>
+    <button type="button" class="xc-tile" id="xcBoardMode" data-xmode="CHSE Exam"><b id="xcBoardTitle">🎓 CHSE Examination</b><small>Board exam, form fill-up and preparation</small></button>
   </div>
   <div class="xc-title">Examination Menu</div>
   <div class="xc-tiles">
@@ -3919,6 +3919,7 @@ window.createBoardExamWorkspace=function(api){
           <h3>⚙ School Profile &amp; Executive Branding</h3>
           <div class="form-grid">
             <div><label>School / College Name *</label><input id="setSchoolName"></div>
+            <div><label>Examination Board *</label><input id="setExamBoard" list="examBoardNames" placeholder="Board name"></div>
             <div><label>School / Board / CHSE Code</label><input id="setSchoolCode"></div>
             <div><label>UDISE / Affiliation No</label><input id="setUdise"></div>
             <div><label>Official Mobile No</label><input id="setMobile"></div>
@@ -4564,6 +4565,13 @@ function renderQrInto(elId,urlText,sizePx=145){
 // =========================================================================
 // AUTH, STUDENT PORTAL, V7 MENU FOLDERS, THEME & PERMISSIONS
 // =========================================================================
+function normalizeExamBoard(value){
+  const b=String(value||"").trim().replace(/\s+/g," ").slice(0,40).toUpperCase();
+  return b==="ICSC"?"ICSE":b;
+}
+function validExamBoard(b){return /^[A-Z0-9][A-Z0-9 .&()-]*$/.test(b);}
+function schoolExamBoard(){return normalizeExamBoard(DB.school?.["Examination Board"]||"CHSE")||"CHSE";}
+function schoolBoardCategory(){return schoolExamBoard()+" Exam";}
 function switchAuthTab(tab){
   $("loginBox").classList.toggle("hidden",tab!=="login");
   $("stuLoginBox").classList.toggle("hidden",tab!=="student");
@@ -4574,9 +4582,11 @@ function switchAuthTab(tab){
 }
 async function doRegister(){
   if(!$("rSchoolName").value.trim()||!$("rUser").value.trim()||!$("rPass").value.trim())return toast("School Name, Username aur Password zaroori hai.");
+  const board=normalizeExamBoard($("rExamBoard").value);
+  if(!validExamBoard(board))return toast("Valid examination board name enter karein.");
   $("btnReg").disabled=true;toast("School aur Google Sheet database ban raha hai...");
   try{
-    const res=await apiPost({action:"register_school",school_name:$("rSchoolName").value.trim(),mobile:$("rMobile").value.trim(),address:$("rAddress").value.trim(),username:$("rUser").value.trim(),password:$("rPass").value});
+    const res=await apiPost({action:"register_school",examination_board:board,school_name:$("rSchoolName").value.trim(),mobile:$("rMobile").value.trim(),address:$("rAddress").value.trim(),username:$("rUser").value.trim(),password:$("rPass").value});
     if(!res.success)return toast("Error: "+res.error);
     alert("School Registered!\nSchool ID: "+res.school_id+"\nIsse note kar lein.");
     $("lSchoolId").value=res.school_id;switchAuthTab("login");
@@ -6999,6 +7009,7 @@ function fillSettings(){
   const s=DB.school||{};
   $("setSchoolName").value=s["School Name"]||"";$("setSchoolCode").value=s["School Code"]||"";
   $("setUdise").value=s["UDISE Code"]||"";$("setMobile").value=s["Mobile No"]||"";
+  $("setExamBoard").value=schoolExamBoard();
   $("setPhonePeMobile").value=s["PhonePe Mobile"]||"";$("setPhonePeUpi").value=s["PhonePe UPI ID"]||"";
   $("setEmail").value=s["Email"]||"";$("setWebsite").value=s["Website"]||"";
   $("setPrincipal").value=s["Principal Name"]||"";$("setMdName").value=s["MD Name"]||"";$("setAddress").value=s["Address"]||"";
@@ -7012,8 +7023,10 @@ function fillSettings(){
   if($("profileSessionsChips"))$("profileSessionsChips").innerHTML=DB.sessions.map(ss=>`<button class="cs-chip ${ss===DB.activeSession?"active":""}" onclick="$('globalSession').value='${esc(ss)}';onSessionChange()">${esc(ss)}</button>`).join("");
 }
 async function saveSchoolProfile(){
+  const board=normalizeExamBoard($("setExamBoard").value);
+  if(!validExamBoard(board))return toast("Valid examination board name enter karein.");
   const prof={
-    school_name:$("setSchoolName").value.trim(),school_code:$("setSchoolCode").value.trim(),udise_code:$("setUdise").value.trim(),
+    examination_board:board,school_name:$("setSchoolName").value.trim(),school_code:$("setSchoolCode").value.trim(),udise_code:$("setUdise").value.trim(),
     mobile_no:$("setMobile").value.trim(),email:$("setEmail").value.trim(),website:$("setWebsite").value.trim(),
     phonepe_mobile:$("setPhonePeMobile").value.trim(),phonepe_upi:$("setPhonePeUpi").value.trim(),
     principal_name:$("setPrincipal").value.trim(),md_name:$("setMdName").value.trim(),address:$("setAddress").value.trim()
@@ -7028,6 +7041,7 @@ async function saveSchoolProfile(){
       if(!res.school||String(res.school["PhonePe Mobile"]||"")!==prof.phonepe_mobile||String(res.school["PhonePe UPI ID"]||"")!==prof.phonepe_upi){
         toast("PhonePe details were not confirmed. Update the deployed Code.gs and save again.");return;
       }
+      if(String(res.school?.["Examination Board"]||"")!==board){toast("Board save confirm nahi hua. Updated Code.gs deploy karein.");return;}
       DB.school={...DB.school,...res.school};TMP_LOGO=TMP_SIG=TMP_PPHOTO=TMP_MPHOTO=undefined;
       fillSettings();toast("School Profile & PhonePe details saved!");await loadAllData();
     }else toast(res.error);
@@ -7560,7 +7574,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   const records = type => (DB.exam_work_records || []).filter(r => r["Record Type"] === type)
     .map(r => {try {return {...JSON.parse(r["Data JSON"] || "{}"), id:r["Record ID"], examId:r["Exam ID"]};} catch (_) {return null;}})
     .filter(Boolean);
-  const exams = () => (DB.exam_setups || []).filter(e => e["Exam Category"] === "Class Exam" || e["Exam Category"] === "CHSE Exam" || e["Exam Category"] === "HSC Exam");
+  const exams = () => (DB.exam_setups || []).filter(e => e["Exam Category"] === "Class Exam" || e["Exam Category"] === schoolBoardCategory());
   const exam = () => exams().find(e => e["Exam ID"] === val("xcExam"));
   const meta = id => records("setup").find(r => r.examId === id) || {};
   const rooms = id => records("room").filter(r => r.examId === id);
@@ -7594,6 +7608,10 @@ window.addEventListener("DOMContentLoaded",()=>{
     render();
   }
   function render() {
+    const boardCategory=schoolBoardCategory();
+    el("xcBoardMode").dataset.xmode=boardCategory;
+    el("xcBoardTitle").textContent="🎓 "+schoolExamBoard()+" Examination";
+    if(mode!=="Class Exam" && mode!==boardCategory){mode="Class Exam";view="setup";board=null;}
     document.querySelector('[data-xview="fillup"]').classList.toggle("hidden",mode==="Class Exam");
     if(board)board.refresh();
     document.querySelectorAll("[data-xmode]").forEach(b=>b.classList.toggle("active",b.dataset.xmode===mode));
