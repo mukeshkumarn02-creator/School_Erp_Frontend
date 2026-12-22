@@ -296,6 +296,66 @@ tr[data-v4-hidden="1"]{display:none!important}
   main.main{padding:0!important}
 }
 </style>
+<!-- FEES OFFICE STYLES -->
+<style>
+/* Fee workspace and office window */
+body.vertical-sidebar-mode aside.sidebar{background:linear-gradient(165deg,#183650,#10273e);color:#e5effa;width:238px;padding:12px 9px;border:0}
+body.vertical-sidebar-mode .side-nav-menu{gap:6px}
+body.vertical-sidebar-mode .side-nav-menu>.nav,body.vertical-sidebar-mode .nav-folder-toggle{background:#234562;color:#edf6ff;border:1px solid #315473;border-radius:8px;height:38px;font-size:12.5px}
+body.vertical-sidebar-mode .nav-folder.has-active-child>.nav-folder-toggle,body.vertical-sidebar-mode .side-nav-menu>.nav.active{background:#285c89;border-color:#59a9ed;color:white}
+body.vertical-sidebar-mode .nav-folder-items .nav{background:transparent;border:0;color:#cfdfef;padding:7px 10px;white-space:normal;font-size:12px}
+body.vertical-sidebar-mode .nav-folder-items .nav:hover,body.vertical-sidebar-mode .nav-folder-items .nav.active{background:#2c5274;color:white}
+body:not(.vertical-sidebar-mode) .nav-folder.open>.nav-folder-items{display:grid;grid-template-columns:repeat(2,minmax(120px,1fr));width:min(590px,88vw);max-width:none;padding:12px 174px 12px 12px;gap:6px;border-radius:11px}
+body:not(.vertical-sidebar-mode) .nav-folder.open>.nav-folder-items:after{content:attr(data-description);position:absolute;right:10px;top:12px;width:146px;padding:10px;border-left:1px solid var(--line);color:var(--muted);font-size:12px;white-space:normal}
+body:not(.vertical-sidebar-mode) .nav-folder-items .nav{white-space:normal;border:1px solid var(--line);border-radius:7px;min-height:37px}
+@media(max-width:700px){body:not(.vertical-sidebar-mode) .nav-folder.open>.nav-folder-items{width:240px;grid-template-columns:1fr;padding:8px}body:not(.vertical-sidebar-mode) .nav-folder.open>.nav-folder-items:after{display:none}}
+#fee-office-dashboard,#fee-office-window,#fee-office-dock{font-family:"Segoe UI",Arial,sans-serif;color:var(--text,#19334c)}
+#fee-office-dashboard .fo-panel,#fee-office-window .fo-panel{background:var(--card,#fff);border:1px solid var(--line,#cbd8e4);border-radius:11px;padding:14px;margin:10px 0}
+#fee-office-dashboard .fo-banner{background:linear-gradient(110deg,#173650,#20645e);color:white;border-radius:11px;padding:16px}
+#fee-office-dashboard h2,#fee-office-dashboard h3,#fee-office-window h3{margin:0 0 5px;font-size:17px}
+.fo-muted{font-size:11px;color:var(--muted,#58718a)}
+.fo-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(105px,1fr));gap:8px;margin-top:10px}
+.fo-tile{border:1px solid #ecc79f;background:#fff3e4;color:#23415b;border-radius:10px;padding:11px 5px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:6px;font-weight:650;font-size:11px;cursor:pointer}
+.fo-icon{background:var(--tone,#216da4);color:white;border-radius:9px;width:33px;height:33px;display:grid;place-items:center;font-size:18px}
+.fo-svg{width:19px;height:19px;display:block}
+.nav-folder-toggle .fo-svg{width:17px;height:17px}
+.fo-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}
+.fo-kpi{background:var(--tint);border:1px solid var(--edge);border-radius:9px;padding:12px;color:#17334d}
+.fo-kpi small{font-size:10px;text-transform:uppercase;font-weight:700}
+.fo-kpi b{display:block;font-size:23px;margin-top:4px}
+#fo-chart{width:100%;height:auto;max-height:245px;display:block}
+#fee-office-window{position:fixed;z-index:10020;top:7vh;left:5vw;width:90vw;height:85vh;min-width:300px;min-height:170px;max-width:98vw;max-height:96vh;resize:both;overflow:auto;background:var(--bg,#f3f6fa);border:1px solid #8ca6c0;border-radius:12px;box-shadow:0 18px 65px #10273e55}
+#fee-office-window.fo-max{top:1vh!important;left:1vw!important;width:98vw!important;height:98vh!important;resize:none}
+#fee-office-window .fo-title{position:sticky;top:0;z-index:2;background:linear-gradient(110deg,#143a61,#4036ae);color:white;padding:10px 13px;display:flex;align-items:center;gap:9px;cursor:move;user-select:none}
+.fo-avatar{width:34px;height:34px;border-radius:8px;background:#dbeaff;color:#184a7b;display:grid;place-items:center;font-weight:800;overflow:hidden}
+.fo-avatar img{width:100%;height:100%;object-fit:cover}
+.fo-tags{font-size:10px;margin-top:3px;color:#d5e7ff}
+.fo-window-controls{display:flex;gap:5px;margin-left:auto}
+.fo-window-controls button{background:#ffffff25;color:white;border:1px solid #ffffff55;border-radius:50%;width:27px;height:27px;cursor:pointer}
+.fo-window-controls button:last-child{background:#c53a50}
+#fee-office-window .fo-body{padding:12px}
+.fo-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:9px}
+#fee-office-window label{font-size:11px;font-weight:700;display:block}
+#fee-office-window input,#fee-office-window select{width:100%;padding:7px;border:1px solid var(--line,#b9cadb);border-radius:6px;margin-top:3px;background:var(--card,#fff);color:var(--text,#17334d)}
+.fo-book,.fo-installments,.fo-account,.fo-sync{border:1px solid #b0d9bf;background:#e6f5ed;color:#175b3c;border-radius:7px;padding:8px;margin:8px 0;font-size:12px}
+.fo-installments{background:#edf0ff;color:#283e88;border-color:#c1c9f6;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.fo-account{background:#e6f1fc;color:#1d4b72;border-color:#aac9ec}
+.fo-table{overflow:auto}
+#fee-office-window table{border-collapse:collapse;width:100%;font-size:12px}
+#fee-office-window th,#fee-office-window td{padding:7px;border-bottom:1px solid var(--line,#d4dfeb);text-align:left}
+#fee-office-window th{background:#dfe8f2;color:#29455e;font-size:10px;text-transform:uppercase}
+#fee-office-window td input{min-width:65px}
+#fee-office-window input[type=checkbox]{width:auto}
+.fo-actions{display:flex;gap:7px;justify-content:flex-end;flex-wrap:wrap;margin-top:10px}
+.fo-qr{display:flex;align-items:center;gap:12px;background:#f0ebff;border:1px solid #c9b9f2;border-radius:8px;padding:10px;color:#4b2991;margin-top:9px}
+.fo-qr svg{width:105px;height:105px;background:white}
+#fee-office-dock{position:fixed;bottom:10px;right:15px;z-index:10021}
+#fee-office-window[hidden],#fee-office-dock[hidden],#fee-office-window [hidden]{display:none!important}
+#fo-cancel-book[hidden]{display:none!important}
+.fo-edit-btn{margin-left:5px}
+@media(max-width:650px){.fo-kpis{grid-template-columns:1fr}#fee-office-window{left:1vw;top:2vh;width:98vw;height:94vh}}
+
+</style>
 </head>
 <body class="v3-classic-horizontal v4-office-excel">
 
@@ -1390,7 +1450,7 @@ tr[data-v4-hidden="1"]{display:none!important}
       <!-- ==================== PAGE 11: FEE COLLECTION (6 V7 TABS) ==================== -->
       <section id="page-fees" class="page hidden">
         <div class="tabs-nav">
-          <button type="button" class="active" onclick="switchSubTab('page-fees','tab-fee-collect',this)">💳 Fee Collection &amp; Receipt</button>
+          <button type="button" class="active" onclick="switchSubTab('page-fees','tab-fee-collect',this)">▦ Fees Dashboard</button>
           <button type="button" onclick="switchSubTab('page-fees','tab-fee-installments',this);renderFeeInstallmentReport()">📊 Fee &amp; 4-Installment Report (Pending / Paid / Advance)</button>
           <button type="button" onclick="switchSubTab('page-fees','tab-fee-assignment',this);renderFeeAllocationTab()">🏨 Student Fee Allocation (Hostel / Bus / Tuition)</button>
           <button type="button" onclick="switchSubTab('page-fees','tab-fee-ledger',this)">🧾 Fee Transactions / Ledger</button>
@@ -1869,6 +1929,8 @@ tr[data-v4-hidden="1"]{display:none!important}
             <div><label>School / Board / CHSE Code</label><input id="setSchoolCode"></div>
             <div><label>UDISE / Affiliation No</label><input id="setUdise"></div>
             <div><label>Official Mobile No</label><input id="setMobile"></div>
+            <div><label>PhonePe Mobile</label><input id="setPhonePeMobile" type="tel" placeholder="10-digit mobile"></div>
+            <div><label>PhonePe UPI ID</label><input id="setPhonePeUpi" placeholder="name@bank"></div>
             <div><label>Official Email</label><input id="setEmail"></div>
             <div><label>Website</label><input id="setWebsite"></div>
             <div><label>Principal / Headmaster Name</label><input id="setPrincipal"></div>
@@ -4956,6 +5018,7 @@ function fillSettings(){
   const s=DB.school||{};
   $("setSchoolName").value=s["School Name"]||"";$("setSchoolCode").value=s["School Code"]||"";
   $("setUdise").value=s["UDISE Code"]||"";$("setMobile").value=s["Mobile No"]||"";
+  $("setPhonePeMobile").value=s["PhonePe Mobile"]||"";$("setPhonePeUpi").value=s["PhonePe UPI ID"]||"";
   $("setEmail").value=s["Email"]||"";$("setWebsite").value=s["Website"]||"";
   $("setPrincipal").value=s["Principal Name"]||"";$("setMdName").value=s["MD Name"]||"";$("setAddress").value=s["Address"]||"";
   const showImg=(id,clrId,val)=>{if(val){$(id).src=val;$(id).classList.remove("hidden");if($(clrId))$(clrId).classList.remove("hidden");}else{$(id).classList.add("hidden");if($(clrId))$(clrId).classList.add("hidden");}};
@@ -4971,6 +5034,7 @@ async function saveSchoolProfile(){
   const prof={
     school_name:$("setSchoolName").value.trim(),school_code:$("setSchoolCode").value.trim(),udise_code:$("setUdise").value.trim(),
     mobile_no:$("setMobile").value.trim(),email:$("setEmail").value.trim(),website:$("setWebsite").value.trim(),
+    phonepe_mobile:$("setPhonePeMobile").value.trim(),phonepe_upi:$("setPhonePeUpi").value.trim(),
     principal_name:$("setPrincipal").value.trim(),md_name:$("setMdName").value.trim(),address:$("setAddress").value.trim()
   };
   if(TMP_LOGO!==undefined)prof.school_logo_data=TMP_LOGO;
@@ -5850,6 +5914,246 @@ window.addEventListener("DOMContentLoaded",()=>{
   window.initExamCenter = () => setMode("Class Exam");
   window.openExamCenter = () => {go("exams");};
   window.refreshExamCenter = () => {if (!el("xcWorkspace").classList.contains("hidden")) render();};
+})();
+
+</script>
+
+<!-- FEES OFFICE WORKSPACE -->
+<script>
+/* Fees dashboard, collection window and editing. */
+(()=>{
+ const el=id=>document.getElementById(id);
+ const money=n=>"₹"+Number(n||0).toLocaleString("en-IN",{maximumFractionDigits:2});
+ const num=n=>Number(n)||0;
+ const iconPaths={
+   wallet:'M3 7h17v13H3z M3 7V5l15-2v4 M16 12h5v4h-5z',
+   chart:'M4 20V4 M4 20h17 M8 16v-5 M13 16V7 M18 16V4',
+   layers:'M3 8l9-5 9 5-9 5z M3 12l9 5 9-5 M3 16l9 5 9-5',
+   list:'M7 6h14 M7 12h14 M7 18h14 M3 6h1 M3 12h1 M3 18h1',
+   tag:'M3 4h9l9 9-8 8L3 11z M7 8h1',
+   folder:'M3 6h7l2 3h9v11H3z',
+   students:'M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8z M2 21v-2a7 7 0 0 1 14 0v2 M17 4a4 4 0 0 1 0 8 M18 15a6 6 0 0 1 4 6',
+   brief:'M3 8h18v12H3z M8 8V5h8v3 M3 13h18 M10 13v3h4v-3',
+   book:'M3 5h8l1 2 1-2h8v14h-8l-1 2-1-2H3z M12 7v14'
+ };
+ const icon=name=>`<svg class="fo-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${iconPaths[name]||iconPaths.folder}"/></svg>`;
+ const rows=()=> (DB.fees||[]).filter(f=>f.Status!=="Cancelled" && normSess(f["Academic Session"])===normSess(DB.activeSession));
+ const allocated=()=> (DB.fee_assignments||[]).filter(a=>normSess(a["Academic Session"])===normSess(DB.activeSession));
+ let currentAdm="",editingNo="",editingBook="",pending=false,drag=null;
+ const dashboard=document.createElement("div");
+ dashboard.id="fee-office-dashboard";
+ dashboard.innerHTML=`<div class="fo-banner"><h2>Fees Dashboard</h2><div>Finance · Session <span id="fo-session"></span></div></div>
+ <section class="fo-panel"><h3>Quick Actions</h3><div class="fo-muted">Open fee workflows</div><div class="fo-grid">
+ ${[["collect","▣","Fee Collection","#087da0"],["reports","▥","Installment Report","#6154ca"],["allocation","▤","Fee Allocation","#128774"],["ledger","≡","Fee Ledger","#bf731b"],["heads","◇","Fee Heads","#a53a81"]].map(([k,i,t,c])=>`<button type="button" class="fo-tile" data-fo="${k}"><span class="fo-icon" style="--tone:${c}">${i}</span>${t}</button>`).join("")}
+ </div></section>
+ <div class="fo-kpis" id="fo-kpis"></div>
+ <section class="fo-panel"><div class="row-actions" style="justify-content:space-between"><div><h3>Monthly Fee Collection</h3><div class="fo-muted">Receipts in the selected academic session</div></div><select id="fo-period" style="width:auto"><option value="6">6 months</option><option value="3">3 months</option></select></div><svg id="fo-chart" role="img" aria-label="Monthly fee collections"></svg></section>`;
+ const legacy=el("tab-fee-collect").firstElementChild;
+ legacy.insertAdjacentElement("beforebegin",dashboard);legacy.classList.add("hidden");
+ const quickIcons={collect:"wallet",reports:"chart",allocation:"layers",ledger:"list",heads:"tag"};
+ dashboard.querySelectorAll("[data-fo]").forEach(b=>b.querySelector(".fo-icon").innerHTML=icon(quickIcons[b.dataset.fo]));
+ const folderIcons={folderStudentAcademics:"students",folderFinance:"wallet",folderEmployeeHr:"brief",folderApprovalsCenter:"book",folderCampusOps:"layers"};
+ document.querySelectorAll(".nav-folder").forEach(f=>{
+   const leading=f.querySelector(".nav-folder-toggle > span:first-child");
+   if(leading)leading.innerHTML=icon(folderIcons[f.id]||"folder");
+ });
+ const win=document.createElement("div");win.id="fee-office-window";win.hidden=true;win.setAttribute("role","dialog");win.setAttribute("aria-label","Fee Collection");
+ win.innerHTML=`<div class="fo-title" id="fo-title"><div class="fo-avatar" id="fo-avatar">F</div><div><b id="fo-student-title">Fee Collection</b><div class="fo-tags" id="fo-student-tags">Select a student</div></div>
+ <div class="fo-window-controls"><button id="fo-min" aria-label="Minimize">−</button><button id="fo-max" aria-label="Maximize or restore">□</button><button id="fo-close" aria-label="Close">×</button></div></div>
+ <div class="fo-body"><div class="fo-fields"><label>Search Student<input id="fo-search" placeholder="Name / admission / roll"></label><label>Student<select id="fo-student"></select></label></div>
+ <div class="fo-kpis" id="fo-student-kpis"></div>
+ <section class="fo-panel"><h3>Fee Heads & Assigned Structure</h3><div class="fo-table"><table><thead><tr><th>Fee head</th><th>Frequency</th><th>Total fee</th><th>Paid</th><th>Balance</th></tr></thead><tbody id="fo-structure"></tbody></table></div></section>
+ <section class="fo-panel"><div class="fo-book row-actions" style="justify-content:space-between"><b id="fo-book-info">Receipt Book</b><button class="btn btn-out btn-sm" id="fo-books">Receipt Master</button></div>
+ <form id="fo-form"><div class="fo-fields"><label>Receipt Book<select id="fo-book"></select></label><label>Receipt No<input id="fo-number" required></label><label>Payment Date<input type="date" id="fo-date" required></label><label>Payment Mode<select id="fo-mode"><option>Cash</option><option>PhonePe</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option><option value="Split">Cash + Bank Split</option></select></label></div>
+ <div class="fo-fields" id="fo-split" hidden><label>Cash part<input type="number" min="0" step=".01" id="fo-cash"></label><label>Bank part<input type="number" min="0" step=".01" id="fo-bank"></label></div>
+ <div class="fo-account" id="fo-account"></div><div class="fo-qr" id="fo-qr" hidden><div id="fo-qr-code"></div><div><b>PhonePe payment</b><div id="fo-phone"></div><div class="fo-muted" id="fo-qr-note"></div><button type="button" class="btn btn-out btn-sm" id="fo-profile">Office Profile</button></div></div>
+ <div class="fo-installments">⚡ 4-Installment Quick Fill
+ ${[[.25,"1st 25%"],[.5,"2nd 50%"],[.75,"3rd 75%"],[1,"Full due"]].map(([n,t])=>`<button type="button" class="btn btn-out btn-sm" data-portion="${n}">${t}</button>`).join("")}</div>
+ <b>Select Fee Heads to Collect</b><div class="fo-table"><table><thead><tr><th>Select</th><th>Fee head</th><th>Due</th><th>Discount</th><th>Paying</th><th>Balance</th></tr></thead><tbody id="fo-payrows"></tbody></table></div>
+ <div class="fo-actions"><button class="btn btn-ok" id="fo-save" type="submit">Collect & Save</button></div></form>
+ <div class="fo-sync" id="fo-status" hidden role="status"></div></section>
+ <section class="fo-panel"><h3>Saved Collections</h3><div class="fo-table"><table><thead><tr><th>Receipt</th><th>Date</th><th>Amount</th><th>Mode</th><th>Actions</th></tr></thead><tbody id="fo-records"></tbody></table></div></section></div>`;
+ document.body.appendChild(win);
+ const dock=document.createElement("button");dock.id="fee-office-dock";dock.className="btn";dock.textContent="▣ Restore Fee Collection";dock.hidden=true;document.body.appendChild(dock);
+ win.querySelectorAll("button").forEach(b=>{if(!b.type||b.type==="submit"&&b.id!=="fo-save")b.type="button";});
+ const value=id=>el(id).value;
+ function receiptHeads(f){
+   try{const a=JSON.parse(f["Heads Breakdown JSON"]||"[]");if(Array.isArray(a)&&a.length)return a;}catch(_){}
+   return [{head:f["Fee Head"],due:num(f["Due (₹)"])+num(f["Fine (₹)"]),discount:num(f["Discount (₹)"]),paid:num(f["Paid (₹)"])}];
+ }
+ function student(){return (DB.students||[]).find(s=>String(s["Admission No"])===currentAdm && normSess(s["Academic Session"])===normSess(DB.activeSession));}
+ function studentFees(){return rows().filter(f=>String(f["Admission No"])===currentAdm);}
+ function structure(){
+   const map=new Map();
+   allocated().filter(a=>String(a["Admission No"])===currentAdm).forEach(a=>{
+     const key=String(a["Fee Head"]);const old=map.get(key)||{head:key,total:0,paid:0,discount:0,freq:a.Frequency||"Yearly"};
+     old.total+=num(a.Amount);map.set(key,old);
+   });
+   const editing=studentFees().find(f=>String(f["Receipt No"])===editingNo);
+   if(editing)receiptHeads(editing).forEach(h=>{if(!map.has(String(h.head)))map.set(String(h.head),{head:String(h.head),total:num(h.due),paid:0,discount:0,freq:"Existing receipt"});});
+   studentFees().filter(f=>String(f["Receipt No"])!==editingNo).forEach(f=>receiptHeads(f).forEach(h=>{
+     const r=map.get(String(h.head));if(r){r.paid+=num(h.paid);r.discount+=num(h.discount);}
+   }));
+   return [...map.values()].map(r=>({...r,due:Math.max(0,r.total-r.paid-r.discount)}));
+ }
+ function studentOptions(){
+   const query=value("fo-search").toLowerCase(),sel=el("fo-student");
+   const list=(DB.students||[]).filter(s=>normSess(s["Academic Session"])===normSess(DB.activeSession)&&stuStatus(s)==="Active"&&
+     (!query||[s["Student Name"],s["Admission No"],s["Roll No"]].some(v=>String(v||"").toLowerCase().includes(query))));
+   sel.innerHTML='<option value="">Select student</option>'+list.map(s=>`<option value="${esc(s["Admission No"])}">${esc(s["Student Name"])} · ${esc(s.Class)} · ${esc(s["Admission No"])}</option>`).join("");
+   if(list.some(s=>String(s["Admission No"])===currentAdm))sel.value=currentAdm;
+ }
+ function bookOptions(){
+   const list=(DB.receipt_books||[]).filter(b=>b.Status==="Active"&&normSess(b["Academic Session"])===normSess(DB.activeSession));
+   el("fo-book").innerHTML='<option value="">Automatic receipt</option>'+list.map(b=>`<option value="${esc(b["Book No"])}">${esc(b["Book No"])}</option>`).join("");
+   if(list.length)el("fo-book").value=list[0]["Book No"];bookNumber();
+ }
+ function bookNumber(){
+   const b=(DB.receipt_books||[]).find(r=>String(r["Book No"])===value("fo-book"));
+   el("fo-number").value=editingNo|| (b?String(b.Prefix||"REC-")+String(b["Next Receipt"]||b["Start Receipt"]||1).padStart(4,"0"):"REC-"+Date.now());
+   el("fo-book-info").textContent=b?`Active Book: ${b["Book No"]} · ${b["Start Receipt"]}–${b["End Receipt"]} · Next ${b["Next Receipt"]||b["Start Receipt"]}`:"No active receipt book · Automatic receipt number";
+ }
+ function renderStudent(){
+   const s=student(),heads=structure(),total=heads.reduce((n,h)=>n+h.total,0),paid=heads.reduce((n,h)=>n+h.paid,0);
+   el("fo-student-title").textContent=editingNo?"Edit Collection · "+editingNo:s?s["Student Name"]:"Fee Collection";
+   el("fo-student-tags").textContent=s?`Class ${s.Class} · ${s.Section||""} · Adm ${s["Admission No"]} · Roll ${s["Roll No"]||"-"}`:"Select a student";
+   el("fo-avatar").textContent=s?String(s["Student Name"]||"S").slice(0,2).toUpperCase():"F";
+   if(s?.["Student Photo"]){const img=document.createElement("img");img.src=s["Student Photo"];img.alt="Student";el("fo-avatar").replaceChildren(img);}
+   el("fo-student-kpis").innerHTML=kpis([["Assigned fees",total],["Amount paid",paid],["Balance due",Math.max(0,total-paid-heads.reduce((n,h)=>n+h.discount,0))]]);
+   el("fo-structure").innerHTML=heads.map(h=>`<tr><td>${esc(h.head)}</td><td>${esc(h.freq)}</td><td>${money(h.total)}</td><td>${money(h.paid)}</td><td>${money(h.due)}</td></tr>`).join("")||'<tr><td colspan="5">No assigned fees.</td></tr>';
+   let previous={};const rec=studentFees().find(f=>String(f["Receipt No"])===editingNo);
+   if(rec)receiptHeads(rec).forEach(h=>previous[h.head]=h);
+   el("fo-payrows").innerHTML=heads.map((h,i)=>`<tr data-index="${i}"><td><input type="checkbox" class="fo-check" ${previous[h.head]?"checked":""} aria-label="Select ${esc(h.head)}"></td><td>${esc(h.head)}</td><td>${money(h.due)}</td><td><input class="fo-discount" type="number" min="0" step=".01" value="${num(previous[h.head]?.discount)}"></td><td><input class="fo-paying" type="number" min="0" step=".01" value="${num(previous[h.head]?.paid)}"></td><td class="fo-balance">${money(h.due-num(previous[h.head]?.discount)-num(previous[h.head]?.paid))}</td></tr>`).join("")||'<tr><td colspan="6">Allocate fees before collecting.</td></tr>';
+   el("fo-records").innerHTML=studentFees().slice().reverse().map(f=>`<tr><td>${esc(f["Receipt No"])}</td><td>${esc(f.Date)}</td><td>${money(f["Paid (₹)"])}</td><td>${esc(f["Payment Mode"])}</td><td><button class="btn btn-out btn-sm" type="button" data-edit-receipt="${esc(f["Receipt No"])}">Edit</button> <button class="btn btn-out btn-sm" type="button" data-print-receipt="${esc(f["Receipt No"])}">Print</button></td></tr>`).join("")||'<tr><td colspan="5">No saved collections.</td></tr>';
+ }
+ function kpis(items){return items.map(([t,n],i)=>`<div class="fo-kpi" style="--tint:${["#e0ebfc","#e0f4e9","#fbe4e4"][i]};--edge:${["#a9c7f0","#a7d7be","#edb2b2"][i]}"><small>${t}</small><b>${money(n)}</b></div>`).join("");}
+ function graph(){
+   const count=num(value("fo-period"))||6,now=new Date(),months=[];
+   for(let i=count-1;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1),key=localDateIso(d).slice(0,7);
+     months.push({label:d.toLocaleDateString("en-IN",{month:"short"}),amount:rows().filter(f=>String(f.Date).slice(0,7)===key).reduce((n,f)=>n+num(f["Paid (₹)"]),0)});}
+   const max=Math.max(1,...months.map(m=>m.amount)),step=490/count;
+   let svg="";for(let i=0;i<=3;i++){const y=150-i*42;svg+=`<line x1="75" x2="570" y1="${y}" y2="${y}" stroke="#b8c9da"/><text x="69" y="${y+4}" text-anchor="end" font-size="11" fill="currentColor">${esc(money(Math.round(max*i/3)))}</text>`;}
+   months.forEach((m,i)=>{const x=82+i*step,h=m.amount/max*126;svg+=`<rect x="${x}" y="${150-h}" width="${step*.6}" height="${h}" rx="4" fill="${i===count-1?"#1769ab":"#78a9d8"}"><title>${m.label}: ${money(m.amount)}</title></rect><text x="${x+step*.3}" y="168" text-anchor="middle" font-size="11" fill="currentColor">${m.label}</text>`;});
+   el("fo-chart").setAttribute("viewBox","0 0 580 180");el("fo-chart").innerHTML=svg;
+ }
+ function renderDashboard(){
+   el("fo-session").textContent=DB.activeSession||"";
+   const paid=rows().reduce((n,f)=>n+num(f["Paid (₹)"]),0),discount=rows().reduce((n,f)=>n+num(f["Discount (₹)"]),0),total=allocated().reduce((n,a)=>n+num(a.Amount),0);
+   const today=rows().filter(f=>String(f.Date).slice(0,10)===todayIso()).reduce((n,f)=>n+num(f["Paid (₹)"]),0);
+   el("fo-kpis").innerHTML=kpis([["Collected",paid],["Pending dues",Math.max(0,total-paid-discount)],["Today's collection",today]]);graph();
+ }
+ function open(adm="",no=""){
+   currentAdm=String(adm||"");editingNo=String(no||"");win.hidden=false;dock.hidden=true;win.classList.remove("fo-max");win.style.cssText="";
+   el("fo-search").value="";el("fo-date").value=todayIso();el("fo-status").hidden=true;
+   el("fo-student").disabled=Boolean(editingNo);el("fo-book").disabled=Boolean(editingNo);el("fo-number").readOnly=Boolean(editingNo);
+   const rec=rows().find(f=>String(f["Receipt No"])===editingNo);
+   if(rec){currentAdm=String(rec["Admission No"]);el("fo-date").value=String(rec.Date).slice(0,10);el("fo-mode").value=rec["Payment Mode"]||"Cash";
+     el("fo-cash").value=num(rec["Cash (₹)"]);el("fo-bank").value=num(rec["Bank (₹)"]);}
+   else el("fo-mode").value="Cash";
+   studentOptions();bookOptions();renderStudent();paymentMode();
+ }
+ function paymentMode(){
+   const mode=value("fo-mode");el("fo-account").textContent="Destination account · "+(mode==="Cash"?"Cash in Hand":"Bank / UPI");
+   el("fo-split").hidden=mode!=="Split";
+   el("fo-qr").hidden=mode!=="PhonePe";if(mode!=="PhonePe")return;
+   const phone=DB.school?.["PhonePe Mobile"]||"",upi=DB.school?.["PhonePe UPI ID"]||"";
+   el("fo-phone").textContent=phone?"Mobile: "+phone:"PhonePe mobile not configured";
+   el("fo-qr-code").innerHTML="";el("fo-qr-note").textContent=upi?"UPI: "+upi:"Add PhonePe UPI ID in School Profile to generate QR.";
+   if(upi && typeof window.qrcode==="function"){try{const qr=window.qrcode(0,"M");qr.addData("upi://pay?pa="+encodeURIComponent(upi)+"&pn="+encodeURIComponent(DB.school?.["School Name"]||"School"));qr.make();el("fo-qr-code").innerHTML=qr.createSvgTag({cellSize:3,margin:2});}catch(_){el("fo-qr-note").textContent="Unable to generate QR.";} }
+   else if(upi)el("fo-qr-note").textContent="QR library unavailable.";
+ }
+ function status(text){el("fo-status").hidden=false;el("fo-status").textContent=text;}
+ function getHeads(){const heads=structure();return [...el("fo-payrows").querySelectorAll("tr[data-index]")].map(tr=>{
+   const h=heads[Number(tr.dataset.index)];return {head:h.head,due:h.due,discount:num(tr.querySelector(".fo-discount").value),paid:num(tr.querySelector(".fo-paying").value),checked:tr.querySelector(".fo-check").checked};
+ }).filter(h=>h.checked && (h.paid>0||h.discount>0));}
+ el("fo-payrows").oninput=e=>{const tr=e.target.closest("tr[data-index]");if(!tr)return;const h=structure()[Number(tr.dataset.index)];if(!h)return;
+   if(e.target.matches(".fo-paying,.fo-discount"))tr.querySelector(".fo-check").checked=true;
+   tr.querySelector(".fo-balance").textContent=money(Math.max(0,h.due-num(tr.querySelector(".fo-paying").value)-num(tr.querySelector(".fo-discount").value)));
+ };
+ win.querySelectorAll("[data-portion]").forEach(b=>b.onclick=()=>{const heads=structure();el("fo-payrows").querySelectorAll("tr[data-index]").forEach(tr=>{const h=heads[Number(tr.dataset.index)],v=Math.round(h.due*num(b.dataset.portion)*100)/100;tr.querySelector(".fo-paying").value=v;tr.querySelector(".fo-check").checked=v>0;tr.querySelector(".fo-balance").textContent=money(h.due-v);});});
+ el("fo-form").onsubmit=async e=>{
+   e.preventDefault();if(pending)return;const s=student(),heads=getHeads(),mode=value("fo-mode");
+   if(!s||!heads.length||heads.some(h=>h.paid<0||h.discount<0||h.paid+h.discount>h.due)||!heads.some(h=>h.paid>0)){status("Select a student and enter valid payment amounts.");return;}
+   const paid=heads.reduce((n,h)=>n+h.paid,0),discount=heads.reduce((n,h)=>n+h.discount,0),due=heads.reduce((n,h)=>n+h.due,0);
+   const cash=mode==="Split"?num(value("fo-cash")):mode==="Cash"?paid:0,bank=mode==="Split"?num(value("fo-bank")):mode==="Cash"?0:paid;
+   if(cash<0||bank<0||Math.abs(cash+bank-paid)>0.005){status("Cash and bank parts must equal the payment.");return;}
+   const fee={book_no:editingNo?"":value("fo-book"),receipt_no:value("fo-number"),academic_session:DB.activeSession,date:value("fo-date"),
+     admission_no:currentAdm,student_name:s["Student Name"],class_name:s.Class,fee_head:heads.length===1?heads[0].head:"Multiple Fee Heads",
+     amount_due:due,discount,fine:0,amount_paid:paid,cash_amount:cash,bank_amount:bank,
+     payment_mode:mode,heads_breakdown:heads,collected_by:DB.user?.name||"Office"};
+   pending=true;el("fo-save").disabled=true;status("Saving…");
+   try{
+     const res=await apiPost(editingNo?{action:"edit_fee_receipt",school_id:DB.school_id,academic_session:DB.activeSession,receipt_no:editingNo,heads_breakdown:heads,payment_mode:mode,date:fee.date,cash_amount:cash,bank_amount:bank,edited_by:DB.user?.name||"Office"}:
+       {action:"collect_fee",school_id:DB.school_id,fee});
+     if(!res.success){status(res.error||"Save failed.");return;}
+     const recNo=String(res.receipt_no),local={"Receipt No":recNo,Date:fee.date,"Academic Session":DB.activeSession,"Admission No":currentAdm,
+       "Student Name":s["Student Name"],Class:s.Class,"Fee Head":fee.fee_head,"Due (₹)":due,"Discount (₹)":discount,"Fine (₹)":0,
+       "Paid (₹)":paid,"Cash (₹)":fee.cash_amount,"Bank (₹)":fee.bank_amount,"Balance (₹)":due-discount-paid,
+       "Payment Mode":mode,Status:due-discount-paid===0?"Paid":"Partial","Heads Breakdown JSON":JSON.stringify(heads)};
+     if(editingNo)DB.fees=DB.fees.map(f=>String(f["Receipt No"])===editingNo && normSess(f["Academic Session"])===normSess(DB.activeSession)?{...f,...local,"Due (₹)":due-num(f["Fine (₹)"]),"Fine (₹)":num(f["Fine (₹)"])}:f);else DB.fees.push(local);
+     if(!editingNo && fee.book_no){const b=DB.receipt_books.find(b=>String(b["Book No"])===fee.book_no);if(b)b["Next Receipt"]=num(b["Next Receipt"]||b["Start Receipt"])+1;}
+     editingNo="";el("fo-student").disabled=false;el("fo-book").disabled=false;el("fo-number").readOnly=false;
+     renderStudent();bookOptions();renderDashboard();renderFees();status("✓ Saved and listed · Syncing in background…");
+     Promise.resolve(loadAllData()).then(()=>status("✓ Saved · Background sync requested")).catch(()=>status("✓ Saved · Refresh failed, use Sync All Data."));
+   }catch(err){status("Save failed or response unavailable. Sync before retrying. "+err.message);}
+   finally{pending=false;el("fo-save").disabled=false;}
+ };
+ el("fo-records").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.editReceipt)open(currentAdm,b.dataset.editReceipt);if(b.dataset.printReceipt)printFeeReceiptByNo(b.dataset.printReceipt);};
+ el("fo-search").oninput=studentOptions;el("fo-student").onchange=()=>{currentAdm=value("fo-student");editingNo="";renderStudent();};
+ el("fo-book").onchange=bookNumber;el("fo-mode").onchange=paymentMode;el("fo-period").onchange=graph;
+ el("fo-profile").onclick=()=>{win.hidden=true;go("profile");};
+ el("fo-books").onclick=()=>{win.hidden=true;go("fees");switchSubTab("page-fees","tab-receipt-master");};
+ el("fo-close").onclick=()=>{win.hidden=true;dock.hidden=true;};
+ el("fo-min").onclick=()=>{win.hidden=true;dock.hidden=false;};
+ dock.onclick=()=>{win.hidden=false;dock.hidden=true;};
+ el("fo-max").onclick=()=>win.classList.toggle("fo-max");
+ el("fo-title").onpointerdown=e=>{if(e.target.closest("button")||win.classList.contains("fo-max"))return;const r=win.getBoundingClientRect();drag={x:e.clientX-r.left,y:e.clientY-r.top};e.currentTarget.setPointerCapture(e.pointerId);};
+ el("fo-title").onpointermove=e=>{if(!drag)return;win.style.left=Math.max(0,Math.min(innerWidth-80,e.clientX-drag.x))+"px";win.style.top=Math.max(0,Math.min(innerHeight-42,e.clientY-drag.y))+"px";};
+ el("fo-title").onpointerup=el("fo-title").onpointercancel=()=>drag=null;
+ dashboard.querySelectorAll("[data-fo]").forEach(b=>b.onclick=()=>{
+   const t=b.dataset.fo;if(t==="collect"){open();return;}
+   const tabs={reports:"tab-fee-installments",allocation:"tab-fee-assignment",ledger:"tab-fee-ledger",heads:"tab-fee-heads"};
+   switchSubTab("page-fees",tabs[t]);if(t==="reports")renderFeeInstallmentReport();if(t==="allocation")renderFeeAllocationTab();
+ });
+ window.openOfficeFeeCollection=open;
+ printFeeReceipt=function(f){
+   const w=window.open("","_blank","width=880,height=650");if(!w)return toast("Allow print windows.");
+   const lines=receiptHeads(f).map(h=>`<tr><td>${esc(h.head)}</td><td>${money(h.due)}</td><td>${money(h.discount)}</td><td>${money(h.paid)}</td></tr>`).join("");
+   const copy=label=>`<div style="border:1px solid #25445e;padding:12px;width:48%;box-sizing:border-box">${brandHdrHtml()}<h3 style="text-align:center">FEE RECEIPT · ${label}</h3><p>Receipt: <b>${esc(f["Receipt No"])}</b> · ${esc(f.Date)}<br>Student: ${esc(f["Student Name"])} · ${esc(f["Admission No"])}<br>Class: ${esc(f.Class)} · Session: ${esc(f["Academic Session"])}</p>
+   <table border="1" cellpadding="5" style="border-collapse:collapse;width:100%"><tr><th>Head</th><th>Due</th><th>Disc.</th><th>Paid</th></tr>${lines}</table><p>Paid: <b>${money(f["Paid (₹)"])}</b> · ${esc(f["Payment Mode"])}</p><p style="margin-top:30px;text-align:right">Authorized signature</p></div>`;
+   w.document.write(`<!doctype html><html><head><title>Fee Receipt</title></head><body style="font:12px Arial;display:flex;justify-content:space-between;gap:10px">${copy("OFFICE COPY")}${copy("STUDENT COPY")}</body></html>`);w.document.close();w.focus();setTimeout(()=>w.print(),250);
+ };
+ const originalRender=renderFees;
+ renderFees=function(){
+   originalRender();renderDashboard();
+   [...el("tblRb").rows].forEach(tr=>{const no=tr.cells[0]?.textContent.trim(),b=document.createElement("button");if(!no||!tr.lastElementChild)return;
+     b.type="button";b.className="btn btn-sm btn-out fo-edit-btn";b.textContent="Edit";b.onclick=()=>editBook(no);tr.lastElementChild.prepend(b);});
+   [...el("tblFees").rows].forEach(tr=>{const no=tr.cells[0]?.textContent.trim(),f=(DB.fees||[]).find(x=>String(x["Receipt No"])===no);
+     if(!f||f.Status==="Cancelled"||!tr.lastElementChild)return;const b=document.createElement("button");b.type="button";b.className="btn btn-sm btn-out";b.textContent="Edit";b.onclick=()=>{if(normSess(f["Academic Session"])!==normSess(DB.activeSession)){toast("Select the receipt session first.");return;}open(String(f["Admission No"]),no);};tr.lastElementChild.prepend(b);});
+ };
+ function editBook(no){
+   const b=(DB.receipt_books||[]).find(x=>String(x["Book No"])===no);if(!b)return;
+   editingBook=no;go("fees");switchSubTab("page-fees","tab-receipt-master");
+   Object.entries({rbNo:"Book No",rbPrefix:"Prefix",rbStart:"Start Receipt",rbEnd:"End Receipt",rbNext:"Next Receipt",rbAssign:"Assigned To",rbStatus:"Status"}).forEach(([id,k])=>el(id).value=b[k]??"");
+   el("rbNo").readOnly=true;el("rbNo").focus();
+   el("fo-cancel-book").hidden=false;el("fo-save-book-label").textContent="Save Changes";
+ }
+ const bookSave=document.querySelector('[onclick="saveReceiptBook()"]');
+ const cancelBook=document.createElement("button");cancelBook.type="button";cancelBook.id="fo-cancel-book";cancelBook.className="btn btn-out";cancelBook.textContent="Cancel Edit";cancelBook.hidden=true;
+ bookSave.insertAdjacentElement("afterend",cancelBook);bookSave.id="fo-save-book-label";
+ cancelBook.onclick=()=>{editingBook="";el("rbNo").readOnly=false;el("rbNo").value="";cancelBook.hidden=true;bookSave.textContent="💾 Save Receipt Book";};
+ saveReceiptBook=async function(){
+   if(!value("rbNo").trim()||num(value("rbEnd"))<num(value("rbStart"))||num(value("rbNext"))<num(value("rbStart"))||num(value("rbNext"))>num(value("rbEnd"))+1)return toast("Check receipt book range and next serial.");
+   const existing=(DB.receipt_books||[]).find(b=>String(b["Book No"])===value("rbNo").trim());
+   if(existing&&!editingBook)return toast("Book number exists. Use Edit on its row.");
+   let res;try{res=await apiPost({action:"save_receipt_book",school_id:DB.school_id,book:{book_no:value("rbNo").trim(),academic_session:editingBook&&existing?existing["Academic Session"]:DB.activeSession,
+     prefix:value("rbPrefix"),start_receipt:value("rbStart"),end_receipt:value("rbEnd"),next_receipt:value("rbNext"),assigned_to:value("rbAssign"),status:value("rbStatus")}});}catch(err){return toast("Save failed: "+err.message);}
+   if(!res.success)return toast(res.error);cancelBook.click();toast("Receipt book saved.");loadAllData();
+ };
+ const menuDescriptions={"folderStudentAcademics":"Admissions, student records and academics","folderFinance":"Fees, receipts and finance reports","folderEmployeeHr":"Employee records and payroll","folderApprovalsCenter":"Review and approvals","folderCampusOps":"Campus services and operations"};
+ document.querySelectorAll(".nav-folder").forEach(f=>{const m=f.querySelector(".nav-folder-items");if(m)m.dataset.description=menuDescriptions[f.id]||"School module menu";});
+ if(!localStorage.getItem("soumya_nav_layout"))toggleNavLayoutMode();
+ renderDashboard();
 })();
 
 </script>
