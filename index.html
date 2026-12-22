@@ -2164,6 +2164,169 @@ window.getScheduledStudentPapers=function(s,x,assigned){
 .s360-search-row small strong{display:inline;color:inherit}
 
 </style>
+<!-- BOARD EXAM WORKSPACE -->
+<script>
+/* Board examination form, registration and admit-card workspace. */
+window.createBoardExamWorkspace=function(api){
+ const el=id=>document.getElementById(id), e=esc, root=document.createElement("div");
+ root.id="xc-fillup";root.className="xc-pane hidden";
+ root.innerHTML=`<style>
+ #xc-fillup .board-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+ #xc-fillup .board-panel{background:var(--card,#fff);border:1px solid #b9cddd;border-radius:10px;padding:14px;margin:10px 0}
+ #xc-fillup label{display:grid;gap:4px;font-size:12px;font-weight:600}
+ #xc-fillup input,#xc-fillup select,#xc-fillup textarea{min-width:0;width:100%}
+ #xc-fillup input[type=checkbox]{width:auto}
+ #xc-fillup .board-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+ #xc-fillup .board-table{overflow:auto}
+ </style>
+ <section class="board-panel"><h3>Board registration settings</h3>
+ <div class="board-grid">
+ <label>Arts / Science college code<input id="bcCollege" placeholder="NC11"></label>
+ <label>Vocational college code<input id="bcVoc" placeholder="NC01"></label>
+ <label>Admit centre prefix<input id="bcPrefix" placeholder="NC"></label><label>HSC General admit series (optional)<input id="bcHscSeries" placeholder="Enter board series"></label>
+ </div><div class="board-actions"><button class="btn btn-ok" id="bcSaveConfig">Save code settings</button></div></section>
+ <section class="board-panel"><h3>Form Fill-up</h3>
+ <div class="board-grid">
+ <label>Stream<select id="bcStream"><option>Arts</option><option>Science</option><option>Vocational</option></select></label>
+ <label>Student type<select id="bcType"><option>Regular</option><option>Ex-Regular</option></select></label>
+ <label>Student / registration record<select id="bcStudent"></select></label>
+ </div>
+ <form id="bcForm"><div class="board-grid" style="margin-top:12px">
+ <label>Admission / unique record no *<input id="bcAdm" required></label>
+ <label>Student name *<input id="bcName" required></label>
+ <label>Roll number *<input id="bcRoll" required></label>
+ <label>Admission session year (YY)<input id="bcYear" maxlength="2" pattern="[0-9]{2}" required></label>
+ <label>Registration no *<input id="bcReg" required></label>
+ <label>Father name<input id="bcFather"></label><label>Mother name<input id="bcMother"></label>
+ <label>Date of birth<input id="bcDob" type="date"></label>
+ <label>Class<input id="bcClass"></label><label>Section<input id="bcSection"></label>
+ <label>PEN No<input id="bcPen"></label><label>Mobile<input id="bcMobile"></label>
+ <label>Gender<select id="bcGender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select></label>
+ <label>Category<input id="bcCategory"></label>
+ <label>Base fee<input id="bcFee" type="number" min="0" value="0"></label>
+ <label>Practical fee<input id="bcPrac" type="number" min="0" value="0"></label>
+ <label>Late fine<input id="bcLate" type="number" min="0" value="0"></label>
+ <label>Subjects (one per line)<textarea id="bcSubjects" rows="3" required></textarea></label>
+ <label>Eligibility<select id="bcElig"><option>Eligible</option><option>Hold</option><option>Not Eligible</option></select></label>
+ </div><div class="board-actions"><button type="submit" class="btn btn-ok">Save form</button><button type="button" class="btn btn-out" id="bcClear">New / clear</button></div></form>
+ <p id="bcMessage" role="status"></p></section>
+ <section class="board-panel"><h3>Saved forms & admit cards</h3>
+ <div class="board-actions"><button class="btn btn-ok" id="bcGenerate">Generate admit numbers for selected</button><button class="btn btn-out" id="bcPrint">Print selected admit cards</button></div>
+ <div class="board-table"><table><thead><tr><th>Select</th><th>Roll</th><th>Student</th><th>Registration</th><th>Admit no.</th><th>Actions</th></tr></thead><tbody id="bcRows"></tbody></table></div></section>
+ <section class="board-panel"><h3>Exam setup & subject schedules</h3><p>Select a saved schedule to open room planning, Roll Chart and Proforma III.</p>
+ <div class="board-table"><table><thead><tr><th>Date</th><th>Stream</th><th>Subject</th><th>Time</th><th>Prepare</th></tr></thead><tbody id="bcPapers"></tbody></table></div>
+ <button class="btn btn-out" id="bcSchedule">Open exam schedule editor</button></section>`;
+ el("xcWorkspace").append(root);
+ const v=id=>el(id).value.trim(),key=x=>String(x||"").trim().toLowerCase();
+ let editing="",configId="",lastExam="",selected=new Set();
+ const forms=()=> (DB.exam_forms||[]).filter(f=>f["Exam ID"]===api.exam()?.["Exam ID"]&&f.Stream===v("bcStream")&&f["Student Type"]===v("bcType"));
+ const cfg=()=>{
+   const x=api.exam(),m=x?api.meta(x["Exam ID"]):{};
+   return {college:m.boardCollege||"NC11",voc:m.boardVoc||"NC01",prefix:m.boardPrefix||"NC",hsc:m.boardHscSeries||""};
+ };
+ const message=t=>el("bcMessage").textContent=t;
+ const dateInput=v=>{const t=String(v||"");if(/^\d{4}-\d{2}-\d{2}/.test(t))return t.slice(0,10);const m=t.match(/^(\d{2})[/-](\d{2})[/-](\d{4})$/);return m?m[3]+"-"+m[2]+"-"+m[1]:"";};
+ const parseSubs=f=>{try{return JSON.parse(f["Subjects JSON"]||"[]");}catch(_){return [];}};
+ function reg(){
+   const roll=v("bcRoll"),m=roll.match(/(?:IA|IS|IV)(\d{2})-(\d+)$/i),n=roll.match(/(\d+)$/);
+   const yr=v("bcYear"),num=m?m[2]:n?.[1];
+   if(!yr||!num)return "";
+   const c=cfg(),stream=v("bcStream"),code=stream==="Vocational"?c.voc:c.college;
+   if(stream==="General")return "";
+   return code+({Arts:"A",Science:"S",Vocational:"V"}[stream]||"")+yr+String(Number(num)).padStart(3,"0");
+ }
+ function studentOptions(){
+   const x=api.exam(),typ=v("bcType"),stream=v("bcStream");
+   const list=(DB.students||[]).filter(s=>key(stuStream(s))===key(stream)&&
+     (typ==="Ex-Regular"||stuSess(s)===normSess(x?.["Academic Session"]))&&
+     (!x?.["Target Class"]||["all","all classes",key(s.Class)].includes(key(x["Target Class"]))));
+   el("bcStudent").innerHTML='<option value="">Manual / select student</option>'+list.map((s,i)=>'<option value="'+i+'">'+e(s["Student Name"])+' · '+e(s["Roll No"])+' · '+e(stuSess(s))+'</option>').join("");
+   el("bcStudent").onchange=()=>{if(v("bcStudent")==="")return;loadStudent(list[Number(v("bcStudent"))]);};
+ }
+ function loadStudent(s){
+   if(!s)return;
+   const map={bcAdm:"Admission No",bcName:"Student Name",bcRoll:"Roll No",bcFather:"Father Name",bcMother:"Mother Name",bcDob:"DOB",bcClass:"Class",bcSection:"Section",bcPen:"PEN No",bcMobile:"Mobile No",bcGender:"Gender",bcCategory:"Category"};
+   Object.entries(map).forEach(([id,k])=>el(id).value=s[k]||"");
+   const m=String(s["Roll No"]||"").match(/(?:IA|IS|IV)(\d{2})-/i);
+   el("bcYear").value=m?m[1]:String(stuSess(s)||api.exam()?.["Academic Session"]||"").slice(2,4);
+   const subs=getAssignedSubsForStudent(s)||[];el("bcSubjects").value=subs.map(a=>a["Subject Name"]).join("\n");
+   el("bcReg").value=reg();
+ }
+ function clear(){
+   editing="";el("bcForm").reset();el("bcAdm").disabled=false;el("bcStudent").disabled=false;
+   const x=api.exam();el("bcFee").value=x?.[v("bcType")==="Regular"?"Regular Fee":"Ex-Regular Fee"]||0;
+   el("bcPrac").value=x?.["Practical Fee"]||0;
+   el("bcClass").value=api.exam()?.["Target Class"]==="All Classes"?"":api.exam()?.["Target Class"]||"";
+   el("bcYear").value=String(api.exam()?.["Academic Session"]||"").slice(2,4);message("");
+ }
+ function draw(){
+   const list=forms().sort((a,b)=>String(a["Roll No"]).localeCompare(String(b["Roll No"]),undefined,{numeric:true}));
+   el("bcRows").innerHTML=list.map(f=>`<tr><td><input type="checkbox" data-bc-select="${e(f["Form No"])}" ${selected.has(f["Form No"])?"checked":""}></td><td>${e(f["Roll No"])}</td><td>${e(f["Student Name"])}</td><td>${e(f["Registration No"]||"—")}</td><td>${e(f["Admit Card No"]||"—")}</td><td><button class="btn btn-sm" data-bc-edit="${e(f["Form No"])}">Edit</button> <button class="btn btn-out btn-sm" data-bc-manual="${e(f["Form No"])}">Assign no.</button> <button class="btn btn-out btn-sm" data-bc-print="${e(f["Form No"])}" ${f["Admit Card No"]?"":"disabled"}>Print</button></td></tr>`).join("")||'<tr><td colspan="6">No saved forms for this stream and type.</td></tr>';
+   const x=api.exam();el("bcPapers").innerHTML=(DB.exam_schedules||[]).filter(p=>p["Exam ID"]===x?.["Exam ID"]&&p.Stream===v("bcStream")).map(p=>`<tr><td>${e(p["Exam Date"])}</td><td>${e(p.Stream)}</td><td>${e(p["Subject Name"])}</td><td>${e(p["Shift/Time"])}</td><td><button class="btn btn-sm" data-bc-paper="${e(p["Schedule ID"])}">Prepare exam</button></td></tr>`).join("")||'<tr><td colspan="5">No schedules saved for this stream.</td></tr>';
+ }
+ function refresh(){
+   const x=api.exam();if(!x)return;
+   if(lastExam!==x["Exam ID"]){
+     lastExam=x["Exam ID"];selected.clear();
+     const streams=api.mode()==="HSC Exam"?["General"]:["Arts","Science","Vocational"];
+     el("bcStream").innerHTML=streams.map(t=>'<option>'+e(t)+'</option>').join("");
+     clear();
+     const c=cfg();el("bcCollege").value=c.college;el("bcVoc").value=c.voc;el("bcPrefix").value=c.prefix;el("bcHscSeries").value=c.hsc;
+   }
+   studentOptions();draw();
+ }
+ ["bcStream","bcType"].forEach(id=>el(id).onchange=()=>{selected.clear();clear();studentOptions();draw();});
+ ["bcRoll","bcYear"].forEach(id=>el(id).oninput=()=>el("bcReg").value=reg());
+ el("bcClear").onclick=clear;
+ el("bcSaveConfig").onclick=async()=>{
+   const x=api.exam();if(!x)return;
+   const college=v("bcCollege").toUpperCase(),voc=v("bcVoc").toUpperCase(),prefix=v("bcPrefix").toUpperCase();
+   const hsc=v("bcHscSeries").toUpperCase();
+   if((hsc&&!/^[A-Z0-9]+$/.test(hsc))||![college,voc,prefix].every(t=>/^[A-Z0-9]+$/.test(t)))return message("Enter valid college and centre codes.");
+   try{const m=api.meta(x["Exam ID"]);await api.work("setup",x["Exam ID"],{...m,boardCollege:college,boardVoc:voc,boardPrefix:prefix,boardHscSeries:hsc},m.id||"");await api.refreshData();message("Code settings saved.");}catch(err){message(err.message);}
+ };
+ el("bcForm").onsubmit=async ev=>{
+   ev.preventDefault();const x=api.exam();if(!x)return message("Select examination.");
+   const subs=[...new Set(v("bcSubjects").split(/[\n,]+/).map(t=>t.trim()).filter(Boolean))].map(n=>{
+     const m=(DB.subjects||[]).find(a=>key(a["Subject Name"])===key(n)&&["", "all",key(v("bcStream"))].includes(key(a.Stream)));
+     return {subject_name:n,subject_code:m?.["Subject Code"]||""};
+   });
+   if(!subs.length)return message("Enter subjects.");
+   const old=(DB.exam_forms||[]).find(f=>f["Form No"]===editing);
+   const payload={form_no:editing||undefined,exam_id:x["Exam ID"],exam_category:x["Exam Category"],exam_name:x["Exam Name"],academic_session:x["Academic Session"],student_type:v("bcType"),stream:v("bcStream"),admission_no:v("bcAdm"),student_name:v("bcName"),roll_no:v("bcRoll"),registration_no:v("bcReg"),admit_card_no:old?.["Admit Card No"]||"",father_name:v("bcFather"),mother_name:v("bcMother"),dob:v("bcDob"),class_name:v("bcClass"),section:v("bcSection"),pen_no:v("bcPen"),mobile_no:v("bcMobile"),subjects:subs,gender:v("bcGender"),category:v("bcCategory"),base_fee:Number(v("bcFee")),practical_fee:Number(v("bcPrac")),late_fine:Number(v("bcLate")),payment_status:old?.["Payment Status"]||"Pending",eligibility_status:v("bcElig")};
+   try{await api.post("save_exam_form",{form:payload});clear();await api.refreshData();message("Form saved.");}catch(err){message(err.message);}
+ };
+ el("bcRows").onchange=ev=>{const n=ev.target.dataset.bcSelect;if(n){if(ev.target.checked)selected.add(n);else selected.delete(n);}};
+ async function assign(nos,manual=""){
+   if(!nos.length)return message("Select saved forms first.");
+   try{const r=await api.post("assign_board_admit",{exam_id:api.exam()["Exam ID"],stream:v("bcStream"),student_type:v("bcType"),centre_prefix:v("bcPrefix"),series_prefix:v("bcHscSeries"),form_nos:nos,manual_no:manual});
+     selected.clear();await api.refreshData();message(r.assigned+" admit number(s) assigned.");}catch(err){message(err.message);}
+ }
+ el("bcGenerate").onclick=()=>assign([...selected]);
+ el("bcRows").onclick=ev=>{
+   const b=ev.target.closest("button");if(!b)return;
+   const f=(DB.exam_forms||[]).find(a=>a["Form No"]===(b.dataset.bcEdit||b.dataset.bcManual||b.dataset.bcPrint));if(!f)return;
+   if(b.dataset.bcPrint)return printAdmitCardByNo(f["Form No"]);
+   if(b.dataset.bcManual){const n=prompt("Enter admit card number",f["Admit Card No"]||"");if(n)assign([f["Form No"]],n);return;}
+   editing=f["Form No"];el("bcAdm").disabled=true;el("bcStudent").disabled=true;
+   el("bcFee").value=f["Base Fee"]||0;el("bcPrac").value=f["Practical Fee"]||0;el("bcLate").value=f["Late Fine"]||0;
+   const map={bcAdm:"Admission No",bcName:"Student Name",bcRoll:"Roll No",bcReg:"Registration No",bcFather:"Father Name",bcMother:"Mother Name",bcDob:"DOB",bcClass:"Class",bcSection:"Section",bcPen:"PEN No",bcMobile:"Mobile No",bcElig:"Eligibility Status"};
+   Object.entries(map).forEach(([id,k])=>el(id).value=id==="bcDob"?dateInput(f[k]):f[k]||"");
+   el("bcYear").value=String(f["Roll No"]||"").match(/(?:IA|IS|IV)(\d{2})-/i)?.[1]||String(api.exam()["Academic Session"]).slice(2,4);
+   el("bcSubjects").value=parseSubs(f).map(a=>a.subject_name||a["Subject Name"]).join("\n");message("Editing saved form.");
+ };
+ el("bcPrint").onclick=()=>{
+   const list=forms().filter(f=>selected.has(f["Form No"])&&f["Admit Card No"]);
+   if(!list.length)return message("Select forms with assigned admit numbers.");
+   const w=window.open("","_blank");if(!w)return message("Allow print windows.");
+   w.document.write('<!doctype html><html><body>'+list.map(buildAdmitCardBlockHtml).join("")+'</body></html>');w.document.close();w.focus();w.print();
+ };
+ el("bcPapers").onclick=ev=>{const b=ev.target.closest("[data-bc-paper]");if(b)api.prepare(b.dataset.bcPaper,v("bcType"));};
+ el("bcSchedule").onclick=()=>{api.schedule();};
+ return {refresh};
+};
+
+</script>
 </head>
 <body class="v3-classic-horizontal v4-office-excel">
 
@@ -5781,8 +5944,8 @@ async function toggleExamFormPay(no,st){try{const res=await apiPost({action:"upd
 function buildAdmitCardBlockHtml(f){
   let subs=[];try{subs=JSON.parse(f["Subjects JSON"]||"[]");}catch(_){}
   const ex=DB.exam_setups.find(x=>x["Exam ID"]===f["Exam ID"])||{};
-  const schedMap={};(DB.exam_schedules||[]).filter(s=>s["Exam ID"]===f["Exam ID"]).forEach(s=>schedMap[String(s["Subject Name"]||"").toLowerCase()]=s);
-  return`<div style="border:2px solid #0f172a;padding:16px;margin-bottom:18px;page-break-inside:avoid">${brandHdrHtml()}<p style="text-align:center;margin:6px 0"><b>ADMIT CARD — ${esc(f["Exam Name"])} (${esc(f["Academic Session"])})</b> | Center: ${esc(ex["Center/Board Code"]||"-")}</p><div style="display:flex;justify-content:space-between;gap:10px"><div style="font-size:12px;line-height:1.5"><b>Form No:</b> ${esc(f["Form No"])} | <b>Roll No:</b> ${esc(f["Roll No"])} | <b>Type:</b> ${esc(f["Student Type"])}<br><b>Candidate Name:</b> ${esc(f["Student Name"])} | <b>Adm No:</b> ${esc(f["Admission No"])}<br><b>Father's Name:</b> ${esc(f["Father Name"])} | <b>Class / Stream:</b> ${esc(f["Class"])} (${esc(f["Stream"])})</div><div style="width:82px;height:98px;border:1px solid #334155;display:flex;align-items:center;justify-content:center;font-size:10.5px">Photo</div></div><table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px" border="1" cellpadding="4"><tr><th>#</th><th>Subject</th><th>Code</th><th>Exam Date &amp; Shift</th></tr>${subs.map((s,i)=>{const sc=schedMap[String(s.subject_name||"").toLowerCase()];return`<tr><td>${i+1}</td><td>${esc(s.subject_name)}</td><td>${esc(s.subject_code||"-")}</td><td>${sc?`${esc(sc["Exam Date"])} (${esc(sc["Shift/Time"])})`:""}</td></tr>`;}).join("")}</table><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:34px;font-weight:bold;font-size:11.5px"><span>Candidate Signature</span><span>Exam Controller</span><span style="text-align:center">${sigHtml()}Principal &amp; Seal</span></div></div>`;
+  const schedMap={};(DB.exam_schedules||[]).filter(s=>s["Exam ID"]===f["Exam ID"]&&(!s.Stream||["all","all streams",String(f.Stream||"").toLowerCase()].includes(String(s.Stream).toLowerCase()))).forEach(s=>schedMap[String(s["Subject Name"]||"").toLowerCase()]=s);
+  return`<div style="border:2px solid #0f172a;padding:16px;margin-bottom:18px;page-break-inside:avoid">${brandHdrHtml()}<p style="text-align:center;margin:6px 0"><b>ADMIT CARD — ${esc(f["Exam Name"])} (${esc(f["Academic Session"])})</b> | Center: ${esc(ex["Center/Board Code"]||"-")}</p><div style="display:flex;justify-content:space-between;gap:10px"><div style="font-size:12px;line-height:1.5"><b>Admit No:</b> ${esc(f["Admit Card No"]||"Not assigned")} | <b>Registration:</b> ${esc(f["Registration No"]||"—")}<br><b>Form No:</b> ${esc(f["Form No"])} | <b>Roll No:</b> ${esc(f["Roll No"])} | <b>Type:</b> ${esc(f["Student Type"])}<br><b>Candidate Name:</b> ${esc(f["Student Name"])} | <b>Adm No:</b> ${esc(f["Admission No"])}<br><b>Father's Name:</b> ${esc(f["Father Name"])} | <b>Class / Stream:</b> ${esc(f["Class"])} (${esc(f["Stream"])})</div><div style="width:82px;height:98px;border:1px solid #334155;display:flex;align-items:center;justify-content:center;font-size:10.5px">Photo</div></div><table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px" border="1" cellpadding="4"><tr><th>#</th><th>Subject</th><th>Code</th><th>Exam Date &amp; Shift</th></tr>${subs.map((s,i)=>{const sc=schedMap[String(s.subject_name||"").toLowerCase()];return`<tr><td>${i+1}</td><td>${esc(s.subject_name)}</td><td>${esc(s.subject_code||"-")}</td><td>${sc?`${esc(sc["Exam Date"])} (${esc(sc["Shift/Time"])})`:""}</td></tr>`;}).join("")}</table><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:34px;font-weight:bold;font-size:11.5px"><span>Candidate Signature</span><span>Exam Controller</span><span style="text-align:center">${sigHtml()}Principal &amp; Seal</span></div></div>`;
 }
 function printAdmitCardByNo(no){const f=DB.exam_forms.find(x=>String(x["Form No"])===String(no));if(!f)return;const w=window.open("","_blank","width=850,height=650");w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:18px">${buildAdmitCardBlockHtml(f)}<script>window.print();<\/script></body></html>`);w.document.close();}
 function bulkPrintAdmitCards(){const list=getFilteredExamForms();if(!list.length)return toast("No exam forms in filter.");const w=window.open("","_blank","width=900,height=850");w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:14px">${list.map(buildAdmitCardBlockHtml).join("")}<script>setTimeout(()=>window.print(),300);<\/script></body></html>`);w.document.close();}
@@ -7408,6 +7571,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   const classOptions = () => '<option value="">All Classes</option>' + classes().map(c=>`<option>${esc(c)}</option>`).join("");
   const staffOptions = () => '<option value="">Unassigned</option>' + (DB.employees || []).map(e=>`<option value="${esc(e["Emp Code"])}">${esc(e["Full Name"])} · ${esc(e["Designation"])}</option>`).join("");
   const staffName = id => (DB.employees || []).find(e=>e["Emp Code"]===id)?.["Full Name"] || "Unassigned";
+  let board=null,boardType="Regular";
   let mode = "Class Exam", view = "setup", editingSetup = "", editingRoom = "", editingExpense = "", editingPaper = "", selected = new Set();
   async function post(action, data) {
     const res = await apiPost({action, school_id:DB.school_id, ...data});
@@ -7430,6 +7594,8 @@ window.addEventListener("DOMContentLoaded",()=>{
     render();
   }
   function render() {
+    document.querySelector('[data-xview="fillup"]').classList.toggle("hidden",mode==="Class Exam");
+    if(board)board.refresh();
     document.querySelectorAll("[data-xmode]").forEach(b=>b.classList.toggle("active",b.dataset.xmode===mode));
     document.querySelectorAll("[data-xview]").forEach(b=>b.classList.toggle("active",b.dataset.xview===view));
     document.querySelectorAll(".xc-pane").forEach(p=>p.classList.toggle("hidden",p.id!=="xc-"+view));
@@ -7593,7 +7759,7 @@ window.addEventListener("DOMContentLoaded",()=>{
             return '<td><div class="seat-top"><span>Seat '+String(i+1).padStart(2,"0")+'</span>'+(setsOn&&set?'<b>SET-'+esc(set)+'</b>':'')+'</div><strong>'+esc(s?.roll||"Empty")+'</strong><small>'+esc(s?.name||"")+'</small></td>';
           }).join("")+'</tr>').join("")+'</tbody></table>';
       }
-      const signatures=inv&&chartType!=="pro"?'<div class="sign">'+["inv1","inv2","rel"].map((k,i)=>'<div>'+["Invigilator 1","Invigilator 2","Reliever"][i]+': '+esc(r[k]?staffName(r[k]):"____________")+' &nbsp; Signature: ____________</div>').join("")+'</div>':"";
+      const signatures=inv&&chartType!=="pro"?'<div class="sign roll-duty-sign">'+["inv1","inv2","rel"].map((k,i)=>'<div class="roll-duty-row"><span>'+["Invigilator 1","Invigilator 2","Reliever"][i]+': <b>'+esc(r[k]?staffName(r[k]):"________________")+'</b></span><span>Signature: ________________________</span></div>').join("")+'</div>':"";
       const closing=chartType==="pro"
         ? '<div class="pro-sign"><span>Date: '+esc(p["Exam Date"]||"")+'</span><b>Signature of the<br>Centre Superintendent</b></div>'
         : '<div class="roll-sign">'+signatures+'<footer>Full Signature of Centre Superintendent<br>with Official Seal</footer></div>';
@@ -7608,6 +7774,7 @@ window.addEventListener("DOMContentLoaded",()=>{
       ".p3-info{position:absolute;top:60mm;left:12mm;right:11mm;font:11pt/1.75 Arial,sans-serif}.p3-info div{white-space:nowrap}.p3-table{position:absolute;left:11mm;right:11mm;top:86mm}.p3-cont .p3-table{top:23mm}"+
       ".p3-table table{width:100%;border-collapse:collapse;table-layout:fixed}.p3-table th,.p3-table td{border:0.6pt solid #333;padding:0;text-align:center;vertical-align:middle;color:#111;background:white}.p3-table th{font:normal 11pt/1.12 Arial,sans-serif}.p3-table thead tr:nth-child(1){height:9mm}.p3-table thead tr:nth-child(2){height:7mm}.p3-table thead tr:nth-child(3){height:7mm}.p3-table tbody tr{height:13.6mm}.p3-table .p3-roll{font:bold 10pt 'Times New Roman',Times,serif}.p3-roll small{display:block;font:7pt Arial,sans-serif}.p3-note{font:10.5pt/1.35 Arial,sans-serif;margin:3mm 2mm 0}.p3-sign{position:absolute;bottom:15mm;left:12mm;right:12mm;display:flex;justify-content:space-between;align-items:flex-start;font:11pt/1.3 Arial,sans-serif}.p3-sign span:last-child{width:40mm}.p3-first .p3-sign{bottom:3mm;font-size:9pt}"+
       ".sheet.p3-sheet{font-family:Arial,sans-serif}.p3-school{font:bold 16pt/1.15 Arial,sans-serif;margin-top:1mm}.p3-title{font:bold 11pt Arial,sans-serif;margin-top:0}.p3-subtitle{font:bold 10.5pt Arial,sans-serif;margin-top:0.5mm}.p3-label{font:bold 10pt/1.05 Arial,sans-serif}.p3-heading{top:18mm}.p3-info{top:60mm;font:11pt/1.75 Arial,sans-serif}.p3-info>div:first-child,.p3-info-pair>span{overflow:hidden;white-space:nowrap}.p3-info>div:first-child span,.p3-info-pair i{font-style:normal;border-bottom:1px dotted #444}.p3-info-pair{display:flex;gap:2mm}.p3-info-pair>span:first-child{flex:3;min-width:0}.p3-info-pair>span:last-child{flex:2;min-width:0}.p3-info-pair:last-child>span:first-child{flex:4}.p3-info-pair:last-child>span:last-child{flex:1}.p3-info-pair i{font-size:9pt}.p3-table th,.p3-table td{border-left:0;border-right:0}.p3-table th:not(:last-child),.p3-table td:not(:last-child){border-right:0.6pt solid #333}.p3-table th{font:normal 11pt/1.12 Arial,sans-serif}.p3-sign{bottom:20mm;font:11pt/1.3 Arial,sans-serif}.p3-note{margin-top:3mm}"+
+      ".roll-sign{margin-top:8mm;gap:6mm;align-items:flex-end}.roll-duty-sign{margin-top:0;max-width:72%;flex:1}.roll-duty-row{display:grid;grid-template-columns:minmax(38mm,1fr) minmax(42mm,1fr);align-items:end;gap:4mm;min-height:9mm;padding:2mm 0;font-size:10pt}.roll-duty-row span{white-space:normal}.roll-sign footer{font-size:9pt;min-width:38mm;margin:0 0 2mm;text-align:right}"+
       "@media print{.sheet.p3-sheet{width:210mm!important;height:297mm!important;min-height:297mm!important;padding:0!important;margin:0!important;break-after:page}.sheet.p3-sheet:last-child{break-after:auto}}"+
       '</style></head><body>'+(pages||'<p style="color:white;text-align:center;padding:30px">Select a paper with saved rooms to preview.</p>')+'</body></html>';
   }
@@ -7679,12 +7846,23 @@ window.addEventListener("DOMContentLoaded",()=>{
     const chosen=streamKey(val("xcSeatStream"));
     return Boolean(chosen)&&(el("xcCrossStream").checked||streamKey(stuStream(s))===chosen);
   }
+  function boardHasSubject(s,p){
+    let subs=[];try{subs=JSON.parse(s["Subjects JSON"]||"[]");}catch(_){}
+    return subs.some(a=>streamKey(a.subject_name||a["Subject Name"])===streamKey(p["Subject Name"]));
+  }
+  function boardPool(){
+    const x=exam();if(!x)return [];
+    return (DB.exam_forms||[]).filter(f=>f["Exam ID"]===x["Exam ID"]&&f["Student Type"]===boardType&&f["Eligibility Status"]==="Eligible")
+      .map(f=>({...f,"Academic Session":x["Academic Session"],"Student Name":f["Student Name"]}));
+  }
+  function seatingPool(){return mode==="Class Exam"?(DB.students||[]):boardPool();}
   function candidates() {
     const x=exam(),p=schedule();if(!x||!p)return [];
     const cls=val("xcRoomClass"),sess=val("xcSeatSession"),used=usedSeats();
-    return (DB.students||[]).filter(s=>s["Admission No"]&&(!sess||stuSess(s)===normSess(sess))&&
+    return seatingPool().filter(s=>s["Admission No"]&&(!sess||stuSess(s)===normSess(sess))&&
+      (mode==="Class Exam"||boardHasSubject(s,p))&&
       (!cls||s.Class===cls)&&streamAllowed(s)&&!used.has(seatKey(studentRecord(s)))&&
-      (!el("xcOpted").checked||!p["Subject Name"]||(DB.student_subjects||[]).some(a=>String(a["Admission No"])===String(s["Admission No"])&&
+      (mode!=="Class Exam"||!el("xcOpted").checked||!p["Subject Name"]||(DB.student_subjects||[]).some(a=>String(a["Admission No"])===String(s["Admission No"])&&
         (!a["Academic Session"]||normSess(a["Academic Session"])===normSess(stuSess(s)))&&
         String(a["Subject Name"]).toLowerCase()===String(p["Subject Name"]).toLowerCase())))
       .sort((a,b)=>String(a["Roll No"]).localeCompare(String(b["Roll No"]),undefined,{numeric:true}));
@@ -7695,8 +7873,13 @@ window.addEventListener("DOMContentLoaded",()=>{
     for(let i=0;i<seatCap()&&list.length;i++)if(!seatMap.has(i))seatMap.set(i,list.shift());
     renderCandidates();
   }
+  const boardTypeWrap=document.createElement("div");
+  boardTypeWrap.innerHTML='<label>Board candidate type<select id="xcBoardType"><option>Regular</option><option>Ex-Regular</option></select></label>';
+  el("xcRoomForm").prepend(boardTypeWrap);
+  el("xcBoardType").onchange=()=>{boardType=val("xcBoardType");resetSeats();};
   function renderRoomControls() {
     const x=exam();
+    boardTypeWrap.hidden=mode==="Class Exam";el("xcBoardType").value=boardType;
     el("xcPaperClass").innerHTML=classOptions(); el("xcPaperClass").value=x?.["Target Class"]==="All Classes"?"":x?.["Target Class"]||"";
     const sessions=[...new Set([...(DB.sessions||[]),...(DB.students||[]).map(s=>stuSess(s))].filter(Boolean))];
     el("xcSeatSession").innerHTML='<option value="">All sessions</option>'+sessions.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
@@ -7719,7 +7902,8 @@ window.addEventListener("DOMContentLoaded",()=>{
   }
   function renderManual(){
     const box=el("xcManual"),used=usedSeats(),current=seatMap.get(manualSeat);
-    const list=(DB.students||[]).filter(s=>s["Admission No"]&&streamAllowed(s)&&!used.has(seatKey(studentRecord(s))));
+    const list=seatingPool().filter(s=>s["Admission No"]&&streamAllowed(s)&&
+      (mode==="Class Exam"||boardHasSubject(s,schedule()||{}))&&!used.has(seatKey(studentRecord(s))));
     box.hidden=false;box.innerHTML=`<div class="xc-manual-panel"><b>Manual seat assignment</b><label>Seat number</label><select id="xcManualIndex">${Array.from({length:seatCap()},(_,i)=>`<option value="${i}" ${i===manualSeat?"selected":""}>Seat ${i+1} · ${esc(seatMap.get(i)?.roll||"Empty")}</option>`).join("")}</select><label>Student from any session</label><select id="xcManualStudent"><option value="">Select student</option>${list.map(s=>{const k=seatKey(studentRecord(s));return `<option value="${esc(k)}" ${current&&seatKey(current)===k?"selected":""}>${esc(s["Roll No"])} · ${esc(s["Student Name"])} · ${esc(s.Class)} · ${esc(stuStream(s))} · ${esc(stuSess(s))}</option>`;}).join("")}</select><div class="row-actions"><button type="button" data-manual="assign">Assign</button><button type="button" data-manual="clear">Clear seat</button><button type="button" data-manual="close">Close</button></div></div>`;
   }
   function closeManual(){manualSeat=-1;el("xcManual").hidden=true;el("xcManual").innerHTML="";}
@@ -7740,9 +7924,9 @@ window.addEventListener("DOMContentLoaded",()=>{
   el("xcManual").onclick=e=>{
     const action=e.target.dataset.manual;if(!action)return;
     if(action==="assign"){
-      const k=el("xcManualStudent").value,s=(DB.students||[]).map(studentRecord).find(s=>seatKey(s)===k);
+      const k=el("xcManualStudent").value,s=seatingPool().map(studentRecord).find(s=>seatKey(s)===k);
       if(!s||usedSeats().has(k))return toast("Select an available student.");
-      const source=(DB.students||[]).find(t=>seatKey(studentRecord(t))===k);
+      const source=seatingPool().find(t=>seatKey(studentRecord(t))===k);
       if(!source||!streamAllowed(source))return toast("Select the paper stream or approve cross-stream seating.");
       for(const [i,t] of seatMap)if(seatKey(t)===k)seatMap.delete(i);
       seatMap.set(manualSeat,s);
@@ -7774,7 +7958,7 @@ window.addEventListener("DOMContentLoaded",()=>{
     const students=[...seatMap.entries()].sort((a,b)=>a[0]-b[0]).map(([i,s])=>({...s,seat:i+1}));
     const submit=el("xcRoomForm").querySelector('[type="submit"]');submit.disabled=true;
     try{
-      await work("room",x["Exam ID"],{scheduleId:p["Schedule ID"],room,capacity:cap,questionSets:val("xcSets"),stream:val("xcSeatStream"),crossStreamApproved:el("xcCrossStream").checked,inv1,inv2,rel,students},editingRoom);
+      await work("room",x["Exam ID"],{scheduleId:p["Schedule ID"],studentType:mode==="Class Exam"?"":boardType,room,capacity:cap,questionSets:val("xcSets"),stream:val("xcSeatStream"),crossStreamApproved:el("xcCrossStream").checked,inv1,inv2,rel,students},editingRoom);
       const next=String(Number(room)+1),keepSession=val("xcSeatSession"),keepClass=val("xcRoomClass"),keepPaper=val("xcPaper"),keepStream=val("xcSeatStream"),keepCross=el("xcCrossStream").checked;editingRoom="";seatMap.clear();closeManual();
       if(/^\d+$/.test(room))el("xcRoom").value=next;else el("xcRoom").value="";
       await refreshData();
@@ -7788,7 +7972,7 @@ window.addEventListener("DOMContentLoaded",()=>{
     const id=b.dataset.roomEdit||b.dataset.roomPrint||b.dataset.roomPro||b.dataset.roomDel;
     const r=rooms(x["Exam ID"]).find(a=>a.id===id); if (!r) return;
     if (b.dataset.roomEdit) {
-      editingRoom=id;setupSeatStream(r.stream||"");el("xcCrossStream").checked=Boolean(r.crossStreamApproved); el("xcRoom").value=r.room; el("xcCapacity").value=r.capacity;el("xcLayout").value=["40","56","24"].includes(String(r.capacity))?String(r.capacity):"custom";el("xcSets").value=r.questionSets??"";
+      editingRoom=id;if(r.studentType){boardType=r.studentType;el("xcBoardType").value=boardType;}setupSeatStream(r.stream||"");el("xcCrossStream").checked=Boolean(r.crossStreamApproved); el("xcRoom").value=r.room; el("xcCapacity").value=r.capacity;el("xcLayout").value=["40","56","24"].includes(String(r.capacity))?String(r.capacity):"custom";el("xcSets").value=r.questionSets??"";
       el("xcInv1").value=r.inv1||"";el("xcInv2").value=r.inv2||"";el("xcRel").value=r.rel||"";
       seatMap=new Map(r.students.map((s,i)=>[(s.seat||i+1)-1,{...s,session:s.session||x["Academic Session"]}])); closeManual(); renderCandidates(); return;
     }
@@ -7861,7 +8045,14 @@ window.addEventListener("DOMContentLoaded",()=>{
   document.querySelectorAll("[data-xmode]").forEach(b=>b.onclick=()=>setMode(b.dataset.xmode));
   document.querySelectorAll("[data-xview]").forEach(b=>b.onclick=()=>{
     const v=b.dataset.xview;
-    if (["marks","reportcard","fillup"].includes(v)) {
+    if(v==="fillup"){
+      if(mode==="Class Exam")return;
+      if(!board)board=window.createBoardExamWorkspace({exam,mode:()=>mode,meta,work,post,refreshData,
+        prepare:(paperId,type)=>{boardType=type;setView("prepare");el("xcPaper").value=paperId;el("xcCrossStream").checked=false;setupSeatStream();seatMap.clear();renderCandidates();renderRoomTable();showPrep("room");},
+        getType:()=>boardType,setType:t=>{boardType=t;},schedule:()=>{setView("prepare");showPrep("schedule");}});
+      setView("fillup");return;
+    }
+    if (["marks","reportcard"].includes(v)) {
       el("xcWorkspace").classList.add("hidden");el("xcLegacy").classList.remove("hidden");
       const current=exam();
       ACTIVE_EXAM_CAT=mode;el("exCat").value=mode;renderExamModule();
