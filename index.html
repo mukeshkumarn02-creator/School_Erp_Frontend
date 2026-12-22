@@ -6442,5 +6442,128 @@ window.addEventListener("DOMContentLoaded",()=>{
 })();
 
 </script>
+<!-- SUBJECT EXCEL ALLOTMENT -->
+<style>#sei-results[hidden]{display:none!important}</style>
+<script>
+/* Student subject allotment from the supplied roll-wise Excel format. */
+(()=>{
+ const host=document.getElementById("tab-student-subjects");
+ if(!host)return;
+ const panel=document.createElement("section");panel.className="card";panel.id="subject-excel-import";
+ panel.innerHTML=`<h3>Import Student Subjects from Excel</h3>
+ <p>Upload a roll-wise sheet with Roll No., Applicant Name, Compulsory and Elective columns. Review matches before saving.</p>
+ <div class="form-grid">
+ <div><label>Excel file</label><input type="file" id="sei-file" accept=".xlsx,.xls"></div>
+ <div><label>Worksheet</label><select id="sei-sheet"></select></div>
+ <div><label>Academic session</label><select id="sei-session"></select></div>
+ <div><label>Class</label><input id="sei-class" list="dlClasses" placeholder="Select or enter class"></div>
+ <div><label>Stream</label><select id="sei-stream"><option value="">Select stream</option><option>Science</option><option>Arts</option><option>Commerce</option><option>General</option><option>Vocational</option></select></div>
+ <div><label>Match Excel Roll No. to</label><select id="sei-key"><option value="Roll No">Student Roll No</option><option value="Admission No">Admission No</option></select></div>
+ <div><label>Existing assignments</label><select id="sei-mode"><option value="add">Add missing subjects</option><option value="replace">Replace with Excel subjects</option></select></div>
+ <div><label>Default max marks for new subjects</label><input id="sei-max" type="number" min="1" value="100"></div>
+ <div><label>Default pass marks for new subjects</label><input id="sei-pass" type="number" min="0" value="33"></div>
+ </div>
+ <p><label><input id="sei-master" type="checkbox" checked style="width:auto"> Create missing Subject Master entries</label></p>
+ <div class="row-actions"><button type="button" class="btn" id="sei-preview">Preview matches</button>
+ <button type="button" class="btn btn-ok" id="sei-save" disabled>Save selected allotments</button></div>
+ <p id="sei-status" role="status"></p>
+ <div class="table-wrap" id="sei-results" hidden style="max-height:340px;overflow:auto"><table data-no-excel="true"><thead><tr><th>Include</th><th>Roll No.</th><th>Applicant</th><th>Subjects</th><th>Match</th></tr></thead><tbody id="sei-rows"></tbody></table></div>`;
+ host.prepend(panel);
+ const e=id=>document.getElementById("sei-"+id),norm=v=>String(v??"").trim().toLowerCase().replace(/\s+/g," ");
+ let workbook=null,plan=[],busy=false;
+ const message=t=>e("status").textContent=t;
+ const reset=()=>{plan=[];e("save").disabled=true;e("results").hidden=true;e("rows").replaceChildren();};
+ const sessions=()=>{e("session").replaceChildren();[...new Set([DB.activeSession,...(DB.sessions||[])].filter(Boolean))].forEach(s=>e("session").add(new Option(s,s)));};
+ sessions();
+ e("file").onchange=async()=>{
+   reset();workbook=null;e("sheet").replaceChildren();const f=e("file").files[0];if(!f)return;
+   if(typeof XLSX==="undefined"){message("Excel reader unavailable. Check the connection and reload.");return;}
+   try{
+     workbook=XLSX.read(await f.arrayBuffer(),{type:"array"});
+     workbook.SheetNames.forEach(s=>e("sheet").add(new Option(s,s)));
+     if(/science|\bsc\b/i.test(f.name))e("stream").value="Science";
+     else if(/arts/i.test(f.name))e("stream").value="Arts";
+     else e("stream").value="";
+     sessions();message("File loaded. Select the correct class and session, then preview.");
+   }catch(err){message("Unable to read Excel: "+err.message);}
+ };
+ ["sheet","session","class","stream","key","mode","max","pass","master"].forEach(id=>e(id).addEventListener("input",()=>{reset();message("Settings changed. Preview again.");}));
+ function preview(){
+   reset();
+   const cls=e("class").value.trim(),stream=e("stream").value,sess=e("session").value;
+   const max=Number(e("max").value),pass=Number(e("pass").value);
+   if(!workbook||!cls||!stream||!sess){message("Choose a file, class, stream and session first.");return;}
+   if(!(max>0&&pass>=0&&pass<=max)){message("Enter valid max and pass marks.");return;}
+   const grid=XLSX.utils.sheet_to_json(workbook.Sheets[e("sheet").value],{header:1,defval:"",raw:false});
+   const head=grid.findIndex(row=>row.some(c=>/^roll\s*no\.?$/i.test(String(c).trim()))&&row.some(c=>/^(applicant|student)\s*name$/i.test(String(c).trim())));
+   if(head<0){message("Roll No. and Applicant Name headers were not found.");return;}
+   const headers=grid[head].map(norm),ri=headers.findIndex(h=>/^roll\s*no\.?$/.test(h)),ni=headers.findIndex(h=>/^(applicant|student)\s*name$/.test(h));
+   const subCols=headers.map((h,i)=>({h,i})).filter(x=>/^(compulsory|elective)(?:[\s-]*\d+)?$/.test(x.h));
+   if(!subCols.length){message("No Compulsory or Elective columns found.");return;}
+   const students=(DB.students||[]).filter(s=>norm(stuSess(s))===norm(sess)&&norm(s.Class)===norm(cls)&&norm(stuStream(s))===norm(stream));
+   const seen=new Map();
+   plan=grid.slice(head+1).map((row,i)=>{
+     const roll=String(row[ri]||"").trim(),name=String(row[ni]||"").trim();
+     const subjects=[...new Map(subCols.filter(c=>String(row[c.i]||"").trim()).map(c=>{
+       const n=String(row[c.i]).trim();return [norm(n),{subject_name:n,max_marks:max,pass_marks:pass,subject_type:c.h.startsWith("compulsory")?"Core":"Elective"}];
+     })).values()];
+     if(!roll&&!name&&!subjects.length)return null;
+     const matches=students.filter(s=>norm(s[e("key").value])===norm(roll)&&roll);
+     let reason=!roll?"Missing identifier":matches.length!==1?(matches.length?"Ambiguous identifier":"No matching student"):norm(matches[0]["Student Name"])!==norm(name)?"Name mismatch":!subjects.length?"No subjects":"Ready";
+     const student=matches.length===1?matches[0]:null;
+     if(student){const k=norm(student["Admission No"]);seen.set(k,(seen.get(k)||0)+1);}
+     return {roll,name,subjects,student,reason,row:head+i+2};
+   }).filter(Boolean);
+   plan.forEach(p=>{if(p.student&&seen.get(norm(p.student["Admission No"]))>1)p.reason="Duplicate student in file";});
+   const tbody=e("rows");
+   plan.forEach((p,i)=>{
+     const tr=document.createElement("tr");
+     tr.innerHTML=`<td><input type="checkbox" style="width:auto" data-index="${i}" ${p.reason==="Ready"?"checked":"disabled"}></td><td>${esc(p.roll)}</td><td>${esc(p.name)}</td><td>${esc(p.subjects.map(s=>s.subject_name).join(", "))}</td><td>${esc(p.reason)}</td>`;
+     tbody.append(tr);
+   });
+   const ready=plan.filter(p=>p.reason==="Ready").length;
+   e("results").hidden=false;e("save").disabled=!ready;message(`${ready} ready · ${plan.length-ready} skipped. Review before saving.`);
+ }
+ e("preview").onclick=()=>{try{preview();}catch(err){reset();message("Preview failed: "+err.message);}};
+ e("save").onclick=async()=>{
+   if(busy)return;
+   const selected=[...e("rows").querySelectorAll("input:checked")].map(x=>plan[Number(x.dataset.index)]).filter(p=>p?.reason==="Ready");
+   if(!selected.length)return;
+   const mode=e("mode").value,cls=e("class").value.trim(),stream=e("stream").value,sess=e("session").value;
+   if(!confirm(`Save subjects for ${selected.length} students? ${mode==="replace"?"Existing assignments will be replaced.":"Existing assignments will be kept."}`))return;
+   busy=true;panel.querySelectorAll("button,input,select").forEach(x=>x.disabled=true);
+   let done=0;
+   try{
+     const master=new Map();
+     selected.forEach(p=>p.subjects.forEach(s=>master.set(norm(s.subject_name),s)));
+     const existing=(DB.subjects||[]).filter(s=>norm(s.Class)===norm(cls)&&(norm(s.Stream)===norm(stream)||norm(s.Stream)==="all"));
+     master.forEach((s,k)=>{
+       const old=existing.find(x=>norm(x["Subject Name"])===k);
+       if(old)master.set(k,{...s,subject_code:old["Subject Code"]||"",max_marks:Number(old["Max Marks"])||s.max_marks,pass_marks:Number(old["Pass Marks"])||s.pass_marks});
+     });
+     if(e("master").checked){
+       const missing=[...master.values()].filter(s=>!existing.some(x=>norm(x["Subject Name"])===norm(s.subject_name))).map(s=>({...s,class_name:cls,stream}));
+       if(missing.length){const r=await bulkSaveSubjectsWithFallback(missing);if(!r.success)throw Error(r.error||"Subject Master save failed");}
+     }
+     const groups=new Map();
+     selected.forEach(p=>{
+       const subs=p.subjects.map(s=>master.get(norm(s.subject_name))).sort((a,b)=>norm(a.subject_name).localeCompare(norm(b.subject_name)));
+       const k=subs.map(s=>norm(s.subject_name)).join("|");
+       if(!groups.has(k))groups.set(k,{subs,students:[]});
+       groups.get(k).students.push({admission_no:p.student["Admission No"],student_name:p.student["Student Name"],class_name:p.student.Class,academic_session:sess});
+     });
+     for(const g of groups.values()){
+       message(`Saving ${done} / ${selected.length} students…`);
+       const r=await apiPost({action:"bulk_assign_student_subjects",school_id:DB.school_id,academic_session:sess,mode,students:g.students,subjects:g.subs});
+       if(!r.success)throw Error(r.error||"Allotment save failed");
+       done+=g.students.length;
+     }
+     reset();message(`Saved ${done} student allotments.`);await loadAllData();
+   }catch(err){reset();message(`Stopped after ${done} students. ${err.message}. Refresh data and preview before retrying.`);await loadAllData();}
+   finally{busy=false;panel.querySelectorAll("button,input,select").forEach(x=>x.disabled=false);e("save").disabled=!plan.length;}
+ };
+})();
+
+</script>
 </body>
 </html>
