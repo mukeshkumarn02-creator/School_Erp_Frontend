@@ -725,6 +725,13 @@ body:not(.dark-blue-theme) #modal360Student .sp-field b{color:#203950}
 body:not(.dark-blue-theme) #modal360Student .sp-table th{background:#dcebf8;color:#234768}
 body:not(.dark-blue-theme) #modal360Student .sp-table tbody tr:nth-child(even){background:#f1f6fb}
 
+#modal360Student .sp-mark-compact .sp-mark-picker{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#modal360Student .sp-mark-compact .sp-mark-picker label{display:flex;align-items:center;gap:7px;font-size:12px}
+#modal360Student .sp-mark-compact select{width:min(340px,60vw);max-width:100%;padding:6px 9px;font-size:12px}
+#modal360Student .sp-mark-compact .sp-mark-picker small{color:var(--sp-muted);font-size:11px}
+#modal360Student .sp-mark-compact [data-sp-mark-grid]:not(:empty){margin-top:10px}
+#modal360Student .sp-mark-compact [data-sp-mark-status]:empty{display:none}
+
 </style>
 <style>#sei-results[hidden]{display:none!important}</style>
 <!-- LOCAL QR -->
@@ -2100,6 +2107,33 @@ if(typeof window!=="undefined"&&!window.qrcode){
 body.dark-blue-theme .xm-table th{background:#263e58;color:#dceafb}
 
 </style>
+<!-- SCHEDULED PAPERS -->
+<script>
+/* Scheduled papers eligible for a student's mark entry. */
+window.getScheduledStudentPapers=function(s,x,assigned){
+  if(!s||!x)return [];
+  const key=v=>String(v??"").trim().toLowerCase().replace(/\s+/g," ");
+  const all=v=>["","all","all classes","all streams","*"].includes(key(v));
+  const cls=v=>{
+    const t=key(v).replace(/^(class|grade|standard|std\.?)\s*/,"");
+    const m=t.match(/^(xii|xi|x|ix|viii|vii|vi|v|iv|iii|ii|i|1[0-2]|[1-9])(?:st|nd|rd|th)?(?:$|\s|[-/])/);
+    const roman={i:1,ii:2,iii:3,iv:4,v:5,vi:6,vii:7,viii:8,ix:9,x:10,xi:11,xii:12};
+    return m?String(roman[m[1]]||Number(m[1])):t;
+  };
+  const classMatch=v=>all(v)||cls(v)===cls(s.Class);
+  const streamMatch=v=>all(v)||key(v)===key(stuStream(s));
+  if(normSess(x["Academic Session"])!==stuSess(s)||!classMatch(x["Target Class"])||!streamMatch(x.Stream))return [];
+  const names=new Set((assigned||[]).map(a=>key(a["Subject Name"])).filter(Boolean)),seen=new Set();
+  return (DB.exam_schedules||[]).filter(p=>{
+    const name=key(p["Subject Name"]),date=String(p["Exam Date"]||"").trim();
+    if(String(p["Exam ID"]||"")!==String(x["Exam ID"]||"")||!x["Exam ID"]||!name||!date)return false;
+    if(p["Academic Session"]&&normSess(p["Academic Session"])!==normSess(x["Academic Session"]))return false;
+    if(!classMatch(p.Class)||!streamMatch(p.Stream)||(names.size&&!names.has(name))||seen.has(name))return false;
+    seen.add(name);return true;
+  });
+};
+
+</script>
 </head>
 <body class="v3-classic-horizontal v4-office-excel">
 
@@ -4950,6 +4984,7 @@ function renderStudents(){
 }
 
 function quickSearch360FromDash(){
+  if(window.openStudent360Search){window.openStudent360Search($("dashQuickStuSearch").value);return;}
   const q=($("dashQuickStuSearch").value||"").trim().toLowerCase();
   if(!q)return toast("Name, Admission No ya Mobile enter karein.");
   const s=DB.students.find(x=>[x["Admission No"],x["Student Name"],x["Mobile No"],x["Roll No"]].some(v=>String(v||"").toLowerCase().includes(q)));
@@ -8191,7 +8226,7 @@ window.addEventListener("DOMContentLoaded",()=>{
  el("md-quick-actions").innerHTML=actions.map(([label,icon,tone,page],i)=>`<button type="button" data-md-action="${i}"><span class="md-quick-icon" style="--tone:${tone}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[icon]}"/></svg></span>${label}</button>`).join("");
  root.querySelectorAll("[data-md-action]").forEach(b=>b.onclick=()=>{
   const i=Number(b.dataset.mdAction),page=actions[i][3];
-  if(i===0){el("dashQuickStuSearch").focus();return;}
+  if(i===0){window.openStudent360Search();return;}
   go(page);
   if(page==="fees"&&window.openOfficeFeeCollection)window.openOfficeFeeCollection();
   if(i===1&&window.switchStudentMainTab)window.switchStudentMainTab("tab-admission-form");
@@ -8300,21 +8335,35 @@ window.addEventListener("DOMContentLoaded",()=>{
    }
  }
  function renderMarksForm(host,s,d){
-   const exams=(DB.exam_setups||[]).filter(x=>normSess(x["Academic Session"])===stuSess(s)&&
-     (!x["Target Class"]||["all","all classes",String(s.Class).toLowerCase()].includes(String(x["Target Class"]).toLowerCase()))&&
-     (!x.Stream||["all","general",String(stuStream(s)).toLowerCase()].includes(String(x.Stream).toLowerCase())));
-   const box=document.createElement("section");box.className="sp-panel";
-   box.innerHTML=`<h3>Mark entry</h3><label>Examination <select data-sp-exam><option value="">Select exam</option>${exams.map((x,i)=>`<option value="${i}">${esc(x["Exam Name"])} · ${esc(x["Exam Category"])}</option>`).join("")}</select></label>
+   const key=v=>String(v??"").trim().toLowerCase().replace(/\s+/g," ");
+   const classKey=v=>{
+     const t=key(v).replace(/^(class|grade|standard|std\.?)\s*/,"");
+     const m=t.match(/^(xii|xi|x|ix|viii|vii|vi|v|iv|iii|ii|i|1[0-2]|[1-9])(?:st|nd|rd|th)?(?:$|\s|[-/])/);
+     if(!m)return t;
+     const roman={i:1,ii:2,iii:3,iv:4,v:5,vi:6,vii:7,viii:8,ix:9,x:10,xi:11,xii:12};
+     return String(roman[m[1]]||Number(m[1]));
+   };
+   const all=v=>["","all","all classes","all streams","any","*"].includes(key(v));
+   const exams=(DB.exam_setups||[]).filter(x=>
+     normSess(x["Academic Session"])===stuSess(s) &&
+     (all(x["Target Class"])||classKey(x["Target Class"])===classKey(s.Class)) &&
+     (all(x.Stream)||key(x.Stream)===key(stuStream(s)))
+   );
+   const box=document.createElement("section");box.className="sp-panel sp-mark-compact";
+   box.innerHTML=`<div class="sp-mark-picker"><strong>Mark entry</strong><label>Examination <select data-sp-exam><option value="">Select exam</option>${exams.map((x,i)=>`<option value="${i}">${esc(x["Exam Name"])} · ${esc(x["Exam Category"]||"Exam")}</option>`).join("")}</select></label><small>${value(stuSess(s))} · Class ${value(s.Class)} · ${value(stuStream(s))}</small></div>
+   ${exams.length?"":'<p class="sp-empty">No matching exam setup for this session, class and stream. Check Examination → Exam Setup or sync data.</p>'}
    <div data-sp-mark-grid></div><p data-sp-mark-status role="status"></p>`;
    host.prepend(box);
    const select=box.querySelector("[data-sp-exam]"),grid=box.querySelector("[data-sp-mark-grid]"),status=box.querySelector("[data-sp-mark-status]");
    function load(){
      const ex=select.value===""?null:exams[Number(select.value)];grid.replaceChildren();if(!ex)return;
-     if(!d.subs.length){grid.innerHTML='<p class="sp-empty">Assign subjects before entering marks.</p>';return;}
+     const papers=window.getScheduledStudentPapers(s,ex,d.subs);
+     if(!papers.length){grid.innerHTML='<p class="sp-empty">No dated subject schedule for this student. Save the exam date and subject in Prepare Exam first.</p>';return;}
      grid.innerHTML=`<div class="sp-table"><table><thead><tr><th>Subject</th><th>Max marks</th><th>Theory</th><th>Practical</th><th>Total</th></tr></thead><tbody>
-     ${d.subs.map((sub,i)=>{
+     ${papers.map((paper,i)=>{
+       const sub=d.subs.find(a=>String(a["Subject Name"]||"").trim().toLowerCase()===String(paper["Subject Name"]).trim().toLowerCase())||{"Subject Name":paper["Subject Name"],"Max Marks":Number(paper["Max Theory"]||0)+Number(paper["Max Practical"]||0),"Pass Marks":paper["Pass Marks"]};
        const old=d.get("exams").find(m=>m["Exam Name"]===ex["Exam Name"]&&m["Exam Category"]===ex["Exam Category"]&&m.Subject===sub["Subject Name"]);
-       const max=Number(old?.["Max Marks"]||sub["Max Marks"]||100);
+       const max=Number(old?.["Max Marks"]||((Number(paper["Max Theory"]||0)+Number(paper["Max Practical"]||0)))||sub["Max Marks"]||100);
        return `<tr data-mark-index="${i}"><td>${value(sub["Subject Name"])}</td><td>${max}</td><td><input type="number" min="0" max="${max}" step="any" data-theory value="${old?Number(old["Theory Marks"]||0):""}"></td><td><input type="number" min="0" max="${max}" step="any" data-practical value="${old?Number(old["Practical Marks"]||0):""}"></td><td data-sum>${old?Number(old["Marks Obtained"]||0):"—"}</td></tr>`;
      }).join("")}</tbody></table></div><div class="sp-actions"><button type="button" class="btn btn-ok btn-sm" data-save-marks>Save marks</button><button type="button" class="btn btn-out btn-sm" data-print-marks>Print marksheet</button></div>`;
      grid.querySelectorAll("tr[data-mark-index]").forEach(tr=>tr.oninput=()=>{
@@ -8322,7 +8371,7 @@ window.addEventListener("DOMContentLoaded",()=>{
      });
      grid.querySelector("[data-save-marks]").onclick=async()=>{
        const marks=[...grid.querySelectorAll("tr[data-changed]")].map(tr=>{
-         const sub=d.subs[Number(tr.dataset.markIndex)],max=Number(sub["Max Marks"]||100);
+         const paper=papers[Number(tr.dataset.markIndex)],sub=d.subs.find(a=>String(a["Subject Name"]||"").trim().toLowerCase()===String(paper["Subject Name"]).trim().toLowerCase())||{"Subject Name":paper["Subject Name"]},max=Number(paper["Max Theory"]||0)+Number(paper["Max Practical"]||0)||Number(sub["Max Marks"]||100);
          return {admission_no:s["Admission No"],student_name:s["Student Name"],class_name:s.Class,subject:sub["Subject Name"],max_marks:max,pass_marks:Number(sub["Pass Marks"]||max*.33),theory_marks:Number(tr.querySelector("[data-theory]").value||0),practical_marks:Number(tr.querySelector("[data-practical]").value||0)};
        });
        if(!marks.length){status.textContent="Enter or change marks first.";return;}
@@ -8345,6 +8394,7 @@ window.addEventListener("DOMContentLoaded",()=>{
      };
    }
    select.onchange=load;
+   if(exams.length===1){select.value="0";load();}
  }
  function printDocument(html,title){
    const w=window.open("","_blank","width=850,height=750");if(!w)return toast("Allow the print window.");
@@ -8673,7 +8723,7 @@ window.addEventListener("DOMContentLoaded",()=>{
  function init(){
    if(pane)return;
    pane=document.createElement("div");pane.id="xmWorkspace";pane.className="xc-pane hidden";
-   pane.innerHTML='<section class="xm-banner"><h2>Class-wise & Subject-wise Marks Entry</h2><p>Load students, enter all subject marks and preview the marksheet.</p></section>'+
+   pane.innerHTML='<section class="xm-banner"><h2>Class-wise & Subject-wise Marks Entry</h2><p>Enter marks for subjects with a saved exam date and schedule.</p></section>'+
    '<section class="xm-panel"><div class="xm-filters"><label>Academic session<select id="xmSession"></select></label><label>Class<select id="xmClass"></select></label><label>Stream<select id="xmStream"></select></label><label>Examination<select id="xmExam"></select></label></div>'+
    '<div class="xm-actions"><button class="btn" id="xmLoad">Load Students</button><button class="btn btn-ok" id="xmPublish">Publish results</button><button class="btn btn-out" id="xmUnpublish">Unpublish</button><b id="xmStatus"></b></div><p id="xmExamHint" role="status"></p></section>'+
    '<section class="xm-panel"><label>Search student<input id="xmSearch" placeholder="Name / roll / admission"></label><p id="xmCount"></p><div class="xm-table"><table><thead><tr><th>Roll</th><th>Student</th><th>Admission</th><th>Class / Stream</th><th>Subjects</th><th>Status</th><th>Actions</th></tr></thead><tbody id="xmRows"></tbody></table></div></section>';
@@ -8744,22 +8794,18 @@ window.addEventListener("DOMContentLoaded",()=>{
    el("xmRows").innerHTML=visible.map(({s,i})=>'<tr><td>'+esc(s["Roll No"])+'</td><td><b>'+esc(s["Student Name"])+'</b></td><td>'+esc(s["Admission No"])+'</td><td>'+esc(s.Class)+' / '+esc(stuStream(s))+'</td><td>'+subjects(s,x).length+'</td><td>'+ (marksFor(s,x).length?"Entered":"Pending")+'</td><td><button class="btn btn-ok btn-sm" data-xm-action="edit" data-index="'+i+'">Mark Entry</button> <button class="btn btn-sm" data-xm-action="preview" data-index="'+i+'">Marksheet</button></td></tr>').join("")||'<tr><td colspan="7">Select filters and load students.</td></tr>';
  }
  function subjects(s,x){
-   let list=getAssignedSubsForStudent(s)||[];
-   if(!list.length)list=(DB.subjects||[]).filter(r=>["","all",key(s.Class)].includes(key(r.Class))&&["","all",key(stuStream(s))].includes(key(r.Stream)));
-   const seen=new Set();
-   return list.filter(r=>{const k=key(r["Subject Name"]);if(!k||seen.has(k))return false;seen.add(k);return true;}).map(r=>{
-     const paper=(DB.exam_schedules||[]).find(p=>p["Exam ID"]===x["Exam ID"]&&key(p["Subject Name"])===key(r["Subject Name"])&&
-       (!p.Stream||key(p.Stream)==="all"||key(p.Stream)===key(stuStream(s))));
-     let max=paper?Number(paper["Max Theory"]||0)+Number(paper["Max Practical"]||0):0;
-     if(!max){const setup=(DB.exam_work_records||[]).find(w=>w["Record Type"]==="setup"&&w["Exam ID"]===x["Exam ID"]);let d={};try{d=JSON.parse(setup?.["Data JSON"]||"{}");}catch(_){}max=Number(d.max||r["Max Marks"]||100);}
-     return {name:r["Subject Name"],code:r["Subject Code"]||"",max,pass:paper?Number(paper["Pass Marks"]):Math.round(max*.33)};
+   const assigned=getAssignedSubsForStudent(s)||[];
+   return window.getScheduledStudentPapers(s,x,assigned).map(p=>{
+     const sub=assigned.find(a=>key(a["Subject Name"])===key(p["Subject Name"]));
+     const max=Number(p["Max Theory"]||0)+Number(p["Max Practical"]||0);
+     return {name:p["Subject Name"],code:sub?.["Subject Code"]||"",max:max||Number(sub?.["Max Marks"]||100),pass:Number(p["Pass Marks"]??Math.round((max||100)*.33))};
    });
  }
  function closeEditor(){popup?.remove();popup=null;}
  function openEditor(s){
    const x=exam();if(!x)return;
    const list=subjects(s,x),old=marksFor(s,x);
-   if(!list.length)return toast("Assign subjects to this student first.");
+   if(!list.length)return toast("No dated subject schedule for this student. Save the exam schedule first.");
    closeEditor();popup=document.createElement("div");popup.className="xm-overlay";
    popup.innerHTML='<section class="xm-dialog" role="dialog" aria-modal="true"><header><b>'+esc(s["Student Name"])+' · Roll '+esc(s["Roll No"])+'</b><small>'+esc(x["Exam Name"])+' · '+esc(x["Academic Session"])+' · '+esc(stuStream(s))+'</small></header>'+
      '<div class="xm-table"><table><thead><tr><th>Subject</th><th>Code</th><th>Max marks</th><th>Marks obtained</th><th>Grade</th></tr></thead><tbody>'+
@@ -8833,6 +8879,50 @@ window.addEventListener("DOMContentLoaded",()=>{
    options(el("xmSession"),sessions);refreshExams();drawRows();
  };
  document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(preview){preview.remove();preview=null;}else if(popup)closeEditor();}});
+})();
+
+</script>
+<!-- STUDENT 360 SEARCH -->
+<script>
+/* Student 360 quick profile search */
+(()=>{
+ const overlay=document.createElement("div");
+ overlay.id="student360Search";
+ overlay.className="s360-search-overlay";
+ overlay.hidden=true;
+ overlay.innerHTML='<section class="s360-search-box" role="dialog" aria-modal="true" aria-labelledby="s360-search-title"><header><strong id="s360-search-title">🔍 Student 360° Quick Profile Search</strong><button type="button" data-s360-close aria-label="Close">×</button></header><div class="s360-search-body"><label for="s360-query">Search student by Name, Admission No, PEN No, or Roll No to open their complete 360° profile.</label><input id="s360-query" type="search" placeholder="Type student name, PEN no, or Adm No..." autocomplete="off"><div class="s360-search-count" aria-live="polite"></div><div class="s360-search-list"></div></div></section>';
+ document.body.appendChild(overlay);
+ const input=overlay.querySelector("input"),list=overlay.querySelector(".s360-search-list"),count=overlay.querySelector(".s360-search-count");
+ let matches=[],previous=null;
+ const safe=v=>esc(String(v??""));
+ function render(){
+   const query=input.value.trim().toLowerCase();
+   const active=normSess(DB.activeSession);
+   const all=Array.isArray(DB.students)?DB.students:[];
+   matches=all.filter(s=>[s["Student Name"],s["Admission No"],s["PEN No"],s["Roll No"]].some(v=>String(v||"").toLowerCase().includes(query)));
+   matches.sort((a,b)=>Number(stuSess(b)===active)-Number(stuSess(a)===active)||String(a["Student Name"]||"").localeCompare(String(b["Student Name"]||"")));
+   count.textContent=matches.length+" student"+(matches.length===1?"":"s");
+   list.innerHTML=matches.map((s,i)=>'<div class="s360-search-row"><div><b>'+safe(s["Student Name"]||"Unnamed student")+'</b><small>Class '+safe(s.Class||"—")+' - '+safe(s.Section||"—")+' | Adm: <strong>'+safe(s["Admission No"]||"—")+'</strong> | PEN: <strong>'+safe(s["PEN No"]||"—")+'</strong> | Roll: '+safe(s["Roll No"]||"—")+' · '+safe(stuSess(s)||"")+'</small></div><button type="button" data-s360-index="'+i+'">👁 Open 360°</button></div>').join("")||'<p class="s360-search-empty">No matching students found.</p>';
+   list.scrollTop=0;
+ }
+ function close(restore=true){overlay.hidden=true;if(restore&&previous?.isConnected)previous.focus();}
+ window.openStudent360Search=(query="")=>{previous=document.activeElement;input.value=String(query||"");render();overlay.hidden=false;input.focus();};
+ input.addEventListener("input",render);
+ overlay.querySelector("[data-s360-close]").onclick=()=>close();
+ overlay.addEventListener("click",e=>{
+   if(e.target===overlay){close();return;}
+   const b=e.target.closest("[data-s360-index]");if(!b)return;
+   const s=matches[Number(b.dataset.s360Index)];if(s){close(false);show360ModalForStudentObj(s);}
+ });
+ overlay.addEventListener("keydown",e=>{
+   if(e.key==="Escape"){e.preventDefault();close();}
+   if(e.key==="Enter"&&e.target===input&&matches.length===1){e.preventDefault();close(false);show360ModalForStudentObj(matches[0]);}
+   if(e.key==="Tab"){
+     const focusable=[...overlay.querySelectorAll("button,input")];
+     if(e.shiftKey&&document.activeElement===focusable[0]){e.preventDefault();focusable.at(-1).focus();}
+     else if(!e.shiftKey&&document.activeElement===focusable.at(-1)){e.preventDefault();focusable[0].focus();}
+   }
+ });
 })();
 
 </script>
