@@ -7490,8 +7490,24 @@ window.addEventListener("DOMContentLoaded",()=>{
       const info=chartType==="pro"
         ? '<section class="info pro-info"><div>Name of the Centre: <b>'+esc(name)+'</b></div><div>Date: <b>'+esc(p["Exam Date"]||"")+'</b> &nbsp; Subject: <b>'+esc(p["Subject Name"]||"")+'</b> &nbsp; Sitting: <b>'+esc(p["Shift/Time"]||"")+'</b></div><div>Name of the Examination: <b>'+esc(x["Exam Name"])+'</b></div></section>'
         : '<section class="info roll-info"><div class="centre-line"><b>Centre: '+esc(name.toUpperCase())+' &nbsp; '+esc(district?"District: "+district.toUpperCase():"")+'</b></div><div>Examination: '+esc(x["Exam Name"])+' &nbsp; Date: '+esc(p["Exam Date"]||"—")+' &nbsp; Sitting: '+esc(p["Shift/Time"]||"—")+'</div><div>Stream: '+esc(p.Stream||x.Stream||"All")+' &nbsp; Subject &amp; Paper: '+esc(p["Subject Name"]||"—")+' &nbsp; Time: '+esc(p["Shift/Time"]||"—")+'</div><div class="room-line"><b>Room: '+esc(r.room)+' &nbsp; Capacity: '+cap+' &nbsp; Candidates: '+students.length+'</b></div><div class="room-line"><b>Layout: '+esc("(4×"+(cap===56?3:cap===24?1:2)+")+2 · Row-"+rows+" · Capacity "+cap)+'</b></div></section>';
-      const chunks=chartType==="pro"?Array.from({length:Math.max(1,Math.ceil(students.length/14))},(_,i)=>students.slice(i*14,(i+1)*14)):[students];
+      const chunks=chartType==="pro"?Array.from({length:Math.max(1,Math.ceil(students.length/12))},(_,i)=>students.slice(i*12,(i+1)*12)):[students];
       return chunks.map((chunk,part)=>{
+      if(chartType==="pro"){
+        const dateText=v=>{const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+"-"+m[2]+"-"+m[1]:String(v||"");};
+        const last=part===chunks.length-1;
+        const proHeader=part===0?'<div class="p3-heading"><div class="p3-label">Examination &nbsp;&nbsp; (C)</div><div class="p3-school">'+esc(name.toUpperCase())+'</div><div class="p3-district">'+esc(district?"DISTRICT: "+district.toUpperCase()+", ODISHA":"")+'</div><div class="p3-title">PROFORMA - III</div><div class="p3-subtitle">ATTENDANCE-CUM-PAPER DISTRIBUTION FORM</div></div>'+
+          '<div class="p3-info"><div>Name of the Centre &nbsp;'+esc(name)+'</div><div>Date: &nbsp;'+esc(dateText(p["Exam Date"]))+' &nbsp;&nbsp;&nbsp;&nbsp; Subject: &nbsp;'+esc(p["Subject Name"]||"")+'</div><div>Name of the Examination &nbsp;'+esc(x["Exam Name"])+' &nbsp;&nbsp;&nbsp; Sitting: '+esc(p["Shift/Time"]||"")+'</div></div>':"";
+        const tableHead='<colgroup><col style="width:11.7%"><col style="width:10%"><col style="width:10.8%"><col style="width:31.2%"><col style="width:12.4%">'+(inv?'<col style="width:23.9%">':'')+'</colgroup>'+
+          '<thead><tr><th rowspan="2">Roll No.</th><th colspan="2">Sl. No. of the<br>answer book used</th><th rowspan="2">Full Name Signature of<br>the Candidate</th><th rowspan="2">Time*</th>'+(inv?'<th rowspan="2">Signature of<br>Invigilator</th>':'')+'</tr><tr><th>Main</th><th>Addl.</th></tr><tr>'+
+          Array.from({length:inv?6:5},(_,i)=>'<th>'+String(i+1)+'</th>').join("")+'</tr></thead>';
+        const body=Array.from({length:12},(_,i)=>{
+          const student=chunk[i],set=student&&setsOn&&sets?questionSet((student.seat||part*12+i+1)-1,cap,sets):"";
+          return '<tr><td class="p3-roll">'+esc(student?.roll||"")+(set?'<small>SET-'+esc(set)+'</small>':'')+'</td><td></td><td></td><td></td><td></td>'+(inv?'<td></td>':'')+'</tr>';
+        }).join("");
+        return '<article class="sheet p3-sheet '+(part===0?'p3-first':'p3-cont')+'">'+proHeader+
+          '<div class="p3-table"><table>'+tableHead+'<tbody>'+body+'</tbody></table><div class="p3-note">* Time in Column-5 should be noted when the candidate hands over the answer book before the warning bell &nbsp; is given.</div></div>'+
+          (last?'<div class="p3-sign"><span>Date: &nbsp;'+esc(dateText(p["Exam Date"]))+'</span><span>Signature of the<br>Centre Superintendent</span></div>':'')+'</article>';
+      }
       let table="";
       if(chartType==="pro"){
         const hasSet=Boolean(setsOn&&sets);
@@ -7522,6 +7538,11 @@ window.addEventListener("DOMContentLoaded",()=>{
     frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><style>'+
       '@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{margin:0;background:#141e2e;color:#111;font-family:'+ "'Times New Roman',Times,serif" +';font-size:10px} .sheet{width:190mm;min-height:260mm;margin:10px auto;background:white;padding:8mm;position:relative;box-shadow:0 2px 12px #0005;break-after:page}header{text-align:center;position:relative;font-size:13px}header aside{position:absolute;right:0;top:0;border:1px solid;padding:4px;max-width:25%;font-size:9px}header h2{font-size:13px;margin:5px 0}.info{line-height:1.5;margin:9px 0}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px solid #333;padding:4px;text-align:center}.roll td{height:15mm}.seat-top{display:flex;justify-content:space-between;font-size:8px}.roll strong,.roll small{display:block}.roll small{font-size:8px}.pro td{height:12mm}.pro th{font-size:9px}.sign{margin-top:12px;line-height:1.7}footer{text-align:right;margin-top:8px;font-weight:bold}.page-no{text-align:center;margin-top:8px;font-size:9px}@media print{body{background:white}.sheet{width:100%;min-height:0;margin:0;padding:0;box-shadow:none}.sheet:last-child{break-after:auto}}'+
       " .sheet{width:210mm;min-height:297mm;padding:10mm;font-family:'Times New Roman',Times,serif;color:#111;font-size:10px}\n.roll-head{padding:0 25mm 0 0;font-size:13px;font-weight:bold;line-height:1.15}\n.roll-head aside{width:24mm;max-width:none;padding:3px;text-align:center;border:1px solid #222;font-size:9px}\n.roll-head aside span,.roll-head aside b{display:block}.roll-head h2,.pro-head h2{font-size:12px;margin:3px 0}\n.roll-info{line-height:1.4;margin:8px 0 4px;font-size:9px}.centre-line,.room-line{font-size:11px}\n.roll{border-collapse:separate;border-spacing:2px}.roll td{border:1px solid #333;height:12mm;padding:2px 4px;vertical-align:middle}\n.roll .seat-top{font-size:8px;line-height:1}.roll strong{font-size:11px}.roll small{font-size:8px;text-transform:uppercase}\n.sign{font-size:10px;line-height:1.5;max-width:65%;font-weight:bold}.sign div{white-space:nowrap}\nfooter{font-size:10px;line-height:1.2}.page-no{font-size:9px}\n.pro-head{font-size:13px;line-height:1.2}.pro-head .exam-label{text-align:left;font-size:10px}.pro-head h2 small{font-size:10px;text-decoration:underline}\n.roll-sign,.pro-sign{display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px}.roll-sign footer{margin-left:auto}.pro-sign{font-size:10px;margin-top:20px}.pro-note{font-size:9px}.pro-info{font-size:10px;line-height:1.7}.pro th,.pro td{border:1px solid #333}.pro td{height:12mm}.pro th{font-size:9px}\n@media print{body{zoom:1!important}.roll,.roll td,.pro td,.pro th{print-color-adjust:exact}.sheet{width:100%!important;padding:0!important;margin:0!important;min-height:0!important;box-shadow:none}}\n" +
+      "@page{size:A4 portrait;margin:0} .sheet.p3-sheet{width:210mm;height:297mm;min-height:297mm;padding:0;position:relative;background:white;color:#111;font-family:'Times New Roman',Times,serif;overflow:hidden;break-after:page}"+
+      ".p3-heading{position:absolute;top:18mm;left:12mm;right:12mm;text-align:center;line-height:1.15}.p3-label{text-align:left;font: bold 11pt Arial,sans-serif}.p3-school{font-size:14pt;font-weight:bold;margin-top:1.5mm}.p3-district{font-size:9pt}.p3-title{font-weight:bold;font-size:12pt;margin-top:2mm}.p3-subtitle{font-size:10.5pt;font-weight:bold;text-decoration:underline;margin-top:1mm}"+
+      ".p3-info{position:absolute;top:60mm;left:12mm;right:11mm;font:11pt/1.75 Arial,sans-serif}.p3-info div{white-space:nowrap}.p3-table{position:absolute;left:11mm;right:11mm;top:86mm}.p3-cont .p3-table{top:23mm}"+
+      ".p3-table table{width:100%;border-collapse:collapse;table-layout:fixed}.p3-table th,.p3-table td{border:0.6pt solid #333;padding:0;text-align:center;vertical-align:middle;color:#111;background:white}.p3-table th{font:normal 11pt/1.12 Arial,sans-serif}.p3-table thead tr:nth-child(1){height:9mm}.p3-table thead tr:nth-child(2){height:7mm}.p3-table thead tr:nth-child(3){height:7mm}.p3-table tbody tr{height:13.6mm}.p3-table .p3-roll{font:bold 10pt 'Times New Roman',Times,serif}.p3-roll small{display:block;font:7pt Arial,sans-serif}.p3-note{font:10.5pt/1.35 Arial,sans-serif;margin:3mm 2mm 0}.p3-sign{position:absolute;bottom:15mm;left:12mm;right:12mm;display:flex;justify-content:space-between;align-items:flex-start;font:11pt/1.3 Arial,sans-serif}.p3-sign span:last-child{width:40mm}.p3-first .p3-sign{bottom:3mm;font-size:9pt}"+
+      "@media print{.sheet.p3-sheet{width:210mm!important;height:297mm!important;min-height:297mm!important;padding:0!important;margin:0!important;break-after:page}.sheet.p3-sheet:last-child{break-after:auto}}"+
       '</style></head><body>'+(pages||'<p style="color:white;text-align:center;padding:30px">Select a paper with saved rooms to preview.</p>')+'</body></html>';
   }
   function printRoom(r,pro){
@@ -8612,6 +8633,209 @@ window.addEventListener("DOMContentLoaded",()=>{
 })();
 
 </script>
+<!-- EXAM MARKS WORKSPACE -->
+<script>
+(function(){
+ const el=id=>document.getElementById(id), esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const key=v=>String(v||"").trim().toLowerCase();
+ const grade=p=>p>=91?"A1":p>=81?"A2":p>=71?"B1":p>=61?"B2":p>=51?"C1":p>=41?"C2":p>=33?"D":"E";
+ let pane,loaded=[],selectedExam="",popup=null,preview=null;
+ function publication(id){
+   const r=(DB.exam_work_records||[]).find(r=>r["Record Type"]==="publication"&&r["Exam ID"]===id);
+   let data={};try{data=JSON.parse(r?.["Data JSON"]||"{}");}catch(_){}
+   return {id:r?.["Record ID"]||"",published:data.published===true};
+ }
+ function setPublication(id,recordId,published){
+   DB.exam_work_records=DB.exam_work_records||[];
+   const row={"Record ID":recordId,"Exam ID":id,"Record Type":"publication","Data JSON":JSON.stringify({published})};
+   const i=DB.exam_work_records.findIndex(r=>r["Record ID"]===recordId);
+   if(i<0)DB.exam_work_records.push(row);else DB.exam_work_records[i]=row;
+ }
+ let marksOpen=false;
+ const category=v=>{
+   const k=key(v).replace(/[^a-z0-9]/g,"");
+   if(["classexam","classexamination","class","internal","internalassessment"].includes(k))return "Class Exam";
+   if(["chse","chseexam","chseexamination","ahsexam"].includes(k))return "CHSE Exam";
+   if(["hsc","hscexam","hscexamination"].includes(k))return "HSC Exam";
+   return String(v||"").trim();
+ };
+ function mode(){return document.querySelector("[data-xmode].active")?.dataset.xmode||"Class Exam";}
+ function examList(){return (DB.exam_setups||[]).filter(x=>x["Exam ID"]&&x["Exam Name"]);}
+ function exam(){return examList().find(x=>String(x["Exam ID"])===el("xmExam").value);}
+ function marksFor(s,x){
+   return (DB.exams||[]).filter(r=>key(r["Admission No"])===key(s["Admission No"])&&
+     normSess(r["Academic Session"])===normSess(x["Academic Session"])&&key(r["Exam Name"])===key(x["Exam Name"])&&key(r["Exam Category"])===key(x["Exam Category"]));
+ }
+ function options(node,values,all){
+   const old=node.value;node.innerHTML=(all?'<option value="">'+esc(all)+'</option>':"")+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");
+   if(values.includes(old))node.value=old;
+ }
+ function init(){
+   if(pane)return;
+   pane=document.createElement("div");pane.id="xmWorkspace";pane.className="xc-pane hidden";
+   pane.innerHTML='<section class="xm-banner"><h2>Class-wise & Subject-wise Marks Entry</h2><p>Load students, enter all subject marks and preview the marksheet.</p></section>'+
+   '<section class="xm-panel"><div class="xm-filters"><label>Academic session<select id="xmSession"></select></label><label>Class<select id="xmClass"></select></label><label>Stream<select id="xmStream"></select></label><label>Examination<select id="xmExam"></select></label></div>'+
+   '<div class="xm-actions"><button class="btn" id="xmLoad">Load Students</button><button class="btn btn-ok" id="xmPublish">Publish results</button><button class="btn btn-out" id="xmUnpublish">Unpublish</button><b id="xmStatus"></b></div><p id="xmExamHint" role="status"></p></section>'+
+   '<section class="xm-panel"><label>Search student<input id="xmSearch" placeholder="Name / roll / admission"></label><p id="xmCount"></p><div class="xm-table"><table><thead><tr><th>Roll</th><th>Student</th><th>Admission</th><th>Class / Stream</th><th>Subjects</th><th>Status</th><th>Actions</th></tr></thead><tbody id="xmRows"></tbody></table></div></section>';
+   el("xcWorkspace").append(pane);
+   ["xmSession","xmClass","xmStream"].forEach(id=>el(id).onchange=()=>{if(id==="xmSession")refreshExams();loaded=[];drawRows();});
+   el("xmExam").onchange=()=>{loaded=[];drawRows();};
+   el("xmLoad").onclick=load;el("xmSearch").oninput=drawRows;
+   el("xmRows").onclick=e=>{const b=e.target.closest("[data-xm-action]");if(!b)return;
+     const s=loaded[Number(b.dataset.index)];if(!s)return;
+     if(b.dataset.xmAction==="edit")openEditor(s);else openPreview(s);
+   };
+   el("xmPublish").onclick=()=>publish(true);el("xmUnpublish").onclick=()=>publish(false);
+ }
+ function refreshExams(){
+   const session=normSess(el("xmSession").value),old=el("xmExam").value||selectedExam;
+   const all=examList().filter(x=>normSess(x["Academic Session"])===session);
+   const preferred=all.filter(x=>category(x["Exam Category"])===category(mode()));
+   const list=preferred.length?preferred:all;
+   el("xmExam").innerHTML='<option value="">Select examination</option>'+list.map(x=>
+     '<option value="'+esc(x["Exam ID"])+'">'+esc(x["Exam Name"])+' · '+esc(x["Exam Category"]||"Exam")+' · '+esc(x["Target Class"]||"All classes")+'</option>').join("");
+   if(list.some(x=>String(x["Exam ID"])===String(old)))el("xmExam").value=old;
+   else if(list.length)el("xmExam").value=list[0]["Exam ID"];
+   const hint=el("xmExamHint");
+   hint.textContent=!list.length?"No saved examinations for this session. Select another session or create an exam in Exam Setup.":
+     !preferred.length?"Showing examinations from other categories for this session.":"";
+ }
+ function open(){
+   init();marksOpen=true;el("xcLegacy").classList.add("hidden");el("xcWorkspace").classList.remove("hidden");
+   document.querySelectorAll("#xcWorkspace .xc-pane").forEach(p=>p.classList.add("hidden"));pane.classList.remove("hidden");
+   el("xcExamPicker").classList.add("hidden");
+   document.querySelectorAll("[data-xview]").forEach(b=>b.classList.toggle("active",b.dataset.xview==="marks"));
+   const all=examList(),current=all.find(x=>String(x["Exam ID"])===String(el("xcExam").value));
+   const sessions=[...new Set([DB.activeSession,...(DB.sessions||[]),...all.map(x=>normSess(x["Academic Session"]))].map(normSess).filter(Boolean))];
+   options(el("xmSession"),sessions);
+   const modeExams=all.filter(x=>category(x["Exam Category"])===category(mode()));
+   const available=modeExams.length?modeExams:all;
+   const preferredSession=current?normSess(current["Academic Session"]):"";
+   const active=normSess(DB.activeSession);
+   const chosen=available.some(x=>String(x["Exam ID"])===String(current?.["Exam ID"]))?preferredSession:
+     available.some(x=>normSess(x["Academic Session"])===active)?active:
+     [...available].map(x=>normSess(x["Academic Session"])).sort().reverse()[0]||active;
+   el("xmSession").value=sessions.includes(chosen)?chosen:active;
+   options(el("xmClass"),[...new Set((DB.students||[]).map(s=>s.Class).filter(Boolean))],"All classes");
+   options(el("xmStream"),[...new Set((DB.students||[]).map(stuStream).filter(Boolean))],"All streams");
+   selectedExam=current?.["Exam ID"]||"";refreshExams();loaded=[];drawRows();
+ }
+ function load(){
+   const x=exam(),cls=el("xmClass").value,str=el("xmStream").value;
+   if(!x)return toast("Select an examination.");
+   selectedExam=x["Exam ID"];
+   loaded=(DB.students||[]).filter(s=>stuSess(s)===normSess(x["Academic Session"])&&(!cls||s.Class===cls)&&(!str||key(stuStream(s))===key(str))&&
+     (!x["Target Class"]||["all","all classes",key(s.Class)].includes(key(x["Target Class"])))&&
+     (!x.Stream||["all",key(stuStream(s))].includes(key(x.Stream))));
+   drawRows();
+ }
+ function drawRows(){
+   const x=exam();if(!x){
+     el("xmRows").innerHTML='<tr><td colspan="7">No examination selected.</td></tr>';
+     el("xmCount").textContent="";el("xmStatus").textContent="";
+     el("xmPublish").disabled=true;el("xmUnpublish").disabled=true;return;
+   }
+   const q=key(el("xmSearch").value),pub=publication(x["Exam ID"]);
+   el("xmStatus").textContent=pub.published?"Published":"Unpublished";
+   el("xmPublish").disabled=pub.published;el("xmUnpublish").disabled=!pub.published;
+   const visible=loaded.map((s,i)=>({s,i})).filter(({s})=>!q||[s["Student Name"],s["Roll No"],s["Admission No"]].some(v=>key(v).includes(q)));
+   const entered=loaded.filter(s=>marksFor(s,x).length).length;
+   el("xmCount").textContent=loaded.length+" students · "+entered+" with marks · "+(loaded.length-entered)+" pending";
+   el("xmRows").innerHTML=visible.map(({s,i})=>'<tr><td>'+esc(s["Roll No"])+'</td><td><b>'+esc(s["Student Name"])+'</b></td><td>'+esc(s["Admission No"])+'</td><td>'+esc(s.Class)+' / '+esc(stuStream(s))+'</td><td>'+subjects(s,x).length+'</td><td>'+ (marksFor(s,x).length?"Entered":"Pending")+'</td><td><button class="btn btn-ok btn-sm" data-xm-action="edit" data-index="'+i+'">Mark Entry</button> <button class="btn btn-sm" data-xm-action="preview" data-index="'+i+'">Marksheet</button></td></tr>').join("")||'<tr><td colspan="7">Select filters and load students.</td></tr>';
+ }
+ function subjects(s,x){
+   let list=getAssignedSubsForStudent(s)||[];
+   if(!list.length)list=(DB.subjects||[]).filter(r=>["","all",key(s.Class)].includes(key(r.Class))&&["","all",key(stuStream(s))].includes(key(r.Stream)));
+   const seen=new Set();
+   return list.filter(r=>{const k=key(r["Subject Name"]);if(!k||seen.has(k))return false;seen.add(k);return true;}).map(r=>{
+     const paper=(DB.exam_schedules||[]).find(p=>p["Exam ID"]===x["Exam ID"]&&key(p["Subject Name"])===key(r["Subject Name"])&&
+       (!p.Stream||key(p.Stream)==="all"||key(p.Stream)===key(stuStream(s))));
+     let max=paper?Number(paper["Max Theory"]||0)+Number(paper["Max Practical"]||0):0;
+     if(!max){const setup=(DB.exam_work_records||[]).find(w=>w["Record Type"]==="setup"&&w["Exam ID"]===x["Exam ID"]);let d={};try{d=JSON.parse(setup?.["Data JSON"]||"{}");}catch(_){}max=Number(d.max||r["Max Marks"]||100);}
+     return {name:r["Subject Name"],code:r["Subject Code"]||"",max,pass:paper?Number(paper["Pass Marks"]):Math.round(max*.33)};
+   });
+ }
+ function closeEditor(){popup?.remove();popup=null;}
+ function openEditor(s){
+   const x=exam();if(!x)return;
+   const list=subjects(s,x),old=marksFor(s,x);
+   if(!list.length)return toast("Assign subjects to this student first.");
+   closeEditor();popup=document.createElement("div");popup.className="xm-overlay";
+   popup.innerHTML='<section class="xm-dialog" role="dialog" aria-modal="true"><header><b>'+esc(s["Student Name"])+' · Roll '+esc(s["Roll No"])+'</b><small>'+esc(x["Exam Name"])+' · '+esc(x["Academic Session"])+' · '+esc(stuStream(s))+'</small></header>'+
+     '<div class="xm-table"><table><thead><tr><th>Subject</th><th>Code</th><th>Max marks</th><th>Marks obtained</th><th>Grade</th></tr></thead><tbody>'+
+     list.map((r,i)=>{const m=old.find(o=>key(o.Subject)===key(r.name));return '<tr><td>'+esc(r.name)+'</td><td>'+esc(r.code)+'</td><td>'+r.max+'</td><td><input type="number" min="0" max="'+r.max+'" step="0.01" data-mark="'+i+'" value="'+(m?esc(m["Marks Obtained"]):"")+'"></td><td data-grade="'+i+'">'+(m?esc(m.Grade):"—")+'</td></tr>';}).join("")+'</tbody></table></div>'+
+     '<footer><span role="status" class="xm-message">Enter marks above.</span><button class="btn btn-ok" data-save="0">Save All Marks</button><button class="btn" data-save="1">Save & Preview Marksheet</button><button class="btn btn-out" data-close>Cancel</button></footer></section>';
+   document.body.append(popup);
+   popup.onclick=async e=>{
+     if(e.target===popup||e.target.closest("[data-close]"))return closeEditor();
+     const b=e.target.closest("[data-save]");if(!b)return;
+     const inputs=[...popup.querySelectorAll("[data-mark]")],msg=popup.querySelector(".xm-message");
+     if(inputs.some((v,i)=>v.value===""||Number(v.value)<0||Number(v.value)>list[i].max)){msg.textContent="Enter valid marks for every subject.";return;}
+     const marks=list.map((r,i)=>{
+       const prior=old.find(o=>key(o.Subject)===key(r.name)),obt=Number(inputs[i].value),pr=Math.min(Number(prior?.["Practical Marks"]||0),obt);
+       return {admission_no:s["Admission No"],student_name:s["Student Name"],class_name:s.Class,subject:r.name,max_marks:r.max,pass_marks:r.pass,theory_marks:obt-pr,practical_marks:pr};
+     });
+     popup.querySelectorAll("button").forEach(b=>b.disabled=true);msg.textContent="Saving…";
+     try{
+       const res=await apiPost({action:"save_marks",school_id:DB.school_id,academic_session:x["Academic Session"],exam_category:x["Exam Category"],exam_name:x["Exam Name"],marks});
+       if(!res.success)throw Error(res.error||"Save failed");
+       DB.exams=(DB.exams||[]).filter(r=>!old.includes(r));
+       marks.forEach(m=>{const obt=Number(m.theory_marks)+Number(m.practical_marks);DB.exams.push({"Academic Session":x["Academic Session"],"Exam Category":x["Exam Category"],"Exam Name":x["Exam Name"],"Admission No":m.admission_no,"Student Name":m.student_name,Class:m.class_name,Subject:m.subject,"Max Marks":m.max_marks,"Theory Marks":m.theory_marks,"Practical Marks":m.practical_marks,"Marks Obtained":obt,Grade:grade(obt/m.max_marks*100),Result:obt>=m.pass_marks?"Pass":"Needs Improvement"});});
+       const pub=publication(x["Exam ID"]);if(pub.id)setPublication(x["Exam ID"],pub.id,false);
+       const show=b.dataset.save==="1";closeEditor();drawRows();if(show)openPreview(s);
+     }catch(err){msg.textContent=err.message;popup?.querySelectorAll("button").forEach(b=>b.disabled=false);}
+   };
+   popup.oninput=e=>{if(e.target.dataset.mark===undefined)return;const i=Number(e.target.dataset.mark),v=e.target.value;popup.querySelector('[data-grade="'+i+'"]').textContent=v===""?"—":grade(Number(v)/list[i].max*100);};
+   popup.querySelector("input").focus();
+ }
+ async function publish(flag){
+   const x=exam();if(!x)return toast("Select an examination.");
+   if(flag&&!(DB.exams||[]).some(r=>key(r["Exam Name"])===key(x["Exam Name"])&&normSess(r["Academic Session"])===normSess(x["Academic Session"])&&key(r["Exam Category"])===key(x["Exam Category"])))return toast("Save marks before publishing.");
+   if(!confirm(flag?"Publish results for this entire examination to the student app?":"Unpublish this examination's results?"))return;
+   const pub=publication(x["Exam ID"]);
+   try{const r=await apiPost({action:"save_exam_work_record",school_id:DB.school_id,record:{type:"publication",exam_id:x["Exam ID"],id:pub.id,data:{published:flag}}});
+     if(!r.success)throw Error(r.error||"Save failed");setPublication(x["Exam ID"],r.record_id,flag);drawRows();toast(flag?"Results published.":"Results unpublished.");
+   }catch(err){toast(err.message);}
+ }
+ function openPreview(s){
+   const x=exam();if(!x)return;const rows=marksFor(s,x);if(!rows.length)return toast("Save marks before preview.");
+   preview?.remove();preview=document.createElement("div");preview.className="xm-overlay xm-preview";
+   preview.innerHTML='<section class="xm-preview-box"><header><b>Marksheet Preview</b><button data-zoom="-1">−</button><span data-zoom-label>100%</span><button data-zoom="1">+</button><button data-orient>Portrait / Landscape</button><button data-print>Print Now</button><button data-close>Close</button></header><iframe title="Marksheet preview"></iframe></section>';
+   document.body.append(preview);let zoom=100,land=false;const frame=preview.querySelector("iframe");
+   function write(){
+     const max=rows.reduce((a,r)=>a+Number(r["Max Marks"]),0),obt=rows.reduce((a,r)=>a+Number(r["Marks Obtained"]),0),pct=max?obt/max*100:0;
+     const school=DB.school||{},logo=school["School Logo Data"]?'<img src="'+esc(school["School Logo Data"])+'">':"";
+     frame.srcdoc='<!doctype html><html><head><style>@page{size:A4 '+(land?"landscape":"portrait")+';margin:12mm}*{box-sizing:border-box}body{margin:0;background:#182234;font:12px Arial,sans-serif;color:#182b40}.paper{width:'+(land?"270":"190")+'mm;min-height:'+(land?"180":"265")+'mm;margin:12px auto;padding:9mm;background:white;border:1px solid #385d97}.brand{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;border-bottom:2px solid #385d97;padding:8px}.brand img{width:50px;height:50px;object-fit:contain}h2,h3{margin:5px 0;text-align:center;color:#23497c}.bio,.result{background:#eef3f8;padding:12px;margin:12px 0}.bio{display:flex;justify-content:space-between}.bio img{width:50px;height:65px;object-fit:cover}table{width:100%;border-collapse:collapse}th,td{padding:9px 5px;text-align:center}th{background:#20334c;color:white}tbody tr:nth-child(even){background:#f0f4f8}.result{background:#e4f4ed;color:#216345}.sign{display:flex;justify-content:space-between;margin-top:45px}footer{margin-top:30px;font-size:9px;color:#63768b}@media print{body{background:white;zoom:1!important}.paper{width:100%;min-height:0;margin:0;border:0;padding:0}th,td,.result{print-color-adjust:exact}}</style></head><body><article class="paper"><div class="brand">'+logo+'<div><h2>'+esc(school["School Name"]||"School")+'</h2>'+esc(school.Address||"")+'</div></div><h3>'+esc(x["Exam Name"])+' · STATEMENT OF MARKS</h3><center>Academic Session '+esc(x["Academic Session"])+'</center><div class="bio"><div>Student: <b>'+esc(s["Student Name"])+'</b><br>Roll: '+esc(s["Roll No"])+'<br>Father: '+esc(s["Father Name"])+'</div><div>Class: '+esc(s.Class)+'<br>Stream: '+esc(stuStream(s))+'<br>Admission: '+esc(s["Admission No"])+'</div>'+(s["Student Photo"]?'<img src="'+esc(s["Student Photo"])+'">':"")+'</div><table><thead><tr><th>#</th><th>Subject</th><th>Max</th><th>Obtained</th><th>Percentage</th><th>Grade</th></tr></thead><tbody>'+
+       rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.Subject)+'</td><td>'+esc(r["Max Marks"])+'</td><td>'+esc(r["Marks Obtained"])+'</td><td>'+(Number(r["Marks Obtained"])/Number(r["Max Marks"])*100).toFixed(1)+'%</td><td>'+esc(r.Grade)+'</td></tr>').join("")+
+       '<tr><th colspan="2">Total</th><th>'+max+'</th><th>'+obt+'</th><th>'+pct.toFixed(1)+'%</th><th>'+grade(pct)+'</th></tr></tbody></table><div class="result"><b>Overall result: '+(rows.every(r=>r.Result==="Pass")?"Passed":"Needs Improvement")+'</b><br>Total '+obt+' / '+max+' · Aggregate '+pct.toFixed(1)+'% · Grade '+grade(pct)+'</div><div class="sign"><span>Class Teacher</span><span>Exam In-Charge</span><span>Principal & Seal</span></div><footer>Academic Statement · '+esc(x["Academic Session"])+'</footer></article></body></html>';
+   }
+   const apply=()=>{if(frame.contentDocument?.body)frame.contentDocument.body.style.zoom=zoom+"%";preview.querySelector("[data-zoom-label]").textContent=zoom+"%";};
+   frame.onload=apply;write();
+   preview.onclick=e=>{const b=e.target.closest("button");if(!b)return;
+     if(b.hasAttribute("data-close")){preview.remove();preview=null;}
+     else if(b.dataset.zoom){zoom=Math.min(200,Math.max(25,zoom+Number(b.dataset.zoom)*25));apply();}
+     else if(b.hasAttribute("data-orient")){land=!land;write();}
+     else if(b.hasAttribute("data-print"))frame.contentWindow.print();
+   };
+ }
+ document.addEventListener("click",e=>{
+   const nav=e.target.closest("[data-xview],[data-xmode]");
+   if(nav&&nav.dataset.xview!=="marks")marksOpen=false;
+   const b=e.target.closest('[data-xview="marks"]');if(!b)return;
+   e.preventDefault();e.stopImmediatePropagation();open();
+ },true);
+ const refreshCenter=window.refreshExamCenter;
+ window.refreshExamCenter=function(){
+   if(!marksOpen){if(refreshCenter)refreshCenter();return;}
+   if(!pane||pane.classList.contains("hidden"))return;
+   const previous=el("xmExam").value;selectedExam=previous;
+   const all=examList(),sessions=[...new Set([...(DB.sessions||[]),...all.map(x=>normSess(x["Academic Session"])),el("xmSession").value].map(normSess).filter(Boolean))];
+   options(el("xmSession"),sessions);refreshExams();drawRows();
+ };
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(preview){preview.remove();preview=null;}else if(popup)closeEditor();}});
+})();
+
+</script>
 <!-- SUBJECT EXCEL ALLOTMENT -->
 <script>
 /* Student subject allotment from the supplied roll-wise Excel format. */
@@ -8738,173 +8962,6 @@ window.addEventListener("DOMContentLoaded",()=>{
    }catch(err){reset();message(`Stopped after ${done} students. ${err.message}. Refresh data and preview before retrying.`);await loadAllData();}
    finally{task?.end();busy=false;panel.querySelectorAll("button,input,select").forEach(x=>x.disabled=false);e("save").disabled=!plan.length;}
  };
-})();
-
-</script>
-<!-- EXAM MARKS WORKSPACE -->
-<script>
-(function(){
- const el=id=>document.getElementById(id), esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
- const key=v=>String(v||"").trim().toLowerCase();
- const grade=p=>p>=91?"A1":p>=81?"A2":p>=71?"B1":p>=61?"B2":p>=51?"C1":p>=41?"C2":p>=33?"D":"E";
- let pane,loaded=[],selectedExam="",popup=null,preview=null;
- function publication(id){
-   const r=(DB.exam_work_records||[]).find(r=>r["Record Type"]==="publication"&&r["Exam ID"]===id);
-   let data={};try{data=JSON.parse(r?.["Data JSON"]||"{}");}catch(_){}
-   return {id:r?.["Record ID"]||"",published:data.published===true};
- }
- function setPublication(id,recordId,published){
-   DB.exam_work_records=DB.exam_work_records||[];
-   const row={"Record ID":recordId,"Exam ID":id,"Record Type":"publication","Data JSON":JSON.stringify({published})};
-   const i=DB.exam_work_records.findIndex(r=>r["Record ID"]===recordId);
-   if(i<0)DB.exam_work_records.push(row);else DB.exam_work_records[i]=row;
- }
- function examList(){
-   const mode=document.querySelector("[data-xmode].active")?.dataset.xmode||"Class Exam";
-   return (DB.exam_setups||[]).filter(x=>x["Exam Category"]===mode);
- }
- function exam(){return examList().find(x=>x["Exam ID"]===el("xmExam").value);}
- function marksFor(s,x){
-   return (DB.exams||[]).filter(r=>key(r["Admission No"])===key(s["Admission No"])&&
-     normSess(r["Academic Session"])===normSess(x["Academic Session"])&&key(r["Exam Name"])===key(x["Exam Name"])&&key(r["Exam Category"])===key(x["Exam Category"]));
- }
- function options(node,values,all){
-   const old=node.value;node.innerHTML=(all?'<option value="">'+esc(all)+'</option>':"")+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");
-   if(values.includes(old))node.value=old;
- }
- function init(){
-   if(pane)return;
-   pane=document.createElement("div");pane.id="xmWorkspace";pane.className="xc-pane hidden";
-   pane.innerHTML='<section class="xm-banner"><h2>Class-wise & Subject-wise Marks Entry</h2><p>Load students, enter all subject marks and preview the marksheet.</p></section>'+
-   '<section class="xm-panel"><div class="xm-filters"><label>Academic session<select id="xmSession"></select></label><label>Class<select id="xmClass"></select></label><label>Stream<select id="xmStream"></select></label><label>Examination<select id="xmExam"></select></label></div>'+
-   '<div class="xm-actions"><button class="btn" id="xmLoad">Load Students</button><button class="btn btn-ok" id="xmPublish">Publish results</button><button class="btn btn-out" id="xmUnpublish">Unpublish</button><b id="xmStatus"></b></div></section>'+
-   '<section class="xm-panel"><label>Search student<input id="xmSearch" placeholder="Name / roll / admission"></label><p id="xmCount"></p><div class="xm-table"><table><thead><tr><th>Roll</th><th>Student</th><th>Admission</th><th>Class / Stream</th><th>Subjects</th><th>Status</th><th>Actions</th></tr></thead><tbody id="xmRows"></tbody></table></div></section>';
-   el("xcWorkspace").append(pane);
-   ["xmSession","xmClass","xmStream"].forEach(id=>el(id).onchange=()=>{if(id==="xmSession")refreshExams();loaded=[];drawRows();});
-   el("xmExam").onchange=()=>{loaded=[];drawRows();};
-   el("xmLoad").onclick=load;el("xmSearch").oninput=drawRows;
-   el("xmRows").onclick=e=>{const b=e.target.closest("[data-xm-action]");if(!b)return;
-     const s=loaded[Number(b.dataset.index)];if(!s)return;
-     if(b.dataset.xmAction==="edit")openEditor(s);else openPreview(s);
-   };
-   el("xmPublish").onclick=()=>publish(true);el("xmUnpublish").onclick=()=>publish(false);
- }
- function refreshExams(){
-   const list=examList().filter(x=>normSess(x["Academic Session"])===normSess(el("xmSession").value));
-   el("xmExam").innerHTML='<option value="">Select examination</option>'+list.map(x=>'<option value="'+esc(x["Exam ID"])+'">'+esc(x["Exam Name"])+'</option>').join("");
-   if(list.some(x=>x["Exam ID"]===selectedExam))el("xmExam").value=selectedExam;
-   else if(list.length)el("xmExam").value=list[0]["Exam ID"];
- }
- function open(){
-   init();el("xcLegacy").classList.add("hidden");el("xcWorkspace").classList.remove("hidden");
-   document.querySelectorAll("#xcWorkspace .xc-pane").forEach(p=>p.classList.add("hidden"));pane.classList.remove("hidden");
-   el("xcExamPicker").classList.add("hidden");
-   document.querySelectorAll("[data-xview]").forEach(b=>b.classList.toggle("active",b.dataset.xview==="marks"));
-   const sessions=[...new Set([DB.activeSession,...(DB.sessions||[])].filter(Boolean))];
-   options(el("xmSession"),sessions);el("xmSession").value=DB.activeSession;
-   options(el("xmClass"),[...new Set((DB.students||[]).map(s=>s.Class).filter(Boolean))],"All classes");
-   options(el("xmStream"),[...new Set((DB.students||[]).map(stuStream).filter(Boolean))],"All streams");
-   selectedExam=el("xcExam").value;refreshExams();loaded=[];drawRows();
- }
- function load(){
-   const x=exam(),cls=el("xmClass").value,str=el("xmStream").value;
-   if(!x)return toast("Select an examination.");
-   selectedExam=x["Exam ID"];
-   loaded=(DB.students||[]).filter(s=>stuSess(s)===normSess(x["Academic Session"])&&(!cls||s.Class===cls)&&(!str||key(stuStream(s))===key(str))&&
-     (!x["Target Class"]||["all","all classes",key(s.Class)].includes(key(x["Target Class"])))&&
-     (!x.Stream||["all",key(stuStream(s))].includes(key(x.Stream))));
-   drawRows();
- }
- function drawRows(){
-   const x=exam();if(!x)return;
-   const q=key(el("xmSearch").value),pub=publication(x["Exam ID"]);
-   el("xmStatus").textContent=pub.published?"Published":"Unpublished";
-   el("xmPublish").disabled=pub.published;el("xmUnpublish").disabled=!pub.published;
-   const visible=loaded.map((s,i)=>({s,i})).filter(({s})=>!q||[s["Student Name"],s["Roll No"],s["Admission No"]].some(v=>key(v).includes(q)));
-   const entered=loaded.filter(s=>marksFor(s,x).length).length;
-   el("xmCount").textContent=loaded.length+" students · "+entered+" with marks · "+(loaded.length-entered)+" pending";
-   el("xmRows").innerHTML=visible.map(({s,i})=>'<tr><td>'+esc(s["Roll No"])+'</td><td><b>'+esc(s["Student Name"])+'</b></td><td>'+esc(s["Admission No"])+'</td><td>'+esc(s.Class)+' / '+esc(stuStream(s))+'</td><td>'+subjects(s,x).length+'</td><td>'+ (marksFor(s,x).length?"Entered":"Pending")+'</td><td><button class="btn btn-ok btn-sm" data-xm-action="edit" data-index="'+i+'">Mark Entry</button> <button class="btn btn-sm" data-xm-action="preview" data-index="'+i+'">Marksheet</button></td></tr>').join("")||'<tr><td colspan="7">Select filters and load students.</td></tr>';
- }
- function subjects(s,x){
-   let list=getAssignedSubsForStudent(s)||[];
-   if(!list.length)list=(DB.subjects||[]).filter(r=>["","all",key(s.Class)].includes(key(r.Class))&&["","all",key(stuStream(s))].includes(key(r.Stream)));
-   const seen=new Set();
-   return list.filter(r=>{const k=key(r["Subject Name"]);if(!k||seen.has(k))return false;seen.add(k);return true;}).map(r=>{
-     const paper=(DB.exam_schedules||[]).find(p=>p["Exam ID"]===x["Exam ID"]&&key(p["Subject Name"])===key(r["Subject Name"])&&
-       (!p.Stream||key(p.Stream)==="all"||key(p.Stream)===key(stuStream(s))));
-     let max=paper?Number(paper["Max Theory"]||0)+Number(paper["Max Practical"]||0):0;
-     if(!max){const setup=(DB.exam_work_records||[]).find(w=>w["Record Type"]==="setup"&&w["Exam ID"]===x["Exam ID"]);let d={};try{d=JSON.parse(setup?.["Data JSON"]||"{}");}catch(_){}max=Number(d.max||r["Max Marks"]||100);}
-     return {name:r["Subject Name"],code:r["Subject Code"]||"",max,pass:paper?Number(paper["Pass Marks"]):Math.round(max*.33)};
-   });
- }
- function closeEditor(){popup?.remove();popup=null;}
- function openEditor(s){
-   const x=exam();if(!x)return;
-   const list=subjects(s,x),old=marksFor(s,x);
-   if(!list.length)return toast("Assign subjects to this student first.");
-   closeEditor();popup=document.createElement("div");popup.className="xm-overlay";
-   popup.innerHTML='<section class="xm-dialog" role="dialog" aria-modal="true"><header><b>'+esc(s["Student Name"])+' · Roll '+esc(s["Roll No"])+'</b><small>'+esc(x["Exam Name"])+' · '+esc(x["Academic Session"])+' · '+esc(stuStream(s))+'</small></header>'+
-     '<div class="xm-table"><table><thead><tr><th>Subject</th><th>Code</th><th>Max marks</th><th>Marks obtained</th><th>Grade</th></tr></thead><tbody>'+
-     list.map((r,i)=>{const m=old.find(o=>key(o.Subject)===key(r.name));return '<tr><td>'+esc(r.name)+'</td><td>'+esc(r.code)+'</td><td>'+r.max+'</td><td><input type="number" min="0" max="'+r.max+'" step="0.01" data-mark="'+i+'" value="'+(m?esc(m["Marks Obtained"]):"")+'"></td><td data-grade="'+i+'">'+(m?esc(m.Grade):"—")+'</td></tr>';}).join("")+'</tbody></table></div>'+
-     '<footer><span role="status" class="xm-message">Enter marks above.</span><button class="btn btn-ok" data-save="0">Save All Marks</button><button class="btn" data-save="1">Save & Preview Marksheet</button><button class="btn btn-out" data-close>Cancel</button></footer></section>';
-   document.body.append(popup);
-   popup.onclick=async e=>{
-     if(e.target===popup||e.target.closest("[data-close]"))return closeEditor();
-     const b=e.target.closest("[data-save]");if(!b)return;
-     const inputs=[...popup.querySelectorAll("[data-mark]")],msg=popup.querySelector(".xm-message");
-     if(inputs.some((v,i)=>v.value===""||Number(v.value)<0||Number(v.value)>list[i].max)){msg.textContent="Enter valid marks for every subject.";return;}
-     const marks=list.map((r,i)=>{
-       const prior=old.find(o=>key(o.Subject)===key(r.name)),obt=Number(inputs[i].value),pr=Math.min(Number(prior?.["Practical Marks"]||0),obt);
-       return {admission_no:s["Admission No"],student_name:s["Student Name"],class_name:s.Class,subject:r.name,max_marks:r.max,pass_marks:r.pass,theory_marks:obt-pr,practical_marks:pr};
-     });
-     popup.querySelectorAll("button").forEach(b=>b.disabled=true);msg.textContent="Saving…";
-     try{
-       const res=await apiPost({action:"save_marks",school_id:DB.school_id,academic_session:x["Academic Session"],exam_category:x["Exam Category"],exam_name:x["Exam Name"],marks});
-       if(!res.success)throw Error(res.error||"Save failed");
-       DB.exams=(DB.exams||[]).filter(r=>!old.includes(r));
-       marks.forEach(m=>{const obt=Number(m.theory_marks)+Number(m.practical_marks);DB.exams.push({"Academic Session":x["Academic Session"],"Exam Category":x["Exam Category"],"Exam Name":x["Exam Name"],"Admission No":m.admission_no,"Student Name":m.student_name,Class:m.class_name,Subject:m.subject,"Max Marks":m.max_marks,"Theory Marks":m.theory_marks,"Practical Marks":m.practical_marks,"Marks Obtained":obt,Grade:grade(obt/m.max_marks*100),Result:obt>=m.pass_marks?"Pass":"Needs Improvement"});});
-       const pub=publication(x["Exam ID"]);if(pub.id)setPublication(x["Exam ID"],pub.id,false);
-       const show=b.dataset.save==="1";closeEditor();drawRows();if(show)openPreview(s);
-     }catch(err){msg.textContent=err.message;popup?.querySelectorAll("button").forEach(b=>b.disabled=false);}
-   };
-   popup.oninput=e=>{if(e.target.dataset.mark===undefined)return;const i=Number(e.target.dataset.mark),v=e.target.value;popup.querySelector('[data-grade="'+i+'"]').textContent=v===""?"—":grade(Number(v)/list[i].max*100);};
-   popup.querySelector("input").focus();
- }
- async function publish(flag){
-   const x=exam();if(!x)return toast("Select an examination.");
-   if(flag&&!(DB.exams||[]).some(r=>key(r["Exam Name"])===key(x["Exam Name"])&&normSess(r["Academic Session"])===normSess(x["Academic Session"])&&key(r["Exam Category"])===key(x["Exam Category"])))return toast("Save marks before publishing.");
-   if(!confirm(flag?"Publish results for this entire examination to the student app?":"Unpublish this examination's results?"))return;
-   const pub=publication(x["Exam ID"]);
-   try{const r=await apiPost({action:"save_exam_work_record",school_id:DB.school_id,record:{type:"publication",exam_id:x["Exam ID"],id:pub.id,data:{published:flag}}});
-     if(!r.success)throw Error(r.error||"Save failed");setPublication(x["Exam ID"],r.record_id,flag);drawRows();toast(flag?"Results published.":"Results unpublished.");
-   }catch(err){toast(err.message);}
- }
- function openPreview(s){
-   const x=exam();if(!x)return;const rows=marksFor(s,x);if(!rows.length)return toast("Save marks before preview.");
-   preview?.remove();preview=document.createElement("div");preview.className="xm-overlay xm-preview";
-   preview.innerHTML='<section class="xm-preview-box"><header><b>Marksheet Preview</b><button data-zoom="-1">−</button><span data-zoom-label>100%</span><button data-zoom="1">+</button><button data-orient>Portrait / Landscape</button><button data-print>Print Now</button><button data-close>Close</button></header><iframe title="Marksheet preview"></iframe></section>';
-   document.body.append(preview);let zoom=100,land=false;const frame=preview.querySelector("iframe");
-   function write(){
-     const max=rows.reduce((a,r)=>a+Number(r["Max Marks"]),0),obt=rows.reduce((a,r)=>a+Number(r["Marks Obtained"]),0),pct=max?obt/max*100:0;
-     const school=DB.school||{},logo=school["School Logo Data"]?'<img src="'+esc(school["School Logo Data"])+'">':"";
-     frame.srcdoc='<!doctype html><html><head><style>@page{size:A4 '+(land?"landscape":"portrait")+';margin:12mm}*{box-sizing:border-box}body{margin:0;background:#182234;font:12px Arial,sans-serif;color:#182b40}.paper{width:'+(land?"270":"190")+'mm;min-height:'+(land?"180":"265")+'mm;margin:12px auto;padding:9mm;background:white;border:1px solid #385d97}.brand{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;border-bottom:2px solid #385d97;padding:8px}.brand img{width:50px;height:50px;object-fit:contain}h2,h3{margin:5px 0;text-align:center;color:#23497c}.bio,.result{background:#eef3f8;padding:12px;margin:12px 0}.bio{display:flex;justify-content:space-between}.bio img{width:50px;height:65px;object-fit:cover}table{width:100%;border-collapse:collapse}th,td{padding:9px 5px;text-align:center}th{background:#20334c;color:white}tbody tr:nth-child(even){background:#f0f4f8}.result{background:#e4f4ed;color:#216345}.sign{display:flex;justify-content:space-between;margin-top:45px}footer{margin-top:30px;font-size:9px;color:#63768b}@media print{body{background:white;zoom:1!important}.paper{width:100%;min-height:0;margin:0;border:0;padding:0}th,td,.result{print-color-adjust:exact}}</style></head><body><article class="paper"><div class="brand">'+logo+'<div><h2>'+esc(school["School Name"]||"School")+'</h2>'+esc(school.Address||"")+'</div></div><h3>'+esc(x["Exam Name"])+' · STATEMENT OF MARKS</h3><center>Academic Session '+esc(x["Academic Session"])+'</center><div class="bio"><div>Student: <b>'+esc(s["Student Name"])+'</b><br>Roll: '+esc(s["Roll No"])+'<br>Father: '+esc(s["Father Name"])+'</div><div>Class: '+esc(s.Class)+'<br>Stream: '+esc(stuStream(s))+'<br>Admission: '+esc(s["Admission No"])+'</div>'+(s["Student Photo"]?'<img src="'+esc(s["Student Photo"])+'">':"")+'</div><table><thead><tr><th>#</th><th>Subject</th><th>Max</th><th>Obtained</th><th>Percentage</th><th>Grade</th></tr></thead><tbody>'+
-       rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.Subject)+'</td><td>'+esc(r["Max Marks"])+'</td><td>'+esc(r["Marks Obtained"])+'</td><td>'+(Number(r["Marks Obtained"])/Number(r["Max Marks"])*100).toFixed(1)+'%</td><td>'+esc(r.Grade)+'</td></tr>').join("")+
-       '<tr><th colspan="2">Total</th><th>'+max+'</th><th>'+obt+'</th><th>'+pct.toFixed(1)+'%</th><th>'+grade(pct)+'</th></tr></tbody></table><div class="result"><b>Overall result: '+(rows.every(r=>r.Result==="Pass")?"Passed":"Needs Improvement")+'</b><br>Total '+obt+' / '+max+' · Aggregate '+pct.toFixed(1)+'% · Grade '+grade(pct)+'</div><div class="sign"><span>Class Teacher</span><span>Exam In-Charge</span><span>Principal & Seal</span></div><footer>Academic Statement · '+esc(x["Academic Session"])+'</footer></article></body></html>';
-   }
-   const apply=()=>{if(frame.contentDocument?.body)frame.contentDocument.body.style.zoom=zoom+"%";preview.querySelector("[data-zoom-label]").textContent=zoom+"%";};
-   frame.onload=apply;write();
-   preview.onclick=e=>{const b=e.target.closest("button");if(!b)return;
-     if(b.hasAttribute("data-close")){preview.remove();preview=null;}
-     else if(b.dataset.zoom){zoom=Math.min(200,Math.max(25,zoom+Number(b.dataset.zoom)*25));apply();}
-     else if(b.hasAttribute("data-orient")){land=!land;write();}
-     else if(b.hasAttribute("data-print"))frame.contentWindow.print();
-   };
- }
- document.addEventListener("click",e=>{
-   const b=e.target.closest('[data-xview="marks"]');if(!b)return;
-   e.preventDefault();e.stopImmediatePropagation();open();
- },true);
- document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(preview){preview.remove();preview=null;}else if(popup)closeEditor();}});
 })();
 
 </script>
