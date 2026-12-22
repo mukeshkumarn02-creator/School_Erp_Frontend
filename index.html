@@ -434,7 +434,7 @@ tr[data-v4-hidden="1"]{display:none!important}
             <button type="button" class="nav" data-page="students" onclick="go('students',this)"><span>♙</span> Student Admission</button>
             <button type="button" class="nav" data-page="promotion" onclick="go('promotion',this)"><span>⇪</span> Student Promotion</button>
             <button type="button" class="nav" data-page="tc" onclick="go('tc',this)"><span>📄</span> TC / SLC Certificate</button>
-            <button type="button" class="nav" data-page="exams" onclick="go('exams',this)"><span>📝</span> Exams &amp; Marksheet (HSC/CHSE)</button>
+            <button type="button" class="nav" data-page="exams" onclick="go('exams',this)"><span>📝</span> Examination</button>
             <button type="button" class="nav" data-page="attendance" onclick="go('attendance',this)"><span>📅</span> Daily Attendance</button>
             <button type="button" class="nav" data-page="classes" onclick="go('classes',this)"><span>🏢</span> Classes &amp; Subjects</button>
             <button type="button" class="nav" data-page="student_app_login" onclick="go('student_app_login',this)"><span>🎓</span> Student Login &amp; App</button>
@@ -840,6 +840,140 @@ tr[data-v4-hidden="1"]{display:none!important}
 
       <!-- ==================== PAGE 6: EXAMS & MARKSHEET (V7 + HSC + CHSE) ==================== -->
       <section id="page-exams" class="page hidden">
+<style>
+#xcCenter{margin-bottom:12px}
+#xcCenter .xc-banner{background:linear-gradient(120deg,#173650,#245b74);color:white;border-radius:12px;padding:18px 20px;margin-bottom:12px}
+#xcCenter .xc-banner h2{margin:0 0 4px;font-size:21px}
+#xcCenter .xc-banner p{margin:0;color:#d7eaf4;font-size:12px}
+#xcCenter .xc-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:9px;margin:10px 0}
+#xcCenter .xc-tile{border:1px solid #cbd8e5;background:#fff;border-radius:11px;padding:12px;text-align:left;cursor:pointer;color:#18334d;min-height:69px}
+#xcCenter .xc-tile b,#xcCenter .xc-tile small{display:block}
+#xcCenter .xc-tile small{color:#52687d;font-size:11px;margin-top:4px}
+#xcCenter .xc-tile.active{border:2px solid #2563a5;background:#eaf3ff;padding:11px}
+#xcCenter .xc-title{font-size:15px;font-weight:700;color:#203b54;margin:12px 0 8px}
+#xcCenter .xc-panel{border:1px solid #d4dfe9;border-radius:12px;background:#fff;padding:14px;margin:10px 0}
+#xcCenter .xc-panel h3{margin:0 0 12px;color:#173650}
+#xcCenter .xc-split{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#xcCenter .xc-seats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;max-height:360px;overflow:auto}
+#xcCenter .xc-seat{background:#f0f5fa;border:1px solid #ccd9e5;border-radius:5px;text-align:center;padding:5px;min-height:37px}
+#xcCenter .xc-seat small{display:block;color:#52687d;font-size:9px;text-align:left}
+#xcCenter .xc-scroll{max-height:350px;overflow:auto}
+@media(max-width:850px){#xcCenter .xc-split{grid-template-columns:1fr}}
+</style>
+<div id="xcCenter">
+  <div class="xc-banner"><h2>📝 Examination</h2><p>Exam setup · preparation · marks · report cards · expenses</p></div>
+  <div class="xc-title">Examination Type</div>
+  <div class="xc-tiles">
+    <button type="button" class="xc-tile active" data-xmode="Class Exam"><b>🏫 Class Examination</b><small>Internal, Half Yearly, Annual and other exams</small></button>
+    <button type="button" class="xc-tile" data-xmode="CHSE Exam"><b>🎓 CHSE Examination</b><small>Board exam, form fill-up and preparation</small></button>
+    <button type="button" class="xc-tile" data-xmode="HSC Exam"><b>📚 HSC Examination</b><small>Class 10 board examination</small></button>
+  </div>
+  <div class="xc-title">Examination Menu</div>
+  <div class="xc-tiles">
+    <button class="xc-tile active" type="button" data-xview="setup"><b>⚙️ Exam Setup</b><small>Names, sessions and classes</small></button>
+    <button class="xc-tile" type="button" data-xview="prepare"><b>🗓️ Prepare Exam</b><small>Schedule, seating and duty</small></button>
+    <button class="xc-tile" type="button" data-xview="marks"><b>✍️ Mark Entry</b><small>Subject-wise marks</small></button>
+    <button class="xc-tile" type="button" data-xview="reportcard"><b>🖨️ Marksheet Print</b><small>Individual and bulk report cards</small></button>
+    <button class="xc-tile" type="button" data-xview="fillup"><b>🎫 Form Fill-up</b><small>Regular / Ex-Regular and admit cards</small></button>
+    <button class="xc-tile" type="button" data-xview="expenses"><b>💰 Exam Expenses</b><small>Remuneration and other payments</small></button>
+  </div>
+  <div id="xcWorkspace">
+    <div id="xcExamPicker" class="xc-panel hidden"><label>Select Examination<select id="xcExam"></select></label></div>
+    <div class="xc-pane" id="xc-setup">
+      <div class="xc-panel">
+        <h3>Class / Board Examination Setup</h3>
+        <form id="xcSetupForm">
+          <div class="form-grid">
+            <div><label>Exam / Assessment Name *</label><input id="xcName" required placeholder="Internal Assessment / Half Yearly / Annual Exam"></div>
+            <div><label>Academic Session *</label><select id="xcSetupSession" required></select></div>
+            <div><label>Applicable Class</label><select id="xcClass"></select></div>
+            <div><label>Stream</label><select id="xcStream"><option>All</option><option>General</option><option>Arts</option><option>Science</option><option>Commerce</option><option>Vocational</option></select></div>
+            <div><label>Start Date</label><input type="date" id="xcStart"></div>
+            <div><label>End Date</label><input type="date" id="xcEnd"></div>
+            <div><label>Default Maximum Marks</label><input type="number" min="1" max="10000" id="xcDefaultMax" value="100" required></div>
+            <div><label>Board / Centre Code</label><input id="xcBoard"></div>
+          </div>
+          <div class="row-actions" style="margin-top:10px"><button class="btn btn-ok" type="submit">💾 Save Examination</button><button class="btn btn-out" type="button" id="xcClearSetup">Clear Form</button></div>
+        </form>
+      </div>
+      <div class="xc-panel"><h3>Saved Examination Master List</h3>
+        <div class="table-wrap"><table><thead><tr><th>Examination</th><th>Session</th><th>Class</th><th>Dates</th><th>Max Marks</th><th>Actions</th></tr></thead><tbody id="xcSetupRows"></tbody></table></div>
+      </div>
+    </div>
+    <div class="xc-pane hidden" id="xc-prepare">
+      <div class="row-actions">
+        <button class="btn" type="button" data-xprep="room">Room Planning &amp; Seating</button>
+        <button class="btn btn-out" type="button" data-xprep="chart">Roll Chart &amp; Proforma III</button>
+        <button class="btn btn-out" type="button" data-xprep="schedule">Exam Schedule</button>
+      </div>
+      <div class="xc-panel" id="xcSchedulePanel"><h3>Exam Schedule &amp; Routine Papers</h3>
+        <form id="xcPaperForm"><div class="form-grid">
+          <div><label>Exam Date *</label><input id="xcDate" type="date" required></div>
+          <div><label>Class</label><select id="xcPaperClass"></select></div>
+          <div><label>Stream</label><select id="xcPaperStream"><option>All</option><option>General</option><option>Arts</option><option>Science</option><option>Commerce</option><option>Vocational</option></select></div>
+          <div><label>Subject / Paper *</label><input id="xcSubject" list="dlSubjects" required></div>
+          <div><label>Sitting / Time *</label><input id="xcTime" value="1st Sitting · 10:00 AM - 01:00 PM" required></div>
+          <div><label>Max Theory</label><input id="xcTh" type="number" min="0" value="100" required></div>
+          <div><label>Max Practical</label><input id="xcPr" type="number" min="0" value="0" required></div>
+          <div><label>Pass Marks</label><input id="xcPass" type="number" min="0" value="33" required></div>
+        </div><div class="row-actions" style="margin-top:10px"><button class="btn btn-ok" type="submit">Save Paper to Schedule</button><button class="btn btn-out" type="button" id="xcPrintSchedule">Print Schedule Notice</button></div></form>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Subject</th><th>Stream</th><th>Time</th><th>Class</th><th>Actions</th></tr></thead><tbody id="xcScheduleRows"></tbody></table></div>
+      </div>
+      <div class="xc-panel hidden" id="xcChartPanel"><h3>Room-wise Roll Chart &amp; Proforma III</h3>
+        <label>Exam Paper<select id="xcChartPaper"></select></label>
+        <div class="table-wrap"><table><thead><tr><th>Room</th><th>Students</th><th>Print</th></tr></thead><tbody id="xcChartRows"></tbody></table></div>
+      </div>
+      <div class="xc-panel" id="xcRoomPanel"><h3>Room Planning &amp; Seating</h3>
+        <form id="xcRoomForm">
+          <div class="form-grid">
+            <div><label>Exam Paper</label><select id="xcPaper"></select></div>
+            <div><label>Room No. *</label><input id="xcRoom" required></div>
+            <div><label>Room Capacity</label><select id="xcCapacity"><option>24</option><option selected>40</option><option>56</option></select></div>
+            <div><label>Student Class</label><select id="xcRoomClass"></select></div>
+            <div><label>Invigilator 1</label><select id="xcInv1"></select></div>
+            <div><label>Invigilator 2</label><select id="xcInv2"></select></div>
+            <div><label>Reliever</label><select id="xcRel"></select></div>
+            <div><label><input type="checkbox" id="xcOpted"> Opted subjects only</label></div>
+          </div>
+          <div class="xc-split" style="margin-top:12px">
+            <div><h3>Student Candidates</h3><div class="row-actions"><button type="button" class="btn btn-out" id="xcAuto">Auto-select Next Batch</button><button type="button" class="btn btn-out" id="xcNone">Deselect All</button></div>
+              <p id="xcSeatCount"></p><div class="table-wrap xc-scroll"><table><thead><tr><th>Select</th><th>Roll</th><th>Student</th><th>Class</th></tr></thead><tbody id="xcCandidates"></tbody></table></div>
+            </div>
+            <div><h3>Room Seating Preview</h3><div class="xc-seats" id="xcPreview"></div></div>
+          </div>
+          <div class="row-actions" style="margin-top:12px"><button class="btn btn-ok" type="submit">💾 Save Room &amp; Duty</button></div>
+        </form>
+        <h3 style="margin-top:16px">Saved Rooms</h3>
+        <div class="table-wrap"><table><thead><tr><th>Room</th><th>Students</th><th>Staff</th><th>Actions</th></tr></thead><tbody id="xcRoomRows"></tbody></table></div>
+      </div>
+    </div>
+    <div class="xc-pane hidden" id="xc-expenses">
+      <div class="xc-panel"><h3>Exam Expense Register</h3>
+        <div class="xc-panel"><h3>Duty Remuneration Calculator</h3>
+          <div class="form-grid">
+            <div><label>Duty Role</label><select id="xcDutyRole"><option value="inv">Invigilator</option><option value="rel">Reliever</option></select></div>
+            <div><label>Employee</label><select id="xcDutyEmp"></select></div>
+            <div><label>Rate per Paper (₹)</label><input id="xcDutyRate" type="number" min="0" step="0.01" value="0"></div>
+          </div>
+          <p id="xcDutySummary"></p><button type="button" class="btn btn-out" id="xcDutyUse">Use Amount in Expense Form</button>
+        </div>
+        <form id="xcExpenseForm"><div class="form-grid">
+          <div><label>Expense Date *</label><input id="xcExpDate" type="date" required></div>
+          <div><label>Expense Head</label><select id="xcHead"><option>Invigilator Remuneration</option><option>Reliever Remuneration</option><option>Centre Superintendent</option><option>Deputy Superintendent</option><option>Practical TA / DA</option><option>Internal / External Remuneration</option><option>Contingencies & Purchasing</option><option>Other</option></select></div>
+          <div><label>Paid To *</label><input id="xcPayee" required></div>
+          <div><label>Amount (₹) *</label><input id="xcAmount" type="number" min="0.01" step="0.01" required></div>
+          <div><label>Payment Mode</label><select id="xcPayMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Other</option></select></div>
+          <div><label>Voucher / Reference</label><input id="xcRef"></div>
+        </div><div class="row-actions" style="margin-top:10px"><button class="btn btn-ok" type="submit">Save Expense</button><button class="btn btn-out" type="button" id="xcPrintExpenses">Print Register</button></div></form>
+        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Head</th><th>Payee</th><th>Mode</th><th>Amount</th><th>Actions</th></tr></thead><tbody id="xcExpenseRows"></tbody></table></div>
+        <p id="xcExpenseTotal"></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="xcLegacy" class="hidden">
+
         <div class="card" style="padding:10px 14px;margin-bottom:10px">
           <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
             <strong id="examHeaderTitle" style="font-size:15px;color:#132c47">📝 Exams, Board Form Fill-up &amp; Marksheet Suite</strong>
@@ -988,7 +1122,9 @@ tr[data-v4-hidden="1"]{display:none!important}
             <table data-excel-title="Exam Forms & Nominal Roll"><thead><tr><th>Form No</th><th>Type</th><th>Adm No</th><th>Student Name</th><th>Class / Stream</th><th>Att%</th><th>Fee</th><th>Payment</th><th>Eligibility</th><th>Generate</th></tr></thead><tbody id="tblExamForms"></tbody></table>
           </div>
         </div>
-      </section>
+      
+</div>
+</section>
 
       <!-- ==================== PAGE 7: DAILY ATTENDANCE ==================== -->
       <section id="page-attendance" class="page hidden">
@@ -2303,7 +2439,7 @@ const ALL_MENU_PAGES = [
 let DB = {
   school_id:"",spreadsheet_url:"",school:{},user:{username:"admin",name:"School Admin",role:"ADMIN",allowed_menus:["ALL"]},
   sessions:[...STANDARD_SESSIONS],activeSession:"2026-27",
-  students:[],classes:[],subjects:[],student_subjects:[],fee_heads:[],fee_assignments:[],fees:[],
+  students:[],classes:[],subjects:[],student_subjects:[],exam_work_records:[],fee_heads:[],fee_assignments:[],fees:[],
   attendance:[],exam_setups:[],exam_schedules:[],exam_forms:[],exams:[],promotions:[],tcs:[],
   employees:[],salaries:[],expenditures:[],contra_entries:[],store_items:[],store_sales:[],
   pocket_money:[],vehicles:[],transport_expenses:[],receipt_books:[],notices:[],approvals:[],
@@ -2558,6 +2694,7 @@ function go(page,btn){
     if(!document.body.classList.contains("vertical-sidebar-mode"))f.classList.remove("open");
   });
   $("pageTitle").textContent=navBtn?navBtn.textContent.replace(/\s+/g," ").trim():page.toUpperCase();
+  if(page==="exams" && window.initExamCenter)window.initExamCenter();
   if(page==="id_cards")renderIdCardStudio();
   if(page==="cashbook")renderDoubleColumnCashBook();
   if(page==="fees")renderFeeInstallmentReport();
@@ -2580,6 +2717,7 @@ function switchStudentMainTab(tabId,btn){
   if(btn)btn.classList.add("active");
 }
 function openExamCatPage(cat){
+  if(window.selectExamMode){go("exams");window.selectExamMode(cat);return;}
   ACTIVE_EXAM_CAT=cat;if($("exCat"))$("exCat").value=cat;
   go("exams");
   $("examHeaderTitle").textContent=(cat==="CHSE Exam"?"🎓 CHSE Board Exam (+2)":cat==="HSC Exam"?"🏫 HSC Board Exam (10th)":"📝 Class / Term Examination")+" Suite";
@@ -2619,6 +2757,7 @@ async function loadAllData(){
     if(!DB.sessions.includes(DB.activeSession))DB.sessions=mergeSessionsList(DB.sessions,[DB.activeSession]);
     applyBrandingHeader();
     renderEverything();
+    if(window.refreshExamCenter)window.refreshExamCenter();
     toast("All 25 ERP modules synced!");
   }catch(e){toast("Sync Failed: "+e.message);}
 }
@@ -3672,7 +3811,7 @@ function getStudentAttendancePct(adm,sess){const ns=normSess(sess);const r=DB.at
 function renderExamModule(){
   const allSetups=DB.exam_setups||[];
   const setups=allSetups.filter(e=>!ACTIVE_EXAM_CAT||e["Exam Category"]===ACTIVE_EXAM_CAT);
-  const pool=setups.length?setups:allSetups;
+  const pool=setups;
   $("tblExamSetups").innerHTML=allSetups.map(e=>`<tr><td>${esc(e["Exam ID"])}</td><td><span class="badge b-blue">${esc(e["Exam Category"])}</span></td><td><b>${esc(e["Exam Name"])}</b></td><td>${esc(e["Academic Session"])}</td><td>${esc(e["Target Class"])} (${esc(e["Stream"])})</td><td>₹${esc(e["Regular Fee"])}/₹${esc(e["Ex-Regular Fee"])}</td><td>${esc(e["Min Attendance %"])}%</td><td><span class="badge ${e["Status"]==="Open"?"b-ok":"b-bad"}">${esc(e["Status"])}</span></td><td><button class="btn btn-bad btn-sm" onclick="delRecord('Exam_Setup','Exam ID','${esc(e["Exam ID"])}')">Del</button></td></tr>`).join("")||`<tr><td colspan="9">Abhi koi Exam Term setup nahi hai.</td></tr>`;
   const opts=pool.map(e=>`<option value="${esc(e["Exam ID"])}">${esc(e["Exam Name"])} (${esc(e["Academic Session"])} • ${esc(e["Target Class"])} ${esc(e["Stream"])})</option>`).join("")||`<option value="">Pehle Exam Terms tab me Setup banayein</option>`;
   ["efExamSel","fgExamSel","mkExamSel","rcExamSel","schExamSel"].forEach(id=>fillSelectKeep(id,opts));
@@ -3786,7 +3925,7 @@ function loadMarksSheet(){
   if(!ex||!sub)return toast("Exam aur Subject daalein.");
   const list=DB.students.filter(s=>s["Class"]===cls&&(!strm||stuStream(s)===strm)&&stuSess(s)===normSess(ex["Academic Session"]));
   $("tblMarks").innerHTML=list.map(s=>{
-    const p=DB.exams.find(m=>m["Exam Name"]===ex["Exam Name"]&&m["Admission No"]===s["Admission No"]&&m["Subject"]===sub);
+    const p=DB.exams.find(m=>normSess(m["Academic Session"])===normSess(ex["Academic Session"])&&m["Exam Category"]===ex["Exam Category"]&&m["Exam Name"]===ex["Exam Name"]&&m["Admission No"]===s["Admission No"]&&m["Subject"]===sub);
     const th=p?Number(p["Theory Marks"]||0):0,pr=p?Number(p["Practical Marks"]||0):0,tot=th+pr,pct=maxM>0?(tot/maxM)*100:0;
     const grd=pct>=91?"A1":pct>=81?"A2":pct>=71?"B1":pct>=61?"B2":pct>=51?"C1":pct>=41?"C2":pct>=33?"D":"E";
     return`<tr data-adm="${esc(s["Admission No"])}" data-name="${esc(s["Student Name"])}" data-cls="${esc(s["Class"])}"><td>${esc(s["Admission No"])}</td><td>${esc(s["Roll No"])}</td><td><b>${esc(s["Student Name"])}</b></td><td>${esc(stuStream(s))}</td><td><input type="number" class="mk-th" value="${th}" style="width:70px" oninput="recalcMarkRow(this,${maxM})"></td><td><input type="number" class="mk-pr" value="${pr}" style="width:70px" oninput="recalcMarkRow(this,${maxM})"></td><td class="mk-tot"><b>${tot}</b></td><td class="mk-grd">${grd}</td><td class="mk-res">${pct>=33?"Pass":"Needs Imp."}</td><td><button class="btn btn-out btn-sm" onclick="printMarksheet('${esc(s["Admission No"])}','${esc(ex["Exam Name"])}')">🖨️</button></td></tr>`;
@@ -3802,8 +3941,10 @@ async function saveMarksSheet(){
   if(!ex||!marks.length)return toast("Pehle Load Students click karein.");
   try{const res=await apiPost({action:"save_marks",school_id:DB.school_id,academic_session:ex["Academic Session"],exam_category:ex["Exam Category"],exam_name:ex["Exam Name"],marks});if(res.success){toast("Marks saved!");loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
 }
-function buildMarksheetCardHtml(adm,examName){
-  const stu=DB.students.find(s=>s["Admission No"]===adm)||{},rows=DB.exams.filter(m=>m["Admission No"]===adm&&m["Exam Name"]===examName);
+function buildMarksheetCardHtml(adm,examName,session,category){
+  const selectedExam=(DB.exam_setups||[]).find(e=>e["Exam ID"]===($("rcExamSel")?.value||""));
+  session=session||selectedExam?.["Academic Session"]||DB.activeSession;category=category||selectedExam?.["Exam Category"]||ACTIVE_EXAM_CAT;
+  const stu=DB.students.find(s=>s["Admission No"]===adm&&stuSess(s)===normSess(session))||DB.students.find(s=>s["Admission No"]===adm)||{},rows=DB.exams.filter(m=>m["Admission No"]===adm&&m["Exam Name"]===examName&&normSess(m["Academic Session"])===normSess(session)&&m["Exam Category"]===category);
   if(!rows.length)return"";
   const totMax=rows.reduce((a,b)=>a+Number(b["Max Marks"]||0),0),totObt=rows.reduce((a,b)=>a+Number(b["Marks Obtained"]||0),0),pct=totMax>0?((totObt/totMax)*100).toFixed(2):0;
   return`<div style="border:2px solid #132c47;padding:20px;margin-bottom:20px;page-break-after:always">${brandHdrHtml()}<h3 style="text-align:center;margin:8px 0;color:#1e3a8a;text-decoration:underline">PROGRESS REPORT CARD — ${esc(examName)}</h3><p style="font-size:12.5px"><b>Student:</b> ${esc(stu["Student Name"])} | <b>Adm No:</b> ${esc(adm)} | <b>Roll:</b> ${esc(stu["Roll No"]||"-")} | <b>Class:</b> ${esc(stu["Class"])} (${esc(stuStream(stu))}) | <b>Father:</b> ${esc(stu["Father Name"])}</p><table style="width:100%;border-collapse:collapse;font-size:12px" border="1" cellpadding="6"><tr><th>Subject</th><th>Max Marks</th><th>Theory</th><th>Practical</th><th>Marks Obtained</th><th>Grade</th><th>Result</th></tr>${rows.map(r=>`<tr><td><b>${esc(r["Subject"])}</b></td><td>${esc(r["Max Marks"])}</td><td>${esc(r["Theory Marks"])}</td><td>${esc(r["Practical Marks"])}</td><td><b>${esc(r["Marks Obtained"])}</b></td><td>${esc(r["Grade"])}</td><td>${esc(r["Result"])}</td></tr>`).join("")}<tr><th colspan="4">Grand Total &amp; Percentage</th><th>${totObt} / ${totMax}</th><th colspan="2">${pct}%</th></tr></table><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:50px;font-weight:bold"><span>Class Teacher</span><span>Parent Signature</span><span style="text-align:center">${sigHtml()}Principal &amp; Seal</span></div></div>`;
@@ -3816,7 +3957,7 @@ function getFilteredReportCardStudents(){
   const ex=DB.exam_setups.find(x=>x["Exam ID"]===$("rcExamSel")?.value);if(!ex)return{ex:null,items:[]};
   const cls=$("rcClsSel").value,strm=$("rcStreamSel").value,q=($("rcSearch").value||"").toLowerCase().trim();
   const marksByAdm={};
-  DB.exams.filter(m=>m["Exam Name"]===ex["Exam Name"]).forEach(m=>{if(!marksByAdm[m["Admission No"]])marksByAdm[m["Admission No"]]=[];marksByAdm[m["Admission No"]].push(m);});
+  DB.exams.filter(m=>m["Exam Name"]===ex["Exam Name"]&&normSess(m["Academic Session"])===normSess(ex["Academic Session"])&&m["Exam Category"]===ex["Exam Category"]).forEach(m=>{if(!marksByAdm[m["Admission No"]])marksByAdm[m["Admission No"]]=[];marksByAdm[m["Admission No"]].push(m);});
   const items=Object.keys(marksByAdm).map(adm=>{
     const stu=DB.students.find(s=>s["Admission No"]===adm)||{};
     const rows=marksByAdm[adm];
@@ -5359,6 +5500,358 @@ window.addEventListener("DOMContentLoaded",()=>{
     openApp(sid,sc,usr);
   }
 });
+</script>
+<script>
+/* Examination workspace for the school ERP. Embedded in index.html for deployment. */
+(() => {
+  const el = id => document.getElementById(id);
+  const val = id => el(id).value.trim();
+  const records = type => (DB.exam_work_records || []).filter(r => r["Record Type"] === type)
+    .map(r => {try {return {...JSON.parse(r["Data JSON"] || "{}"), id:r["Record ID"], examId:r["Exam ID"]};} catch (_) {return null;}})
+    .filter(Boolean);
+  const exams = () => (DB.exam_setups || []).filter(e => e["Exam Category"] === "Class Exam" || e["Exam Category"] === "CHSE Exam" || e["Exam Category"] === "HSC Exam");
+  const exam = () => exams().find(e => e["Exam ID"] === val("xcExam"));
+  const meta = id => records("setup").find(r => r.examId === id) || {};
+  const rooms = id => records("room").filter(r => r.examId === id);
+  const schedules = id => (DB.exam_schedules || []).filter(r => r["Exam ID"] === id);
+  const schedule = () => (DB.exam_schedules || []).find(s => s["Schedule ID"] === val("xcPaper"));
+  const options = (items, key, label, current = "") => items.map(x => `<option value="${esc(x[key])}" ${String(x[key])===String(current)?"selected":""}>${esc(label(x))}</option>`).join("");
+  const classes = () => [...new Set([...(DB.classes || []).map(c=>c["Class Name"]), ...(DB.students || []).map(s=>s.Class)].filter(Boolean))].sort();
+  const classOptions = () => '<option value="">All Classes</option>' + classes().map(c=>`<option>${esc(c)}</option>`).join("");
+  const staffOptions = () => '<option value="">Unassigned</option>' + (DB.employees || []).map(e=>`<option value="${esc(e["Emp Code"])}">${esc(e["Full Name"])} · ${esc(e["Designation"])}</option>`).join("");
+  const staffName = id => (DB.employees || []).find(e=>e["Emp Code"]===id)?.["Full Name"] || "Unassigned";
+  let mode = "Class Exam", view = "setup", editingSetup = "", editingRoom = "", editingExpense = "", editingPaper = "", selected = new Set();
+  async function post(action, data) {
+    const res = await apiPost({action, school_id:DB.school_id, ...data});
+    if (!res.success) throw new Error(res.error || "Save failed");
+    return res;
+  }
+  async function work(type, examId, data, id = "") {
+    return post("save_exam_work_record", {record:{type, exam_id:examId, data, id}});
+  }
+  async function refreshData() { await loadAllData(); render(); }
+  function message(err) { toast(err.message || String(err)); }
+  function setMode(m) {
+    mode = m; view = "setup"; editingSetup = ""; editingRoom = ""; editingExpense = ""; editingPaper = "";
+    el("xcWorkspace").classList.remove("hidden"); el("xcLegacy").classList.add("hidden"); render();
+  }
+  function setView(v) {
+    view = v; editingRoom = ""; editingExpense = "";
+    if (v==="prepare") showPrep("room");
+    el("xcWorkspace").classList.remove("hidden"); el("xcLegacy").classList.add("hidden");
+    render();
+  }
+  function render() {
+    document.querySelectorAll("[data-xmode]").forEach(b=>b.classList.toggle("active",b.dataset.xmode===mode));
+    document.querySelectorAll("[data-xview]").forEach(b=>b.classList.toggle("active",b.dataset.xview===view));
+    document.querySelectorAll(".xc-pane").forEach(p=>p.classList.toggle("hidden",p.id!=="xc-"+view));
+    const previous = val("xcExam");
+    const list = exams().filter(e=>e["Exam Category"]===mode);
+    el("xcExam").innerHTML = '<option value="">Select examination</option>' + options(list,"Exam ID",e=>`${e["Exam Name"]} · ${e["Academic Session"]} · ${e["Target Class"]}`,previous);
+    if (!val("xcExam") && list.length) el("xcExam").value = list[list.length-1]["Exam ID"];
+    el("xcExamPicker").classList.toggle("hidden",view==="setup");
+    el("xcClass").innerHTML = classOptions();
+    el("xcSetupSession").innerHTML = (DB.sessions || []).map(s=>`<option ${s===DB.activeSession?"selected":""}>${esc(s)}</option>`).join("");
+    el("xcInv1").innerHTML = staffOptions(); el("xcInv2").innerHTML = staffOptions(); el("xcRel").innerHTML = staffOptions();
+    el("xcRoomClass").innerHTML = classOptions();
+    renderSetups(); renderPapers(); renderRoomControls(); renderExpenses();
+  }
+  function renderSetups() {
+    const list = exams().filter(e=>e["Exam Category"]===mode);
+    el("xcSetupRows").innerHTML = list.map(e=>`<tr><td><b>${esc(e["Exam Name"])}</b></td><td>${esc(e["Academic Session"])}</td><td>${esc(e["Target Class"])}</td><td>${esc(e["Form Start Date"])} – ${esc(e["Form End Date"])}</td><td>${esc(meta(e["Exam ID"]).max || 100)}</td><td><button class="btn btn-sm" data-xedit="${esc(e["Exam ID"])}">Edit</button> <button class="btn btn-sm btn-out" data-xprepare="${esc(e["Exam ID"])}">Prepare Exam →</button></td></tr>`).join("") || '<tr><td colspan="6">No examinations saved.</td></tr>';
+  }
+  function clearSetup() {
+    editingSetup = ""; el("xcSetupForm").reset(); el("xcSetupSession").value = DB.activeSession; el("xcDefaultMax").value = 100;
+  }
+  el("xcSetupForm").addEventListener("submit", async e=>{
+    e.preventDefault();
+    if (val("xcStart") && val("xcEnd") && val("xcStart")>val("xcEnd")) return toast("End date must follow start date.");
+    try {
+      const result = await post("save_exam_setup",{exam:{exam_id:editingSetup,exam_category:mode,exam_name:val("xcName"),
+        academic_session:val("xcSetupSession"),target_class:val("xcClass") || "All Classes",stream:val("xcStream"),
+        board_code:val("xcBoard"),form_start_date:val("xcStart"),form_end_date:val("xcEnd"),status:"Open"}});
+      await work("setup",result.exam_id,{max:Number(val("xcDefaultMax"))},meta(result.exam_id).id || "");
+      clearSetup(); await refreshData(); toast("Examination saved.");
+    } catch(err) {message(err);}
+  });
+  el("xcClearSetup").onclick = clearSetup;
+  el("xcSetupRows").addEventListener("click",e=>{
+    const edit=e.target.closest("[data-xedit]"), prep=e.target.closest("[data-xprepare]");
+    if (prep) {setView("prepare"); el("xcExam").value=prep.dataset.xprepare; renderPaperSelection(); return;}
+    if (!edit) return;
+    const x=exams().find(a=>a["Exam ID"]===edit.dataset.xedit); if (!x) return;
+    editingSetup=x["Exam ID"]; el("xcName").value=x["Exam Name"]; el("xcSetupSession").value=x["Academic Session"];
+    el("xcClass").value=x["Target Class"]==="All Classes"?"":x["Target Class"]; el("xcStream").value=x.Stream || "All";
+    el("xcBoard").value=x["Center/Board Code"] || ""; el("xcStart").value=x["Form Start Date"] || "";
+    el("xcEnd").value=x["Form End Date"] || ""; el("xcDefaultMax").value=meta(editingSetup).max || 100;
+    el("xcName").focus();
+  });
+  function renderPapers() {
+    const x=exam(), old=val("xcPaper");
+    const list=x?schedules(x["Exam ID"]):[];
+    el("xcPaper").innerHTML='<option value="">Select paper</option>'+options(list,"Schedule ID",s=>`${s["Exam Date"]} · ${s["Subject Name"]} · ${s["Shift/Time"]}`,old);
+    if (!val("xcPaper") && list.length) el("xcPaper").value=list[0]["Schedule ID"];
+    const chartOld=val("xcChartPaper");
+    el("xcChartPaper").innerHTML='<option value="">Select paper</option>'+options(list,"Schedule ID",s=>s["Exam Date"]+" · "+s["Subject Name"],chartOld);
+    if (!val("xcChartPaper") && list.length) el("xcChartPaper").value=list[0]["Schedule ID"];
+    renderChartRows();
+    el("xcScheduleRows").innerHTML=list.map(s=>`<tr><td>${esc(s["Exam Date"])}</td><td>${esc(s["Subject Name"])}</td><td>${esc(s.Stream)}</td><td>${esc(s["Shift/Time"])}</td><td>${esc(s.Class)}</td><td><button type="button" class="btn btn-sm" data-paper-edit="${esc(s["Schedule ID"])}">Edit</button> <button type="button" class="btn btn-sm" data-paper-del="${esc(s["Schedule ID"])}">Delete</button></td></tr>`).join("") || '<tr><td colspan="6">No papers scheduled.</td></tr>';
+    renderRoomTable();
+  }
+  el("xcScheduleRows").onclick=async e=>{
+    const b=e.target.closest("button"),x=exam();if (!b || !x) return;
+    const id=b.dataset.paperEdit||b.dataset.paperDel,p=schedules(x["Exam ID"]).find(s=>s["Schedule ID"]===id);if (!p) return;
+    if (b.dataset.paperEdit) {
+      editingPaper=id;
+      Object.entries({xcDate:"Exam Date",xcPaperClass:"Class",xcPaperStream:"Stream",xcSubject:"Subject Name",xcTime:"Shift/Time",xcTh:"Max Theory",xcPr:"Max Practical",xcPass:"Pass Marks"}).forEach(([k,v])=>el(k).value=p[v]??"");
+      el("xcSubject").focus();return;
+    }
+    if (rooms(x["Exam ID"]).some(r=>r.scheduleId===id)) return toast("Remove this paper's room allocations first.");
+    if (confirm("Delete this scheduled paper?")) {
+      try {await post("delete_record",{tab:"Exam_Schedules",key_col:"Schedule ID",key_val:id});await refreshData();} catch(err){message(err);}
+    }
+  };
+  function showPrep(tab) {
+    ["room","chart","schedule"].forEach(t=>el("xc"+t[0].toUpperCase()+t.slice(1)+"Panel").classList.toggle("hidden",t!==tab));
+    document.querySelectorAll("[data-xprep]").forEach(b=>b.classList.toggle("btn-out",b.dataset.xprep!==tab));
+  }
+  document.querySelectorAll("[data-xprep]").forEach(b=>b.onclick=()=>showPrep(b.dataset.xprep));
+  showPrep("room");
+  function renderChartRows() {
+    const x=exam(),p=val("xcChartPaper");
+    const list=x?rooms(x["Exam ID"]).filter(r=>r.scheduleId===p):[];
+    el("xcChartRows").innerHTML=list.map(r=>`<tr><td>${esc(r.room)}</td><td>${r.students.length}</td><td><button class="btn btn-sm" type="button" data-chart-roll="${esc(r.id)}">Roll Chart</button> <button class="btn btn-sm" type="button" data-chart-pro="${esc(r.id)}">Proforma III</button></td></tr>`).join("") || '<tr><td colspan="3">No saved rooms for this paper.</td></tr>';
+  }
+  el("xcChartPaper").onchange=renderChartRows;
+  el("xcChartRows").onclick=e=>{
+    const b=e.target.closest("button"),x=exam();if (!b || !x) return;
+    const r=rooms(x["Exam ID"]).find(t=>t.id===(b.dataset.chartRoll||b.dataset.chartPro));
+    if (r) printRoom(r,Boolean(b.dataset.chartPro));
+  };
+  el("xcPaperForm").addEventListener("submit", async e=>{
+    e.preventDefault(); const x=exam(); if (!x) return toast("Select an examination.");
+    const max=Number(val("xcTh"))+Number(val("xcPr"));
+    if (max<=0 || Number(val("xcPass"))>max) return toast("Check maximum and pass marks.");
+    try {
+      await post("save_exam_schedule",{schedule:{schedule_id:editingPaper,exam_id:x["Exam ID"],academic_session:x["Academic Session"],
+        exam_name:x["Exam Name"],class_name:val("xcPaperClass") || x["Target Class"],stream:val("xcPaperStream"),
+        subject_name:val("xcSubject"),exam_date:val("xcDate"),shift_time:val("xcTime"),
+        max_theory:Number(val("xcTh")),max_practical:Number(val("xcPr")),pass_marks:Number(val("xcPass"))}});
+      editingPaper="";el("xcSubject").value=""; await refreshData(); toast("Paper saved.");
+    } catch(err){message(err);}
+  });
+  function candidates() {
+    const x=exam(), p=schedule(); if (!x || !p) return [];
+    const cls=val("xcRoomClass") || p.Class || x["Target Class"], stream=p.Stream;
+    const used=new Set(rooms(x["Exam ID"]).filter(r=>r.scheduleId===p["Schedule ID"] && r.id!==editingRoom)
+      .flatMap(r=>(r.students || []).map(s=>String(s.admission))));
+    return (DB.students || []).filter(s=>stuSess(s)===normSess(x["Academic Session"]) &&
+      (cls==="All Classes" || cls==="All" || s.Class===cls) && (!stream || stream==="All" || stuStream(s)===stream) &&
+      (!el("xcOpted").checked || (DB.student_subjects||[]).some(a=>String(a["Admission No"])===String(s["Admission No"]) &&
+        (!a["Academic Session"] || normSess(a["Academic Session"])===normSess(x["Academic Session"])) &&
+        String(a["Subject Name"]).toLowerCase()===String(p["Subject Name"]).toLowerCase())) &&
+      !used.has(String(s["Admission No"])) && s["Admission No"]).sort((a,b)=>String(a["Roll No"]).localeCompare(String(b["Roll No"]),undefined,{numeric:true}));
+  }
+  function renderRoomControls() {
+    const x=exam(), p=schedule();
+    el("xcPaperClass").innerHTML=classOptions(); el("xcPaperClass").value=x?.["Target Class"]==="All Classes"?"":x?.["Target Class"] || "";
+    el("xcRoomClass").value="";
+    selected.clear(); renderCandidates(); renderRoomTable();
+  }
+  function renderCandidates() {
+    const list=candidates(), cap=Number(val("xcCapacity"));
+    el("xcCandidates").innerHTML=list.map(s=>{const a=String(s["Admission No"]);return `<tr><td><input type="checkbox" data-seat="${esc(a)}" ${selected.has(a)?"checked":""}></td><td>${esc(s["Roll No"])}</td><td>${esc(s["Student Name"])}</td><td>${esc(s.Class)}</td></tr>`;}).join("") || '<tr><td colspan="4">No available students for this session and paper.</td></tr>';
+    el("xcSeatCount").textContent=`${selected.size} / ${cap} selected · ${list.length} available`;
+    el("xcPreview").innerHTML=Array.from({length:cap},(_,i)=>{const a=[...selected][i],s=(DB.students||[]).find(t=>String(t["Admission No"])===a && stuSess(t)===normSess(exam()?.["Academic Session"]));return `<div class="xc-seat"><small>Seat ${i+1}</small><b>${esc(s?.["Roll No"] || "Empty")}</b></div>`;}).join("");
+  }
+  function renderRoomTable() {
+    const x=exam(), p=schedule(), list=x?rooms(x["Exam ID"]).filter(r=>!p || r.scheduleId===p["Schedule ID"]):[];
+    el("xcRoomRows").innerHTML=list.map(r=>`<tr><td>${esc(r.room)}</td><td>${r.students.length} / ${esc(r.capacity)}</td><td>${esc([r.inv1,r.inv2,r.rel].filter(Boolean).map(staffName).join(", "))}</td><td><button class="btn btn-sm" data-room-edit="${esc(r.id)}">Edit</button> <button class="btn btn-sm btn-out" data-room-print="${esc(r.id)}">Roll Chart</button> <button class="btn btn-sm btn-out" data-room-pro="${esc(r.id)}">Proforma III</button> <button class="btn btn-sm" data-room-del="${esc(r.id)}">Delete</button></td></tr>`).join("") || '<tr><td colspan="4">No rooms saved for this paper.</td></tr>';
+  }
+  el("xcCandidates").addEventListener("change",e=>{
+    if (!e.target.dataset.seat) return;
+    const a=e.target.dataset.seat;
+    if (e.target.checked && selected.size>=Number(val("xcCapacity"))) {e.target.checked=false;return toast("Room capacity reached.");}
+    if (e.target.checked) selected.add(a); else selected.delete(a); renderCandidates();
+  });
+  el("xcAuto").onclick=()=>{selected=new Set(candidates().slice(0,Number(val("xcCapacity"))).map(s=>String(s["Admission No"])));renderCandidates();};
+  el("xcNone").onclick=()=>{selected.clear();renderCandidates();};
+  el("xcCapacity").onchange=()=>{selected.clear();renderCandidates();};
+  el("xcRoomClass").onchange=()=>{selected.clear();renderCandidates();};
+  el("xcOpted").onchange=()=>{selected.clear();renderCandidates();};
+  el("xcRoomForm").addEventListener("submit",async e=>{
+    e.preventDefault(); const x=exam(), p=schedule();
+    if (!x || !p || !selected.size) return toast("Select a paper and students.");
+    const inv1=val("xcInv1"),inv2=val("xcInv2"),rel=val("xcRel");
+    if (new Set([inv1,inv2,rel].filter(Boolean)).size!==[inv1,inv2,rel].filter(Boolean).length) return toast("Assign different staff members.");
+    const students=[...selected].map(a=>{const s=(DB.students||[]).find(t=>String(t["Admission No"])===a && stuSess(t)===normSess(x["Academic Session"]));return {admission:a,roll:s?.["Roll No"]||a,name:s?.["Student Name"]||""};});
+    try {
+      await work("room",x["Exam ID"],{scheduleId:p["Schedule ID"],room:val("xcRoom"),capacity:Number(val("xcCapacity")),inv1,inv2,rel,students},editingRoom);
+      editingRoom=""; selected.clear(); el("xcRoomForm").reset(); await refreshData(); toast("Room and duty saved.");
+    } catch(err){message(err);}
+  });
+  el("xcRoomRows").addEventListener("click",async e=>{
+    const b=e.target.closest("button"), x=exam(); if (!b || !x) return;
+    const id=b.dataset.roomEdit||b.dataset.roomPrint||b.dataset.roomPro||b.dataset.roomDel;
+    const r=rooms(x["Exam ID"]).find(a=>a.id===id); if (!r) return;
+    if (b.dataset.roomEdit) {
+      editingRoom=id; el("xcRoom").value=r.room; el("xcCapacity").value=r.capacity;
+      el("xcInv1").value=r.inv1||"";el("xcInv2").value=r.inv2||"";el("xcRel").value=r.rel||"";
+      selected=new Set(r.students.map(s=>String(s.admission))); renderCandidates(); return;
+    }
+    if (b.dataset.roomDel) {
+      if (!confirm("Delete this room allocation?")) return;
+      try {await post("delete_exam_work_record",{record_id:id});editingRoom="";selected.clear();await refreshData();} catch(err){message(err);} return;
+    }
+    printRoom(r,Boolean(b.dataset.roomPro));
+  });
+  function printDoc(title, body) {
+    const w=window.open("","_blank"); if (!w) return toast("Please allow print windows.");
+    w.document.write(`<!doctype html><html><head><title>${esc(title)}</title><style>body{font-family:Arial,sans-serif;color:#111;padding:18px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #555;padding:7px;text-align:center}h2,h3,p{text-align:center}@page{margin:12mm}tr{break-inside:avoid}</style></head><body>${brandHdrHtml()}${body}</body></html>`);
+    w.document.close(); w.focus(); setTimeout(()=>w.print(),300);
+  }
+  function printRoom(r, pro) {
+    const x=exam(),p=schedules(x["Exam ID"]).find(s=>s["Schedule ID"]===r.scheduleId)||{};
+    const header=`<h3>${pro?"PROFORMA – III":"ROOM-WISE ROLL CHART"}</h3><p>${esc(x["Exam Name"])} · ${esc(x["Academic Session"])}<br>${esc(p["Exam Date"])} · ${esc(p["Subject Name"])} · Room ${esc(r.room)}</p>`;
+    if (pro) {
+      const rows=r.students.map(s=>`<tr><td>${esc(s.roll)}</td><td style="height:24px"></td><td></td><td></td><td></td><td></td></tr>`).join("");
+      return printDoc("Proforma III",header+`<table><thead><tr><th>Roll No</th><th>Answer Book Main</th><th>Add.</th><th>Candidate Signature</th><th>Time</th><th>Invigilator Signature</th></tr></thead><tbody>${rows}</tbody></table><p>Signature of Centre Superintendent</p>`);
+    }
+    const rowCount=Number(r.capacity)/4;
+    const rows=Array.from({length:rowCount},(_,row)=>"<tr>"+Array.from({length:4},(_,col)=>{
+      const i=col*rowCount+row, s=r.students[i];
+      return `<td style="width:25%;height:42px"><small>Seat ${i+1}</small><br><b>${esc(s?.roll || "Empty")}</b><br>${esc(s?.name || "")}</td>`;
+    }).join("")+"</tr>").join("");
+    printDoc("Roll Chart",header+`<p>Blackboard / Front / Invigilator Desk</p><table>${rows}</table><p>Invigilators: ${esc([r.inv1,r.inv2,r.rel].filter(Boolean).map(staffName).join(", "))}</p>`);
+  }
+  el("xcPrintSchedule").onclick=()=>{
+    const x=exam();if (!x) return toast("Select an examination.");
+    printDoc("Examination Schedule",`<h3>EXAMINATION SCHEDULE</h3><p>${esc(x["Exam Name"])} · ${esc(x["Academic Session"])}</p><table><tr><th>Date</th><th>Subject</th><th>Stream</th><th>Time</th></tr>${schedules(x["Exam ID"]).map(s=>`<tr><td>${esc(s["Exam Date"])}</td><td>${esc(s["Subject Name"])}</td><td>${esc(s.Stream)}</td><td>${esc(s["Shift/Time"])}</td></tr>`).join("")}</table>`);
+  };
+  function renderExpenses() {
+    const x=exam(), list=x?records("expense").filter(r=>r.examId===x["Exam ID"]):[];
+    const old=val("xcDutyEmp");
+    el("xcDutyEmp").innerHTML=staffOptions();el("xcDutyEmp").value=old;
+    calculateDuty();
+    el("xcExpenseRows").innerHTML=list.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.head)}</td><td>${esc(r.payee)}</td><td>${esc(r.mode)}</td><td>₹${Number(r.amount).toFixed(2)}</td><td><button class="btn btn-sm" data-exp-edit="${esc(r.id)}">Edit</button> <button class="btn btn-sm" data-exp-del="${esc(r.id)}">Delete</button></td></tr>`).join("") || '<tr><td colspan="6">No expenses recorded.</td></tr>';
+    el("xcExpenseTotal").textContent="Total ₹"+list.reduce((n,r)=>n+Number(r.amount),0).toFixed(2);
+  }
+  function calculateDuty() {
+    const x=exam(), id=val("xcDutyEmp"), role=val("xcDutyRole");
+    const papers=new Set();
+    if (x && id) rooms(x["Exam ID"]).forEach(r=>{
+      if (role==="inv" ? r.inv1===id || r.inv2===id : r.rel===id) papers.add(r.scheduleId);
+    });
+    const amount=Math.round(papers.size*Math.max(0,Number(val("xcDutyRate"))||0)*100)/100;
+    el("xcDutySummary").textContent=papers.size+" paper(s) · ₹"+amount.toFixed(2);
+    return {count:papers.size,amount};
+  }
+  ["xcDutyRole","xcDutyEmp","xcDutyRate"].forEach(id=>el(id).addEventListener("change",calculateDuty));
+  el("xcDutyUse").onclick=()=>{
+    const d=calculateDuty(),id=val("xcDutyEmp");
+    if (!id || !d.count || !d.amount) return toast("Select an employee and enter a rate.");
+    editingExpense="";el("xcHead").value=val("xcDutyRole")==="inv"?"Invigilator Remuneration":"Reliever Remuneration";
+    el("xcPayee").value=staffName(id);el("xcAmount").value=d.amount;
+    if (!val("xcExpDate")) el("xcExpDate").value=todayIso();
+    el("xcPayee").focus();
+  };
+  el("xcExpenseForm").addEventListener("submit",async e=>{
+    e.preventDefault(); const x=exam();if (!x) return toast("Select an examination.");
+    try {
+      await work("expense",x["Exam ID"],{date:val("xcExpDate"),head:val("xcHead"),payee:val("xcPayee"),amount:Number(val("xcAmount")),mode:val("xcPayMode"),ref:val("xcRef")},editingExpense);
+      editingExpense="";el("xcExpenseForm").reset();await refreshData();toast("Expense saved.");
+    } catch(err){message(err);}
+  });
+  el("xcExpenseRows").addEventListener("click",async e=>{
+    const b=e.target.closest("button"),x=exam();if (!b || !x) return;
+    const r=records("expense").find(a=>a.id===(b.dataset.expEdit||b.dataset.expDel) && a.examId===x["Exam ID"]);if (!r) return;
+    if (b.dataset.expEdit) {
+      editingExpense=r.id;
+      Object.entries({xcExpDate:"date",xcHead:"head",xcPayee:"payee",xcAmount:"amount",xcPayMode:"mode",xcRef:"ref"}).forEach(([id,k])=>el(id).value=r[k]||"");return;
+    }
+    if (confirm("Delete this expense?")) {try {await post("delete_exam_work_record",{record_id:r.id});editingExpense="";await refreshData();} catch(err){message(err);}}
+  });
+  el("xcPrintExpenses").onclick=()=>{
+    const x=exam();if (!x) return toast("Select an examination.");
+    const list=records("expense").filter(r=>r.examId===x["Exam ID"]);
+    printDoc("Exam Expenses",`<h3>EXAM EXPENSES</h3><p>${esc(x["Exam Name"])} · ${esc(x["Academic Session"])}</p><table><tr><th>Date</th><th>Head</th><th>Payee</th><th>Mode</th><th>Amount</th></tr>${list.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.head)}</td><td>${esc(r.payee)}</td><td>${esc(r.mode)}</td><td>${Number(r.amount).toFixed(2)}</td></tr>`).join("")}</table><p>${esc(el("xcExpenseTotal").textContent)}</p>`);
+  };
+  function renderPaperSelection() {renderPapers();renderRoomControls();renderExpenses();}
+  el("xcExam").onchange=()=>{editingRoom="";editingExpense="";editingPaper="";renderPaperSelection();};
+  el("xcPaper").onchange=()=>{editingRoom="";selected.clear();renderCandidates();renderRoomTable();};
+  document.querySelectorAll("[data-xmode]").forEach(b=>b.onclick=()=>setMode(b.dataset.xmode));
+  document.querySelectorAll("[data-xview]").forEach(b=>b.onclick=()=>{
+    const v=b.dataset.xview;
+    if (["marks","reportcard","fillup"].includes(v)) {
+      el("xcWorkspace").classList.add("hidden");el("xcLegacy").classList.remove("hidden");
+      const current=exam();
+      ACTIVE_EXAM_CAT=mode;el("exCat").value=mode;renderExamModule();
+      if (current) {
+        ["mkExamSel","rcExamSel","efExamSel"].forEach(id=>el(id).value=current["Exam ID"]);
+        if (current["Target Class"]!=="All Classes") {el("mkClsSel").value=current["Target Class"];el("rcClsSel").value=current["Target Class"];}
+        if (current.Stream && current.Stream!=="All") {el("mkStreamSel").value=current.Stream;el("rcStreamSel").value=current.Stream;}
+      }
+      if (v==="marks") {el("mkMax").value=meta(current?.["Exam ID"]).max || 100;el("tblMarks").innerHTML="";}
+      showExamTab(v,document.querySelector(`#xcLegacy [data-etab="${v}"]`));return;
+    }
+    setView(v);
+  });
+  let loadedMarks = null;
+  const markContext = () => ["mkExamSel","mkClsSel","mkStreamSel","mkSubName","mkMax"].map(val).join("|");
+  const grade = pct => pct>=91?"A1":pct>=81?"A2":pct>=71?"B1":pct>=61?"B2":pct>=51?"C1":pct>=41?"C2":pct>=33?"D":"E";
+  loadMarksSheet = function() {
+    const x=exams().find(e=>e["Exam ID"]===val("mkExamSel")), sub=val("mkSubName"), cls=val("mkClsSel"), stream=val("mkStreamSel");
+    if (!x || !sub || !cls || Number(val("mkMax"))<=0) return toast("Select exam, class, subject and maximum marks.");
+    const paper=schedules(x["Exam ID"]).find(s=>String(s["Subject Name"]).toLowerCase()===sub.toLowerCase() &&
+      (!s.Class || s.Class==="All Classes" || s.Class===cls) && (!stream || s.Stream==="All" || s.Stream===stream));
+    const max=Number(val("mkMax")), pass=paper ? Number(paper["Pass Marks"]) : max*0.33;
+    const students=(DB.students||[]).filter(s=>stuSess(s)===normSess(x["Academic Session"]) && s.Class===cls && (!stream || stuStream(s)===stream));
+    loadedMarks={context:markContext(),x,sub,max,pass};
+    el("tblMarks").innerHTML=students.map(s=>{
+      const m=(DB.exams||[]).find(r=>r["Admission No"]===s["Admission No"] && r["Exam Name"]===x["Exam Name"] &&
+        r["Exam Category"]===x["Exam Category"] && normSess(r["Academic Session"])===normSess(x["Academic Session"]) && r.Subject===sub);
+      const total=m?Number(m["Marks Obtained"]):0, pct=total/max*100;
+      return `<tr data-adm="${esc(s["Admission No"])}" data-name="${esc(s["Student Name"])}" data-cls="${esc(cls)}">
+        <td>${esc(s["Admission No"])}</td><td>${esc(s["Roll No"])}</td><td>${esc(s["Student Name"])}</td><td>${esc(stuStream(s))}</td>
+        <td><input class="mk-th" type="number" min="0" max="${max}" step="0.01" value="${m?esc(m["Theory Marks"]):""}" style="width:70px"></td>
+        <td><input class="mk-pr" type="number" min="0" max="${max}" step="0.01" value="${m?esc(m["Practical Marks"]):""}" style="width:70px"></td>
+        <td class="mk-tot">${m?total:"—"}</td><td class="mk-grd">${m?grade(pct):"—"}</td><td class="mk-res">${m?(total>=pass?"Pass":"Needs Improvement"):"—"}</td>
+        <td><button type="button" class="btn btn-sm" data-xprint="${esc(s["Admission No"])}">Print</button></td></tr>`;
+    }).join("") || '<tr><td colspan="10">No students for this session and class.</td></tr>';
+  };
+  el("tblMarks").addEventListener("input",e=>{
+    const tr=e.target.closest("tr[data-adm]");if (!tr || !loadedMarks) return;
+    const total=Number(tr.querySelector(".mk-th").value)+Number(tr.querySelector(".mk-pr").value);
+    tr.querySelector(".mk-tot").textContent=total;tr.querySelector(".mk-grd").textContent=grade(total/loadedMarks.max*100);
+    tr.querySelector(".mk-res").textContent=total>=loadedMarks.pass?"Pass":"Needs Improvement";
+  });
+  el("tblMarks").addEventListener("click",e=>{
+    const b=e.target.closest("[data-xprint]");if (!b || !loadedMarks) return;
+    const {x}=loadedMarks;
+    const html=buildMarksheetCardHtml(b.dataset.xprint,x["Exam Name"],x["Academic Session"],x["Exam Category"]);
+    if (!html) return toast("Save marks before printing.");
+    printDoc("Marksheet",html);
+  });
+  saveMarksSheet = async function() {
+    if (!loadedMarks || loadedMarks.context!==markContext()) return toast("Load students for the current selection first.");
+    const {x,sub,max,pass}=loadedMarks;
+    const list=[...document.querySelectorAll("#tblMarks tr[data-adm]")].filter(tr=>
+      tr.querySelector(".mk-th").value!=="" || tr.querySelector(".mk-pr").value!=="");
+    const marks=list.map(tr=>({admission_no:tr.dataset.adm,student_name:tr.dataset.name,class_name:tr.dataset.cls,subject:sub,
+      max_marks:max,pass_marks:pass,theory_marks:tr.querySelector(".mk-th").value || 0,practical_marks:tr.querySelector(".mk-pr").value || 0}));
+    if (!marks.length) return toast("Enter marks first.");
+    if (marks.some(m=>Number(m.theory_marks)<0 || Number(m.practical_marks)<0 || Number(m.theory_marks)+Number(m.practical_marks)>max))
+      return toast("Marks must be within the maximum.");
+    try {await post("save_marks",{academic_session:x["Academic Session"],exam_category:x["Exam Category"],exam_name:x["Exam Name"],marks});
+      await refreshData();toast("Marks saved.");
+    } catch(err){message(err);}
+  };
+  window.selectExamMode = setMode;
+  window.initExamCenter = () => setMode("Class Exam");
+  window.openExamCenter = () => {go("exams");};
+  window.refreshExamCenter = () => {if (!el("xcWorkspace").classList.contains("hidden")) render();};
+})();
+
 </script>
 </body>
 </html>
