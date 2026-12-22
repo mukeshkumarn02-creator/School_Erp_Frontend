@@ -2013,13 +2013,23 @@ if(typeof window!=="undefined"&&!window.qrcode){
 
 </style>
 <style id="xc-desk-style">
-.xc-desk-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;max-height:460px;overflow:auto}
-.xc-desk-group,.xc-manual-panel{border:1px solid #91a8bc77;border-radius:8px;padding:8px;background:#7598b412}
-.xc-desk-pair{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin-top:5px}
-.xc-desk{display:grid;gap:4px;border-top:2px solid #648aab;padding:4px 0}
-.xc-seat-btn{display:grid;gap:2px;text-align:left;border:1px solid #a4b7c8;border-radius:5px;padding:5px;background:#e7eef5;color:#19334b;cursor:pointer;overflow:hidden}
-.xc-seat-btn.filled{background:#d8efe7;color:#14533d}.xc-seat-btn b{overflow-wrap:anywhere;font-size:12px}.xc-seat-btn small{font-size:9px}
-.xc-manual-panel{margin-top:8px}.xc-manual-panel select{width:100%;margin:5px 0}
+.xc-print-options{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px;background:#819bb218;border:1px solid #9eafc377;border-radius:8px;margin:12px 0}
+.xc-print-view{border:1px solid #8295aa;border-radius:8px;overflow:hidden;margin:10px 0}.xc-print-view iframe{width:100%;height:620px;border:0;background:#141e2e}
+
+.xc-desk-grid{max-height:480px;overflow:auto}
+.xc-board{background:#1e293b;color:white;text-align:center;font-weight:700;font-size:11px;border-radius:5px;padding:7px;margin-bottom:7px}
+.xc-seat-matrix{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
+.xc-seat-btn{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:46px;border:1px solid #9ec4ef;border-radius:6px;background:#edf4fb;color:#17314b;cursor:pointer;overflow:hidden;padding:3px}
+.xc-seat-btn span{display:flex;width:100%;justify-content:space-between;gap:2px}.xc-seat-btn small{font-size:9px}.xc-seat-btn em{font-size:9px;font-style:normal;color:#b42318;font-weight:700}
+.xc-seat-btn b{font-size:12px;overflow-wrap:anywhere}.xc-seat-btn.filled{background:#e5efff}
+.xc-manual-panel{margin-top:8px;border:1px solid #91a8bc77;border-radius:8px;padding:8px}.xc-manual-panel select{width:100%;margin:5px 0}
+</style>
+<!-- OFFICE SYNC STYLE -->
+<style>
+#office-result-notice{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:300010;padding:11px 20px;border:1px solid #8bd8b3;border-radius:10px;background:#e9fff3;color:#11603c;box-shadow:0 8px 28px #1233;font-size:14px;font-weight:700;pointer-events:none;max-width:90vw;text-align:center}
+#office-result-notice[hidden]{display:none!important}
+#office-result-notice.error{background:#fff1f1;color:#9c2424;border-color:#e7aaaa}
+
 </style>
 </head>
 <body class="v3-classic-horizontal v4-office-excel">
@@ -2651,8 +2661,18 @@ if(typeof window!=="undefined"&&!window.qrcode){
         <div class="table-wrap"><table><thead><tr><th>Date</th><th>Subject</th><th>Stream</th><th>Time</th><th>Class</th><th>Actions</th></tr></thead><tbody id="xcScheduleRows"></tbody></table></div>
       </div>
       <div class="xc-panel hidden" id="xcChartPanel"><h3>Room-wise Roll Chart &amp; Proforma III</h3>
-        <label>Exam Paper<select id="xcChartPaper"></select></label>
-        <div class="table-wrap"><table><thead><tr><th>Room</th><th>Students</th><th>Print</th></tr></thead><tbody id="xcChartRows"></tbody></table></div>
+        <div class="form-grid"><div><label>Exam Paper<select id="xcChartPaper"></select></label></div>
+        <div><label>Room<select id="xcChartRoom"></select></label></div></div>
+        <div class="row-actions"><button type="button" class="btn" id="xcPreviewRoll">Preview Roll Chart</button>
+        <button type="button" class="btn" id="xcPreviewPro">Preview Proforma III</button>
+        <button type="button" class="btn btn-ok" id="xcPrintPreview">Print displayed chart</button></div>
+        <div class="xc-print-options"><b>Print &amp; display options</b>
+        <label><input type="checkbox" id="xcPrintInv" checked> Include Invigilator / Staff signatures</label>
+        <label><input type="checkbox" id="xcPrintSets" checked> Include Question Paper Set</label>
+        <button type="button" class="btn btn-out btn-sm" id="xcDoorPreset">Room Door Notice</button>
+        <button type="button" class="btn btn-out btn-sm" id="xcInvPreset">Invigilator Official Copy</button></div>
+        <div class="xc-print-view"><iframe id="xcPrintFrame" title="Examination print preview"></iframe></div>
+        <div class="table-wrap"><table><thead><tr><th>Room</th><th>Students</th><th>Preview</th></tr></thead><tbody id="xcChartRows"></tbody></table></div>
       </div>
       <div class="xc-panel" id="xcRoomPanel"><h3>Room Planning &amp; Seating</h3>
         <form id="xcRoomForm">
@@ -2660,6 +2680,8 @@ if(typeof window!=="undefined"&&!window.qrcode){
             <div><label>Exam Paper</label><select id="xcPaper"></select></div>
             <div><label>Room No. *</label><input id="xcRoom" required></div>
             <div><label>Room Capacity</label><input id="xcCapacity" type="number" min="1" max="200" value="40" required></div>
+            <div><label>Room Layout</label><select id="xcLayout"><option value="40">(4×2)+2 · Row 10 · Capacity 40</option><option value="56">(4×3)+2 · Row 14 · Capacity 56</option><option value="24">(4×1)+2 · Row 6 · Capacity 24</option><option value="custom">Custom capacity</option></select></div>
+            <div><label>Question Sets</label><select id="xcSets"><option value="ABCD">ABCD</option><option value="ABC">ABC</option><option value="AB">AB</option><option value="">None</option></select></div>
             <div><label>Academic Session</label><select id="xcSeatSession"></select></div>
             <div><label>Student Class</label><select id="xcRoomClass"></select></div>
             <div><label>Invigilator 1</label><select id="xcInv1"></select></div>
@@ -2671,7 +2693,7 @@ if(typeof window!=="undefined"&&!window.qrcode){
             <div><h3>Student Candidates</h3><div class="row-actions"><button type="button" class="btn btn-out" id="xcAuto">Auto-select Next Batch</button><button type="button" class="btn btn-out" id="xcNone">Deselect All</button></div>
               <p id="xcSeatCount"></p><div class="table-wrap xc-scroll"><table><thead><tr><th>Select</th><th>Roll</th><th>Student</th><th>Class</th></tr></thead><tbody id="xcCandidates"></tbody></table></div>
             </div>
-            <div><h3>Room Seating Preview</h3><p>Two desks · Four students per group. Select any seat to assign a student from any session.</p><div class="xc-desk-grid" id="xcPreview"></div><div id="xcManual" hidden></div></div>
+            <div><h3>Room Seating Preview</h3><p>Select a seat to assign a student from any session.</p><button type="button" class="btn btn-out btn-sm" id="xcManualOpen">Manual Assign Seat</button><div class="xc-desk-grid" id="xcPreview"></div><div id="xcManual" hidden></div></div>
           </div>
           <div class="row-actions" style="margin-top:12px"><button class="btn btn-ok" type="submit">Save Room &amp; Next Room</button><button class="btn btn-out" type="button" id="xcFill">Auto-fill seats</button></div>
         </form>
@@ -4338,6 +4360,7 @@ function openApp(sid,school,user){
   if($("salMonth"))$("salMonth").value=td.slice(0,7);
   applyUserRoleUI();
   applyBrandingHeader();
+  if(window.officeSync)officeSync.restore(sid);
   loadAllData();
 }
 function logout(){
@@ -4476,25 +4499,7 @@ function showStuTab(id,btn){
 // =========================================================================
 // CLOUD SYNC & MASTER RENDER
 // =========================================================================
-async function loadAllData(){
-  toast("Syncing all modules with Google Sheets Cloud DB...");
-  try{
-    const res=await apiPost({action:"get_all_data",school_id:DB.school_id});
-    if(!res.success)return toast("Sync Error: "+res.error);
-    Object.keys(res).forEach(k=>{if(k in DB)DB[k]=res[k];});
-    const stuSessions=(DB.students||[]).map(s=>stuSess(s)).filter(Boolean);
-    const tcSessions=(DB.tcs||[]).map(t=>normSess(t["Academic Session"])).filter(Boolean);
-    const saved=normSess(localStorage.getItem("soumya_erp_sess")||"");
-    const defSess=normSess(res.default_session||"2026-27")||"2026-27";
-    DB.sessions=mergeSessionsList(STANDARD_SESSIONS,Array.isArray(DB.sessions)?DB.sessions:[],stuSessions,tcSessions,[defSess]);
-    DB.activeSession=(saved&&DB.sessions.includes(saved))?saved:defSess;
-    if(!DB.sessions.includes(DB.activeSession))DB.sessions=mergeSessionsList(DB.sessions,[DB.activeSession]);
-    applyBrandingHeader();
-    renderEverything();
-    if(window.refreshExamCenter)window.refreshExamCenter();
-    toast("All 25 ERP modules synced!");
-  }catch(e){toast("Sync Failed: "+e.message);}
-}
+async function loadAllData(){return window.officeSync ? officeSync.refresh() : false;}
 function onSessionChange(){
   DB.activeSession=$("globalSession").value;
   localStorage.setItem("soumya_erp_sess",DB.activeSession);
@@ -7356,19 +7361,76 @@ window.addEventListener("DOMContentLoaded",()=>{
   function showPrep(tab) {
     ["room","chart","schedule"].forEach(t=>el("xc"+t[0].toUpperCase()+t.slice(1)+"Panel").classList.toggle("hidden",t!==tab));
     document.querySelectorAll("[data-xprep]").forEach(b=>b.classList.toggle("btn-out",b.dataset.xprep!==tab));
+    if(tab==="chart")renderChartRows();
   }
   document.querySelectorAll("[data-xprep]").forEach(b=>b.onclick=()=>showPrep(b.dataset.xprep));
   showPrep("room");
-  function renderChartRows() {
-    const x=exam(),p=val("xcChartPaper");
+  let chartType="roll";
+  function renderChartRows(){
+    const x=exam(),p=val("xcChartPaper"),old=val("xcChartRoom");
     const list=x?rooms(x["Exam ID"]).filter(r=>r.scheduleId===p):[];
-    el("xcChartRows").innerHTML=list.map(r=>`<tr><td>${esc(r.room)}</td><td>${r.students.length}</td><td><button class="btn btn-sm" type="button" data-chart-roll="${esc(r.id)}">Roll Chart</button> <button class="btn btn-sm" type="button" data-chart-pro="${esc(r.id)}">Proforma III</button></td></tr>`).join("") || '<tr><td colspan="3">No saved rooms for this paper.</td></tr>';
+    el("xcChartRoom").innerHTML='<option value="all">All rooms · '+list.reduce((n,r)=>n+(r.students||[]).length,0)+' candidates</option>'+list.map(r=>'<option value="'+esc(r.id)+'">Room '+esc(r.room)+' · '+r.students.length+' candidates</option>').join("");
+    el("xcChartRoom").value=list.some(r=>r.id===old)?old:"all";
+    el("xcChartRows").innerHTML=list.map(r=>'<tr><td>'+esc(r.room)+'</td><td>'+r.students.length+'</td><td><button type="button" class="btn btn-sm" data-chart-roll="'+esc(r.id)+'">Roll Chart</button> <button type="button" class="btn btn-sm" data-chart-pro="'+esc(r.id)+'">Proforma III</button></td></tr>').join("")||'<tr><td colspan="3">No saved rooms for this paper.</td></tr>';
+    if(!el("xcChartPanel").classList.contains("hidden"))renderPrintPreview();
+  }
+  function questionSet(i,cap,sets){
+    const rows=Math.ceil(cap/4),row=i%rows,col=Math.floor(i/rows);
+    return sets?sets[(row+col*2)%sets.length]:"";
+  }
+  function renderPrintPreview(){
+    const frame=el("xcPrintFrame"),x=exam(),paper=val("xcChartPaper"),room=val("xcChartRoom");
+    const inv=el("xcPrintInv").checked,setsOn=el("xcPrintSets").checked;
+    const list=x?rooms(x["Exam ID"]).filter(r=>r.scheduleId===paper&&(room==="all"||r.id===room)):[];
+    const p=x?(schedules(x["Exam ID"]).find(s=>s["Schedule ID"]===paper)||{}):{};
+    const school=DB.school||{},name=school["School Name"]||"School",code=school["School Code"]||x?.["Center/Board Code"]||"";
+    const pages=list.flatMap((r,page)=>{
+      const cap=Number(r.capacity)||40,rows=Math.ceil(cap/4),sets=r.questionSets||"";
+      const students=r.students||[],at=i=>students.find((s,j)=>(s.seat||j+1)===i+1);
+      const header='<header><aside>'+esc(code?"Centre Code "+code:"")+'</aside><b>'+esc(name.toUpperCase())+'</b><div>'+esc(school["Address"]||"")+'</div><h2>'+(chartType==="pro"?"PROFORMA – III<br><small>ATTENDANCE CUM ANSWER BOOK DISTRIBUTION FORM</small>":"ROOM-WISE ROLL CHART")+'</h2></header>';
+      const info='<section class="info"><b>Centre:</b> '+esc(name)+'<br><b>Examination:</b> '+esc(x["Exam Name"])+' &nbsp; <b>Session:</b> '+esc(x["Academic Session"])+'<br><b>Date:</b> '+esc(p["Exam Date"]||"—")+' &nbsp; <b>Sitting / Time:</b> '+esc(p["Shift/Time"]||"—")+'<br><b>Stream:</b> '+esc(p.Stream||x.Stream||"All")+' &nbsp; <b>Subject:</b> '+esc(p["Subject Name"]||"—")+'<br><b>Room:</b> '+esc(r.room)+' &nbsp; <b>Capacity:</b> '+cap+' &nbsp; <b>Candidates:</b> '+students.length+'</section>';
+      const chunks=chartType==="pro"?Array.from({length:Math.max(1,Math.ceil(students.length/14))},(_,i)=>students.slice(i*14,(i+1)*14)):[students];
+      return chunks.map((chunk,part)=>{
+      let table="";
+      if(chartType==="pro"){
+        const heads=["Roll No","Answer Book Serial No. (Main)","Add.","Full Name / Signature of Candidate","Time"];
+        if(setsOn&&sets)heads.splice(1,0,"Set");
+        if(inv)heads.push("Signature of Invigilator");
+        table='<table class="pro"><thead><tr>'+heads.map(t=>'<th>'+esc(t)+'</th>').join("")+'</tr></thead><tbody>'+
+          chunk.map((s,i)=>'<tr><td>'+esc(s.roll)+'</td>'+(setsOn&&sets?'<td>'+esc(questionSet((s.seat||part*14+i+1)-1,cap,sets))+'</td>':'')+'<td></td><td></td><td></td><td></td>'+(inv?'<td></td>':'')+'</tr>').join("")+
+          '</tbody></table><p>* Time when the candidate hands over the answer book before the warning bell.</p>';
+      }else{
+        table='<p><b>Layout:</b> '+rows+' rows × 4 columns · Capacity '+cap+'</p><table class="roll"><tbody>'+
+          Array.from({length:rows},(_,row)=>'<tr>'+Array.from({length:4},(_,col)=>{
+            const i=col*rows+row,s=at(i),set=questionSet(i,cap,sets);
+            if(i>=cap)return '<td></td>';
+            return '<td><div class="seat-top"><span>Seat '+String(i+1).padStart(2,"0")+'</span>'+(setsOn&&set?'<b>SET-'+esc(set)+'</b>':'')+'</div><strong>'+esc(s?.roll||"Empty")+'</strong><small>'+esc(s?.name||"")+'</small></td>';
+          }).join("")+'</tr>').join("")+'</tbody></table>';
+      }
+      const signatures=inv?'<div class="sign">'+["inv1","inv2","rel"].map((k,i)=>'<div>'+["Invigilator 1","Invigilator 2","Reliever"][i]+': '+esc(r[k]?staffName(r[k]):"____________")+' &nbsp; Signature: ____________</div>').join("")+'</div>':"";
+      return '<article class="sheet">'+header+info+table+signatures+'<footer>Full signature of Centre Superintendent<br>with Official Seal</footer><div class="page-no">Room '+esc(r.room)+' · Page '+(part+1)+'</div></article>';
+      });
+    }).join("");
+    frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><style>'+
+      '@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{margin:0;background:#141e2e;color:#111;font-family:Georgia,Times New Roman,serif;font-size:10px} .sheet{width:190mm;min-height:260mm;margin:10px auto;background:white;padding:8mm;position:relative;box-shadow:0 2px 12px #0005;break-after:page}header{text-align:center;position:relative;font-size:13px}header aside{position:absolute;right:0;top:0;border:1px solid;padding:4px;max-width:25%;font-size:9px}header h2{font-size:13px;margin:5px 0}.info{line-height:1.5;margin:9px 0}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px solid #333;padding:4px;text-align:center}.roll td{height:15mm}.seat-top{display:flex;justify-content:space-between;font-size:8px}.roll strong,.roll small{display:block}.roll small{font-size:8px}.pro td{height:12mm}.pro th{font-size:9px}.sign{margin-top:12px;line-height:1.7}footer{text-align:right;margin-top:8px;font-weight:bold}.page-no{text-align:center;margin-top:8px;font-size:9px}@media print{body{background:white}.sheet{width:100%;min-height:0;margin:0;padding:0;box-shadow:none}.sheet:last-child{break-after:auto}}'+
+      '</style></head><body>'+(pages||'<p style="color:white;text-align:center;padding:30px">Select a paper with saved rooms to preview.</p>')+'</body></html>';
+  }
+  function printRoom(r,pro){
+    showPrep("chart");el("xcChartPaper").value=r.scheduleId;renderChartRows();
+    el("xcChartRoom").value=r.id;chartType=pro?"pro":"roll";renderPrintPreview();
   }
   el("xcChartPaper").onchange=renderChartRows;
+  el("xcChartRoom").onchange=renderPrintPreview;
+  el("xcPreviewRoll").onclick=()=>{chartType="roll";renderPrintPreview();};
+  el("xcPreviewPro").onclick=()=>{chartType="pro";renderPrintPreview();};
+  ["xcPrintInv","xcPrintSets"].forEach(id=>el(id).onchange=renderPrintPreview);
+  el("xcDoorPreset").onclick=()=>{el("xcPrintInv").checked=false;el("xcPrintSets").checked=false;renderPrintPreview();};
+  el("xcInvPreset").onclick=()=>{el("xcPrintInv").checked=true;el("xcPrintSets").checked=true;renderPrintPreview();};
+  el("xcPrintPreview").onclick=()=>{const w=el("xcPrintFrame").contentWindow;if(w){w.focus();w.print();}};
   el("xcChartRows").onclick=e=>{
-    const b=e.target.closest("button"),x=exam();if (!b || !x) return;
+    const b=e.target.closest("button"),x=exam();if(!b||!x)return;
     const r=rooms(x["Exam ID"]).find(t=>t.id===(b.dataset.chartRoll||b.dataset.chartPro));
-    if (r) printRoom(r,Boolean(b.dataset.chartPro));
+    if(r)printRoom(r,Boolean(b.dataset.chartPro));
   };
   el("xcPaperForm").addEventListener("submit", async e=>{
     e.preventDefault(); const x=exam(); if (!x) return toast("Select an examination.");
@@ -7422,13 +7484,18 @@ window.addEventListener("DOMContentLoaded",()=>{
     const list=candidates(),taken=new Set([...seatMap.values()].map(seatKey)),cap=seatCap();
     el("xcCandidates").innerHTML=list.map(s=>{const k=seatKey(studentRecord(s));return `<tr><td><input type="checkbox" data-student-key="${esc(k)}" ${taken.has(k)?"checked":""}></td><td>${esc(s["Roll No"])}</td><td>${esc(s["Student Name"])}</td><td>${esc(s.Class)} · ${esc(stuSess(s))}</td></tr>`;}).join("")||'<tr><td colspan="4">No students match the selected session and class.</td></tr>';
     el("xcSeatCount").textContent=`${seatMap.size} / ${cap} seats filled · ${list.length} candidates`;
-    el("xcPreview").innerHTML=Array.from({length:Math.ceil(cap/4)},(_,g)=>`<div class="xc-desk-group"><small>Desk pair ${g+1}</small><div class="xc-desk-pair">${[0,1].map(d=>`<div class="xc-desk"><small>Desk ${g*2+d+1}</small>${[0,1].map(n=>{const i=g*4+d*2+n,s=seatMap.get(i);return i>=cap?"":`<button type="button" data-seat-index="${i}" class="xc-seat-btn ${s?"filled":""}"><small>Seat ${i+1}</small><b>${esc(s?.roll||s?.name||"Empty")}</b></button>`;}).join("")}</div>`).join("")}</div></div>`).join("");
+    const rows=Math.ceil(cap/4),sets=val("xcSets");
+    el("xcPreview").innerHTML='<div class="xc-board">Blackboard / Front / Invigilator Desk</div><div class="xc-seat-matrix">'+
+      Array.from({length:rows},(_,row)=>Array.from({length:4},(_,col)=>{
+        const i=col*rows+row,s=seatMap.get(i),set=sets?sets[(row+col*2)%sets.length]:"";
+        return i>=cap?"<div></div>":`<button type="button" data-seat-index="${i}" class="xc-seat-btn ${s?"filled":""}"><span><small>Seat ${String(i+1).padStart(2,"0")}</small><em>${set?"SET-"+set:""}</em></span><b>${esc(s?.roll||"Empty")}</b><small>${esc(s?.name||"")}</small></button>`;
+      }).join("")).join("")+'</div>';
     if(manualSeat>=0)renderManual();
   }
   function renderManual(){
     const box=el("xcManual"),used=usedSeats(),current=seatMap.get(manualSeat);
     const list=(DB.students||[]).filter(s=>s["Admission No"]&&!used.has(seatKey(studentRecord(s))));
-    box.hidden=false;box.innerHTML=`<div class="xc-manual-panel"><b>Assign seat ${manualSeat+1}</b><label>Student from any session</label><select id="xcManualStudent"><option value="">Select student</option>${list.map(s=>{const k=seatKey(studentRecord(s));return `<option value="${esc(k)}" ${current&&seatKey(current)===k?"selected":""}>${esc(s["Roll No"])} · ${esc(s["Student Name"])} · ${esc(s.Class)} · ${esc(stuSess(s))}</option>`;}).join("")}</select><div class="row-actions"><button type="button" data-manual="assign">Assign</button><button type="button" data-manual="clear">Clear seat</button><button type="button" data-manual="close">Close</button></div></div>`;
+    box.hidden=false;box.innerHTML=`<div class="xc-manual-panel"><b>Manual seat assignment</b><label>Seat number</label><select id="xcManualIndex">${Array.from({length:seatCap()},(_,i)=>`<option value="${i}" ${i===manualSeat?"selected":""}>Seat ${i+1} · ${esc(seatMap.get(i)?.roll||"Empty")}</option>`).join("")}</select><label>Student from any session</label><select id="xcManualStudent"><option value="">Select student</option>${list.map(s=>{const k=seatKey(studentRecord(s));return `<option value="${esc(k)}" ${current&&seatKey(current)===k?"selected":""}>${esc(s["Roll No"])} · ${esc(s["Student Name"])} · ${esc(s.Class)} · ${esc(stuSess(s))}</option>`;}).join("")}</select><div class="row-actions"><button type="button" data-manual="assign">Assign</button><button type="button" data-manual="clear">Clear seat</button><button type="button" data-manual="close">Close</button></div></div>`;
   }
   function closeManual(){manualSeat=-1;el("xcManual").hidden=true;el("xcManual").innerHTML="";}
   function renderRoomTable() {
@@ -7443,6 +7510,8 @@ window.addEventListener("DOMContentLoaded",()=>{
     renderCandidates();
   });
   el("xcPreview").onclick=e=>{const b=e.target.closest("[data-seat-index]");if(b){manualSeat=Number(b.dataset.seatIndex);renderManual();}};
+  el("xcManualOpen").onclick=()=>{manualSeat=0;while(seatMap.has(manualSeat)&&manualSeat<seatCap())manualSeat++;if(manualSeat>=seatCap())manualSeat=0;renderManual();};
+  el("xcManual").addEventListener("change",e=>{if(e.target.id==="xcManualIndex"){manualSeat=Number(e.target.value);renderManual();}});
   el("xcManual").onclick=e=>{
     const action=e.target.dataset.manual;if(!action)return;
     if(action==="assign"){
@@ -7456,7 +7525,9 @@ window.addEventListener("DOMContentLoaded",()=>{
   el("xcAuto").onclick=fillSeats;el("xcFill").onclick=fillSeats;
   el("xcNone").onclick=()=>{seatMap.clear();closeManual();renderCandidates();};
   function resetSeats(){seatMap.clear();closeManual();renderCandidates();if(val("xcRoom")&&!editingRoom)fillSeats();}
-  el("xcCapacity").onchange=resetSeats;el("xcRoomClass").onchange=resetSeats;
+  el("xcLayout").onchange=()=>{if(val("xcLayout")!=="custom")el("xcCapacity").value=val("xcLayout");resetSeats();};
+  el("xcSets").onchange=()=>renderCandidates();
+  el("xcCapacity").onchange=()=>{el("xcLayout").value=["40","56","24"].includes(val("xcCapacity"))?val("xcCapacity"):"custom";resetSeats();};el("xcRoomClass").onchange=resetSeats;
   el("xcSeatSession").onchange=resetSeats;el("xcOpted").onchange=resetSeats;
   el("xcRoom").addEventListener("change",()=>{if(!editingRoom)fillSeats();});
   el("xcRoomForm").addEventListener("submit",async e=>{
@@ -7469,7 +7540,7 @@ window.addEventListener("DOMContentLoaded",()=>{
     const students=[...seatMap.entries()].sort((a,b)=>a[0]-b[0]).map(([i,s])=>({...s,seat:i+1}));
     const submit=el("xcRoomForm").querySelector('[type="submit"]');submit.disabled=true;
     try{
-      await work("room",x["Exam ID"],{scheduleId:p["Schedule ID"],room,capacity:cap,inv1,inv2,rel,students},editingRoom);
+      await work("room",x["Exam ID"],{scheduleId:p["Schedule ID"],room,capacity:cap,questionSets:val("xcSets"),inv1,inv2,rel,students},editingRoom);
       const next=String(Number(room)+1),keepSession=val("xcSeatSession"),keepClass=val("xcRoomClass"),keepPaper=val("xcPaper");editingRoom="";seatMap.clear();closeManual();
       if(/^\d+$/.test(room))el("xcRoom").value=next;else el("xcRoom").value="";
       await refreshData();
@@ -7483,7 +7554,7 @@ window.addEventListener("DOMContentLoaded",()=>{
     const id=b.dataset.roomEdit||b.dataset.roomPrint||b.dataset.roomPro||b.dataset.roomDel;
     const r=rooms(x["Exam ID"]).find(a=>a.id===id); if (!r) return;
     if (b.dataset.roomEdit) {
-      editingRoom=id; el("xcRoom").value=r.room; el("xcCapacity").value=r.capacity;
+      editingRoom=id; el("xcRoom").value=r.room; el("xcCapacity").value=r.capacity;el("xcLayout").value=["40","56","24"].includes(String(r.capacity))?String(r.capacity):"custom";el("xcSets").value=r.questionSets??"";
       el("xcInv1").value=r.inv1||"";el("xcInv2").value=r.inv2||"";el("xcRel").value=r.rel||"";
       seatMap=new Map(r.students.map((s,i)=>[(s.seat||i+1)-1,{...s,session:s.session||x["Academic Session"]}])); closeManual(); renderCandidates(); return;
     }
@@ -7497,19 +7568,6 @@ window.addEventListener("DOMContentLoaded",()=>{
     const w=window.open("","_blank"); if (!w) return toast("Please allow print windows.");
     w.document.write(`<!doctype html><html><head><title>${esc(title)}</title><style>body{font-family:Arial,sans-serif;color:#111;padding:18px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #555;padding:7px;text-align:center}h2,h3,p{text-align:center}@page{margin:12mm}tr{break-inside:avoid}</style></head><body>${brandHdrHtml()}${body}</body></html>`);
     w.document.close(); w.focus(); setTimeout(()=>w.print(),300);
-  }
-  function printRoom(r, pro) {
-    const x=exam(),p=schedules(x["Exam ID"]).find(s=>s["Schedule ID"]===r.scheduleId)||{};
-    const header=`<h3>${pro?"PROFORMA – III":"ROOM-WISE ROLL CHART"}</h3><p>${esc(x["Exam Name"])} · ${esc(x["Academic Session"])}<br>${esc(p["Exam Date"])} · ${esc(p["Subject Name"])} · Room ${esc(r.room)}</p>`;
-    if (pro) {
-      const rows=r.students.map(s=>`<tr><td>${esc(s.roll)}</td><td style="height:24px"></td><td></td><td></td><td></td><td></td></tr>`).join("");
-      return printDoc("Proforma III",header+`<table><thead><tr><th>Roll No</th><th>Answer Book Main</th><th>Add.</th><th>Candidate Signature</th><th>Time</th><th>Invigilator Signature</th></tr></thead><tbody>${rows}</tbody></table><p>Signature of Centre Superintendent</p>`);
-    }
-    const rows=Array.from({length:Math.ceil(Number(r.capacity)/4)},(_,g)=>"<tr>"+Array.from({length:4},(_,n)=>{
-      const i=g*4+n,s=r.students.find((t,j)=>(t.seat||j+1)===i+1);
-      return i>=Number(r.capacity)?"<td></td>":`<td style="width:25%;height:42px"><small>Desk ${g*2+Math.floor(n/2)+1} · Seat ${i+1}</small><br><b>${esc(s?.roll || "Empty")}</b><br>${esc(s?.name || "")}</td>`;
-    }).join("")+"</tr>").join("");
-    printDoc("Roll Chart",header+`<p>Blackboard / Front / Invigilator Desk</p><table>${rows}</table><p>Invigilators: ${esc([r.inv1,r.inv2,r.rel].filter(Boolean).map(staffName).join(", "))}</p>`);
   }
   el("xcPrintSchedule").onclick=()=>{
     const x=exam();if (!x) return toast("Select an examination.");
@@ -8204,9 +8262,41 @@ window.addEventListener("DOMContentLoaded",()=>{
    return {update(done,title){task.done=Math.max(0,Number(done)||0);if(title)task.label=title;paint();},end(){tasks.delete(id);paint();}};
  }
  window.officeProcess={begin,paintFrame:()=>new Promise(resolve=>{const fallback=setTimeout(resolve,100);requestAnimationFrame(()=>requestAnimationFrame(()=>{clearTimeout(fallback);resolve();}));})};
- const names={save_student:"Saving student record",save_school_profile:"Saving school profile",collect_fee:"Saving fee payment",edit_fee_receipt:"Updating fee payment",save_marks:"Saving marks",bulk_assign_student_subjects:"Saving subject allotments",bulk_save_subjects:"Saving subject master",get_all_data:"Loading school data"};
+
+ const messages={
+   collect_fee:"Fees collected successfully",edit_fee_receipt:"Fee receipt updated successfully",
+   save_student:"Student saved successfully",add_student:"Student saved successfully",
+   save_school_profile:"School profile saved successfully",save_marks:"Marks saved successfully",
+   save_attendance:"Attendance saved successfully",save_receipt_book:"Receipt book saved successfully",
+   bulk_assign_student_subjects:"Subject allotment saved successfully",save_subject:"Subject saved successfully",
+   save_class:"Class saved successfully",save_employee:"Employee saved successfully",
+   save_salary:"Salary saved successfully",save_exam_work_record:"Examination record saved successfully",
+   save_exam_setup:"Examination saved successfully",save_exam_schedule:"Exam schedule saved successfully",
+   save_expenditure:"Expense saved successfully",save_fee_head:"Fee head saved successfully",
+   assign_student_fee:"Fee allocation saved successfully",save_notice:"Notice saved successfully",
+   save_store_sale:"Sale saved successfully",save_store_sale_cart:"Sale saved successfully",
+   delete_record:"Record deleted successfully",delete_exam_work_record:"Examination record deleted successfully"
+ };
+ const writes=new Set([...Object.keys(messages),"save_sessions","bulk_save_subjects","bulk_save_exam_forms",
+   "bulk_assign_student_fees","bulk_remove_student_fees","import_students_bulk","promote_students","issue_tc",
+   "surrender_tc","save_exam_form","save_contra","save_pocket_money","save_vehicle","save_transport_expense",
+   "save_user","save_store_item","save_messaging_config","save_approval","save_student_photo","update_exam_form_status",
+   "update_student_app_account","allocate_student_bus","cancel_fee_receipt","return_store_sale"]);
+ const mass=new Set(["import_students_bulk","bulk_save_exam_forms","bulk_save_subjects","bulk_assign_student_fees","bulk_assign_student_subjects","promote_students","bulk_remove_student_fees"]);
  const post=apiPost;
- apiPost=async function(payload){const task=begin(names[payload?.action]||"Processing request");try{return await post.apply(this,arguments);}finally{task.end();}};
+ apiPost=async function(payload){
+   const action=payload?.action,task=mass.has(action)&&((payload.students||payload.records||payload.forms||payload.subjects||[]).length>1||action==="import_students_bulk")?beginMass(action):null;
+   function beginMass(a){return window.officeProcess.begin(a==="import_students_bulk"?"Uploading student records":"Processing bulk records");}
+   try{
+     const res=await post.apply(this,arguments);
+     if(writes.has(action)&&DB.school_id&&payload.school_id===DB.school_id){
+       if(res.success){window.officeSync?.show(messages[action]||"Changes saved successfully");window.officeSync?.changed();}
+       else window.officeSync?.show(res.error||"Save failed","error");
+     }
+     return res;
+   }catch(err){if(writes.has(action))window.officeSync?.show("Save response unavailable. Check sync before retrying.","error");throw err;}
+   finally{task?.end();}
+ };
 })();
 
 </script>
@@ -8270,6 +8360,92 @@ window.addEventListener("DOMContentLoaded",()=>{
   }
   window.loadSingleStudentForAssign=idx=>open(FILTERED_ASSIGN_STUS[idx]);
   document.addEventListener("keydown",e=>{if(modal&&e.key==="Escape"){e.preventDefault();close();}});
+})();
+
+</script>
+<!-- OFFICE SYNC SCRIPT -->
+<script>
+/* Local snapshots and coalesced cloud refreshes. */
+(()=>{
+ const keys=["school","spreadsheet_url","sessions","students","classes","subjects","student_subjects","exam_work_records","fee_heads","fee_assignments","fees","attendance","exam_setups","exam_schedules","exam_forms","exams","promotions","tcs","employees","salaries","expenditures","contra_entries","store_items","store_sales","pocket_money","vehicles","transport_expenses","receipt_books","notices","approvals","messaging_logs","activeSession"];
+ let dbPromise,flight=null,epoch=0,fresh=false,timer=null,noticeTimer=null,latestKey="";
+ function storage(){
+   if(!window.indexedDB)return Promise.resolve(null);
+   if(!dbPromise)dbPromise=new Promise(resolve=>{
+     try{const r=indexedDB.open("school-office-snapshots",1);
+       r.onupgradeneeded=()=>r.result.createObjectStore("snapshots");
+       r.onsuccess=()=>resolve(r.result);r.onerror=()=>resolve(null);r.onblocked=()=>resolve(null);
+     }catch(_){resolve(null);}
+   });return dbPromise;
+ }
+ function identity(sid=DB.school_id){return JSON.stringify([getApiUrl(),sid||"",DB.user?.username||"",DB.user?.role||""]);}
+ async function read(key){
+   const db=await storage();if(!db)return null;
+   return new Promise(resolve=>{try{const r=db.transaction("snapshots").objectStore("snapshots").get(key);
+     r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>resolve(null);
+   }catch(_){resolve(null);}});
+ }
+ async function saveSnapshot(key){
+   const data={};keys.forEach(k=>{if(k in DB)data[k]=DB[k];});
+   if(Array.isArray(data.students))data.students=data.students.map(s=>{const copy={...s};delete copy["Student App Password"];return copy;});
+   const db=await storage();if(!db)return;
+   return new Promise(resolve=>{try{
+     const tx=db.transaction("snapshots","readwrite"),store=tx.objectStore("snapshots"),r=store.get(key);
+     r.onsuccess=()=>{const old=r.result;store.put({savedAt:Date.now(),data,previous:old?{savedAt:old.savedAt,data:old.data}:null},key);};
+     tx.oncomplete=()=>resolve();tx.onerror=()=>resolve();tx.onabort=()=>resolve();
+   }catch(_){resolve();}});
+ }
+ async function restore(sid){
+   const key=identity(sid);latestKey=key;fresh=false;
+   const snap=await read(key);
+   if(!snap||fresh||DB.school_id!==sid||identity()!==key)return false;
+   keys.forEach(k=>{if(k in snap.data)DB[k]=snap.data[k];});
+   applyBrandingHeader();renderEverything();if(window.refreshExamCenter)window.refreshExamCenter();
+   return true;
+ }
+ function show(message,kind="success"){
+   let box=document.getElementById("office-result-notice");
+   if(!box){box=document.createElement("div");box.id="office-result-notice";box.setAttribute("role","status");document.body.append(box);}
+   box.className=kind;box.textContent=message;box.hidden=false;
+   clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>box.hidden=true,2400);
+ }
+ function apply(res){
+   Object.keys(res).forEach(k=>{if(k in DB && !["user","school_id"].includes(k))DB[k]=res[k];});
+   const stuSessions=(DB.students||[]).map(s=>stuSess(s)).filter(Boolean);
+   const tcSessions=(DB.tcs||[]).map(t=>normSess(t["Academic Session"])).filter(Boolean);
+   const saved=normSess(localStorage.getItem("soumya_erp_sess")||"");
+   const defSess=normSess(res.default_session||"2026-27")||"2026-27";
+   DB.sessions=mergeSessionsList(STANDARD_SESSIONS,Array.isArray(DB.sessions)?DB.sessions:[],stuSessions,tcSessions,[defSess]);
+   DB.activeSession=(saved&&DB.sessions.includes(saved))?saved:defSess;
+   if(!DB.sessions.includes(DB.activeSession))DB.sessions=mergeSessionsList(DB.sessions,[DB.activeSession]);
+   applyBrandingHeader();renderEverything();if(window.refreshExamCenter)window.refreshExamCenter();
+ }
+ function refresh(){
+   if(!DB.school_id)return Promise.resolve(false);
+   const key=identity(),sid=DB.school_id,version=epoch;
+   if(flight&&flight.key===key){
+     if(flight.version===version)return flight.promise;
+     return flight.promise.then(()=>refresh());
+   }
+   const promise=(async()=>{
+     try{
+       const res=await apiPost({action:"get_all_data",school_id:sid});
+       if(!res.success)throw Error(res.error||"Refresh failed");
+       if(identity()!==key||epoch!==version)return false;
+       fresh=true;latestKey=key;apply(res);await saveSnapshot(key);return true;
+     }catch(err){console.warn("Background refresh:",err.message);return false;}
+   })();
+   flight={key,version,promise};
+   promise.finally(()=>{if(flight?.promise===promise)flight=null;});
+   return promise;
+ }
+ function changed(){
+   epoch++;clearTimeout(timer);
+   timer=setTimeout(()=>{timer=null;refresh();},350);
+ }
+ window.officeSync={restore,refresh,changed,show};
+ // Snapshots are saved after each successful refresh. Page exit cannot guarantee an async write.
+ window.addEventListener("online",()=>{if(DB.school_id)refresh();});
 })();
 
 </script>
