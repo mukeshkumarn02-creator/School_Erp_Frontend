@@ -691,6 +691,40 @@ body:has(#fee-office-window:not([hidden])) #modal360Student{z-index:10000}
  #modal360Student .sp-tabs button{font-size:11px;padding:6px}
 }
 
+/* Light accents for the student workspace */
+body:not(.dark-blue-theme) #modal360Student{
+ --sp-bg:#edf3f9;--sp-card:#fff;--sp-line:#c8d8e7;--sp-text:#20364d;--sp-muted:#506982;--sp-tint:#e6effa
+}
+body:not(.dark-blue-theme) #modal360Student .modal-head{
+ background:linear-gradient(110deg,#18334f 0%,#234a76 58%,#3657a3 100%);
+ border-bottom:3px solid #69b6cc
+}
+body:not(.dark-blue-theme) #modal360Student .sp-head-stats span:nth-child(1){background:#ffffff20}
+body:not(.dark-blue-theme) #modal360Student .sp-head-stats span:nth-child(2){background:#0e765c70;border-color:#9cdec5}
+body:not(.dark-blue-theme) #modal360Student .sp-head-stats span:nth-child(3){background:#a7583070;border-color:#f2bb9e}
+body:not(.dark-blue-theme) #modal360Student .sp-tabs{background:#e2ebf5;border-bottom:1px solid #bdd0e3}
+body:not(.dark-blue-theme) #modal360Student .sp-tabs button{background:#f8fbff;border-color:#c0d2e4;color:#284665}
+body:not(.dark-blue-theme) #modal360Student .sp-tabs button:hover{background:#dceaf9;border-color:#80aad5}
+body:not(.dark-blue-theme) #modal360Student .sp-tabs button.active{background:#285e96;color:white;border-color:#285e96;box-shadow:0 2px 5px #204c7028}
+#modal360Student .sp-portrait,#modal360Student .sp-panel{border-radius:11px;box-shadow:0 2px 7px #223d5710}
+body:not(.dark-blue-theme) #modal360Student .sp-portrait{background:linear-gradient(155deg,#e2f0ff,#fff 72%);border-color:#b9d1e8}
+body:not(.dark-blue-theme) #modal360Student .sp-no-photo{background:linear-gradient(145deg,#cfe3f7,#edf6ff);color:#365e82;border-color:#acc9e4}
+body:not(.dark-blue-theme) #modal360Student .sp-panel{border-color:#c7d8e8;border-top:3px solid #6a9dcc;background:#fff}
+body:not(.dark-blue-theme) #modal360Student .sp-panel h3{color:#254c70;border-bottom-color:#d8e4ef}
+body:not(.dark-blue-theme) #modal360Student .sp-field{background:#edf4fc;border-color:#cbddec;border-radius:7px}
+body:not(.dark-blue-theme) #modal360Student .sp-bio-left .sp-panel:nth-child(2){border-top-color:#55a990}
+body:not(.dark-blue-theme) #modal360Student .sp-bio-left .sp-panel:nth-child(2) .sp-field{background:#e7f5ef;border-color:#c2dfd1}
+body:not(.dark-blue-theme) #modal360Student .sp-bio-left .sp-panel:nth-child(3){border-top-color:#c59855}
+body:not(.dark-blue-theme) #modal360Student .sp-bio-left .sp-panel:nth-child(3) .sp-field{background:#fbf3e5;border-color:#e9d9bd}
+body:not(.dark-blue-theme) #modal360Student .sp-bio-right .sp-panel:nth-child(2){border-top-color:#9780c9}
+body:not(.dark-blue-theme) #modal360Student .sp-bio-right .sp-panel:nth-child(2) .sp-field{background:#f1edfb;border-color:#d9cfee}
+body:not(.dark-blue-theme) #modal360Student .sp-bio-right .sp-panel:nth-child(3){border-top-color:#61acb8}
+body:not(.dark-blue-theme) #modal360Student .sp-bio-right .sp-panel:nth-child(3) .sp-field{background:#e7f5f7;border-color:#c3dfe3}
+body:not(.dark-blue-theme) #modal360Student .sp-field small{color:#49637a;font-weight:600}
+body:not(.dark-blue-theme) #modal360Student .sp-field b{color:#203950}
+body:not(.dark-blue-theme) #modal360Student .sp-table th{background:#dcebf8;color:#234768}
+body:not(.dark-blue-theme) #modal360Student .sp-table tbody tr:nth-child(even){background:#f1f6fb}
+
 </style>
 <style>#sei-results[hidden]{display:none!important}</style>
 <!-- LOCAL QR -->
