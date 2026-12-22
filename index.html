@@ -2047,6 +2047,10 @@ if(typeof window!=="undefined"&&!window.qrcode){
 
 </style>
 <style id="xc-desk-style">
+.xc-code-field,.xc-preview-tools{display:flex;align-items:center;gap:8px;padding:8px}
+.xc-code-field label{display:grid;gap:3px}.xc-preview-tools{background:#e3ebf4;border-bottom:1px solid #9baec3}
+.xc-preview-tools button{border:1px solid #aabccc;border-radius:5px;background:#fff;color:#234362;padding:5px 10px;cursor:pointer}
+
 .xc-print-options{display:flex;gap:12px;align-items:center;flex-wrap:wrap;padding:12px;background:#819bb218;border:1px solid #9eafc377;border-radius:8px;margin:12px 0}
 .xc-print-view{border:1px solid #8295aa;border-radius:8px;overflow:hidden;margin:10px 0}.xc-print-view iframe{width:100%;height:620px;border:0;background:#141e2e}
 
@@ -2071,6 +2075,29 @@ if(typeof window!=="undefined"&&!window.qrcode){
 #office-startup-sync strong{font-size:17px}#office-startup-sync span{font-size:12px;color:var(--muted,#58718a)}
 @keyframes office-orbit{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#office-startup-sync .startup-orbit{animation:none}}
+
+</style>
+<!-- EXAM MARKS WORKSPACE STYLE -->
+<style>
+.xm-banner{background:linear-gradient(110deg,#245578,#396a9a);color:white;padding:16px 20px;border-radius:11px;margin-bottom:12px}
+.xm-banner h2,.xm-banner p{margin:0}.xm-banner p{margin-top:4px;font-size:12px;color:#e1efff}
+.xm-panel{background:var(--card,#fff);border:1px solid #9fb5c966;border-radius:11px;padding:14px;margin-bottom:12px}
+.xm-filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px}
+.xm-filters label,.xm-panel>label{display:grid;gap:4px;font-size:12px;font-weight:600}
+.xm-actions,.xm-dialog footer,.xm-preview-box header{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}
+#xmStatus{font-size:12px;color:#35755b}.xm-table{overflow:auto}.xm-table table{width:100%;border-collapse:collapse}
+.xm-table th,.xm-table td{padding:9px;border:1px solid #a9bed17a;text-align:left;font-size:12px}
+.xm-table th{background:#dceafa;color:#224465}.xm-table tbody tr:nth-child(even){background:#8eacc812}
+.xm-overlay{position:fixed;inset:0;display:grid;place-items:center;background:#15243a70;z-index:300030;padding:12px}
+.xm-dialog,.xm-preview-box{width:min(760px,96vw);max-height:92vh;overflow:auto;background:var(--card,#fff);color:var(--text,#20364d);border:1px solid #aabed1;border-radius:13px;box-shadow:0 16px 48px #10243c55;padding:14px}
+.xm-dialog header{background:linear-gradient(105deg,#18334f,#3456a0);color:white;border-radius:8px;padding:13px;margin-bottom:12px}
+.xm-dialog header b,.xm-dialog header small{display:block}.xm-dialog header small{margin-top:4px;color:#dbe8f8}
+.xm-dialog input{width:95px}.xm-dialog footer{justify-content:flex-end}.xm-message{margin-right:auto;font-size:12px}
+.xm-preview-box{width:min(1200px,97vw);height:92vh;display:flex;flex-direction:column;padding:0;background:#172436;color:#fff;overflow:hidden}
+.xm-preview-box header{margin:0;padding:10px;background:#20344c}.xm-preview-box header b{margin-right:auto}
+.xm-preview-box button{padding:6px 10px;cursor:pointer;border:1px solid #7e98b2;border-radius:5px;background:#e9f1fa;color:#20344c}
+.xm-preview-box iframe{flex:1;width:100%;border:0;background:#172436}
+body.dark-blue-theme .xm-table th{background:#263e58;color:#dceafb}
 
 </style>
 </head>
@@ -2693,9 +2720,9 @@ if(typeof window!=="undefined"&&!window.qrcode){
         <form id="xcPaperForm"><div class="form-grid">
           <div><label>Exam Date *</label><input id="xcDate" type="date" required></div>
           <div><label>Class</label><select id="xcPaperClass"></select></div>
-          <div><label>Stream</label><select id="xcPaperStream"><option>All</option><option>General</option><option>Arts</option><option>Science</option><option>Commerce</option><option>Vocational</option></select></div>
+          <div><label>Stream *</label><select id="xcPaperStream" required><option value="">Select stream</option><option value="All">Common / All streams</option><option>General</option><option>Arts</option><option>Science</option><option>Commerce</option><option>Vocational</option></select></div>
           <div><label>Subject / Paper *</label><input id="xcSubject" list="dlSubjects" required></div>
-          <div><label>Sitting / Time *</label><input id="xcTime" value="1st Sitting · 10:00 AM - 01:00 PM" required></div>
+          <div><label>Sitting / Time *</label><input id="xcTime" value="1st Sitting · 10:00 AM - 01:00 PM" required></div><div><label><input type="checkbox" id="xcAllowOverlap"> Allow simultaneous cross-stream exams</label></div>
           <div><label>Max Theory</label><input id="xcTh" type="number" min="0" value="100" required></div>
           <div><label>Max Practical</label><input id="xcPr" type="number" min="0" value="0" required></div>
           <div><label>Pass Marks</label><input id="xcPass" type="number" min="0" value="33" required></div>
@@ -2713,7 +2740,8 @@ if(typeof window!=="undefined"&&!window.qrcode){
         <label><input type="checkbox" id="xcPrintSets" checked> Include Question Paper Set</label>
         <button type="button" class="btn btn-out btn-sm" id="xcDoorPreset">Room Door Notice</button>
         <button type="button" class="btn btn-out btn-sm" id="xcInvPreset">Invigilator Official Copy</button></div>
-        <div class="xc-print-view"><iframe id="xcPrintFrame" title="Examination print preview"></iframe></div>
+        <div class="xc-code-field"><label>CHSE / Centre code (manual)<input id="xcChseCode" placeholder="Enter code"></label><button type="button" class="btn btn-out" id="xcSaveCode">Save code</button></div>
+        <div class="xc-print-view"><div class="xc-preview-tools"><button type="button" id="xcZoomOut" aria-label="Zoom out">−</button><b id="xcZoomValue">100%</b><button type="button" id="xcZoomIn" aria-label="Zoom in">+</button><button type="button" id="xcZoomReset">Reset</button></div><iframe id="xcPrintFrame" title="Examination print preview"></iframe></div>
         <div class="table-wrap"><table><thead><tr><th>Room</th><th>Students</th><th>Preview</th></tr></thead><tbody id="xcChartRows"></tbody></table></div>
       </div>
       <div class="xc-panel" id="xcRoomPanel"><h3>Room Planning &amp; Seating</h3>
@@ -2726,6 +2754,8 @@ if(typeof window!=="undefined"&&!window.qrcode){
             <div><label>Question Sets</label><select id="xcSets"><option value="ABCD">ABCD</option><option value="ABC">ABC</option><option value="AB">AB</option><option value="">None</option></select></div>
             <div><label>Academic Session</label><select id="xcSeatSession"></select></div>
             <div><label>Student Class</label><select id="xcRoomClass"></select></div>
+            <div><label>Course / Stream *</label><select id="xcSeatStream"></select></div>
+            <div><label><input type="checkbox" id="xcCrossStream"> Allow cross-stream seating</label></div>
             <div><label>Invigilator 1</label><select id="xcInv1"></select></div>
             <div><label>Invigilator 2</label><select id="xcInv2"></select></div>
             <div><label>Reliever</label><select id="xcRel"></select></div>
@@ -2735,7 +2765,7 @@ if(typeof window!=="undefined"&&!window.qrcode){
             <div><h3>Student Candidates</h3><div class="row-actions"><button type="button" class="btn btn-out" id="xcAuto">Auto-select Next Batch</button><button type="button" class="btn btn-out" id="xcNone">Deselect All</button></div>
               <p id="xcSeatCount"></p><div class="table-wrap xc-scroll"><table><thead><tr><th>Select</th><th>Roll</th><th>Student</th><th>Class</th></tr></thead><tbody id="xcCandidates"></tbody></table></div>
             </div>
-            <div><h3>Room Seating Preview</h3><p>Select a seat to assign a student from any session.</p><button type="button" class="btn btn-out btn-sm" id="xcManualOpen">Manual Assign Seat</button><div class="xc-desk-grid" id="xcPreview"></div><div id="xcManual" hidden></div></div>
+            <div><h3>Room Seating Preview</h3><p>Select a seat to assign a student from any session. Cross-stream seats require approval.</p><button type="button" class="btn btn-out btn-sm" id="xcManualOpen">Manual Assign Seat</button><div class="xc-desk-grid" id="xcPreview"></div><div id="xcManual" hidden></div></div>
           </div>
           <div class="row-actions" style="margin-top:12px"><button class="btn btn-ok" type="submit">Save Room &amp; Next Room</button><button class="btn btn-out" type="button" id="xcFill">Auto-fill seats</button></div>
         </form>
@@ -7363,7 +7393,7 @@ window.addEventListener("DOMContentLoaded",()=>{
       const result = await post("save_exam_setup",{exam:{exam_id:editingSetup,exam_category:mode,exam_name:val("xcName"),
         academic_session:val("xcSetupSession"),target_class:val("xcClass") || "All Classes",stream:val("xcStream"),
         board_code:val("xcBoard"),form_start_date:val("xcStart"),form_end_date:val("xcEnd"),status:"Open"}});
-      await work("setup",result.exam_id,{max:Number(val("xcDefaultMax"))},meta(result.exam_id).id || "");
+      await work("setup",result.exam_id,{max:Number(val("xcDefaultMax")),chseCode:meta(result.exam_id).chseCode||""},meta(result.exam_id).id || "");
       clearSetup(); await refreshData(); toast("Examination saved.");
     } catch(err) {message(err);}
   });
@@ -7379,14 +7409,16 @@ window.addEventListener("DOMContentLoaded",()=>{
     el("xcEnd").value=x["Form End Date"] || ""; el("xcDefaultMax").value=meta(editingSetup).max || 100;
     el("xcName").focus();
   });
+  let paperExamId="";
   function renderPapers() {
-    const x=exam(), old=val("xcPaper");
+    const x=exam(),id=x?.["Exam ID"]||"",changed=id!==paperExamId,old=changed?"":val("xcPaper");
+    paperExamId=id;
     const list=x?schedules(x["Exam ID"]):[];
     el("xcPaper").innerHTML='<option value="general">General room planning</option>'+options(list,"Schedule ID",s=>`${s["Exam Date"]} · ${s["Subject Name"]} · ${s["Shift/Time"]}`,old);
-    if (!val("xcPaper") && list.length) el("xcPaper").value=list[0]["Schedule ID"];
-    const chartOld=val("xcChartPaper");
+    if (!old && list.length) el("xcPaper").value=list[0]["Schedule ID"];
+    const chartOld=changed?"":val("xcChartPaper");
     el("xcChartPaper").innerHTML='<option value="general">General room planning</option>'+options(list,"Schedule ID",s=>s["Exam Date"]+" · "+s["Subject Name"],chartOld);
-    if (!val("xcChartPaper") && list.length) el("xcChartPaper").value=list[0]["Schedule ID"];
+    if (!chartOld && list.length) el("xcChartPaper").value=list[0]["Schedule ID"];
     renderChartRows();
     el("xcScheduleRows").innerHTML=list.map(s=>`<tr><td>${esc(s["Exam Date"])}</td><td>${esc(s["Subject Name"])}</td><td>${esc(s.Stream)}</td><td>${esc(s["Shift/Time"])}</td><td>${esc(s.Class)}</td><td><button type="button" class="btn btn-sm" data-paper-edit="${esc(s["Schedule ID"])}">Edit</button> <button type="button" class="btn btn-sm" data-paper-del="${esc(s["Schedule ID"])}">Delete</button></td></tr>`).join("") || '<tr><td colspan="6">No papers scheduled.</td></tr>';
     renderRoomTable();
@@ -7411,9 +7443,27 @@ window.addEventListener("DOMContentLoaded",()=>{
   }
   document.querySelectorAll("[data-xprep]").forEach(b=>b.onclick=()=>showPrep(b.dataset.xprep));
   showPrep("room");
-  let chartType="roll";
+  let chartType="roll",chartExamId="",previewZoom=100;
+  function applyPreviewZoom(){
+    const doc=el("xcPrintFrame").contentDocument;
+    if(doc&&doc.body)doc.body.style.zoom=previewZoom+"%";
+    el("xcZoomValue").textContent=previewZoom+"%";
+  }
+  el("xcPrintFrame").addEventListener("load",applyPreviewZoom);
+  el("xcZoomOut").onclick=()=>{previewZoom=Math.max(25,previewZoom-25);applyPreviewZoom();};
+  el("xcZoomIn").onclick=()=>{previewZoom=Math.min(200,previewZoom+25);applyPreviewZoom();};
+  el("xcZoomReset").onclick=()=>{previewZoom=100;applyPreviewZoom();};
+  el("xcChseCode").oninput=()=>renderPrintPreview();
+  el("xcSaveCode").onclick=async()=>{
+    const x=exam();if(!x)return toast("Select an examination.");
+    const old=meta(x["Exam ID"]),code=val("xcChseCode");
+    try{await work("setup",x["Exam ID"],{max:old.max||100,chseCode:code},old.id||"");await refreshData();toast("CHSE code saved.");}
+    catch(err){message(err);}
+  };
   function renderChartRows(){
     const x=exam(),p=val("xcChartPaper"),old=val("xcChartRoom");
+    const xid=x?.["Exam ID"]||"";
+    if(xid!==chartExamId){chartExamId=xid;el("xcChseCode").value=xid?(meta(xid).chseCode||""):"";}
     const list=x?rooms(x["Exam ID"]).filter(r=>r.scheduleId===p):[];
     el("xcChartRoom").innerHTML='<option value="all">All rooms · '+list.reduce((n,r)=>n+(r.students||[]).length,0)+' candidates</option>'+list.map(r=>'<option value="'+esc(r.id)+'">Room '+esc(r.room)+' · '+r.students.length+' candidates</option>').join("");
     el("xcChartRoom").value=list.some(r=>r.id===old)?old:"all";
@@ -7429,36 +7479,49 @@ window.addEventListener("DOMContentLoaded",()=>{
     const inv=el("xcPrintInv").checked,setsOn=el("xcPrintSets").checked;
     const list=x?rooms(x["Exam ID"]).filter(r=>r.scheduleId===paper&&(room==="all"||r.id===room)):[];
     const p=x?(schedules(x["Exam ID"]).find(s=>s["Schedule ID"]===paper)||{}):{};
-    const school=DB.school||{},name=school["School Name"]||"School",code=school["School Code"]||x?.["Center/Board Code"]||"";
+    const school=DB.school||{},name=school["School Name"]||"School",code=val("xcChseCode");
+    const district=school["District"]||((String(school["Address"]||"").match(/DIST(?:RICT)?[ .:-]+([^,]+)/i)||[])[1])||"";
     const pages=list.flatMap((r,page)=>{
       const cap=Number(r.capacity)||40,rows=Math.ceil(cap/4),sets=r.questionSets||"";
       const students=r.students||[],at=i=>students.find((s,j)=>(s.seat||j+1)===i+1);
-      const header='<header><aside>'+esc(code?"Centre Code "+code:"")+'</aside><b>'+esc(name.toUpperCase())+'</b><div>'+esc(school["Address"]||"")+'</div><h2>'+(chartType==="pro"?"PROFORMA – III<br><small>ATTENDANCE CUM ANSWER BOOK DISTRIBUTION FORM</small>":"ROOM-WISE ROLL CHART")+'</h2></header>';
-      const info='<section class="info"><b>Centre:</b> '+esc(name)+'<br><b>Examination:</b> '+esc(x["Exam Name"])+' &nbsp; <b>Session:</b> '+esc(x["Academic Session"])+'<br><b>Date:</b> '+esc(p["Exam Date"]||"—")+' &nbsp; <b>Sitting / Time:</b> '+esc(p["Shift/Time"]||"—")+'<br><b>Stream:</b> '+esc(p.Stream||x.Stream||"All")+' &nbsp; <b>Subject:</b> '+esc(p["Subject Name"]||"—")+'<br><b>Room:</b> '+esc(r.room)+' &nbsp; <b>Capacity:</b> '+cap+' &nbsp; <b>Candidates:</b> '+students.length+'</section>';
+      const header=chartType==="pro"
+        ? '<header class="pro-head"><div class="exam-label">Examination (C)</div><b>'+esc(name.toUpperCase())+'</b><div>'+esc(district?"DISTRICT: "+district.toUpperCase():school["Address"]||"")+'</div><h2>PROFORMA – III<br><small>ATTENDANCE CUM ANSWER BOOK DISTRIBUTION FORM</small></h2></header>'
+        : '<header class="roll-head"><aside><span>College / Centre<br>Code</span><b>'+esc(code||"")+'</b></aside><b>'+esc(name.toUpperCase())+'</b><div>'+esc(district?"DISTRICT: "+district.toUpperCase():school["Address"]||"")+'</div><h2>ROOM-WISE ROLL CHART</h2></header>';
+      const info=chartType==="pro"
+        ? '<section class="info pro-info"><div>Name of the Centre: <b>'+esc(name)+'</b></div><div>Date: <b>'+esc(p["Exam Date"]||"")+'</b> &nbsp; Subject: <b>'+esc(p["Subject Name"]||"")+'</b> &nbsp; Sitting: <b>'+esc(p["Shift/Time"]||"")+'</b></div><div>Name of the Examination: <b>'+esc(x["Exam Name"])+'</b></div></section>'
+        : '<section class="info roll-info"><div class="centre-line"><b>Centre: '+esc(name.toUpperCase())+' &nbsp; '+esc(district?"District: "+district.toUpperCase():"")+'</b></div><div>Examination: '+esc(x["Exam Name"])+' &nbsp; Date: '+esc(p["Exam Date"]||"—")+' &nbsp; Sitting: '+esc(p["Shift/Time"]||"—")+'</div><div>Stream: '+esc(p.Stream||x.Stream||"All")+' &nbsp; Subject &amp; Paper: '+esc(p["Subject Name"]||"—")+' &nbsp; Time: '+esc(p["Shift/Time"]||"—")+'</div><div class="room-line"><b>Room: '+esc(r.room)+' &nbsp; Capacity: '+cap+' &nbsp; Candidates: '+students.length+'</b></div><div class="room-line"><b>Layout: '+esc("(4×"+(cap===56?3:cap===24?1:2)+")+2 · Row-"+rows+" · Capacity "+cap)+'</b></div></section>';
       const chunks=chartType==="pro"?Array.from({length:Math.max(1,Math.ceil(students.length/14))},(_,i)=>students.slice(i*14,(i+1)*14)):[students];
       return chunks.map((chunk,part)=>{
       let table="";
       if(chartType==="pro"){
-        const heads=["Roll No","Answer Book Serial No. (Main)","Add.","Full Name / Signature of Candidate","Time"];
-        if(setsOn&&sets)heads.splice(1,0,"Set");
-        if(inv)heads.push("Signature of Invigilator");
-        table='<table class="pro"><thead><tr>'+heads.map(t=>'<th>'+esc(t)+'</th>').join("")+'</tr></thead><tbody>'+
-          chunk.map((s,i)=>'<tr><td>'+esc(s.roll)+'</td>'+(setsOn&&sets?'<td>'+esc(questionSet((s.seat||part*14+i+1)-1,cap,sets))+'</td>':'')+'<td></td><td></td><td></td><td></td>'+(inv?'<td></td>':'')+'</tr>').join("")+
-          '</tbody></table><p>* Time when the candidate hands over the answer book before the warning bell.</p>';
+        const hasSet=Boolean(setsOn&&sets);
+        const columns=5+(inv?1:0)+(hasSet?1:0);
+        table='<table class="pro"><thead><tr><th rowspan="2" style="width:14%">Roll No.</th>'+
+          (hasSet?'<th rowspan="2" style="width:7%">Set</th>':'')+
+          '<th colspan="2">Sl. No. of the Answer Book Used</th><th rowspan="2">Full Name / Signature of the Candidate</th><th rowspan="2" style="width:12%">Time*</th>'+
+          (inv?'<th rowspan="2">Signature of Invigilator</th>':'')+'</tr><tr><th>Main</th><th>Add.</th></tr><tr>'+
+          Array.from({length:columns},(_,i)=>'<th>'+(i+1)+'</th>').join("")+'</tr></thead><tbody>'+
+          chunk.map((s,i)=>'<tr><td>'+esc(s.roll)+'</td>'+(hasSet?'<td>'+esc(questionSet((s.seat||part*14+i+1)-1,cap,sets))+'</td>':'')+
+            '<td></td><td></td><td></td><td></td>'+(inv?'<td></td>':'')+'</tr>').join("")+
+          '</tbody></table><p class="pro-note">* Time in Column '+(hasSet?6:5)+' should be noted when the candidate hands over the answer book before the warning bell is given.</p>';
       }else{
-        table='<p><b>Layout:</b> '+rows+' rows × 4 columns · Capacity '+cap+'</p><table class="roll"><tbody>'+
+        table='<table class="roll"><tbody>'+
           Array.from({length:rows},(_,row)=>'<tr>'+Array.from({length:4},(_,col)=>{
             const i=col*rows+row,s=at(i),set=questionSet(i,cap,sets);
             if(i>=cap)return '<td></td>';
             return '<td><div class="seat-top"><span>Seat '+String(i+1).padStart(2,"0")+'</span>'+(setsOn&&set?'<b>SET-'+esc(set)+'</b>':'')+'</div><strong>'+esc(s?.roll||"Empty")+'</strong><small>'+esc(s?.name||"")+'</small></td>';
           }).join("")+'</tr>').join("")+'</tbody></table>';
       }
-      const signatures=inv?'<div class="sign">'+["inv1","inv2","rel"].map((k,i)=>'<div>'+["Invigilator 1","Invigilator 2","Reliever"][i]+': '+esc(r[k]?staffName(r[k]):"____________")+' &nbsp; Signature: ____________</div>').join("")+'</div>':"";
-      return '<article class="sheet">'+header+info+table+signatures+'<footer>Full signature of Centre Superintendent<br>with Official Seal</footer><div class="page-no">Room '+esc(r.room)+' · Page '+(part+1)+'</div></article>';
+      const signatures=inv&&chartType!=="pro"?'<div class="sign">'+["inv1","inv2","rel"].map((k,i)=>'<div>'+["Invigilator 1","Invigilator 2","Reliever"][i]+': '+esc(r[k]?staffName(r[k]):"____________")+' &nbsp; Signature: ____________</div>').join("")+'</div>':"";
+      const closing=chartType==="pro"
+        ? '<div class="pro-sign"><span>Date: '+esc(p["Exam Date"]||"")+'</span><b>Signature of the<br>Centre Superintendent</b></div>'
+        : '<div class="roll-sign">'+signatures+'<footer>Full Signature of Centre Superintendent<br>with Official Seal</footer></div>';
+      return '<article class="sheet '+(chartType==="pro"?"pro-sheet":"roll-sheet")+'">'+header+info+table+closing+'<div class="page-no">Room '+esc(r.room)+' · Page '+(part+1)+'</div></article>';
       });
     }).join("");
     frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><style>'+
-      '@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{margin:0;background:#141e2e;color:#111;font-family:Georgia,Times New Roman,serif;font-size:10px} .sheet{width:190mm;min-height:260mm;margin:10px auto;background:white;padding:8mm;position:relative;box-shadow:0 2px 12px #0005;break-after:page}header{text-align:center;position:relative;font-size:13px}header aside{position:absolute;right:0;top:0;border:1px solid;padding:4px;max-width:25%;font-size:9px}header h2{font-size:13px;margin:5px 0}.info{line-height:1.5;margin:9px 0}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px solid #333;padding:4px;text-align:center}.roll td{height:15mm}.seat-top{display:flex;justify-content:space-between;font-size:8px}.roll strong,.roll small{display:block}.roll small{font-size:8px}.pro td{height:12mm}.pro th{font-size:9px}.sign{margin-top:12px;line-height:1.7}footer{text-align:right;margin-top:8px;font-weight:bold}.page-no{text-align:center;margin-top:8px;font-size:9px}@media print{body{background:white}.sheet{width:100%;min-height:0;margin:0;padding:0;box-shadow:none}.sheet:last-child{break-after:auto}}'+
+      '@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{margin:0;background:#141e2e;color:#111;font-family:'+ "'Times New Roman',Times,serif" +';font-size:10px} .sheet{width:190mm;min-height:260mm;margin:10px auto;background:white;padding:8mm;position:relative;box-shadow:0 2px 12px #0005;break-after:page}header{text-align:center;position:relative;font-size:13px}header aside{position:absolute;right:0;top:0;border:1px solid;padding:4px;max-width:25%;font-size:9px}header h2{font-size:13px;margin:5px 0}.info{line-height:1.5;margin:9px 0}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px solid #333;padding:4px;text-align:center}.roll td{height:15mm}.seat-top{display:flex;justify-content:space-between;font-size:8px}.roll strong,.roll small{display:block}.roll small{font-size:8px}.pro td{height:12mm}.pro th{font-size:9px}.sign{margin-top:12px;line-height:1.7}footer{text-align:right;margin-top:8px;font-weight:bold}.page-no{text-align:center;margin-top:8px;font-size:9px}@media print{body{background:white}.sheet{width:100%;min-height:0;margin:0;padding:0;box-shadow:none}.sheet:last-child{break-after:auto}}'+
+      " .sheet{width:210mm;min-height:297mm;padding:10mm;font-family:'Times New Roman',Times,serif;color:#111;font-size:10px}\n.roll-head{padding:0 25mm 0 0;font-size:13px;font-weight:bold;line-height:1.15}\n.roll-head aside{width:24mm;max-width:none;padding:3px;text-align:center;border:1px solid #222;font-size:9px}\n.roll-head aside span,.roll-head aside b{display:block}.roll-head h2,.pro-head h2{font-size:12px;margin:3px 0}\n.roll-info{line-height:1.4;margin:8px 0 4px;font-size:9px}.centre-line,.room-line{font-size:11px}\n.roll{border-collapse:separate;border-spacing:2px}.roll td{border:1px solid #333;height:12mm;padding:2px 4px;vertical-align:middle}\n.roll .seat-top{font-size:8px;line-height:1}.roll strong{font-size:11px}.roll small{font-size:8px;text-transform:uppercase}\n.sign{font-size:10px;line-height:1.5;max-width:65%;font-weight:bold}.sign div{white-space:nowrap}\nfooter{font-size:10px;line-height:1.2}.page-no{font-size:9px}\n.pro-head{font-size:13px;line-height:1.2}.pro-head .exam-label{text-align:left;font-size:10px}.pro-head h2 small{font-size:10px;text-decoration:underline}\n.roll-sign,.pro-sign{display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px}.roll-sign footer{margin-left:auto}.pro-sign{font-size:10px;margin-top:20px}.pro-note{font-size:9px}.pro-info{font-size:10px;line-height:1.7}.pro th,.pro td{border:1px solid #333}.pro td{height:12mm}.pro th{font-size:9px}\n@media print{body{zoom:1!important}.roll,.roll td,.pro td,.pro th{print-color-adjust:exact}.sheet{width:100%!important;padding:0!important;margin:0!important;min-height:0!important;box-shadow:none}}\n" +
       '</style></head><body>'+(pages||'<p style="color:white;text-align:center;padding:30px">Select a paper with saved rooms to preview.</p>')+'</body></html>';
   }
   function printRoom(r,pro){
@@ -7480,14 +7543,17 @@ window.addEventListener("DOMContentLoaded",()=>{
   };
   el("xcPaperForm").addEventListener("submit", async e=>{
     e.preventDefault(); const x=exam(); if (!x) return toast("Select an examination.");
+    if(!val("xcPaperStream"))return toast("Select the paper stream.");
+    const override=el("xcAllowOverlap").checked;
+    if(override&&!confirm("Allow this paper to run at the same time as another stream?"))return;
     const max=Number(val("xcTh"))+Number(val("xcPr"));
     if (max<=0 || Number(val("xcPass"))>max) return toast("Check maximum and pass marks.");
     try {
-      await post("save_exam_schedule",{schedule:{schedule_id:editingPaper,exam_id:x["Exam ID"],academic_session:x["Academic Session"],
+      await post("save_exam_schedule",{allow_cross_stream:override,schedule:{schedule_id:editingPaper,exam_id:x["Exam ID"],academic_session:x["Academic Session"],
         exam_name:x["Exam Name"],class_name:val("xcPaperClass") || x["Target Class"],stream:val("xcPaperStream"),
         subject_name:val("xcSubject"),exam_date:val("xcDate"),shift_time:val("xcTime"),
         max_theory:Number(val("xcTh")),max_practical:Number(val("xcPr")),pass_marks:Number(val("xcPass"))}});
-      editingPaper="";el("xcSubject").value=""; await refreshData(); toast("Paper saved.");
+      editingPaper="";el("xcSubject").value="";el("xcAllowOverlap").checked=false; await refreshData(); toast("Paper saved.");
     } catch(err){message(err);}
   });
 
@@ -7495,17 +7561,42 @@ window.addEventListener("DOMContentLoaded",()=>{
   const seatKey = s => JSON.stringify([String(s.admission ?? s["Admission No"] ?? ""),normSess(s.session || stuSess(s))]);
   const seatCap = () => Math.max(1,Math.min(200,Number(val("xcCapacity"))||40));
   let seatMap=new Map(), manualSeat=-1;
-  function studentRecord(s) {return {admission:String(s["Admission No"]),session:stuSess(s),roll:s["Roll No"]||"",name:s["Student Name"]||"",className:s.Class||""};}
+  function studentRecord(s) {return {admission:String(s["Admission No"]),session:stuSess(s),roll:s["Roll No"]||"",name:s["Student Name"]||"",className:s.Class||"",stream:stuStream(s)};}
   function usedSeats() {
     const x=exam(),p=schedule(); if(!x||!p)return new Set();
     return new Set(rooms(x["Exam ID"]).filter(r=>r.scheduleId===p["Schedule ID"]&&r.id!==editingRoom)
       .flatMap(r=>(r.students||[]).map(s=>seatKey({...s,session:s.session||x["Academic Session"]}))));
   }
+  const streamKey=v=>String(v||"").trim().toLowerCase();
+  const specificStream=v=>v&&!["all","all streams"].includes(streamKey(v))?String(v).trim():"";
+  function paperStream(){
+    const x=exam(),p=schedule();
+    const direct=specificStream(p?.Stream)||specificStream(x?.Stream);
+    if(direct)return direct;
+    if(!p?.["Subject Name"])return "";
+    const cls=streamKey(p.Class||x?.["Target Class"]),subject=streamKey(p["Subject Name"]);
+    const found=[...new Set((DB.subjects||[]).filter(s=>streamKey(s["Subject Name"])===subject&&
+      (!cls||["all","all classes"].includes(cls)||["all","",cls].includes(streamKey(s.Class)))).map(s=>specificStream(s.Stream)).filter(Boolean))];
+    return found.length===1?found[0]:"";
+  }
+  function setupSeatStream(preferred=""){
+    const fixed=paperStream(),previous=preferred||fixed;
+    const streams=[...new Set([fixed,previous,...(DB.students||[]).map(s=>stuStream(s)),
+      ...(DB.subjects||[]).map(s=>specificStream(s.Stream))].filter(Boolean))];
+    const normalized=new Map();streams.forEach(s=>{if(!normalized.has(streamKey(s)))normalized.set(streamKey(s),s);});
+    el("xcSeatStream").innerHTML='<option value="">Select stream</option>'+[...normalized.values()].map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
+    el("xcSeatStream").value=normalized.get(streamKey(previous))||"";
+    el("xcSeatStream").disabled=Boolean(fixed);
+  }
+  function streamAllowed(s){
+    const chosen=streamKey(val("xcSeatStream"));
+    return Boolean(chosen)&&(el("xcCrossStream").checked||streamKey(stuStream(s))===chosen);
+  }
   function candidates() {
     const x=exam(),p=schedule();if(!x||!p)return [];
     const cls=val("xcRoomClass"),sess=val("xcSeatSession"),used=usedSeats();
     return (DB.students||[]).filter(s=>s["Admission No"]&&(!sess||stuSess(s)===normSess(sess))&&
-      (!cls||s.Class===cls)&&!used.has(seatKey(studentRecord(s)))&&
+      (!cls||s.Class===cls)&&streamAllowed(s)&&!used.has(seatKey(studentRecord(s)))&&
       (!el("xcOpted").checked||!p["Subject Name"]||(DB.student_subjects||[]).some(a=>String(a["Admission No"])===String(s["Admission No"])&&
         (!a["Academic Session"]||normSess(a["Academic Session"])===normSess(stuSess(s)))&&
         String(a["Subject Name"]).toLowerCase()===String(p["Subject Name"]).toLowerCase())))
@@ -7524,11 +7615,12 @@ window.addEventListener("DOMContentLoaded",()=>{
     el("xcSeatSession").innerHTML='<option value="">All sessions</option>'+sessions.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
     el("xcSeatSession").value=normSess(x?.["Academic Session"])||DB.activeSession;
     el("xcRoomClass").value=x?.["Target Class"]==="All Classes"?"":x?.["Target Class"]||"";
+    el("xcCrossStream").checked=false;setupSeatStream();
     seatMap.clear();selected.clear();manualSeat=-1;renderCandidates();renderRoomTable();
   }
   function renderCandidates() {
     const list=candidates(),taken=new Set([...seatMap.values()].map(seatKey)),cap=seatCap();
-    el("xcCandidates").innerHTML=list.map(s=>{const k=seatKey(studentRecord(s));return `<tr><td><input type="checkbox" data-student-key="${esc(k)}" ${taken.has(k)?"checked":""}></td><td>${esc(s["Roll No"])}</td><td>${esc(s["Student Name"])}</td><td>${esc(s.Class)} · ${esc(stuSess(s))}</td></tr>`;}).join("")||'<tr><td colspan="4">No students match the selected session and class.</td></tr>';
+    el("xcCandidates").innerHTML=list.map(s=>{const k=seatKey(studentRecord(s));return `<tr><td><input type="checkbox" data-student-key="${esc(k)}" ${taken.has(k)?"checked":""}></td><td>${esc(s["Roll No"])}</td><td>${esc(s["Student Name"])}</td><td>${esc(s.Class)} · ${esc(stuSess(s))}</td></tr>`;}).join("")||'<tr><td colspan="4">Select a stream and check the session, class and paper filters.</td></tr>';
     el("xcSeatCount").textContent=`${seatMap.size} / ${cap} seats filled · ${list.length} candidates`;
     const rows=Math.ceil(cap/4),sets=val("xcSets");
     el("xcPreview").innerHTML='<div class="xc-board">Blackboard / Front / Invigilator Desk</div><div class="xc-seat-matrix">'+
@@ -7540,8 +7632,8 @@ window.addEventListener("DOMContentLoaded",()=>{
   }
   function renderManual(){
     const box=el("xcManual"),used=usedSeats(),current=seatMap.get(manualSeat);
-    const list=(DB.students||[]).filter(s=>s["Admission No"]&&!used.has(seatKey(studentRecord(s))));
-    box.hidden=false;box.innerHTML=`<div class="xc-manual-panel"><b>Manual seat assignment</b><label>Seat number</label><select id="xcManualIndex">${Array.from({length:seatCap()},(_,i)=>`<option value="${i}" ${i===manualSeat?"selected":""}>Seat ${i+1} · ${esc(seatMap.get(i)?.roll||"Empty")}</option>`).join("")}</select><label>Student from any session</label><select id="xcManualStudent"><option value="">Select student</option>${list.map(s=>{const k=seatKey(studentRecord(s));return `<option value="${esc(k)}" ${current&&seatKey(current)===k?"selected":""}>${esc(s["Roll No"])} · ${esc(s["Student Name"])} · ${esc(s.Class)} · ${esc(stuSess(s))}</option>`;}).join("")}</select><div class="row-actions"><button type="button" data-manual="assign">Assign</button><button type="button" data-manual="clear">Clear seat</button><button type="button" data-manual="close">Close</button></div></div>`;
+    const list=(DB.students||[]).filter(s=>s["Admission No"]&&streamAllowed(s)&&!used.has(seatKey(studentRecord(s))));
+    box.hidden=false;box.innerHTML=`<div class="xc-manual-panel"><b>Manual seat assignment</b><label>Seat number</label><select id="xcManualIndex">${Array.from({length:seatCap()},(_,i)=>`<option value="${i}" ${i===manualSeat?"selected":""}>Seat ${i+1} · ${esc(seatMap.get(i)?.roll||"Empty")}</option>`).join("")}</select><label>Student from any session</label><select id="xcManualStudent"><option value="">Select student</option>${list.map(s=>{const k=seatKey(studentRecord(s));return `<option value="${esc(k)}" ${current&&seatKey(current)===k?"selected":""}>${esc(s["Roll No"])} · ${esc(s["Student Name"])} · ${esc(s.Class)} · ${esc(stuStream(s))} · ${esc(stuSess(s))}</option>`;}).join("")}</select><div class="row-actions"><button type="button" data-manual="assign">Assign</button><button type="button" data-manual="clear">Clear seat</button><button type="button" data-manual="close">Close</button></div></div>`;
   }
   function closeManual(){manualSeat=-1;el("xcManual").hidden=true;el("xcManual").innerHTML="";}
   function renderRoomTable() {
@@ -7563,6 +7655,8 @@ window.addEventListener("DOMContentLoaded",()=>{
     if(action==="assign"){
       const k=el("xcManualStudent").value,s=(DB.students||[]).map(studentRecord).find(s=>seatKey(s)===k);
       if(!s||usedSeats().has(k))return toast("Select an available student.");
+      const source=(DB.students||[]).find(t=>seatKey(studentRecord(t))===k);
+      if(!source||!streamAllowed(source))return toast("Select the paper stream or approve cross-stream seating.");
       for(const [i,t] of seatMap)if(seatKey(t)===k)seatMap.delete(i);
       seatMap.set(manualSeat,s);
     }else if(action==="clear")seatMap.delete(manualSeat);
@@ -7574,11 +7668,18 @@ window.addEventListener("DOMContentLoaded",()=>{
   el("xcLayout").onchange=()=>{if(val("xcLayout")!=="custom")el("xcCapacity").value=val("xcLayout");resetSeats();};
   el("xcSets").onchange=()=>renderCandidates();
   el("xcCapacity").onchange=()=>{el("xcLayout").value=["40","56","24"].includes(val("xcCapacity"))?val("xcCapacity"):"custom";resetSeats();};el("xcRoomClass").onchange=resetSeats;
+  el("xcSeatStream").onchange=resetSeats;
+  el("xcCrossStream").onchange=()=>{
+    if(el("xcCrossStream").checked&&!confirm("Allow students from other streams for this room and paper?"))el("xcCrossStream").checked=false;
+    resetSeats();
+  };
   el("xcSeatSession").onchange=resetSeats;el("xcOpted").onchange=resetSeats;
   el("xcRoom").addEventListener("change",()=>{if(!editingRoom)fillSeats();});
   el("xcRoomForm").addEventListener("submit",async e=>{
     e.preventDefault();const x=exam(),p=schedule(),cap=seatCap(),room=val("xcRoom");
-    if(!x||!p||!seatMap.size||!room)return toast("Select an exam, room and students.");
+    if(!x||!p||!seatMap.size||!room||!val("xcSeatStream"))return toast("Select an exam, room, stream and students.");
+    if(!el("xcCrossStream").checked&&[...seatMap.values()].some(s=>streamKey(s.stream)!==streamKey(val("xcSeatStream"))))
+      return toast("Cross-stream students need explicit approval.");
     if([...seatMap.keys()].some(i=>i>=cap))return toast("Seats exceed capacity.");
     if(rooms(x["Exam ID"]).some(r=>r.id!==editingRoom&&r.scheduleId===p["Schedule ID"]&&String(r.room).toLowerCase()===room.toLowerCase()))return toast("Room already saved. Edit it from Saved Rooms.");
     const inv1=val("xcInv1"),inv2=val("xcInv2"),rel=val("xcRel");
@@ -7586,11 +7687,11 @@ window.addEventListener("DOMContentLoaded",()=>{
     const students=[...seatMap.entries()].sort((a,b)=>a[0]-b[0]).map(([i,s])=>({...s,seat:i+1}));
     const submit=el("xcRoomForm").querySelector('[type="submit"]');submit.disabled=true;
     try{
-      await work("room",x["Exam ID"],{scheduleId:p["Schedule ID"],room,capacity:cap,questionSets:val("xcSets"),inv1,inv2,rel,students},editingRoom);
-      const next=String(Number(room)+1),keepSession=val("xcSeatSession"),keepClass=val("xcRoomClass"),keepPaper=val("xcPaper");editingRoom="";seatMap.clear();closeManual();
+      await work("room",x["Exam ID"],{scheduleId:p["Schedule ID"],room,capacity:cap,questionSets:val("xcSets"),stream:val("xcSeatStream"),crossStreamApproved:el("xcCrossStream").checked,inv1,inv2,rel,students},editingRoom);
+      const next=String(Number(room)+1),keepSession=val("xcSeatSession"),keepClass=val("xcRoomClass"),keepPaper=val("xcPaper"),keepStream=val("xcSeatStream"),keepCross=el("xcCrossStream").checked;editingRoom="";seatMap.clear();closeManual();
       if(/^\d+$/.test(room))el("xcRoom").value=next;else el("xcRoom").value="";
       await refreshData();
-      el("xcPaper").value=keepPaper;el("xcSeatSession").value=keepSession;el("xcRoomClass").value=keepClass;
+      el("xcPaper").value=keepPaper;el("xcSeatSession").value=keepSession;el("xcRoomClass").value=keepClass;setupSeatStream(keepStream);el("xcCrossStream").checked=keepCross;
       if(/^\d+$/.test(room)){el("xcRoom").value=next;fillSeats();}
       toast("Room saved. Next room is ready.");
     }catch(err){message(err);}finally{submit.disabled=false;}
@@ -7600,7 +7701,7 @@ window.addEventListener("DOMContentLoaded",()=>{
     const id=b.dataset.roomEdit||b.dataset.roomPrint||b.dataset.roomPro||b.dataset.roomDel;
     const r=rooms(x["Exam ID"]).find(a=>a.id===id); if (!r) return;
     if (b.dataset.roomEdit) {
-      editingRoom=id; el("xcRoom").value=r.room; el("xcCapacity").value=r.capacity;el("xcLayout").value=["40","56","24"].includes(String(r.capacity))?String(r.capacity):"custom";el("xcSets").value=r.questionSets??"";
+      editingRoom=id;setupSeatStream(r.stream||"");el("xcCrossStream").checked=Boolean(r.crossStreamApproved); el("xcRoom").value=r.room; el("xcCapacity").value=r.capacity;el("xcLayout").value=["40","56","24"].includes(String(r.capacity))?String(r.capacity):"custom";el("xcSets").value=r.questionSets??"";
       el("xcInv1").value=r.inv1||"";el("xcInv2").value=r.inv2||"";el("xcRel").value=r.rel||"";
       seatMap=new Map(r.students.map((s,i)=>[(s.seat||i+1)-1,{...s,session:s.session||x["Academic Session"]}])); closeManual(); renderCandidates(); return;
     }
@@ -7669,7 +7770,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   };
   function renderPaperSelection() {renderPapers();renderRoomControls();renderExpenses();}
   el("xcExam").onchange=()=>{editingRoom="";editingExpense="";editingPaper="";renderPaperSelection();};
-  el("xcPaper").onchange=()=>{editingRoom="";seatMap.clear();closeManual();renderCandidates();renderRoomTable();};
+  el("xcPaper").onchange=()=>{editingRoom="";el("xcCrossStream").checked=false;setupSeatStream();seatMap.clear();closeManual();renderCandidates();renderRoomTable();};
   document.querySelectorAll("[data-xmode]").forEach(b=>b.onclick=()=>setMode(b.dataset.xmode));
   document.querySelectorAll("[data-xview]").forEach(b=>b.onclick=()=>{
     const v=b.dataset.xview;
@@ -8637,6 +8738,173 @@ window.addEventListener("DOMContentLoaded",()=>{
    }catch(err){reset();message(`Stopped after ${done} students. ${err.message}. Refresh data and preview before retrying.`);await loadAllData();}
    finally{task?.end();busy=false;panel.querySelectorAll("button,input,select").forEach(x=>x.disabled=false);e("save").disabled=!plan.length;}
  };
+})();
+
+</script>
+<!-- EXAM MARKS WORKSPACE -->
+<script>
+(function(){
+ const el=id=>document.getElementById(id), esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const key=v=>String(v||"").trim().toLowerCase();
+ const grade=p=>p>=91?"A1":p>=81?"A2":p>=71?"B1":p>=61?"B2":p>=51?"C1":p>=41?"C2":p>=33?"D":"E";
+ let pane,loaded=[],selectedExam="",popup=null,preview=null;
+ function publication(id){
+   const r=(DB.exam_work_records||[]).find(r=>r["Record Type"]==="publication"&&r["Exam ID"]===id);
+   let data={};try{data=JSON.parse(r?.["Data JSON"]||"{}");}catch(_){}
+   return {id:r?.["Record ID"]||"",published:data.published===true};
+ }
+ function setPublication(id,recordId,published){
+   DB.exam_work_records=DB.exam_work_records||[];
+   const row={"Record ID":recordId,"Exam ID":id,"Record Type":"publication","Data JSON":JSON.stringify({published})};
+   const i=DB.exam_work_records.findIndex(r=>r["Record ID"]===recordId);
+   if(i<0)DB.exam_work_records.push(row);else DB.exam_work_records[i]=row;
+ }
+ function examList(){
+   const mode=document.querySelector("[data-xmode].active")?.dataset.xmode||"Class Exam";
+   return (DB.exam_setups||[]).filter(x=>x["Exam Category"]===mode);
+ }
+ function exam(){return examList().find(x=>x["Exam ID"]===el("xmExam").value);}
+ function marksFor(s,x){
+   return (DB.exams||[]).filter(r=>key(r["Admission No"])===key(s["Admission No"])&&
+     normSess(r["Academic Session"])===normSess(x["Academic Session"])&&key(r["Exam Name"])===key(x["Exam Name"])&&key(r["Exam Category"])===key(x["Exam Category"]));
+ }
+ function options(node,values,all){
+   const old=node.value;node.innerHTML=(all?'<option value="">'+esc(all)+'</option>':"")+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");
+   if(values.includes(old))node.value=old;
+ }
+ function init(){
+   if(pane)return;
+   pane=document.createElement("div");pane.id="xmWorkspace";pane.className="xc-pane hidden";
+   pane.innerHTML='<section class="xm-banner"><h2>Class-wise & Subject-wise Marks Entry</h2><p>Load students, enter all subject marks and preview the marksheet.</p></section>'+
+   '<section class="xm-panel"><div class="xm-filters"><label>Academic session<select id="xmSession"></select></label><label>Class<select id="xmClass"></select></label><label>Stream<select id="xmStream"></select></label><label>Examination<select id="xmExam"></select></label></div>'+
+   '<div class="xm-actions"><button class="btn" id="xmLoad">Load Students</button><button class="btn btn-ok" id="xmPublish">Publish results</button><button class="btn btn-out" id="xmUnpublish">Unpublish</button><b id="xmStatus"></b></div></section>'+
+   '<section class="xm-panel"><label>Search student<input id="xmSearch" placeholder="Name / roll / admission"></label><p id="xmCount"></p><div class="xm-table"><table><thead><tr><th>Roll</th><th>Student</th><th>Admission</th><th>Class / Stream</th><th>Subjects</th><th>Status</th><th>Actions</th></tr></thead><tbody id="xmRows"></tbody></table></div></section>';
+   el("xcWorkspace").append(pane);
+   ["xmSession","xmClass","xmStream"].forEach(id=>el(id).onchange=()=>{if(id==="xmSession")refreshExams();loaded=[];drawRows();});
+   el("xmExam").onchange=()=>{loaded=[];drawRows();};
+   el("xmLoad").onclick=load;el("xmSearch").oninput=drawRows;
+   el("xmRows").onclick=e=>{const b=e.target.closest("[data-xm-action]");if(!b)return;
+     const s=loaded[Number(b.dataset.index)];if(!s)return;
+     if(b.dataset.xmAction==="edit")openEditor(s);else openPreview(s);
+   };
+   el("xmPublish").onclick=()=>publish(true);el("xmUnpublish").onclick=()=>publish(false);
+ }
+ function refreshExams(){
+   const list=examList().filter(x=>normSess(x["Academic Session"])===normSess(el("xmSession").value));
+   el("xmExam").innerHTML='<option value="">Select examination</option>'+list.map(x=>'<option value="'+esc(x["Exam ID"])+'">'+esc(x["Exam Name"])+'</option>').join("");
+   if(list.some(x=>x["Exam ID"]===selectedExam))el("xmExam").value=selectedExam;
+   else if(list.length)el("xmExam").value=list[0]["Exam ID"];
+ }
+ function open(){
+   init();el("xcLegacy").classList.add("hidden");el("xcWorkspace").classList.remove("hidden");
+   document.querySelectorAll("#xcWorkspace .xc-pane").forEach(p=>p.classList.add("hidden"));pane.classList.remove("hidden");
+   el("xcExamPicker").classList.add("hidden");
+   document.querySelectorAll("[data-xview]").forEach(b=>b.classList.toggle("active",b.dataset.xview==="marks"));
+   const sessions=[...new Set([DB.activeSession,...(DB.sessions||[])].filter(Boolean))];
+   options(el("xmSession"),sessions);el("xmSession").value=DB.activeSession;
+   options(el("xmClass"),[...new Set((DB.students||[]).map(s=>s.Class).filter(Boolean))],"All classes");
+   options(el("xmStream"),[...new Set((DB.students||[]).map(stuStream).filter(Boolean))],"All streams");
+   selectedExam=el("xcExam").value;refreshExams();loaded=[];drawRows();
+ }
+ function load(){
+   const x=exam(),cls=el("xmClass").value,str=el("xmStream").value;
+   if(!x)return toast("Select an examination.");
+   selectedExam=x["Exam ID"];
+   loaded=(DB.students||[]).filter(s=>stuSess(s)===normSess(x["Academic Session"])&&(!cls||s.Class===cls)&&(!str||key(stuStream(s))===key(str))&&
+     (!x["Target Class"]||["all","all classes",key(s.Class)].includes(key(x["Target Class"])))&&
+     (!x.Stream||["all",key(stuStream(s))].includes(key(x.Stream))));
+   drawRows();
+ }
+ function drawRows(){
+   const x=exam();if(!x)return;
+   const q=key(el("xmSearch").value),pub=publication(x["Exam ID"]);
+   el("xmStatus").textContent=pub.published?"Published":"Unpublished";
+   el("xmPublish").disabled=pub.published;el("xmUnpublish").disabled=!pub.published;
+   const visible=loaded.map((s,i)=>({s,i})).filter(({s})=>!q||[s["Student Name"],s["Roll No"],s["Admission No"]].some(v=>key(v).includes(q)));
+   const entered=loaded.filter(s=>marksFor(s,x).length).length;
+   el("xmCount").textContent=loaded.length+" students · "+entered+" with marks · "+(loaded.length-entered)+" pending";
+   el("xmRows").innerHTML=visible.map(({s,i})=>'<tr><td>'+esc(s["Roll No"])+'</td><td><b>'+esc(s["Student Name"])+'</b></td><td>'+esc(s["Admission No"])+'</td><td>'+esc(s.Class)+' / '+esc(stuStream(s))+'</td><td>'+subjects(s,x).length+'</td><td>'+ (marksFor(s,x).length?"Entered":"Pending")+'</td><td><button class="btn btn-ok btn-sm" data-xm-action="edit" data-index="'+i+'">Mark Entry</button> <button class="btn btn-sm" data-xm-action="preview" data-index="'+i+'">Marksheet</button></td></tr>').join("")||'<tr><td colspan="7">Select filters and load students.</td></tr>';
+ }
+ function subjects(s,x){
+   let list=getAssignedSubsForStudent(s)||[];
+   if(!list.length)list=(DB.subjects||[]).filter(r=>["","all",key(s.Class)].includes(key(r.Class))&&["","all",key(stuStream(s))].includes(key(r.Stream)));
+   const seen=new Set();
+   return list.filter(r=>{const k=key(r["Subject Name"]);if(!k||seen.has(k))return false;seen.add(k);return true;}).map(r=>{
+     const paper=(DB.exam_schedules||[]).find(p=>p["Exam ID"]===x["Exam ID"]&&key(p["Subject Name"])===key(r["Subject Name"])&&
+       (!p.Stream||key(p.Stream)==="all"||key(p.Stream)===key(stuStream(s))));
+     let max=paper?Number(paper["Max Theory"]||0)+Number(paper["Max Practical"]||0):0;
+     if(!max){const setup=(DB.exam_work_records||[]).find(w=>w["Record Type"]==="setup"&&w["Exam ID"]===x["Exam ID"]);let d={};try{d=JSON.parse(setup?.["Data JSON"]||"{}");}catch(_){}max=Number(d.max||r["Max Marks"]||100);}
+     return {name:r["Subject Name"],code:r["Subject Code"]||"",max,pass:paper?Number(paper["Pass Marks"]):Math.round(max*.33)};
+   });
+ }
+ function closeEditor(){popup?.remove();popup=null;}
+ function openEditor(s){
+   const x=exam();if(!x)return;
+   const list=subjects(s,x),old=marksFor(s,x);
+   if(!list.length)return toast("Assign subjects to this student first.");
+   closeEditor();popup=document.createElement("div");popup.className="xm-overlay";
+   popup.innerHTML='<section class="xm-dialog" role="dialog" aria-modal="true"><header><b>'+esc(s["Student Name"])+' · Roll '+esc(s["Roll No"])+'</b><small>'+esc(x["Exam Name"])+' · '+esc(x["Academic Session"])+' · '+esc(stuStream(s))+'</small></header>'+
+     '<div class="xm-table"><table><thead><tr><th>Subject</th><th>Code</th><th>Max marks</th><th>Marks obtained</th><th>Grade</th></tr></thead><tbody>'+
+     list.map((r,i)=>{const m=old.find(o=>key(o.Subject)===key(r.name));return '<tr><td>'+esc(r.name)+'</td><td>'+esc(r.code)+'</td><td>'+r.max+'</td><td><input type="number" min="0" max="'+r.max+'" step="0.01" data-mark="'+i+'" value="'+(m?esc(m["Marks Obtained"]):"")+'"></td><td data-grade="'+i+'">'+(m?esc(m.Grade):"—")+'</td></tr>';}).join("")+'</tbody></table></div>'+
+     '<footer><span role="status" class="xm-message">Enter marks above.</span><button class="btn btn-ok" data-save="0">Save All Marks</button><button class="btn" data-save="1">Save & Preview Marksheet</button><button class="btn btn-out" data-close>Cancel</button></footer></section>';
+   document.body.append(popup);
+   popup.onclick=async e=>{
+     if(e.target===popup||e.target.closest("[data-close]"))return closeEditor();
+     const b=e.target.closest("[data-save]");if(!b)return;
+     const inputs=[...popup.querySelectorAll("[data-mark]")],msg=popup.querySelector(".xm-message");
+     if(inputs.some((v,i)=>v.value===""||Number(v.value)<0||Number(v.value)>list[i].max)){msg.textContent="Enter valid marks for every subject.";return;}
+     const marks=list.map((r,i)=>{
+       const prior=old.find(o=>key(o.Subject)===key(r.name)),obt=Number(inputs[i].value),pr=Math.min(Number(prior?.["Practical Marks"]||0),obt);
+       return {admission_no:s["Admission No"],student_name:s["Student Name"],class_name:s.Class,subject:r.name,max_marks:r.max,pass_marks:r.pass,theory_marks:obt-pr,practical_marks:pr};
+     });
+     popup.querySelectorAll("button").forEach(b=>b.disabled=true);msg.textContent="Saving…";
+     try{
+       const res=await apiPost({action:"save_marks",school_id:DB.school_id,academic_session:x["Academic Session"],exam_category:x["Exam Category"],exam_name:x["Exam Name"],marks});
+       if(!res.success)throw Error(res.error||"Save failed");
+       DB.exams=(DB.exams||[]).filter(r=>!old.includes(r));
+       marks.forEach(m=>{const obt=Number(m.theory_marks)+Number(m.practical_marks);DB.exams.push({"Academic Session":x["Academic Session"],"Exam Category":x["Exam Category"],"Exam Name":x["Exam Name"],"Admission No":m.admission_no,"Student Name":m.student_name,Class:m.class_name,Subject:m.subject,"Max Marks":m.max_marks,"Theory Marks":m.theory_marks,"Practical Marks":m.practical_marks,"Marks Obtained":obt,Grade:grade(obt/m.max_marks*100),Result:obt>=m.pass_marks?"Pass":"Needs Improvement"});});
+       const pub=publication(x["Exam ID"]);if(pub.id)setPublication(x["Exam ID"],pub.id,false);
+       const show=b.dataset.save==="1";closeEditor();drawRows();if(show)openPreview(s);
+     }catch(err){msg.textContent=err.message;popup?.querySelectorAll("button").forEach(b=>b.disabled=false);}
+   };
+   popup.oninput=e=>{if(e.target.dataset.mark===undefined)return;const i=Number(e.target.dataset.mark),v=e.target.value;popup.querySelector('[data-grade="'+i+'"]').textContent=v===""?"—":grade(Number(v)/list[i].max*100);};
+   popup.querySelector("input").focus();
+ }
+ async function publish(flag){
+   const x=exam();if(!x)return toast("Select an examination.");
+   if(flag&&!(DB.exams||[]).some(r=>key(r["Exam Name"])===key(x["Exam Name"])&&normSess(r["Academic Session"])===normSess(x["Academic Session"])&&key(r["Exam Category"])===key(x["Exam Category"])))return toast("Save marks before publishing.");
+   if(!confirm(flag?"Publish results for this entire examination to the student app?":"Unpublish this examination's results?"))return;
+   const pub=publication(x["Exam ID"]);
+   try{const r=await apiPost({action:"save_exam_work_record",school_id:DB.school_id,record:{type:"publication",exam_id:x["Exam ID"],id:pub.id,data:{published:flag}}});
+     if(!r.success)throw Error(r.error||"Save failed");setPublication(x["Exam ID"],r.record_id,flag);drawRows();toast(flag?"Results published.":"Results unpublished.");
+   }catch(err){toast(err.message);}
+ }
+ function openPreview(s){
+   const x=exam();if(!x)return;const rows=marksFor(s,x);if(!rows.length)return toast("Save marks before preview.");
+   preview?.remove();preview=document.createElement("div");preview.className="xm-overlay xm-preview";
+   preview.innerHTML='<section class="xm-preview-box"><header><b>Marksheet Preview</b><button data-zoom="-1">−</button><span data-zoom-label>100%</span><button data-zoom="1">+</button><button data-orient>Portrait / Landscape</button><button data-print>Print Now</button><button data-close>Close</button></header><iframe title="Marksheet preview"></iframe></section>';
+   document.body.append(preview);let zoom=100,land=false;const frame=preview.querySelector("iframe");
+   function write(){
+     const max=rows.reduce((a,r)=>a+Number(r["Max Marks"]),0),obt=rows.reduce((a,r)=>a+Number(r["Marks Obtained"]),0),pct=max?obt/max*100:0;
+     const school=DB.school||{},logo=school["School Logo Data"]?'<img src="'+esc(school["School Logo Data"])+'">':"";
+     frame.srcdoc='<!doctype html><html><head><style>@page{size:A4 '+(land?"landscape":"portrait")+';margin:12mm}*{box-sizing:border-box}body{margin:0;background:#182234;font:12px Arial,sans-serif;color:#182b40}.paper{width:'+(land?"270":"190")+'mm;min-height:'+(land?"180":"265")+'mm;margin:12px auto;padding:9mm;background:white;border:1px solid #385d97}.brand{display:flex;align-items:center;justify-content:center;gap:10px;text-align:center;border-bottom:2px solid #385d97;padding:8px}.brand img{width:50px;height:50px;object-fit:contain}h2,h3{margin:5px 0;text-align:center;color:#23497c}.bio,.result{background:#eef3f8;padding:12px;margin:12px 0}.bio{display:flex;justify-content:space-between}.bio img{width:50px;height:65px;object-fit:cover}table{width:100%;border-collapse:collapse}th,td{padding:9px 5px;text-align:center}th{background:#20334c;color:white}tbody tr:nth-child(even){background:#f0f4f8}.result{background:#e4f4ed;color:#216345}.sign{display:flex;justify-content:space-between;margin-top:45px}footer{margin-top:30px;font-size:9px;color:#63768b}@media print{body{background:white;zoom:1!important}.paper{width:100%;min-height:0;margin:0;border:0;padding:0}th,td,.result{print-color-adjust:exact}}</style></head><body><article class="paper"><div class="brand">'+logo+'<div><h2>'+esc(school["School Name"]||"School")+'</h2>'+esc(school.Address||"")+'</div></div><h3>'+esc(x["Exam Name"])+' · STATEMENT OF MARKS</h3><center>Academic Session '+esc(x["Academic Session"])+'</center><div class="bio"><div>Student: <b>'+esc(s["Student Name"])+'</b><br>Roll: '+esc(s["Roll No"])+'<br>Father: '+esc(s["Father Name"])+'</div><div>Class: '+esc(s.Class)+'<br>Stream: '+esc(stuStream(s))+'<br>Admission: '+esc(s["Admission No"])+'</div>'+(s["Student Photo"]?'<img src="'+esc(s["Student Photo"])+'">':"")+'</div><table><thead><tr><th>#</th><th>Subject</th><th>Max</th><th>Obtained</th><th>Percentage</th><th>Grade</th></tr></thead><tbody>'+
+       rows.map((r,i)=>'<tr><td>'+(i+1)+'</td><td>'+esc(r.Subject)+'</td><td>'+esc(r["Max Marks"])+'</td><td>'+esc(r["Marks Obtained"])+'</td><td>'+(Number(r["Marks Obtained"])/Number(r["Max Marks"])*100).toFixed(1)+'%</td><td>'+esc(r.Grade)+'</td></tr>').join("")+
+       '<tr><th colspan="2">Total</th><th>'+max+'</th><th>'+obt+'</th><th>'+pct.toFixed(1)+'%</th><th>'+grade(pct)+'</th></tr></tbody></table><div class="result"><b>Overall result: '+(rows.every(r=>r.Result==="Pass")?"Passed":"Needs Improvement")+'</b><br>Total '+obt+' / '+max+' · Aggregate '+pct.toFixed(1)+'% · Grade '+grade(pct)+'</div><div class="sign"><span>Class Teacher</span><span>Exam In-Charge</span><span>Principal & Seal</span></div><footer>Academic Statement · '+esc(x["Academic Session"])+'</footer></article></body></html>';
+   }
+   const apply=()=>{if(frame.contentDocument?.body)frame.contentDocument.body.style.zoom=zoom+"%";preview.querySelector("[data-zoom-label]").textContent=zoom+"%";};
+   frame.onload=apply;write();
+   preview.onclick=e=>{const b=e.target.closest("button");if(!b)return;
+     if(b.hasAttribute("data-close")){preview.remove();preview=null;}
+     else if(b.dataset.zoom){zoom=Math.min(200,Math.max(25,zoom+Number(b.dataset.zoom)*25));apply();}
+     else if(b.hasAttribute("data-orient")){land=!land;write();}
+     else if(b.hasAttribute("data-print"))frame.contentWindow.print();
+   };
+ }
+ document.addEventListener("click",e=>{
+   const b=e.target.closest('[data-xview="marks"]');if(!b)return;
+   e.preventDefault();e.stopImmediatePropagation();open();
+ },true);
+ document.addEventListener("keydown",e=>{if(e.key==="Escape"){if(preview){preview.remove();preview=null;}else if(popup)closeEditor();}});
 })();
 
 </script>
