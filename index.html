@@ -465,6 +465,65 @@ body.dark-blue-theme #office-main-dashboard p,body.dark-blue-theme #office-main-
 body.dark-blue-theme #office-main-dashboard .md-donut>div{background:#202630;color:#e6eaf1}
 body.dark-blue-theme #office-main-dashboard .md-glance-row,body.dark-blue-theme #office-main-dashboard .md-att-legend p{border-color:#303946}
 
+/* Approved compact, light collection window */
+#fee-office-window{width:min(820px,92vw);height:auto;max-width:96vw;max-height:88vh;left:calc((100vw - min(820px,92vw))/2);top:6vh;min-width:280px;background:#f8fafc;color:#233c55;border:1px solid #95abc2;border-radius:10px;color-scheme:light;box-shadow:0 18px 52px #14243b66}
+#fee-office-window .fo-title{min-height:48px;padding:6px 12px;background:linear-gradient(105deg,#183354,#323caa)}
+#fee-office-window .fo-avatar{width:34px;height:34px;border-radius:6px;background:#476b9e}
+#fee-office-window .fo-title b{font-size:14px}
+#fee-office-window .fo-tags{font-size:10px;color:#e1eaff;padding:2px 0}
+#fee-office-window .fo-body{padding:10px}
+#fee-office-window .fo-kpis{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 9px}
+#fee-office-window .fo-kpi{min-height:44px;padding:6px 9px;border:1px solid #a9c7ee;border-radius:6px;background:#e3edfc;color:#225f9c}
+#fee-office-window .fo-kpi:nth-child(2){background:#ddf4e8;border-color:#a6d8bb;color:#19724e}
+#fee-office-window .fo-kpi:nth-child(3){background:#fbe6e7;border-color:#eab6ba;color:#a83441}
+#fee-office-window .fo-kpi small{font-size:9px;text-transform:uppercase;font-weight:700}
+#fee-office-window .fo-kpi b,#fee-office-window .fo-kpi:nth-child(2) b,#fee-office-window .fo-kpi:nth-child(3) b{color:inherit;font-size:17px;margin-top:2px}
+#fee-office-window .fo-panel,#fee-office-window .fo-collection-panel{background:#fff;border:1px solid #c5d3e0;border-radius:7px;padding:8px;margin:0 0 9px}
+#fee-office-window .fo-structure-panel{width:min(460px,100%);padding:6px 0 0;overflow:hidden}
+#fee-office-window .fo-panel h3,#fee-office-window .fo-structure-panel h3{display:block;color:#24435c;font-size:12px;margin:0;padding:3px 8px 6px}
+#fee-office-window .fo-table{border-radius:3px;margin:0;overflow:auto}
+#fee-office-window th{background:#dce7f2;color:#38536e;font-size:10px;padding:5px 7px;border:1px solid #c3d1df}
+#fee-office-window td,#fee-office-window tr:nth-child(even) td{background:#fff;color:#334c63;border:1px solid #d4dfe8;padding:4px 7px;font-size:11px}
+#fee-office-window tr:nth-child(odd) td{background:#f2f6fa}
+#fee-office-window .fo-disabled-row td{background:#f7f5ef;color:#788797}
+#fee-office-window input,#fee-office-window select{background:#fff;color:#233c55;border:1px solid #adc2d6;border-radius:4px;padding:4px 7px;min-height:27px;font-size:11px}
+#fee-office-window input[type=checkbox]{width:auto;min-width:0;min-height:0;accent-color:#2871b9}
+#fee-office-window td input[type=number]{min-width:50px;max-width:90px;min-height:22px;padding:2px 5px;margin:0}
+#fee-office-window label{color:#45617b;text-transform:uppercase;font-size:9px;font-weight:700}
+#fee-office-window .fo-fields{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:7px 0}
+#fee-office-window .fo-book{background:#e8f5ed;border:1px solid #b1d9c0;color:#216c49;margin:0 0 6px;padding:5px 8px;font-size:10px}
+#fee-office-window .fo-book label{display:flex;align-items:center;gap:5px;font-size:9px;margin-left:auto}
+#fee-office-window .fo-book select{width:auto;max-width:120px;min-height:23px;margin:0;padding:2px 4px}
+#fee-office-window .fo-account,#fee-office-window .fo-installments{padding:5px 8px;margin:6px 0;font-size:10px;border-radius:4px}
+#fee-office-window .fo-account{background:#e8f1fb;border-color:#b6cee7;color:#245b88}
+#fee-office-window .fo-installments{background:#edf0fc;border-color:#c3c9ed;color:#344c88;justify-content:flex-end}
+#fee-office-window .btn-out{background:#f6f9fc;color:#315779;border:1px solid #bac9dc}
+#fee-office-window .fo-installments .btn,#fee-office-window .fo-book .btn{padding:3px 6px;font-size:9px}
+#fee-office-window .fo-select-heading{margin:6px 0 4px;color:#24435c;font-size:11px}
+#fee-office-window .fo-select-heading span{color:#678096;font-size:9px}
+#fee-office-window .v4-excel-toolbar{padding:3px 5px;background:#e6eef5;gap:5px;margin:0}
+#fee-office-window .v4-excel-toolbar input{min-height:22px;padding:2px 5px}
+#fee-office-window .fo-payment-footer{display:flex;align-items:stretch;gap:7px;margin:8px 0 0}
+#fee-office-window .fo-payment-footer .fo-qr{flex:1;min-width:0;margin:0;padding:5px 7px;background:#f0ebfb;border:1px solid #cbbde9;color:#573a96;gap:7px;font-size:10px}
+#fee-office-window .fo-qr svg{width:64px;height:64px;background:white;display:block}
+#fee-office-window .fo-qr .fo-muted{color:#665685;font-size:9px}
+#fee-office-window .fo-payment-footer .fo-total{background:#e2f4e9;border:1px solid #afd5bc;color:#176847;padding:6px 9px;margin:0;min-width:120px;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;font-size:10px;gap:2px}
+#fee-office-window .fo-total b{font-size:17px}
+#fee-office-window .fo-actions{align-items:center;margin:0}
+#fee-office-window #fo-save{padding:8px 12px;font-size:11px;background:#087e59}
+#fee-office-window .fo-picker[hidden],#fee-office-window [hidden]{display:none!important}
+#fee-office-window .fo-history{background:#fff;border:1px solid #c5d3e0;border-radius:6px;padding:6px 8px;color:#38536e;font-size:11px}
+#fee-office-window .fo-history summary{cursor:pointer;font-weight:700}
+#fee-office-window .fo-history .fo-panel{border:0;padding:6px 0 0;margin:0}
+#fee-office-window.fo-max{top:1vh!important;left:1vw!important;width:98vw!important;height:98vh!important;max-width:98vw;max-height:98vh}
+@media(max-width:620px){
+ #fee-office-window{width:96vw;left:2vw;top:3vh;max-height:94vh}
+ #fee-office-window .fo-fields{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #fee-office-window .fo-payment-footer{flex-wrap:wrap}
+ #fee-office-window .fo-book{flex-wrap:wrap}
+ #fee-office-window .fo-kpi b,#fee-office-window .fo-kpi:nth-child(2) b,#fee-office-window .fo-kpi:nth-child(3) b{font-size:14px}
+}
+
 </style>
 <!-- MAIN OFFICE DASHBOARD STYLE -->
 <style>
@@ -6147,32 +6206,18 @@ window.addEventListener("DOMContentLoaded",()=>{
  <div class="fo-actions"><button class="btn btn-ok" id="fo-save" type="submit">Collect & Save</button></div></form>
  <div class="fo-sync" id="fo-status" hidden role="status"></div></section>
  <section class="fo-panel"><h3>Saved Collections</h3><div class="fo-table"><table><thead><tr><th>Receipt</th><th>Date</th><th>Amount</th><th>Mode</th><th>Actions</th></tr></thead><tbody id="fo-records"></tbody></table></div></section></div>`;
- // Arrange the existing collection controls into the approved compact desk.
- const body=win.querySelector(".fo-body"),desk=document.createElement("div");
- desk.className="fo-desk";
- desk.innerHTML=`<aside class="fo-sidebar"><div class="fo-side-label">Collection</div>
- <nav class="fo-side-nav" aria-label="Collection sections">
- <button type="button" class="active" data-view="overview">Overview</button>
- <button type="button" data-view="heads">Fee heads</button>
- <button type="button" data-view="history">Payment history</button></nav></aside>
- <div class="fo-workspace"><h3 id="fo-view-title">Payment workspace</h3><div class="fo-view-content" data-view-pane="overview"></div>
- <div class="fo-view-content" data-view-pane="heads" hidden></div><div class="fo-view-content" data-view-pane="history" hidden></div></div>`;
- const sidebar=desk.querySelector(".fo-sidebar"),overview=desk.querySelector('[data-view-pane="overview"]');
- sidebar.append(win.querySelector("#fo-student-kpis"));
- const structurePanel=win.querySelector(".fo-structure-panel"),historyPanel=win.querySelector("#fo-records").closest("section"),collection=win.querySelector(".fo-collection-panel");
- desk.querySelector('[data-view-pane="heads"]').append(structurePanel);
- desk.querySelector('[data-view-pane="history"]').append(historyPanel);
- overview.append(collection);
+ // Keep the approved compact collection window in reading order.
+ const collection=win.querySelector(".fo-collection-panel"),form=win.querySelector("#fo-form");
+ const bookLabel=win.querySelector("#fo-book").closest("label");
+ win.querySelector(".fo-book").insertBefore(bookLabel,win.querySelector("#fo-books"));
  const totalBox=document.createElement("div");totalBox.className="fo-total";totalBox.innerHTML='<span>Total payable</span><b id="fo-total">₹0</b>';
- collection.querySelector(".fo-actions").before(totalBox);
- const heading=document.createElement("h3");heading.textContent="Fee heads";collection.prepend(heading);
- body.append(desk);
- function setView(view){
-   desk.querySelectorAll("[data-view-pane]").forEach(p=>p.hidden=p.dataset.viewPane!==view);
-   desk.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
-   desk.querySelector("#fo-view-title").textContent=({overview:"Payment workspace",heads:"Assigned fee heads",history:"Payment history"})[view];
- }
- desk.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>setView(b.dataset.view));
+ const footer=document.createElement("div");footer.className="fo-payment-footer";
+ form.querySelector(".fo-actions").before(footer);
+ footer.append(win.querySelector("#fo-qr"),totalBox,form.querySelector(".fo-actions"));
+ win.querySelector("#fo-save").textContent="Confirm payment";
+ const history=win.querySelector("#fo-records").closest("section"),details=document.createElement("details");
+ details.className="fo-history";const summary=document.createElement("summary");summary.textContent="Payment history";
+ history.before(details);details.append(summary,history);
  document.body.appendChild(win);
  const scrim=document.createElement("div");scrim.id="fo-scrim";scrim.setAttribute("aria-hidden","true");document.body.appendChild(scrim);
  const dock=document.createElement("button");dock.id="fee-office-dock";dock.className="btn";dock.textContent="▣ Restore Fee Collection";dock.hidden=true;document.body.appendChild(dock);
@@ -6253,7 +6298,6 @@ window.addEventListener("DOMContentLoaded",()=>{
    el("fo-kpis").innerHTML=kpis([["Collected",paid],["Pending dues",Math.max(0,total-paid-discount)],["Today's collection",today]]);graph();
  }
  function open(adm="",no=""){
-   setView("overview");
    currentAdm=String(adm||"");editingNo=String(no||"");win.hidden=false;dock.hidden=true;win.classList.remove("fo-max");win.style.cssText="";
    el("fo-search").value="";el("fo-date").value=todayIso();el("fo-status").hidden=true;
    el("fo-student").disabled=Boolean(editingNo);el("fo-book").disabled=Boolean(editingNo);el("fo-number").readOnly=Boolean(editingNo);
