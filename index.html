@@ -2194,14 +2194,20 @@ window.createBoardExamWorkspace=function(api){
  <label>Student type<select id="bcType"><option>Regular</option><option>Ex-Regular</option></select></label>
  <label>Search student<input id="bcSearch" placeholder="Name / roll / admission"></label>
  </div>
- <div class="board-actions"><button class="btn btn-ok" id="bcBulk">Bulk form fill-up</button><button class="btn btn-out" id="bcManual">Manual form</button></div>
+ <div class="board-actions">
+   <button class="btn btn-out btn-sm" type="button" id="bcMarkReg">Set selected → Regular</button>
+   <button class="btn btn-out btn-sm" type="button" id="bcMarkExReg">Set selected → Ex-Regular</button>
+   <button class="btn btn-ok" id="bcBulk">Bulk form fill-up</button>
+   <button class="btn btn-out" id="bcManual">Manual form</button>
+ </div>
  <p id="bcCandidateCount"></p>
- <div class="board-table" style="max-height:450px"><table><thead><tr><th><input type="checkbox" id="bcAll" aria-label="Select available students"></th><th>Roll</th><th>Student</th><th>Class / Stream</th><th>Session</th><th>Status</th><th>Action</th></tr></thead><tbody id="bcCandidates"></tbody></table></div>
+ <div class="board-table" style="max-height:450px"><table><thead><tr><th><input type="checkbox" id="bcAll" aria-label="Select available students"></th><th>Roll</th><th>Student</th><th>Class / Stream</th><th>Session</th><th>Type (Required *)</th><th>Status</th><th>Action</th></tr></thead><tbody id="bcCandidates"></tbody></table></div>
  <p id="bcMessage" role="status"></p>
  </section>
  <dialog id="bcDialog" style="width:min(850px,94vw);max-height:88vh;overflow:auto;border:1px solid #b9cddd;border-radius:12px;background:var(--card,#fff);color:var(--text,#172b42);padding:18px">
  <h3 id="bcDialogTitle">Student form fill-up</h3>
   <form id="bcForm"><div class="board-grid" style="margin-top:12px">
+ <label>Student Type (Regular / Ex-Regular) *<select id="bcFormType" required><option value="">-- Select Type --</option><option value="Regular">Regular</option><option value="Ex-Regular">Ex-Regular</option></select></label>
  <label>Admission / unique record no *<input id="bcAdm" required></label>
  <label>Student name *<input id="bcName" required></label>
  <label>Roll number *<input id="bcRoll" required></label>
@@ -2227,14 +2233,14 @@ window.createBoardExamWorkspace=function(api){
  <h3>Review bulk form fill-up</h3><div id="bcBulkReview"></div><p id="bcBulkMessage" role="status"></p>
  <div class="board-actions"><button class="btn btn-ok" id="bcBulkConfirm">Submit eligible forms</button><button class="btn btn-out" id="bcBulkClose">Cancel</button></div></dialog>
  <section class="board-panel"><h3>Saved forms & admit cards</h3>
- <div class="board-actions"><button class="btn btn-ok" id="bcGenerate">Generate admit numbers for selected</button><button class="btn btn-out" id="bcPrint">Print selected admit cards</button></div>
- <div class="board-table"><table><thead><tr><th>Select</th><th>Roll</th><th>Student</th><th>Registration</th><th>Admit no.</th><th>Actions</th></tr></thead><tbody id="bcRows"></tbody></table></div></section>
+ <div class="board-actions"><button class="btn btn-ok" id="bcGenerate">Generate admit numbers for selected</button><button class="btn btn-out" id="bcPrint">Print selected admit cards</button><button class="btn btn-bad" id="bcRemoveSelected">🗑 Remove selected forms</button></div>
+ <div class="board-table"><table><thead><tr><th>Select</th><th>Roll</th><th>Type</th><th>Student</th><th>Registration</th><th>Admit no.</th><th>Actions</th></tr></thead><tbody id="bcRows"></tbody></table></div></section>
  <section class="board-panel"><h3>Exam setup & subject schedules</h3><p>Select a saved schedule to open room planning, Roll Chart and Proforma III.</p>
  <div class="board-table"><table><thead><tr><th>Date</th><th>Stream</th><th>Subject</th><th>Time</th><th>Prepare</th></tr></thead><tbody id="bcPapers"></tbody></table></div>
  <button class="btn btn-out" id="bcSchedule">Open exam schedule editor</button></section>`;
  el("xcWorkspace").append(root);
  const v=id=>el(id).value.trim(),key=x=>String(x||"").trim().toLowerCase();
- let editing="",lastExam="",selected=new Set(),batchSelected=new Set(),candidates=[],bulkPayload=[];
+ let editing="",lastExam="",selected=new Set(),batchSelected=new Set(),candidates=[],bulkPayload=[],rowTypes=new Map();
  const formMessage=t=>el("bcFormMessage").textContent=t;
  const forms=()=> (DB.exam_forms||[]).filter(f=>f["Exam ID"]===api.exam()?.["Exam ID"]&&f.Stream===v("bcStream")&&f["Student Type"]===v("bcType"));
  const cfg=()=>{
@@ -2273,11 +2279,14 @@ window.createBoardExamWorkspace=function(api){
    batchSelected=new Set([...batchSelected].filter(k=>available.has(k)));
    el("bcCandidates").innerHTML=candidates.map((s,i)=>{
      const k=studentKey(s),f=savedFor(s);
+     const assignedType=f?String(f["Student Type"]||""):(rowTypes.get(k)||"");
      return `<tr><td><input type="checkbox" data-bc-batch="${i}" ${f?"disabled":""} ${batchSelected.has(k)?"checked":""}></td>
        <td>${e(s["Roll No"]||"—")}</td><td><b>${e(s["Student Name"])}</b><br><small>${e(s["Admission No"])}</small></td>
-       <td>${e(s.Class)} · ${e(stuStream(s))}</td><td>${e(stuSess(s))}</td><td>${f?"Form saved":"Pending"}</td>
-       <td><button type="button" class="btn btn-sm" data-bc-open="${i}">${f?"Edit form":"Form Fill-up"}</button></td></tr>`;
-   }).join("")||'<tr><td colspan="7">No students match these filters.</td></tr>';
+       <td>${e(s.Class)} · ${e(stuStream(s))}</td><td>${e(stuSess(s))}</td>
+       <td>${f?`<span class="badge ${assignedType==="Ex-Regular"?"b-warn":"b-ok"}">${e(assignedType||"—")}</span>`:`<select data-bc-rowtype="${i}" style="min-width:115px;padding:4px 6px"><option value="">-- Select * --</option><option value="Regular" ${assignedType==="Regular"?"selected":""}>Regular</option><option value="Ex-Regular" ${assignedType==="Ex-Regular"?"selected":""}>Ex-Regular</option></select>`}</td>
+       <td>${f?"Form saved":"Pending"}</td>
+       <td class="row-actions"><button type="button" class="btn btn-sm" data-bc-open="${i}">${f?"Edit form":"Form Fill-up"}</button>${f?` <button type="button" class="btn btn-bad btn-sm" data-bc-remove="${e(f["Form No"])}">🗑 Remove</button>`:""}</td></tr>`;
+   }).join("")||'<tr><td colspan="8">No students match these filters.</td></tr>';
    el("bcCandidateCount").textContent=candidates.length+" students · "+batchSelected.size+" selected";
    el("bcAll").checked=available.size>0&&batchSelected.size===available.size;
    el("bcAll").disabled=!available.size;
@@ -2305,13 +2314,16 @@ window.createBoardExamWorkspace=function(api){
    if(!s)return;
    const map={bcAdm:"Admission No",bcName:"Student Name",bcRoll:"Roll No",bcFather:"Father Name",bcMother:"Mother Name",bcDob:"DOB",bcClass:"Class",bcSection:"Section",bcPen:"PEN No",bcMobile:"Mobile No",bcGender:"Gender",bcCategory:"Category"};
    Object.entries(map).forEach(([id,k])=>el(id).value=id==="bcDob"?dateInput(s[k]):s[k]||"");
+   const rt=rowTypes.get(studentKey(s))||"";
+   el("bcFormType").value=rt;
+   const x=api.exam();if(rt&&x)el("bcFee").value=x[rt==="Regular"?"Regular Fee":"Ex-Regular Fee"]||0;
    const m=String(s["Roll No"]||"").match(/(?:IA|IS|IV)(\d{2})-/i);
    el("bcYear").value=m?m[1]:String(stuSess(s)||api.exam()?.["Academic Session"]||"").slice(2,4);
    const subs=getAssignedSubsForStudent(s)||[];el("bcSubjects").value=subs.map(a=>a["Subject Name"]).join("\n");
    el("bcReg").value=reg();
  }
  function clear(){
-   editing="";el("bcForm").reset();el("bcAdm").disabled=false;
+   editing="";el("bcForm").reset();el("bcAdm").disabled=false;el("bcFormType").value="";
    const x=api.exam();el("bcFee").value=x?.[v("bcType")==="Regular"?"Regular Fee":"Ex-Regular Fee"]||0;
    el("bcPrac").value=x?.["Practical Fee"]||0;
    el("bcClass").value=api.exam()?.["Target Class"]==="All Classes"?"":api.exam()?.["Target Class"]||"";
@@ -2319,7 +2331,7 @@ window.createBoardExamWorkspace=function(api){
  }
  function draw(){
    const list=forms().sort((a,b)=>String(a["Roll No"]).localeCompare(String(b["Roll No"]),undefined,{numeric:true}));
-   el("bcRows").innerHTML=list.map(f=>`<tr><td><input type="checkbox" data-bc-select="${e(f["Form No"])}" ${selected.has(f["Form No"])?"checked":""}></td><td>${e(f["Roll No"])}</td><td>${e(f["Student Name"])}</td><td>${e(f["Registration No"]||"—")}</td><td>${e(f["Admit Card No"]||"—")}</td><td><button class="btn btn-sm" data-bc-edit="${e(f["Form No"])}">Edit</button> <button class="btn btn-out btn-sm" data-bc-manual="${e(f["Form No"])}">Assign no.</button> <button class="btn btn-out btn-sm" data-bc-print="${e(f["Form No"])}" ${f["Admit Card No"]?"":"disabled"}>Print</button></td></tr>`).join("")||'<tr><td colspan="6">No saved forms for this stream and type.</td></tr>';
+   el("bcRows").innerHTML=list.map(f=>`<tr><td><input type="checkbox" data-bc-select="${e(f["Form No"])}" ${selected.has(f["Form No"])?"checked":""}></td><td>${e(f["Roll No"])}</td><td><span class="badge ${f["Student Type"]==="Ex-Regular"?"b-warn":"b-ok"}">${e(f["Student Type"]||"Regular")}</span></td><td>${e(f["Student Name"])}</td><td>${e(f["Registration No"]||"—")}</td><td>${e(f["Admit Card No"]||"—")}</td><td class="row-actions"><button class="btn btn-sm" data-bc-edit="${e(f["Form No"])}">Edit</button> <button class="btn btn-out btn-sm" data-bc-manual="${e(f["Form No"])}">Assign no.</button> <button class="btn btn-out btn-sm" data-bc-print="${e(f["Form No"])}" ${f["Admit Card No"]?"":"disabled"}>Print</button> <button class="btn btn-bad btn-sm" data-bc-del="${e(f["Form No"])}">🗑 Remove</button></td></tr>`).join("")||'<tr><td colspan="7">No saved forms for this stream and type.</td></tr>';
    const x=api.exam();el("bcPapers").innerHTML=(DB.exam_schedules||[]).filter(p=>p["Exam ID"]===x?.["Exam ID"]&&p.Stream===v("bcStream")).map(p=>`<tr><td>${e(p["Exam Date"])}</td><td>${e(p.Stream)}</td><td>${e(p["Subject Name"])}</td><td>${e(p["Shift/Time"])}</td><td><button class="btn btn-sm" data-bc-paper="${e(p["Schedule ID"])}">Prepare exam</button></td></tr>`).join("")||'<tr><td colspan="5">No schedules saved for this stream.</td></tr>';
  }
  function refresh(){
@@ -2339,12 +2351,48 @@ window.createBoardExamWorkspace=function(api){
  ["bcStream","bcType","bcSessionFilter","bcClassFilter"].forEach(id=>el(id).onchange=()=>{selected.clear();batchSelected.clear();studentOptions();draw();});
  el("bcSearch").oninput=studentOptions;
  el("bcCandidates").onchange=ev=>{
-   const c=ev.target;if(c.dataset.bcBatch===undefined)return;
+   const c=ev.target;
+   if(c.dataset.bcRowtype!==undefined){
+     const k=studentKey(candidates[Number(c.dataset.bcRowtype)]);
+     if(c.value)rowTypes.set(k,c.value);else rowTypes.delete(k);
+     return;
+   }
+   if(c.dataset.bcBatch===undefined)return;
    const k=studentKey(candidates[Number(c.dataset.bcBatch)]);
    if(c.checked)batchSelected.add(k);else batchSelected.delete(k);studentOptions();
  };
+ el("bcMarkReg").onclick=()=>{
+   if(!batchSelected.size)return message("Pehle students tick karein.");
+   batchSelected.forEach(k=>rowTypes.set(k,"Regular"));studentOptions();
+   message(batchSelected.size+" selected student(s) marked as Regular.");
+ };
+ el("bcMarkExReg").onclick=()=>{
+   if(!batchSelected.size)return message("Pehle students tick karein.");
+   batchSelected.forEach(k=>rowTypes.set(k,"Ex-Regular"));studentOptions();
+   message(batchSelected.size+" selected student(s) marked as Ex-Regular.");
+ };
+ el("bcFormType").onchange=()=>{
+   const x=api.exam(),t=v("bcFormType");
+   if(!editing&&x&&t)el("bcFee").value=x[t==="Regular"?"Regular Fee":"Ex-Regular Fee"]||0;
+ };
  el("bcAll").onchange=ev=>{batchSelected=ev.target.checked?new Set(candidates.filter(s=>!savedFor(s)).map(studentKey)):new Set();studentOptions();};
- el("bcCandidates").onclick=ev=>{const b=ev.target.closest("[data-bc-open]");if(b)openStudent(candidates[Number(b.dataset.bcOpen)]);};
+ async function removeFormByNo(formNo){
+   const f=(DB.exam_forms||[]).find(a=>a["Form No"]===formNo);
+   if(!f)return;
+   if(!confirm(`Remove form fill-up for "${f["Student Name"]}" (${formNo})?\nYe action student ka exam form delete kar dega.`))return;
+   try{
+     await api.post("delete_record",{tab:"Exam_Form_Fillup",key_col:"Form No",key_val:formNo});
+     selected.delete(formNo);
+     await api.refreshData();
+     message("Form fill-up removed: "+formNo);
+   }catch(err){message(err.message);}
+ }
+ el("bcCandidates").onclick=ev=>{
+   const rm=ev.target.closest("[data-bc-remove]");
+   if(rm)return removeFormByNo(rm.dataset.bcRemove);
+   const b=ev.target.closest("[data-bc-open]");
+   if(b)openStudent(candidates[Number(b.dataset.bcOpen)]);
+ };
  el("bcManual").onclick=()=>openStudent(null);
  el("bcCloseForm").onclick=()=>el("bcDialog").close();
  el("bcSubjectChoices").onchange=ev=>{
@@ -2373,8 +2421,10 @@ window.createBoardExamWorkspace=function(api){
      return {subject_name:n,subject_code:m?.["Subject Code"]||previous?.subject_code||previous?.["Subject Code"]||""};
    });
    if(!subs.length)throw new Error("Enter subjects.");
+   const stuType=v("bcFormType");
+   if(!["Regular","Ex-Regular"].includes(stuType))throw new Error("Regular ya Ex-Regular select karna zaroori hai.");
    const old=(DB.exam_forms||[]).find(f=>f["Form No"]===editing);
-   const payload={form_no:editing||undefined,exam_id:x["Exam ID"],exam_category:x["Exam Category"],exam_name:x["Exam Name"],academic_session:x["Academic Session"],student_type:v("bcType"),stream:v("bcStream"),admission_no:v("bcAdm"),student_name:v("bcName"),roll_no:v("bcRoll"),registration_no:v("bcReg"),admit_card_no:old?.["Admit Card No"]||"",father_name:v("bcFather"),mother_name:v("bcMother"),dob:v("bcDob"),class_name:v("bcClass"),section:v("bcSection"),pen_no:v("bcPen"),mobile_no:v("bcMobile"),subjects:subs,gender:v("bcGender"),category:v("bcCategory"),base_fee:Number(v("bcFee")),practical_fee:Number(v("bcPrac")),late_fine:Number(v("bcLate")),payment_status:old?.["Payment Status"]||"Pending",eligibility_status:v("bcElig")};
+   const payload={form_no:editing||undefined,exam_id:x["Exam ID"],exam_category:x["Exam Category"],exam_name:x["Exam Name"],academic_session:x["Academic Session"],student_type:stuType,stream:v("bcStream"),admission_no:v("bcAdm"),student_name:v("bcName"),roll_no:v("bcRoll"),registration_no:v("bcReg"),admit_card_no:old?.["Admit Card No"]||"",father_name:v("bcFather"),mother_name:v("bcMother"),dob:v("bcDob"),class_name:v("bcClass"),section:v("bcSection"),pen_no:v("bcPen"),mobile_no:v("bcMobile"),subjects:subs,gender:v("bcGender"),category:v("bcCategory"),base_fee:Number(v("bcFee")),practical_fee:Number(v("bcPrac")),late_fine:Number(v("bcLate")),payment_status:old?.["Payment Status"]||"Pending",eligibility_status:v("bcElig")};
    return payload;
  }
  el("bcForm").onsubmit=async ev=>{
@@ -2386,23 +2436,32 @@ window.createBoardExamWorkspace=function(api){
    const x=api.exam(),stream=v("bcStream"),roll=String(s["Roll No"]||""),
      match=roll.match(/(?:IA|IS|IV)(\d{2})-(\d+)$/i),num=match?.[2]||roll.match(/(\d+)$/)?.[1],
      yr=match?.[1]||String(stuSess(s)).slice(2,4),c=cfg();
+   const stuType=rowTypes.get(studentKey(s))||"";
+   if(!["Regular","Ex-Regular"].includes(stuType))return null;
    const reg=stream==="General"?"":(stream==="Vocational"?c.voc:c.college)+({Arts:"A",Science:"S",Vocational:"V"}[stream]||"")+yr+String(Number(num)).padStart(3,"0");
    const subs=(getAssignedSubsForStudent(s)||[]).map(a=>({subject_name:a["Subject Name"]||a.subject_name,subject_code:a["Subject Code"]||a.subject_code||""})).filter(a=>a.subject_name);
    if(!num||!yr||!reg||!subs.length||!s["Student Name"])return null;
    return {exam_id:x["Exam ID"],exam_category:x["Exam Category"],exam_name:x["Exam Name"],academic_session:x["Academic Session"],
-     student_type:v("bcType"),stream,admission_no:s["Admission No"],student_name:s["Student Name"],roll_no:roll,registration_no:reg,
+     student_type:stuType,stream,admission_no:s["Admission No"],student_name:s["Student Name"],roll_no:roll,registration_no:reg,
      father_name:s["Father Name"]||"",mother_name:s["Mother Name"]||"",dob:dateInput(s.DOB),class_name:s.Class,section:s.Section||"",
      pen_no:s["PEN No"]||"",mobile_no:s["Mobile No"]||"",gender:s.Gender||"",category:s.Category||"",
-     subjects:subs,base_fee:Number(x[v("bcType")==="Regular"?"Regular Fee":"Ex-Regular Fee"]||0),
+     subjects:subs,base_fee:Number(x[stuType==="Regular"?"Regular Fee":"Ex-Regular Fee"]||0),
      practical_fee:Number(x["Practical Fee"]||0),late_fine:Number(x["Late Fine"]||0),eligibility_status:"Eligible"};
  }
- el("bcBulk").onclick=()=>{
+ function renderBulkReview(){
    const chosen=candidates.filter(s=>batchSelected.has(studentKey(s)));
-   const review=chosen.map(s=>({s,p:bulkFor(s)}));bulkPayload=review.filter(r=>r.p).map(r=>r.p);
-   el("bcBulkReview").innerHTML="<p>Review before submitting. Students without subjects or a usable registration number need individual fill-up.</p>"+
-     review.map(r=>`<div style="padding:6px;border-bottom:1px solid #b9cddd">${e(r.s["Student Name"])} · ${r.p?"Ready":"Needs individual form"}</div>`).join("");
+   const review=chosen.map(s=>({s,k:studentKey(s),t:rowTypes.get(studentKey(s))||"",p:bulkFor(s)}));
+   bulkPayload=review.filter(r=>r.p).map(r=>r.p);
+   el("bcBulkReview").innerHTML="<p>Har student ke liye <b>Regular</b> ya <b>Ex-Regular</b> assign karna zaroori hai. Missing subjects/reg no wale students ko individual form se fill karein.</p>"+
+     review.map(r=>`<div style="padding:6px;border-bottom:1px solid #b9cddd;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span><b>${e(r.s["Student Name"])}</b> (${e(r.s["Roll No"]||r.s["Admission No"])})</span><span style="display:flex;align-items:center;gap:6px"><select data-bulk-type="${e(r.k)}" style="width:auto;padding:3px 6px"><option value="">-- Select * --</option><option value="Regular" ${r.t==="Regular"?"selected":""}>Regular</option><option value="Ex-Regular" ${r.t==="Ex-Regular"?"selected":""}>Ex-Regular</option></select><span class="badge ${r.p?"b-ok":"b-warn"}">${r.p?"Ready":(!r.t?"Assign Type":"Needs individual form")}</span></span></div>`).join("");
    el("bcBulkMessage").textContent=bulkPayload.length+" ready of "+chosen.length+" selected.";
-   el("bcBulkConfirm").disabled=!bulkPayload.length;el("bcBulkDialog").showModal();
+   el("bcBulkConfirm").disabled=!bulkPayload.length;
+ }
+ el("bcBulk").onclick=()=>{renderBulkReview();el("bcBulkDialog").showModal();};
+ el("bcBulkReview").onchange=ev=>{
+   const sel=ev.target.closest("[data-bulk-type]");if(!sel)return;
+   if(sel.value)rowTypes.set(sel.dataset.bulkType,sel.value);else rowTypes.delete(sel.dataset.bulkType);
+   renderBulkReview();studentOptions();
  };
  el("bcBulkClose").onclick=()=>el("bcBulkDialog").close();
  el("bcBulkConfirm").onclick=async()=>{
@@ -2418,8 +2477,19 @@ window.createBoardExamWorkspace=function(api){
      selected.clear();await api.refreshData();message(r.assigned+" admit number(s) assigned.");}catch(err){message(err.message);}
  }
  el("bcGenerate").onclick=()=>assign([...selected]);
+ el("bcRemoveSelected").onclick=async()=>{
+   const nos=[...selected];
+   if(!nos.length)return message("Pehle remove karne ke liye saved forms select karein.");
+   if(!confirm(`Remove ${nos.length} selected exam form fill-up(s)?`))return;
+   try{
+     const r=await api.post("bulk_delete_exam_forms",{form_nos:nos});
+     selected.clear();await api.refreshData();
+     message(`${r.deleted||0} form fill-up(s) removed.`);
+   }catch(err){message(err.message);}
+ };
  el("bcRows").onclick=ev=>{
    const b=ev.target.closest("button");if(!b)return;
+   if(b.dataset.bcDel)return removeFormByNo(b.dataset.bcDel);
    const f=(DB.exam_forms||[]).find(a=>a["Form No"]===(b.dataset.bcEdit||b.dataset.bcManual||b.dataset.bcPrint));if(!f)return;
    if(b.dataset.bcPrint)return printAdmitCardByNo(f["Form No"]);
    if(b.dataset.bcManual){const n=prompt("Enter admit card number",f["Admit Card No"]||"");if(n)assign([f["Form No"]],n);return;}
@@ -2427,6 +2497,7 @@ window.createBoardExamWorkspace=function(api){
  };
  function loadSaved(f){
    editing=f["Form No"];el("bcAdm").disabled=true;
+   el("bcFormType").value=f["Student Type"]||"Regular";
    el("bcFee").value=f["Base Fee"]||0;el("bcPrac").value=f["Practical Fee"]||0;el("bcLate").value=f["Late Fine"]||0;
    const map={bcAdm:"Admission No",bcName:"Student Name",bcRoll:"Roll No",bcReg:"Registration No",bcFather:"Father Name",bcMother:"Mother Name",bcDob:"DOB",bcClass:"Class",bcSection:"Section",bcPen:"PEN No",bcMobile:"Mobile No",bcGender:"Gender",bcCategory:"Category",bcElig:"Eligibility Status"};
    Object.entries(map).forEach(([id,k])=>el(id).value=id==="bcDob"?dateInput(f[k]):f[k]||"");
@@ -2485,7 +2556,12 @@ window.createBoardExamWorkspace=function(api){
 
     <div id="regBox" class="hidden">
       <div style="margin-bottom:8px"><label>School Name *</label><input id="rSchoolName" placeholder="e.g. Saraswati Vidya Mandir"></div>
-      <div style="margin-bottom:8px"><label>Examination Board *</label><input id="rExamBoard" list="examBoardNames" placeholder="CHSE, HSC, ICSE, CBSE or custom" value="CHSE"><datalist id="examBoardNames"><option value="CHSE"><option value="HSC"><option value="ICSE"><option value="CBSE"></datalist></div>
+      <div style="margin-bottom:8px"><label>Examination Board *</label><input id="rExamBoard" list="examBoardNames" placeholder="CHSE, HSC, ICSE, CBSE or custom" value="CHSE" oninput="updateRegClassRangeHint()"><datalist id="examBoardNames"><option value="CHSE"><option value="HSC"><option value="ICSE"><option value="CBSE"></datalist></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px">
+        <div><label>From Class *</label><select id="rClassFrom" onchange="updateRegClassRangeHint()"><option>Nursery</option><option>LKG</option><option>UKG</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option><option>Class 5</option><option>Class 6</option><option>Class 7</option><option>Class 8</option><option>Class 9</option><option>Class 10</option><option>XI</option><option>XII</option></select></div>
+        <div><label>To Class *</label><select id="rClassTo" onchange="updateRegClassRangeHint()"><option>Nursery</option><option>LKG</option><option>UKG</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option><option>Class 5</option><option>Class 6</option><option>Class 7</option><option>Class 8</option><option>Class 9</option><option>Class 10</option><option>XI</option><option selected>XII</option></select></div>
+      </div>
+      <div id="rClassRangeHint" style="margin-bottom:8px;font-size:11px;padding:6px 8px;border-radius:6px;background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe">Selected classes will be auto-assigned on registration (Nursery to XII · CHSE Exam Enabled).</div>
       <div style="margin-bottom:8px"><label>Mobile No</label><input id="rMobile" placeholder="10-digit mobile"></div>
       <div style="margin-bottom:8px"><label>Address</label><input id="rAddress" placeholder="City / District"></div>
       <div style="margin-bottom:8px"><label>Admin Username *</label><input id="rUser" value="admin"></div>
@@ -3091,8 +3167,16 @@ window.createBoardExamWorkspace=function(api){
         <div class="xc-print-options"><b>Print &amp; display options</b>
         <label><input type="checkbox" id="xcPrintInv" checked> Include Invigilator / Staff signatures</label>
         <label><input type="checkbox" id="xcPrintSets" checked> Include Question Paper Set</label>
+        <label>Paper Size <select id="xcPaperSize" style="width:auto"><option value="A4">A4 (210×297mm)</option><option value="Legal">Legal (216×356mm)</option><option value="Letter">Letter (216×279mm)</option><option value="A3">A3 (297×420mm)</option></select></label>
+        <label>Orientation <select id="xcOrientation" style="width:auto"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
+        <label>Alignment <select id="xcPrintAlign" style="width:auto"><option value="top-center">Top-Center (Top First)</option><option value="top-left">Top-Left (Top First)</option><option value="top-right">Top-Right (Top First)</option><option value="center">Center</option></select></label>
+        <label>Top Margin (mm) <input type="number" id="xcMarginTop" value="5" min="0" max="40" style="width:62px"></label>
+        <label>Side Margin (mm) <input type="number" id="xcMarginSide" value="6" min="0" max="40" style="width:62px"></label>
+        <label>Scale <select id="xcPrintScale" style="width:auto"><option value="1">100%</option><option value="0.95">95%</option><option value="0.9">90%</option><option value="0.85">85%</option><option value="0.8">80%</option><option value="0.75">75%</option></select></label>
+        <label>Feed / Rotate <select id="xcPrintFlip" style="width:auto"><option value="0">Normal (Top Side First)</option><option value="180">Rotate 180° (Fix Upside-Down)</option></select></label>
         <button type="button" class="btn btn-out btn-sm" id="xcDoorPreset">Room Door Notice</button>
-        <button type="button" class="btn btn-out btn-sm" id="xcInvPreset">Invigilator Official Copy</button></div>
+        <button type="button" class="btn btn-out btn-sm" id="xcInvPreset">Invigilator Official Copy</button>
+        <small id="xcPrintTip" style="width:100%;color:#334155">Tip: Browser Print Dialog me bhi same <b>Paper Size</b> &amp; <b>Orientation</b> aur Margins: <b>None/Minimum</b> rakhein. Print hamesha <b>Top Side</b> se start hoga.</small></div>
         <div class="xc-code-field"><label>CHSE / Centre code (manual)<input id="xcChseCode" placeholder="Enter code"></label><button type="button" class="btn btn-out" id="xcSaveCode">Save code</button></div>
         <div class="xc-print-view"><div class="xc-preview-tools"><button type="button" id="xcZoomOut" aria-label="Zoom out">−</button><b id="xcZoomValue">100%</b><button type="button" id="xcZoomIn" aria-label="Zoom in">+</button><button type="button" id="xcZoomReset">Reset</button></div><iframe id="xcPrintFrame" title="Examination print preview"></iframe></div>
         <div class="table-wrap"><table><thead><tr><th>Room</th><th>Students</th><th>Preview</th></tr></thead><tbody id="xcChartRows"></tbody></table></div>
@@ -4061,6 +4145,9 @@ window.createBoardExamWorkspace=function(api){
           <div class="form-grid">
             <div><label>School / College Name *</label><input id="setSchoolName"></div>
             <div><label>Examination Board *</label><input id="setExamBoard" list="examBoardNames" placeholder="Board name"></div>
+            <div><label>Class Range (From)</label><select id="setClassFrom" onchange="updateProfileClassHint()"><option value="">Not Set</option><option>Nursery</option><option>LKG</option><option>UKG</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option><option>Class 5</option><option>Class 6</option><option>Class 7</option><option>Class 8</option><option>Class 9</option><option>Class 10</option><option>XI</option><option>XII</option></select></div>
+            <div><label>Class Range (To)</label><select id="setClassTo" onchange="updateProfileClassHint()"><option value="">Not Set</option><option>Nursery</option><option>LKG</option><option>UKG</option><option>Class 1</option><option>Class 2</option><option>Class 3</option><option>Class 4</option><option>Class 5</option><option>Class 6</option><option>Class 7</option><option>Class 8</option><option>Class 9</option><option>Class 10</option><option>XI</option><option>XII</option></select></div>
+            <div style="grid-column:span 2"><label style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="setAutoAssignClasses" style="width:auto"> Auto-add missing classes from this range into Classes Master</label><small id="setClassRangeHint" style="color:var(--muted);display:block;margin-top:2px"></small></div>
             <div><label><input type="checkbox" id="setBoardResults" style="width:auto"> Enable board Mark Entry &amp; Marksheet Print</label></div>
             <div><label>School / Board / CHSE Code</label><input id="setSchoolCode"></div>
             <div><label>UDISE / Affiliation No</label><input id="setUdise"></div>
@@ -4217,6 +4304,7 @@ window.createBoardExamWorkspace=function(api){
                 <option value="contra_entries">Contra_Entries</option>
                 <option value="store_items">Store_Items</option>
                 <option value="store_sales">Store_Sales</option>
+                <option value="store_purchases">Store_Purchases</option>
                 <option value="pocket_money">Pocket_Money</option>
                 <option value="vehicles">Vehicles</option>
                 <option value="transport_expenses">Transport_Expenses</option>
@@ -4239,22 +4327,35 @@ window.createBoardExamWorkspace=function(api){
         </div>
       </section>
 
-      <!-- ==================== PAGE 21: STORE & CANTEEN (3 V7 TABS) ==================== -->
+      <!-- ==================== PAGE 21: STORE & CANTEEN (4 TABS + REGISTER) ==================== -->
       <section id="page-store" class="page hidden">
         <div class="tabs-nav">
           <button type="button" class="active" onclick="switchSubTab('page-store','tab-store-pos',this)">🛍️ Issue / Sell to Student (POS Cart)</button>
           <button type="button" onclick="switchSubTab('page-store','tab-store-inventory',this)">📦 Store &amp; Canteen Inventory Master</button>
           <button type="button" onclick="switchSubTab('page-store','tab-store-sales',this)">🧾 Sales History &amp; Return Ledger</button>
+          <button type="button" onclick="switchSubTab('page-store','tab-store-register',this);renderStoreRegister()">📒 Store Cash / Sale / Purchase Register</button>
         </div>
 
         <div id="tab-store-pos" class="subtab-pane">
           <div class="card">
-            <h3>🏪 Store Point of Sale: Uniforms, Shoes, Books &amp; Canteen Snacks</h3>
-            <div class="form-grid">
-              <div><label>Filter Session</label><select id="slSessFilter" onchange="populateStoreStudentDropdown()"></select></div>
-              <div style="grid-column:span 2"><label>Select Student (or Walk-in)</label><select id="slStuSel"></select></div>
-              <div><label>Payment Mode</label><select id="slMode"><option>Cash</option><option>UPI</option><option>Bank</option></select></div>
+            <h3>
+              <span>🏪 Store Point of Sale: Uniforms, Shoes, Books &amp; Canteen Snacks</span>
+              <button type="button" class="btn btn-out btn-sm" onclick="selectStoreStudent('')">🚶 Walk-in / Counter Sale</button>
+            </h3>
+            <div class="form-grid" style="align-items:end">
+              <div><label>Filter Session</label><select id="slSessFilter" onchange="populateStoreStudentDropdown();renderStoreStudentSearchResults(true)"></select></div>
+              <div><label>Filter Class</label><select id="slClsFilter" onchange="populateStoreStudentDropdown();renderStoreStudentSearchResults(true)"><option value="">All Classes</option></select></div>
+              <div style="grid-column:span 2;position:relative">
+                <label>🔍 Instant Student Search (Roll No / Name / Adm No / Mobile)</label>
+                <input id="slStuSearch" placeholder="Type Roll No, Student Name, Adm No or Mobile..." autocomplete="off" onfocus="renderStoreStudentSearchResults(true)" oninput="renderStoreStudentSearchResults(true)">
+                <div id="slStuSearchResults" class="hidden" style="position:absolute;top:100%;left:0;right:0;z-index:45;background:#fff;border:1px solid #94a3b8;border-radius:8px;max-height:260px;overflow-y:auto;box-shadow:0 12px 28px rgba(15,23,42,.22);margin-top:3px"></div>
+              </div>
+              <div style="grid-column:span 2"><label>Selected Student (or Walk-in)</label><select id="slStuSel" onchange="onStoreStudentChange()"></select></div>
+              <div><label>Payment Mode</label><select id="slMode" onchange="updateStoreWalletPreview()"><option value="Cash">Cash</option><option value="PhonePe">PhonePe</option><option value="UPI">UPI</option><option value="Bank">Bank</option><option value="Pocket Money">Pocket Money (Wallet)</option></select></div>
             </div>
+            <div id="slSelectedStuCard" class="info-box hidden" style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;background:#eff6ff;border-color:#93c5fd"></div>
+            <div id="slWalletInfo" class="info-box hidden" style="margin-top:6px;padding:8px 12px;font-weight:600"></div>
+            <div id="slWaLastBanner" class="info-box hidden" style="margin-top:8px;background:#dcfce7;border:1px solid #86efac;color:#166534;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px"></div>
             <div class="form-grid" style="margin-top:10px;align-items:end;background:#f8fafc;padding:10px;border-radius:6px;border:1px solid var(--line)">
               <div style="grid-column:span 2"><label>Select Store Item</label><select id="slItemSel" onchange="fillSaleRate()"></select></div>
               <div><label>Quantity</label><input id="slQty" type="number" value="1" min="1"></div>
@@ -4301,6 +4402,67 @@ window.createBoardExamWorkspace=function(api){
             </h3>
             <div class="table-wrap">
               <table id="storeSalesTable" data-excel-title="Store Sales Ledger"><thead><tr><th>Invoice</th><th>Date</th><th>Session</th><th>Student</th><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th><th>Mode</th><th>Status</th><th>Actions</th></tr></thead><tbody id="tblStoreSales"></tbody></table>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-store-register" class="subtab-pane hidden">
+          <div class="card">
+            <h3>
+              <span>📒 Store &amp; Canteen Separate Cash, Selling &amp; Purchasing Register</span>
+              <div class="row-actions">
+                <button class="btn btn-out btn-sm" onclick="setStoreRegToday()">Today</button>
+                <button class="btn btn-out btn-sm" onclick="setStoreRegAllDates()">All Dates</button>
+                <button class="btn btn-ok btn-sm" onclick="printStoreRegisterReport()">🖨️ Print Store Register</button>
+              </div>
+            </h3>
+            <div class="form-grid" style="margin-bottom:12px">
+              <div><label>From Date</label><input type="date" id="srFromDate" onchange="renderStoreRegister()"></div>
+              <div><label>To Date</label><input type="date" id="srToDate" onchange="renderStoreRegister()"></div>
+              <div><label>Session Filter</label><select id="srSessFilter" onchange="renderStoreRegister()"></select></div>
+              <div><label>Payment Mode</label><select id="srModeFilter" onchange="renderStoreRegister()"><option value="ALL">All Modes</option><option value="Cash">Cash</option><option value="PhonePe">PhonePe</option><option value="UPI">UPI</option><option value="Bank">Bank</option><option value="Pocket Money">Pocket Money</option></select></div>
+            </div>
+            <div class="kpi-grid">
+              <div class="kpi" style="border-left-color:#16a34a"><small>Total Store Sales</small><h3 id="srKpiSales">₹0</h3></div>
+              <div class="kpi" style="border-left-color:#2563eb"><small>Cash Sales</small><h3 id="srKpiCashSales">₹0</h3></div>
+              <div class="kpi" style="border-left-color:#7c3aed"><small>PhonePe / UPI / Bank</small><h3 id="srKpiDigitalSales">₹0</h3></div>
+              <div class="kpi" style="border-left-color:#d97706"><small>Pocket Money Sales</small><h3 id="srKpiPmSales">₹0</h3></div>
+              <div class="kpi" style="border-left-color:#dc2626"><small>Total Purchases</small><h3 id="srKpiPurchases">₹0</h3></div>
+              <div class="kpi" style="border-left-color:#0f766e"><small>Net Cash (Cash In − Out)</small><h3 id="srKpiNetCash">₹0</h3></div>
+            </div>
+            <small style="color:var(--muted);display:block;margin-bottom:6px">Note: Pocket Money sales alag Wallet ledger se deduct hoti hain aur school tuition Main Cashbook cash-inflow me double-count nahi hoti.</small>
+          </div>
+
+          <div class="card">
+            <h3>➕ Record Store / Canteen Purchase (Separate Stock &amp; Cash Out)</h3>
+            <div class="form-grid" style="align-items:end">
+              <div><label>Date *</label><input type="date" id="spDate"></div>
+              <div><label>Supplier / Vendor</label><input id="spVendor" placeholder="e.g. ABC Wholesale / Local Shop"></div>
+              <div style="grid-column:span 2"><label>Item / Particulars *</label><input id="spItem" list="dlStoreItems" placeholder="e.g. Notebook / Snacks / Uniform"></div>
+              <div><label>Quantity *</label><input type="number" id="spQty" value="1" min="1" oninput="updateStorePurchaseTotal()"></div>
+              <div><label>Unit Cost (₹) *</label><input type="number" id="spRate" value="0" min="0" oninput="updateStorePurchaseTotal()"></div>
+              <div><label>Total Amount (₹)</label><input type="number" id="spTotal" value="0" min="0"></div>
+              <div><label>Payment Mode</label><select id="spMode"><option value="Cash">Cash</option><option value="PhonePe">PhonePe</option><option value="UPI">UPI</option><option value="Bank">Bank</option></select></div>
+              <div style="grid-column:span 2"><label>Remarks</label><input id="spRemarks" placeholder="Bill no / notes"></div>
+            </div>
+            <div class="row-actions" style="margin-top:10px;justify-content:space-between">
+              <label style="display:flex;align-items:center;gap:6px;margin:0"><input type="checkbox" id="spAddStock" style="width:auto"> Auto-increase Stock Quantity if item name matches Store Inventory</label>
+              <button class="btn btn-ok" onclick="saveStorePurchase()">💾 Save Store Purchase</button>
+            </div>
+            <datalist id="dlStoreItems"></datalist>
+          </div>
+
+          <div class="card">
+            <h3>🟢 Store Selling Register (<span id="srSalesCount">0</span> rows)</h3>
+            <div class="table-wrap">
+              <table id="srSalesTable" data-excel-title="Store Selling Register"><thead><tr><th>Invoice</th><th>Date</th><th>Student</th><th>Item</th><th>Qty</th><th>Total (₹)</th><th>Mode</th><th>Status</th><th>Action</th></tr></thead><tbody id="tblSrSales"></tbody></table>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3>🔴 Store Purchasing Register (<span id="srPurCount">0</span> rows)</h3>
+            <div class="table-wrap">
+              <table id="srPurTable" data-excel-title="Store Purchasing Register"><thead><tr><th>Purchase ID</th><th>Date</th><th>Vendor</th><th>Item / Particulars</th><th>Qty</th><th>Rate (₹)</th><th>Total (₹)</th><th>Mode</th><th>Remarks</th><th>Action</th></tr></thead><tbody id="tblSrPurchases"></tbody></table>
             </div>
           </div>
         </div>
@@ -4639,7 +4801,7 @@ let DB = {
   sessions:[...STANDARD_SESSIONS],activeSession:"2026-27",
   students:[],classes:[],subjects:[],student_subjects:[],exam_work_records:[],fee_heads:[],fee_assignments:[],fees:[],
   attendance:[],exam_setups:[],exam_schedules:[],exam_forms:[],exams:[],promotions:[],tcs:[],
-  employees:[],salaries:[],expenditures:[],contra_entries:[],store_items:[],store_sales:[],
+  employees:[],salaries:[],expenditures:[],contra_entries:[],store_items:[],store_sales:[],store_purchases:[],
   pocket_money:[],vehicles:[],transport_expenses:[],receipt_books:[],notices:[],approvals:[],
   messaging_logs:[],users:[]
 };
@@ -4712,6 +4874,53 @@ function normalizeExamBoard(value){
   return b==="ICSC"?"ICSE":b;
 }
 function validExamBoard(b){return /^[A-Z0-9][A-Z0-9 .&()-]*$/.test(b);}
+const CLASS_RANGE_ORDER = ["Nursery","LKG","UKG","Class 1","Class 2","Class 3","Class 4","Class 5","Class 6","Class 7","Class 8","Class 9","Class 10","XI","XII"];
+function classOrderIdx(cls){
+  const k=String(cls||"").trim().toLowerCase().replace(/[^a-z0-9]/g,"");
+  if(k==="nursery"||k==="nur"||k==="prenursery")return 0;
+  if(k==="lkg")return 1;
+  if(k==="ukg")return 2;
+  if(k==="xi"||k==="11"||k==="class11"||k==="11th"||k==="2firstyear")return 13;
+  if(k==="xii"||k==="12"||k==="class12"||k==="12th"||k==="2secondyear")return 14;
+  const m=k.match(/^(?:class|std|grade)?(\d{1,2})(?:st|nd|rd|th)?$/);
+  if(m){const n=parseInt(m[1],10);if(n>=1&&n<=10)return n+2;if(n===11)return 13;if(n===12)return 14;}
+  return -1;
+}
+function schoolClassRange(){
+  const s=DB.school||{};
+  return {from:String(s["Class From"]||"").trim(),to:String(s["Class To"]||"").trim()};
+}
+function isHigherSecondaryAllowed(){
+  const {to}=schoolClassRange();
+  if(!to)return true;
+  const idx=classOrderIdx(to);
+  return idx<0||idx>=13;
+}
+function isBoardExamLocked(){
+  const board=schoolExamBoard();
+  return /chse|\+2|higher\s*secondary/i.test(board)&&!isHigherSecondaryAllowed();
+}
+function updateRegClassRangeHint(){
+  const el=$("rClassRangeHint");if(!el)return;
+  const f=$("rClassFrom")?.value||"Nursery",t=$("rClassTo")?.value||"XII";
+  const i1=classOrderIdx(f),i2=classOrderIdx(t);
+  const lo=Math.min(i1<0?0:i1,i2<0?14:i2),hi=Math.max(i1<0?0:i1,i2<0?14:i2);
+  const count=hi-lo+1;
+  const hasHS=hi>=13;
+  const board=String($("rExamBoard")?.value||"CHSE").trim();
+  const chseWarn=/chse|\+2/i.test(board)&&!hasHS;
+  el.style.background=chseWarn?"#fffbeb":"#eff6ff";
+  el.style.borderColor=chseWarn?"#fcd34d":"#bfdbfe";
+  el.style.color=chseWarn?"#92400e":"#1e40af";
+  el.textContent=`${CLASS_RANGE_ORDER[lo]} to ${CLASS_RANGE_ORDER[hi]} (${count} classes auto-assign hongi)`+(chseWarn?" · CHSE Exam tab automatically DISABLED rahega.":hasHS?" · CHSE (+2) Exam Enabled.":"");
+}
+function updateProfileClassHint(){
+  const el=$("setClassRangeHint");if(!el)return;
+  const t=$("setClassTo")?.value||"";
+  if(!t){el.textContent="Class range set nahi hai — sabhi exam tabs enabled rahenge.";return;}
+  const idx=classOrderIdx(t);
+  el.textContent=idx>=0&&idx<13?`School max class ${t} hai — Examination me CHSE (+2) tab automatically DISABLED rahega.`:"Higher Secondary (+2 / XI–XII) enabled.";
+}
 function schoolExamBoard(){return normalizeExamBoard(DB.school?.["Examination Board"]||"CHSE")||"CHSE";}
 function schoolBoardCategory(){return schoolExamBoard()+" Exam";}
 function boardResultsEnabled(){return String(DB.school?.["Board Results Enabled"]).toLowerCase()==="true";}
@@ -4722,16 +4931,18 @@ function switchAuthTab(tab){
   $("tabLogin").classList.toggle("active",tab==="login");
   $("tabStuPortal").classList.toggle("active",tab==="student");
   $("tabReg").classList.toggle("active",tab==="register");
+  if(tab==="register")updateRegClassRangeHint();
 }
 async function doRegister(){
   if(!$("rSchoolName").value.trim()||!$("rUser").value.trim()||!$("rPass").value.trim())return toast("School Name, Username aur Password zaroori hai.");
   const board=normalizeExamBoard($("rExamBoard").value);
   if(!validExamBoard(board))return toast("Valid examination board name enter karein.");
+  const cFrom=$("rClassFrom")?.value||"Nursery",cTo=$("rClassTo")?.value||"XII";
   $("btnReg").disabled=true;toast("School aur Google Sheet database ban raha hai...");
   try{
-    const res=await apiPost({action:"register_school",examination_board:board,school_name:$("rSchoolName").value.trim(),mobile:$("rMobile").value.trim(),address:$("rAddress").value.trim(),username:$("rUser").value.trim(),password:$("rPass").value});
+    const res=await apiPost({action:"register_school",examination_board:board,class_from:cFrom,class_to:cTo,school_name:$("rSchoolName").value.trim(),mobile:$("rMobile").value.trim(),address:$("rAddress").value.trim(),username:$("rUser").value.trim(),password:$("rPass").value});
     if(!res.success)return toast("Error: "+res.error);
-    alert("School Registered!\nSchool ID: "+res.school_id+"\nIsse note kar lein.");
+    alert("School Registered!\nSchool ID: "+res.school_id+"\nClasses Auto-Assigned: "+(res.class_from||cFrom)+" to "+(res.class_to||cTo)+(res.classes_created!==undefined?" ("+res.classes_created+" classes)":"")+"\nIsse note kar lein.");
     $("lSchoolId").value=res.school_id;switchAuthTab("login");
   }catch(e){alert("Registration Error:\n"+e.message);}finally{$("btnReg").disabled=false;}
 }
@@ -4808,7 +5019,7 @@ function openApp(sid,school,user){
   $("authScreen").classList.add("hidden");$("studentPortalScreen").classList.add("hidden");$("app").classList.remove("hidden");
   $("navSchoolId").textContent=sid;$("cfgLockedSchoolId").value=sid;$("cfgGasApiUrl").value=getApiUrl();
   const td=todayIso();
-  ["attDate","feeDate","tcDate","expDate","cntDate","trDate","f_doa","dcbFromDate","dcbToDate","dcrRepFrom","dcrRepTo","instAsOfDate","empJoin","schDate"].forEach(id=>{if($(id))$(id).value=td;});
+  ["attDate","feeDate","tcDate","expDate","cntDate","trDate","f_doa","dcbFromDate","dcbToDate","dcrRepFrom","dcrRepTo","instAsOfDate","empJoin","schDate","spDate"].forEach(id=>{if($(id))$(id).value=td;});
   if($("salMonth"))$("salMonth").value=td.slice(0,7);
   applyUserRoleUI();
   applyBrandingHeader();
@@ -4982,7 +5193,7 @@ function renderEverything(){
 
   if(!EDITING_OLD_ADM)fillSelectKeep("f_sess",sessOpts,DB.activeSession);
   else fillSelectKeep("f_sess",sessOpts,$("f_sess").value||DB.activeSession);
-  ["stuFilterSess","assignSessFilter","tcSessFilter","feeSessFilter","instSessFilter","faSessFilter","flSessFilter","appCredSess","idcSess","slSessFilter","trAssSess","waSessFilter"].forEach(id=>fillSelectKeep(id,allPlusSessOpts,id==="flSessFilter"?"ALL":DB.activeSession));
+  ["stuFilterSess","assignSessFilter","tcSessFilter","feeSessFilter","instSessFilter","faSessFilter","flSessFilter","appCredSess","idcSess","slSessFilter","srSessFilter","trAssSess","waSessFilter"].forEach(id=>fillSelectKeep(id,allPlusSessOpts,(id==="flSessFilter"||id==="srSessFilter")?"ALL":DB.activeSession));
   fillSelectKeep("tcRegSess",allPlusSessOpts,"ALL");
   fillSelectKeep("clsFilterSess",`<option value="ALL">All Sessions</option>`+sessOpts,"ALL");
   fillSelectKeep("cSess",`<option value="All">All Sessions (Common)</option>`+sessOpts,"All");
@@ -5005,7 +5216,7 @@ function renderEverything(){
   const strmOpts=streamNames.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
   const secOpts=secNames.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
 
-  ["stuFilterCls","assignClsFilter","tcClsFilter","rcClsSel","appCredCls","idcCls","feeClsFilter","instFilterClass","faClsFilter","trAssCls","waClsFilter","f2sClsSel","m91ClsSel"].forEach(id=>fillSelectKeep(id,`<option value="">All Classes</option>`+clsOpts,""));
+  ["stuFilterCls","assignClsFilter","tcClsFilter","rcClsSel","appCredCls","idcCls","feeClsFilter","instFilterClass","faClsFilter","slClsFilter","trAssCls","waClsFilter","f2sClsSel","m91ClsSel"].forEach(id=>fillSelectKeep(id,`<option value="">All Classes</option>`+clsOpts,""));
   ["stuFilterStream","assignStreamFilter","tcStreamFilter","appCredStream","idcStream","feeStreamFilter","instFilterStream","faStreamFilter","waStreamFilter"].forEach(id=>fillSelectKeep(id,`<option value="">All Streams</option>`+strmOpts,""));
   fillSelectKeep("stuFilterSec",`<option value="">All Sections</option>`+secOpts,"");
   fillSelectKeep("subTblFilterCls",`<option value="">All Classes</option><option value="All">Common (All)</option>`+copyClsOpts,"");
@@ -6091,7 +6302,11 @@ async function bulkFillRegularEligible(){
 function getFilteredExamForms(){const exId=$("fgExamSel").value,typ=$("fgTypeSel").value,el=$("fgEligSel").value;return DB.exam_forms.filter(f=>(!exId||f["Exam ID"]===exId)&&(!typ||f["Student Type"]===typ)&&(!el||f["Eligibility Status"]===el));}
 function renderExamFormsTable(){
   const list=getFilteredExamForms();
-  $("tblExamForms").innerHTML=list.map(f=>`<tr><td><b>${esc(f["Form No"])}</b></td><td><span class="badge b-blue">${esc(f["Student Type"])}</span></td><td>${esc(f["Admission No"])}</td><td><b>${esc(f["Student Name"])}</b></td><td>${esc(f["Class"])} (${esc(f["Stream"])})</td><td>${f["Attendance %"]!==""?esc(f["Attendance %"])+"%":"—"}</td><td>₹${esc(f["Total Fee"])}</td><td><span class="badge ${f["Payment Status"]==="Paid"?"b-ok":"b-warn"}" style="cursor:pointer" onclick="toggleExamFormPay('${esc(f["Form No"])}','${f["Payment Status"]==="Paid"?"Pending":"Paid"}')">${esc(f["Payment Status"])}</span></td><td><span class="badge ${f["Eligibility Status"]==="Eligible"?"b-ok":"b-warn"}">${esc(f["Eligibility Status"])}</span></td><td class="row-actions"><button class="btn btn-out btn-sm" onclick="printExamFormByNo('${esc(f["Form No"])}')">📄 Form</button><button class="btn btn-sm" onclick="printAdmitCardByNo('${esc(f["Form No"])}')">🎫 Admit</button></td></tr>`).join("")||`<tr><td colspan="10">No exam forms found.</td></tr>`;
+  $("tblExamForms").innerHTML=list.map(f=>`<tr><td><b>${esc(f["Form No"])}</b></td><td><span class="badge ${f["Student Type"]==="Ex-Regular"?"b-warn":"b-blue"}">${esc(f["Student Type"])}</span></td><td>${esc(f["Admission No"])}</td><td><b>${esc(f["Student Name"])}</b></td><td>${esc(f["Class"])} (${esc(f["Stream"])})</td><td>${f["Attendance %"]!==""?esc(f["Attendance %"])+"%":"—"}</td><td>₹${esc(f["Total Fee"])}</td><td><span class="badge ${f["Payment Status"]==="Paid"?"b-ok":"b-warn"}" style="cursor:pointer" onclick="toggleExamFormPay('${esc(f["Form No"])}','${f["Payment Status"]==="Paid"?"Pending":"Paid"}')">${esc(f["Payment Status"])}</span></td><td><span class="badge ${f["Eligibility Status"]==="Eligible"?"b-ok":"b-warn"}">${esc(f["Eligibility Status"])}</span></td><td class="row-actions"><button class="btn btn-out btn-sm" onclick="printExamFormByNo('${esc(f["Form No"])}')">📄 Form</button><button class="btn btn-sm" onclick="printAdmitCardByNo('${esc(f["Form No"])}')">🎫 Admit</button><button class="btn btn-bad btn-sm" onclick="deleteExamFormByNo('${esc(f["Form No"])}')">🗑 Remove</button></td></tr>`).join("")||`<tr><td colspan="10">No exam forms found.</td></tr>`;
+}
+async function deleteExamFormByNo(no){
+  if(!confirm(`Remove Exam Form ${no}?`))return;
+  try{const res=await apiPost({action:"delete_record",school_id:DB.school_id,tab:"Exam_Form_Fillup",key_col:"Form No",key_val:no});if(res.success){toast("Form removed: "+no);loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
 }
 async function toggleExamFormPay(no,st){try{const res=await apiPost({action:"update_exam_form_status",school_id:DB.school_id,form_no:no,payment_status:st});if(res.success){toast("Updated!");loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}}
 function buildAdmitCardBlockHtml(f){
@@ -6740,7 +6955,7 @@ function buildAllCashBankEntries(){
     const b=f["Bank (₹)"]!==undefined&&f["Bank (₹)"]!==""?Number(f["Bank (₹)"]):(mode!=="Cash"?paid:0);
     inflows.push({date:String(f["Date"]||""),ref:f["Receipt No"],part:`Fee: ${f["Student Name"]} (${f["Fee Head"]})`,cash:c,bank:b});
   });
-  (DB.store_sales||[]).filter(s=>s["Status"]!=="Returned").forEach(s=>{
+  (DB.store_sales||[]).filter(s=>s["Status"]!=="Returned"&&String(s["Payment Mode"]||"").trim().toLowerCase()!=="pocket money").forEach(s=>{
     const tot=Number(s["Total Amount"]||0),isC=String(s["Payment Mode"]||"Cash").toLowerCase()==="cash";
     inflows.push({date:String(s["Date"]||""),ref:s["Invoice No"],part:`Store: ${s["Item Name"]} (${s["Student Name"]||"Walk-in"})`,cash:isC?tot:0,bank:isC?0:tot});
   });
@@ -7159,6 +7374,10 @@ function fillSettings(){
   $("setSchoolName").value=s["School Name"]||"";$("setSchoolCode").value=s["School Code"]||"";
   $("setUdise").value=s["UDISE Code"]||"";$("setMobile").value=s["Mobile No"]||"";
   $("setExamBoard").value=schoolExamBoard();
+  if($("setClassFrom"))$("setClassFrom").value=s["Class From"]||"";
+  if($("setClassTo"))$("setClassTo").value=s["Class To"]||"";
+  if($("setAutoAssignClasses"))$("setAutoAssignClasses").checked=false;
+  updateProfileClassHint();
   $("setBoardResults").checked=String(s["Board Results Enabled"]).toLowerCase()==="true";
   $("setPhonePeMobile").value=s["PhonePe Mobile"]||"";$("setPhonePeUpi").value=s["PhonePe UPI ID"]||"";
   $("setEmail").value=s["Email"]||"";$("setWebsite").value=s["Website"]||"";
@@ -7176,7 +7395,10 @@ async function saveSchoolProfile(){
   const board=normalizeExamBoard($("setExamBoard").value);
   if(!validExamBoard(board))return toast("Valid examination board name enter karein.");
   const prof={
-    board_results_enabled:$("setBoardResults").checked,examination_board:board,school_name:$("setSchoolName").value.trim(),school_code:$("setSchoolCode").value.trim(),udise_code:$("setUdise").value.trim(),
+    board_results_enabled:$("setBoardResults").checked,examination_board:board,
+    class_from:$("setClassFrom")?.value||"",class_to:$("setClassTo")?.value||"",
+    auto_assign_classes:Boolean($("setAutoAssignClasses")?.checked),
+    school_name:$("setSchoolName").value.trim(),school_code:$("setSchoolCode").value.trim(),udise_code:$("setUdise").value.trim(),
     mobile_no:$("setMobile").value.trim(),email:$("setEmail").value.trim(),website:$("setWebsite").value.trim(),
     phonepe_mobile:$("setPhonePeMobile").value.trim(),phonepe_upi:$("setPhonePeUpi").value.trim(),
     principal_name:$("setPrincipal").value.trim(),md_name:$("setMdName").value.trim(),address:$("setAddress").value.trim()
@@ -7240,7 +7462,7 @@ function renderCloudDiagnostics(){
     ["Fees",DB.fees],["Fee_Heads",DB.fee_heads],["Fee_Assignments",DB.fee_assignments],["Attendance",DB.attendance],
     ["Exam_Setup",DB.exam_setups],["Exam_Schedules",DB.exam_schedules],["Exam_Form_Fillup",DB.exam_forms],["Exams",DB.exams],
     ["Transfer_Certificates",DB.tcs],["Promotions",DB.promotions],["Employees",DB.employees],["Salaries",DB.salaries],
-    ["Expenditures",DB.expenditures],["Contra_Entries",DB.contra_entries],["Store_Items",DB.store_items],["Store_Sales",DB.store_sales],
+    ["Expenditures",DB.expenditures],["Contra_Entries",DB.contra_entries],["Store_Items",DB.store_items],["Store_Sales",DB.store_sales],["Store_Purchases",DB.store_purchases],
     ["Pocket_Money",DB.pocket_money],["Vehicles",DB.vehicles],["Transport_Expenses",DB.transport_expenses],["Receipt_Books",DB.receipt_books],
     ["Approvals",DB.approvals],["Student_Notifications",DB.notices],["Messaging_Logs",DB.messaging_logs],["Users",DB.users]
   ];
@@ -7296,22 +7518,151 @@ async function runSafeBackupAndFormat(){
 // =========================================================================
 // STORE & CANTEEN POS, POCKET MONEY, TRANSPORTATION, STUDENT APP, MESSAGING
 // =========================================================================
+function getStudentWalletBalance(adm){
+  const target=String(adm||"").trim().toLowerCase();
+  if(!target)return 0;
+  const rows=(DB.pocket_money||[]).filter(p=>String(p["Admission No"]||"").trim().toLowerCase()===target);
+  return rows.length?Number(rows[rows.length-1]["Balance After (₹)"]||0):0;
+}
+function cleanIndianMobile(m){
+  const d=String(m||"").replace(/\D/g,"");
+  if(d.length>=10)return d.slice(-10);
+  return "";
+}
+function openParentWalletWhatsApp({stu,adm,stuName,clsName,invoiceNo,itemsText,amount,balanceAfter,txType,date}){
+  const s=stu||(DB.students||[]).find(x=>String(x["Admission No"]||"").trim().toLowerCase()===String(adm||"").trim().toLowerCase());
+  const mob=cleanIndianMobile(s?.["Mobile No"]||s?.["Alternate Mobile"]||"");
+  if(!mob){toast("Parent mobile number student record me nahi mila.");return false;}
+  const schoolName=(DB.school?.["School Name"]||"School").toUpperCase();
+  const isDebit=String(txType||"DEBIT").toUpperCase()==="DEBIT";
+  const msg=`*${schoolName}*\n`+
+    `*Pocket Money Wallet Alert*\n\n`+
+    `Dear Parent,\n`+
+    `Student: *${stuName||s?.["Student Name"]||""}*\n`+
+    `Class: ${clsName||s?.["Class"]||"-"} | Adm No: ${adm||s?.["Admission No"]||"-"}\n`+
+    `Date: ${date||todayIso()}\n`+
+    (invoiceNo?`Ref / Invoice: ${invoiceNo}\n`:"")+
+    (itemsText?`Particulars: ${itemsText}\n`:"")+
+    `${isDebit?"Amount Deducted":"Amount Credited"}: *₹${Number(amount||0).toLocaleString("en-IN")}*\n`+
+    `Remaining Wallet Balance: *₹${Number(balanceAfter??getStudentWalletBalance(adm)).toLocaleString("en-IN")}*\n\n`+
+    `Thank you.`;
+  window.open(`https://wa.me/91${mob}?text=${encodeURIComponent(msg)}`,"_blank");
+  return true;
+}
+function getFilteredStoreStudents(){
+  const sess=$("slSessFilter")?.value||DB.activeSession;
+  const cls=($("slClsFilter")?.value||"").trim().toLowerCase();
+  const q=($("slStuSearch")?.value||"").trim().toLowerCase();
+  return (DB.students||[]).filter(s=>{
+    if(sess&&sess!=="ALL"&&stuSess(s)!==sess)return false;
+    if(cls&&String(s["Class"]||"").trim().toLowerCase()!==cls)return false;
+    if(!q)return true;
+    return [s["Roll No"],s["Student Name"],s["Admission No"],s["Mobile No"],s["Father Name"]].some(v=>String(v||"").toLowerCase().includes(q));
+  });
+}
 function populateStoreStudentDropdown(){
   const sess=$("slSessFilter")?.value||DB.activeSession;
-  const list=DB.students.filter(s=>sess==="ALL"||stuSess(s)===sess);
-  fillSelectKeep("slStuSel",`<option value="">Walk-in / General Counter Sale</option>`+list.map(s=>`<option value="${esc(s["Admission No"])}">${esc(s["Student Name"])} (${esc(s["Class"])} • ${esc(s["Admission No"])})</option>`).join(""));
+  const cls=($("slClsFilter")?.value||"").trim().toLowerCase();
+  const list=(DB.students||[]).filter(s=>(!sess||sess==="ALL"||stuSess(s)===sess)&&(!cls||String(s["Class"]||"").trim().toLowerCase()===cls));
+  fillSelectKeep("slStuSel",`<option value="">Walk-in / General Counter Sale</option>`+list.map(s=>`<option value="${esc(s["Admission No"])}">${esc(s["Roll No"]?s["Roll No"]+" · ":"")}${esc(s["Student Name"])} (${esc(s["Class"])} • ${esc(stuSess(s))} • ${esc(s["Admission No"])})</option>`).join(""));
+  onStoreStudentChange();
 }
+function renderStoreStudentSearchResults(showBox){
+  const box=$("slStuSearchResults");if(!box)return;
+  if(!showBox){box.classList.add("hidden");return;}
+  const list=getFilteredStoreStudents().slice(0,40);
+  if(!list.length){
+    box.innerHTML=`<div style="padding:10px;color:var(--muted);font-size:12px">Koi student nahi mila. Session/Class filter ya search check karein.</div>`;
+  }else{
+    box.innerHTML=list.map(s=>{
+      const adm=s["Admission No"],bal=getStudentWalletBalance(adm);
+      return `<button type="button" onclick="selectStoreStudent('${esc(adm)}')" style="width:100%;text-align:left;background:#fff;border:none;border-bottom:1px solid #e2e8f0;padding:8px 10px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px">`+
+        `<div><b>${esc(s["Student Name"])}</b> ${s["Roll No"]?`<span class="badge b-blue">Roll: ${esc(s["Roll No"])}</span>`:""}<br><small style="color:#475569">${esc(s["Class"])} ${esc(stuStream(s))} · ${esc(stuSess(s))} · Adm: ${esc(adm)}${s["Mobile No"]?" · 📞 "+esc(s["Mobile No"]):""}</small></div>`+
+        `<span class="badge ${bal>0?"b-ok":"b-warn"}">Wallet ₹${bal.toLocaleString("en-IN")}</span></button>`;
+    }).join("");
+  }
+  box.classList.remove("hidden");
+}
+function selectStoreStudent(adm){
+  if($("slStuSel")){
+    const exists=Array.from($("slStuSel").options).some(o=>o.value===adm);
+    if(adm&&!exists){
+      const s=(DB.students||[]).find(x=>x["Admission No"]===adm);
+      if(s){const opt=document.createElement("option");opt.value=adm;opt.textContent=`${s["Roll No"]?s["Roll No"]+" · ":""}${s["Student Name"]} (${s["Class"]} • ${stuSess(s)} • ${adm})`;$("slStuSel").appendChild(opt);}
+    }
+    $("slStuSel").value=adm||"";
+  }
+  if($("slStuSearch"))$("slStuSearch").value=adm?(DB.students.find(x=>x["Admission No"]===adm)?.["Student Name"]||""):"";
+  if($("slStuSearchResults"))$("slStuSearchResults").classList.add("hidden");
+  onStoreStudentChange();
+}
+function onStoreStudentChange(){
+  const adm=$("slStuSel")?.value||"";
+  const card=$("slSelectedStuCard");
+  if(card){
+    if(!adm){card.classList.add("hidden");card.innerHTML="";}
+    else{
+      const s=(DB.students||[]).find(x=>x["Admission No"]===adm);
+      if(s){
+        const bal=getStudentWalletBalance(adm);
+        const mob=cleanIndianMobile(s["Mobile No"]||s["Alternate Mobile"]||"");
+        card.innerHTML=`<div><b>${esc(s["Student Name"])}</b> ${s["Roll No"]?`<span class="badge b-blue">Roll: ${esc(s["Roll No"])}</span>`:""} <small style="color:#334155">· ${esc(s["Class"])} (${esc(stuStream(s))}) · ${esc(stuSess(s))} · Adm: ${esc(adm)} ${mob?"· 📞 "+esc(mob):""}</small></div>`+
+          `<div class="row-actions"><span class="badge ${bal>0?"b-ok":"b-warn"}" style="font-size:12px">👛 Wallet Balance: ₹${bal.toLocaleString("en-IN")}</span><button type="button" class="btn btn-out btn-sm" onclick="selectStoreStudent('')">Clear</button></div>`;
+        card.classList.remove("hidden");
+      }
+    }
+  }
+  updateStoreWalletPreview();
+}
+function updateStoreWalletPreview(){
+  const info=$("slWalletInfo");if(!info)return;
+  const mode=String($("slMode")?.value||"Cash");
+  const adm=$("slStuSel")?.value||"";
+  const tot=STORE_CART.reduce((a,b)=>a+Number(b.quantity||0)*Number(b.unit_price||0),0);
+  if(mode.toLowerCase()!=="pocket money"){info.classList.add("hidden");return;}
+  info.classList.remove("hidden");
+  if(!adm){
+    info.style.background="#fee2e2";info.style.borderColor="#fca5a5";info.style.color="#991b1b";
+    info.textContent="⚠️ Pocket Money ke liye student select karna zaroori hai (Walk-in allowed nahi hai).";
+    return;
+  }
+  const bal=getStudentWalletBalance(adm);
+  const rem=bal-tot;
+  if(tot>0&&rem<0){
+    info.style.background="#fee2e2";info.style.borderColor="#fca5a5";info.style.color="#991b1b";
+    info.textContent=`⚠️ Insufficient Pocket Money! Current Wallet: ₹${bal.toLocaleString("en-IN")} | Bill: ₹${tot.toLocaleString("en-IN")} | Shortfall: ₹${Math.abs(rem).toLocaleString("en-IN")}`;
+  }else{
+    info.style.background="#dcfce7";info.style.borderColor="#86efac";info.style.color="#166534";
+    info.textContent=`👛 Pocket Money Wallet: Current ₹${bal.toLocaleString("en-IN")} − Bill ₹${tot.toLocaleString("en-IN")} = Remaining ₹${rem.toLocaleString("en-IN")} (Parent WhatsApp alert ready)`;
+  }
+}
+document.addEventListener("click",e=>{
+  if(!e.target.closest("#slStuSearch")&&!e.target.closest("#slStuSearchResults")){
+    const box=$("slStuSearchResults");if(box)box.classList.add("hidden");
+  }
+});
 function renderStore(){
   $("tblStoreItems").innerHTML=(DB.store_items||[]).map((i,idx)=>{
     const low=Number(i["Stock Quantity"]||0)<=5;
     return`<tr><td>${esc(i["Item Code"])}</td><td><b>${esc(i["Item Name"])}</b></td><td>${esc(i["Category"])}</td><td>${esc(i["Size"]||"Standard")}</td><td><b>₹${esc(i["Unit Price"])}</b></td><td><span class="badge ${low?"b-bad":"b-ok"}">${esc(i["Stock Quantity"])}</span></td><td class="row-actions"><button class="btn btn-sm" onclick="editStoreItemByIdx(${idx})">✏️</button><button class="btn btn-bad btn-sm" onclick="delRecord('Store_Items','Item ID','${esc(i["Item ID"])}')">🗑️</button></td></tr>`;
   }).join("")||`<tr><td colspan="7">No inventory items yet.</td></tr>`;
   $("slItemSel").innerHTML=(DB.store_items||[]).map(i=>`<option value="${esc(i["Item Name"])}" data-rate="${esc(i["Unit Price"])}">${esc(i["Item Name"])} (₹${esc(i["Unit Price"])} • Stock: ${esc(i["Stock Quantity"])})</option>`).join("");
+  if($("dlStoreItems"))$("dlStoreItems").innerHTML=(DB.store_items||[]).map(i=>`<option value="${esc(i["Item Name"])}">`).join("");
   fillSaleRate();renderStoreCart();
   $("tblStoreSales").innerHTML=(DB.store_sales||[]).slice().reverse().map(s=>{
     const ret=s["Status"]==="Returned";
-    return`<tr style="${ret?"opacity:.55":""}"><td><b>${esc(s["Invoice No"])}</b></td><td>${esc(s["Date"])}</td><td>${esc(s["Academic Session"])}</td><td>${esc(s["Student Name"]||"Walk-in")}</td><td><b>${esc(s["Item Name"])}</b></td><td>${esc(s["Quantity"])}</td><td>₹${esc(s["Unit Price"])}</td><td><b>₹${esc(s["Total Amount"])}</b></td><td>${esc(s["Payment Mode"])}</td><td><span class="badge ${ret?"b-bad":"b-ok"}">${esc(s["Status"])}</span></td><td class="row-actions"><button class="btn btn-out btn-sm" onclick="printStoreInvoiceByNo('${esc(s["Invoice No"])}')">🖨️</button>${!ret?`<button class="btn btn-warn btn-sm" onclick="returnStoreSale('${esc(s["Invoice No"])}','${esc(s["Item Name"])}')">↩️ Return</button>`:""}</td></tr>`;
+    const isPm=String(s["Payment Mode"]||"").toLowerCase()==="pocket money";
+    const waBtn=isPm&&s["Admission No"]?`<button class="btn btn-ok btn-sm" title="Send WhatsApp Wallet Alert" onclick="sendStoreSaleWaAlert('${esc(s["Invoice No"])}')">💬 WA</button>`:"";
+    return`<tr style="${ret?"opacity:.55":""}"><td><b>${esc(s["Invoice No"])}</b></td><td>${esc(s["Date"])}</td><td>${esc(s["Academic Session"])}</td><td>${esc(s["Student Name"]||"Walk-in")}</td><td><b>${esc(s["Item Name"])}</b></td><td>${esc(s["Quantity"])}</td><td>₹${esc(s["Unit Price"])}</td><td><b>₹${esc(s["Total Amount"])}</b></td><td><span class="badge ${isPm?"b-warn":"b-blue"}">${esc(s["Payment Mode"])}</span></td><td><span class="badge ${ret?"b-bad":"b-ok"}">${esc(s["Status"])}</span></td><td class="row-actions"><button class="btn btn-out btn-sm" onclick="printStoreInvoiceByNo('${esc(s["Invoice No"])}')">🖨️</button>${waBtn}${!ret?`<button class="btn btn-warn btn-sm" onclick="returnStoreSale('${esc(s["Invoice No"])}','${esc(s["Item Name"])}')">↩️ Return</button>`:""}</td></tr>`;
   }).join("")||`<tr><td colspan="11">No store sales yet.</td></tr>`;
+  if($("tblSrSales"))renderStoreRegister();
+}
+function sendStoreSaleWaAlert(inv){
+  const items=(DB.store_sales||[]).filter(s=>s["Invoice No"]===inv);
+  if(!items.length)return toast("Invoice nahi mila.");
+  const f=items[0],tot=items.reduce((a,b)=>a+Number(b["Total Amount"]||0),0);
+  const itemsTxt=items.map(x=>`${x["Item Name"]} x${x["Quantity"]}`).join(", ");
+  openParentWalletWhatsApp({adm:f["Admission No"],stuName:f["Student Name"],clsName:f["Class"],invoiceNo:inv,itemsText:itemsTxt,amount:tot,balanceAfter:getStudentWalletBalance(f["Admission No"]),txType:"DEBIT",date:f["Date"]});
 }
 function fillSaleRate(){const o=$("slItemSel")?.selectedOptions[0];if(o)$("slRate").value=o.dataset.rate||0;}
 function addStoreItemToCart(){
@@ -7324,13 +7675,46 @@ function renderStoreCart(){
   let tot=0;
   $("tblStoreCart").innerHTML=STORE_CART.map((it,i)=>{const amt=it.quantity*it.unit_price;tot+=amt;return`<tr><td>${i+1}</td><td><b>${esc(it.item_name)}</b></td><td>${it.quantity}</td><td>₹${it.unit_price}</td><td><b>₹${amt}</b></td><td><button class="btn btn-bad btn-sm" onclick="STORE_CART.splice(${i},1);renderStoreCart()">X</button></td></tr>`;}).join("")||`<tr><td colspan="6">Cart khali hai. Upar se item select karke "Add to Bill Cart" dabayein.</td></tr>`;
   $("storeCartTotalLbl").textContent=tot.toLocaleString("en-IN");
+  updateStoreWalletPreview();
 }
 async function checkoutStoreCart(andPrint){
   if(!STORE_CART.length){if($("slItemSel").value)addStoreItemToCart();else return toast("Cart me item add karein.");}
-  const adm=$("slStuSel").value,stu=DB.students.find(s=>s["Admission No"]===adm);
+  const adm=$("slStuSel").value,stu=(DB.students||[]).find(s=>s["Admission No"]===adm);
+  const mode=$("slMode").value;
+  const cartItems=STORE_CART.map(x=>({...x}));
+  const grand=cartItems.reduce((a,b)=>a+Number(b.quantity||0)*Number(b.unit_price||0),0);
+  if(mode.toLowerCase()==="pocket money"){
+    if(!adm||!stu)return toast("Pocket Money payment ke liye Student select karein (Walk-in allowed nahi hai).");
+    const bal=getStudentWalletBalance(adm);
+    if(bal<grand)return toast(`Insufficient Pocket Money Balance! Available: ₹${bal}, Bill: ₹${grand}`);
+  }
   try{
-    const res=await apiPost({action:"save_store_sale_cart",school_id:DB.school_id,academic_session:stu?stuSess(stu):DB.activeSession,admission_no:adm,student_name:stu?stu["Student Name"]:"Walk-in",class_name:stu?stu["Class"]:"",payment_mode:$("slMode").value,items:STORE_CART});
-    if(res.success){STORE_CART=[];renderStoreCart();toast("Invoice Saved: "+res.invoice_no);await loadAllData();if(andPrint)printStoreInvoiceByNo(res.invoice_no);}else toast(res.error);
+    const res=await apiPost({action:"save_store_sale_cart",school_id:DB.school_id,academic_session:stu?stuSess(stu):DB.activeSession,admission_no:adm,student_name:stu?stu["Student Name"]:"Walk-in",class_name:stu?stu["Class"]:"",payment_mode:mode,items:cartItems});
+    if(res.success){
+      const itemsTxt=cartItems.map(x=>`${x.item_name} x${x.quantity}`).join(", ");
+      const waBanner=$("slWaLastBanner");
+      STORE_CART=[];renderStoreCart();
+      await loadAllData();
+      if(res.wallet_debited&&stu){
+        const remBal=res.wallet_balance_after!==undefined?res.wallet_balance_after:getStudentWalletBalance(adm);
+        const payload={stu,adm,stuName:stu["Student Name"],clsName:stu["Class"],invoiceNo:res.invoice_no,itemsText:itemsTxt,amount:res.total_amount||grand,balanceAfter:remBal,txType:"DEBIT",date:res.date||todayIso()};
+        window.__LAST_WALLET_WA=payload;
+        if(waBanner){
+          waBanner.innerHTML=`<span>✅ Pocket Money deducted: <b>₹${Number(payload.amount).toLocaleString("en-IN")}</b> · Remaining Balance: <b>₹${Number(remBal).toLocaleString("en-IN")}</b> (${esc(stu["Student Name"])})</span><button type="button" class="btn btn-ok btn-sm" onclick="if(window.__LAST_WALLET_WA)openParentWalletWhatsApp(window.__LAST_WALLET_WA)">💬 Send Parent WhatsApp Alert</button>`;
+          waBanner.classList.remove("hidden");
+        }
+        toast(`Pocket Money ₹${payload.amount} deducted! Balance: ₹${remBal}`);
+        if(cleanIndianMobile(stu["Mobile No"]||stu["Alternate Mobile"]||"")){
+          if(confirm(`✅ Sale Saved (${res.invoice_no})\nPocket Money Deducted: ₹${payload.amount}\nRemaining Wallet Balance: ₹${remBal}\n\nParents ko WhatsApp balance message bhejein?`)){
+            openParentWalletWhatsApp(payload);
+          }
+        }
+      }else{
+        if(waBanner)waBanner.classList.add("hidden");
+        toast("Invoice Saved: "+res.invoice_no);
+      }
+      if(andPrint)printStoreInvoiceByNo(res.invoice_no);
+    }else toast(res.error);
   }catch(e){toast("Error: "+e.message);}
 }
 function editStoreItemByIdx(idx){
@@ -7342,8 +7726,67 @@ async function saveStoreItem(){
   try{const res=await apiPost({action:"save_store_item",school_id:DB.school_id,item:{item_id:$("stId").value.trim(),item_name:$("stName").value.trim(),item_code:$("stCode").value.trim(),category:$("stCat").value,size:$("stSize").value.trim(),unit_price:$("stPrice").value,stock_quantity:$("stQty").value}});if(res.success){toast("Item saved!");$("stId").value="";$("stName").value="";loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
 }
 async function returnStoreSale(inv,itemNm){
-  if(!confirm(`Return "${itemNm}" on Invoice ${inv} & restore stock?`))return;
-  try{const res=await apiPost({action:"return_store_sale",school_id:DB.school_id,invoice_no:inv,item_name:itemNm});if(res.success){toast("Returned & stock restored!");loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
+  if(!confirm(`Return "${itemNm}" on Invoice ${inv} & restore stock? (Agar Pocket Money sale hai to wallet me refund bhi hoga)`))return;
+  try{const res=await apiPost({action:"return_store_sale",school_id:DB.school_id,invoice_no:inv,item_name:itemNm});if(res.success){toast(res.wallet_refunded>0?`Returned! ₹${res.wallet_refunded} Pocket Money refunded (Balance: ₹${res.wallet_balance_after})`:"Returned & stock restored!");loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
+}
+function updateStorePurchaseTotal(){
+  const qty=Number($("spQty")?.value||0),rate=Number($("spRate")?.value||0);
+  if($("spTotal"))$("spTotal").value=(qty*rate).toFixed(2).replace(/\.00$/,"");
+}
+async function saveStorePurchase(){
+  const itemNm=$("spItem").value.trim();if(!itemNm)return toast("Item / Particulars zaroori hai.");
+  const qty=Math.max(1,Number($("spQty").value||1)),rate=Number($("spRate").value||0),tot=Number($("spTotal").value||qty*rate);
+  try{
+    const res=await apiPost({action:"save_store_purchase",school_id:DB.school_id,purchase:{date:$("spDate").value||todayIso(),academic_session:DB.activeSession,supplier:$("spVendor").value.trim(),item_name:itemNm,quantity:qty,unit_price:rate,total_amount:tot,payment_mode:$("spMode").value,remarks:$("spRemarks").value.trim(),add_stock:Boolean($("spAddStock")?.checked)}});
+    if(res.success){toast("Store Purchase saved: "+res.purchase_id);$("spItem").value="";$("spVendor").value="";$("spRemarks").value="";$("spRate").value="0";$("spQty").value="1";$("spTotal").value="0";await loadAllData();}else toast(res.error);
+  }catch(e){toast("Error: "+e.message);}
+}
+function setStoreRegToday(){const t=todayIso();if($("srFromDate"))$("srFromDate").value=t;if($("srToDate"))$("srToDate").value=t;renderStoreRegister();}
+function setStoreRegAllDates(){if($("srFromDate"))$("srFromDate").value="";if($("srToDate"))$("srToDate").value="";renderStoreRegister();}
+function getStoreRegisterFiltered(){
+  const from=$("srFromDate")?.value||"",to=$("srToDate")?.value||"",sess=$("srSessFilter")?.value||"ALL",mode=$("srModeFilter")?.value||"ALL";
+  const matchDt=d=>(!from||String(d||"")>=from)&&(!to||String(d||"")<=to);
+  const sales=(DB.store_sales||[]).filter(s=>matchDt(s["Date"])&&(sess==="ALL"||normSess(s["Academic Session"])===sess)&&(mode==="ALL"||String(s["Payment Mode"]||"")===mode));
+  const purchases=(DB.store_purchases||[]).filter(p=>matchDt(p["Date"])&&(sess==="ALL"||normSess(p["Academic Session"])===sess)&&(mode==="ALL"||String(p["Payment Mode"]||"")===mode));
+  return {sales,purchases};
+}
+function renderStoreRegister(){
+  if(!$("tblSrSales"))return;
+  const {sales,purchases}=getStoreRegisterFiltered();
+  const activeSales=sales.filter(s=>s["Status"]!=="Returned");
+  const totSales=activeSales.reduce((a,b)=>a+Number(b["Total Amount"]||0),0);
+  const cashSales=activeSales.filter(s=>String(s["Payment Mode"]||"").toLowerCase()==="cash").reduce((a,b)=>a+Number(b["Total Amount"]||0),0);
+  const pmSales=activeSales.filter(s=>String(s["Payment Mode"]||"").toLowerCase()==="pocket money").reduce((a,b)=>a+Number(b["Total Amount"]||0),0);
+  const digitalSales=Math.max(0,totSales-cashSales-pmSales);
+  const totPur=purchases.reduce((a,b)=>a+Number(b["Total Amount"]||0),0);
+  const cashPur=purchases.filter(p=>String(p["Payment Mode"]||"").toLowerCase()==="cash").reduce((a,b)=>a+Number(b["Total Amount"]||0),0);
+  if($("srKpiSales"))$("srKpiSales").textContent="₹"+totSales.toLocaleString("en-IN");
+  if($("srKpiCashSales"))$("srKpiCashSales").textContent="₹"+cashSales.toLocaleString("en-IN");
+  if($("srKpiDigitalSales"))$("srKpiDigitalSales").textContent="₹"+digitalSales.toLocaleString("en-IN");
+  if($("srKpiPmSales"))$("srKpiPmSales").textContent="₹"+pmSales.toLocaleString("en-IN");
+  if($("srKpiPurchases"))$("srKpiPurchases").textContent="₹"+totPur.toLocaleString("en-IN");
+  if($("srKpiNetCash"))$("srKpiNetCash").textContent="₹"+(cashSales-cashPur).toLocaleString("en-IN");
+  if($("srSalesCount"))$("srSalesCount").textContent=sales.length;
+  if($("srPurCount"))$("srPurCount").textContent=purchases.length;
+  $("tblSrSales").innerHTML=sales.slice().reverse().map(s=>{
+    const isPm=String(s["Payment Mode"]||"").toLowerCase()==="pocket money";
+    const ret=s["Status"]==="Returned";
+    return `<tr style="${ret?"opacity:.55":""}"><td><b>${esc(s["Invoice No"])}</b></td><td>${esc(s["Date"])}</td><td>${esc(s["Student Name"]||"Walk-in")}</td><td>${esc(s["Item Name"])}</td><td>${esc(s["Quantity"])}</td><td><b>₹${esc(s["Total Amount"])}</b></td><td><span class="badge ${isPm?"b-warn":"b-blue"}">${esc(s["Payment Mode"])}</span></td><td><span class="badge ${ret?"b-bad":"b-ok"}">${esc(s["Status"])}</span></td><td class="row-actions"><button class="btn btn-out btn-sm" onclick="printStoreInvoiceByNo('${esc(s["Invoice No"])}')">🖨️</button>${isPm&&s["Admission No"]?`<button class="btn btn-ok btn-sm" onclick="sendStoreSaleWaAlert('${esc(s["Invoice No"])}')">💬</button>`:""}</td></tr>`;
+  }).join("")||`<tr><td colspan="9">No sales matching filter.</td></tr>`;
+  $("tblSrPurchases").innerHTML=purchases.slice().reverse().map(p=>`<tr><td><b>${esc(p["Purchase ID"])}</b></td><td>${esc(p["Date"])}</td><td>${esc(p["Supplier / Vendor"]||"—")}</td><td><b>${esc(p["Item / Particulars"])}</b></td><td>${esc(p["Quantity"])}</td><td>₹${esc(p["Unit Price"])}</td><td><b>₹${esc(p["Total Amount"])}</b></td><td>${esc(p["Payment Mode"])}</td><td>${esc(p["Remarks"]||"")}</td><td><button class="btn btn-bad btn-sm" onclick="delRecord('Store_Purchases','Purchase ID','${esc(p["Purchase ID"])}')">🗑️</button></td></tr>`).join("")||`<tr><td colspan="10">No store purchases recorded yet.</td></tr>`;
+}
+function printStoreRegisterReport(){
+  const {sales,purchases}=getStoreRegisterFiltered();
+  const activeSales=sales.filter(s=>s["Status"]!=="Returned");
+  const totS=activeSales.reduce((a,b)=>a+Number(b["Total Amount"]||0),0);
+  const cashS=activeSales.filter(s=>String(s["Payment Mode"]||"").toLowerCase()==="cash").reduce((a,b)=>a+Number(b["Total Amount"]||0),0);
+  const pmS=activeSales.filter(s=>String(s["Payment Mode"]||"").toLowerCase()==="pocket money").reduce((a,b)=>a+Number(b["Total Amount"]||0),0);
+  const digS=Math.max(0,totS-cashS-pmS);
+  const totP=purchases.reduce((a,b)=>a+Number(b["Total Amount"]||0),0);
+  const cashP=purchases.filter(p=>String(p["Payment Mode"]||"").toLowerCase()==="cash").reduce((a,b)=>a+Number(b["Total Amount"]||0),0);
+  const w=window.open("","_blank","width=980,height=740");
+  w.document.write(`<!doctype html><html><head><style>@page{size:A4 portrait;margin:6mm 8mm}body{font-family:'Segoe UI',sans-serif;font-size:11.5px;margin:0}table{width:100%;border-collapse:collapse;margin-bottom:14px}th,td{border:1px solid #333;padding:4px 6px;text-align:left}.sum td{font-weight:bold;background:#f1f5f9}</style></head><body>${brandHdrHtml()}<h3 style="text-align:center;margin:6px 0">STORE &amp; CANTEEN CASH, SELLING &amp; PURCHASING REGISTER</h3><table class="sum"><tr><td>Total Sales: ₹${totS}</td><td>Cash Sales: ₹${cashS}</td><td>PhonePe/UPI/Bank: ₹${digS}</td><td>Pocket Money: ₹${pmS}</td></tr><tr><td>Total Purchases: ₹${totP}</td><td>Cash Purchases: ₹${cashP}</td><td>Store Net Cash: ₹${cashS-cashP}</td><td>Gross Diff: ₹${totS-totP}</td></tr></table><h4>Selling Register</h4><table><tr><th>Invoice</th><th>Date</th><th>Student</th><th>Item</th><th>Qty</th><th>Total</th><th>Mode</th><th>Status</th></tr>${sales.map(s=>`<tr><td>${esc(s["Invoice No"])}</td><td>${esc(s["Date"])}</td><td>${esc(s["Student Name"])}</td><td>${esc(s["Item Name"])}</td><td>${esc(s["Quantity"])}</td><td>₹${esc(s["Total Amount"])}</td><td>${esc(s["Payment Mode"])}</td><td>${esc(s["Status"])}</td></tr>`).join("")}</table><h4>Purchasing Register</h4><table><tr><th>ID</th><th>Date</th><th>Vendor</th><th>Item</th><th>Qty</th><th>Total</th><th>Mode</th><th>Remarks</th></tr>${purchases.map(p=>`<tr><td>${esc(p["Purchase ID"])}</td><td>${esc(p["Date"])}</td><td>${esc(p["Supplier / Vendor"])}</td><td>${esc(p["Item / Particulars"])}</td><td>${esc(p["Quantity"])}</td><td>₹${esc(p["Total Amount"])}</td><td>${esc(p["Payment Mode"])}</td><td>${esc(p["Remarks"]||"")}</td></tr>`).join("")}</table><script>window.print();<\/script></body></html>`);
+  w.document.close();
 }
 function printStoreInvoiceByNo(inv){
   const items=(DB.store_sales||[]).filter(s=>s["Invoice No"]===inv);if(!items.length)return;
@@ -7367,7 +7810,7 @@ function renderOps(){
   const stuRows=(DB.pocket_money||[]).filter(p=>p["Admission No"]===adm);
   const curBal=stuRows.length?Number(stuRows[stuRows.length-1]["Balance After (₹)"]||0):0;
   if($("pmCurBalBanner"))$("pmCurBalBanner").textContent=`Selected Student Wallet Balance: ₹${curBal.toLocaleString("en-IN")}`;
-  $("tblPm").innerHTML=(DB.pocket_money||[]).slice().reverse().map(p=>`<tr><td>${esc(p["TX ID"])}</td><td>${esc(p["Date"])}</td><td>${esc(p["Admission No"])}</td><td><b>${esc(p["Student Name"])}</b></td><td>${esc(p["Class"])}</td><td><span class="badge ${p["Type"]==="CREDIT"?"b-ok":"b-bad"}">${esc(p["Type"])}</span></td><td>₹${esc(p["Amount (₹)"])}</td><td><b>₹${esc(p["Balance After (₹)"])}</b></td><td>${esc(p["Item"])} ${p["Notes"]?"• "+esc(p["Notes"]):""}</td></tr>`).join("")||`<tr><td colspan="9">No pocket money transactions yet.</td></tr>`;
+  $("tblPm").innerHTML=(DB.pocket_money||[]).slice().reverse().map(p=>`<tr><td>${esc(p["TX ID"])}</td><td>${esc(p["Date"])}</td><td>${esc(p["Admission No"])}</td><td><b>${esc(p["Student Name"])}</b></td><td>${esc(p["Class"])}</td><td><span class="badge ${p["Type"]==="CREDIT"?"b-ok":"b-bad"}">${esc(p["Type"])}</span></td><td>₹${esc(p["Amount (₹)"])}</td><td><b>₹${esc(p["Balance After (₹)"])}</b></td><td class="row-actions">${esc(p["Item"])} ${p["Notes"]?"• "+esc(p["Notes"]):""} <button class="btn btn-ok btn-sm" title="Send WhatsApp Balance Alert" onclick="openParentWalletWhatsApp({adm:'${esc(p["Admission No"])}',stuName:'${esc(p["Student Name"])}',clsName:'${esc(p["Class"])}',itemsText:'${esc(p["Item"]||"Wallet Entry")}',amount:${Number(p["Amount (₹)"]||0)},balanceAfter:${Number(p["Balance After (₹)"]||0)},txType:'${esc(p["Type"])}',date:'${esc(p["Date"])}'})">💬 WA</button></td></tr>`).join("")||`<tr><td colspan="9">No pocket money transactions yet.</td></tr>`;
 }
 async function savePocketMoney(){
   const adm=$("pmStuSel").value,stu=DB.students.find(s=>s["Admission No"]===adm),amt=Number($("pmAmt").value||0);
@@ -7749,6 +8192,9 @@ window.addEventListener("DOMContentLoaded",()=>{
   async function refreshData() { await loadAllData(); render(); }
   function message(err) { toast(err.message || String(err)); }
   function setMode(m) {
+    if(m!=="Class Exam"&&isBoardExamLocked()){
+      return toast("CHSE Examination disabled hai kyunki school class range "+((DB.school?.["Class To"])||"Class 10")+" tak hai. School Profile me class range update karein.");
+    }
     mode = m; view = "setup"; editingSetup = ""; editingRoom = ""; editingExpense = ""; editingPaper = "";
     el("xcWorkspace").classList.remove("hidden"); el("xcLegacy").classList.add("hidden"); render();
   }
@@ -7761,9 +8207,18 @@ window.addEventListener("DOMContentLoaded",()=>{
   }
   function render() {
     const boardCategory=schoolBoardCategory();
-    el("xcBoardMode").dataset.xmode=boardCategory;
-    el("xcBoardTitle").textContent="🎓 "+schoolExamBoard()+" Examination";
-    if(mode!=="Class Exam" && mode!==boardCategory){mode="Class Exam";view="setup";board=null;}
+    const boardLocked=isBoardExamLocked();
+    const boardBtn=el("xcBoardMode");
+    boardBtn.dataset.xmode=boardCategory;
+    boardBtn.disabled=boardLocked;
+    boardBtn.style.opacity=boardLocked?".45":"";
+    boardBtn.style.cursor=boardLocked?"not-allowed":"";
+    const toLbl=DB.school?.["Class To"]||"Class 10";
+    boardBtn.title=boardLocked?`Disabled: School class range is up to ${toLbl}. Update in School Profile to enable CHSE (+2).`:"";
+    el("xcBoardTitle").textContent="🎓 "+schoolExamBoard()+" Examination"+(boardLocked?" (Disabled)":"");
+    const boardSub=boardBtn.querySelector("small");
+    if(boardSub)boardSub.textContent=boardLocked?`Disabled — School classes up to ${toLbl}`:"Board exam, form fill-up and preparation";
+    if(mode!=="Class Exam" && (mode!==boardCategory || boardLocked)){mode="Class Exam";view="setup";board=null;}
     document.querySelector('[data-xview="fillup"]').classList.toggle("hidden",mode==="Class Exam");
     ["marks","reportcard"].forEach(v=>{
       const b=document.querySelector('[data-xview="'+v+'"]');
@@ -7887,9 +8342,47 @@ window.addEventListener("DOMContentLoaded",()=>{
     const rows=Math.ceil(cap/4),row=i%rows,col=Math.floor(i/rows);
     return sets?sets[(row+col*2)%sets.length]:"";
   }
+  function getXcPrintOpts(){
+    const saved=(()=>{try{return JSON.parse(localStorage.getItem("soumya_xc_print_opts_v1")||"{}");}catch(_){return {};}})();
+    const paper=el("xcPaperSize")?.value||saved.paper||"A4";
+    const orient=el("xcOrientation")?.value||saved.orient||"portrait";
+    const align=el("xcPrintAlign")?.value||saved.align||"top-center";
+    const mTop=Math.max(0,Number(el("xcMarginTop")?.value??saved.mTop??5));
+    const mSide=Math.max(0,Number(el("xcMarginSide")?.value??saved.mSide??6));
+    const scale=Math.min(1,Math.max(0.6,Number(el("xcPrintScale")?.value||saved.scale||1)));
+    const flip=String(el("xcPrintFlip")?.value||saved.flip||"0")==="180";
+    return {paper,orient,align,mTop,mSide,scale,flip};
+  }
+  function saveXcPrintOpts(){
+    const o=getXcPrintOpts();
+    try{localStorage.setItem("soumya_xc_print_opts_v1",JSON.stringify(o));}catch(_){}
+    if(el("xcPrintTip"))el("xcPrintTip").innerHTML=`Browser Print Dialog me bhi <b>${esc(o.paper)} · ${esc(o.orient.toUpperCase())}</b> &amp; Margins: <b>None/Minimum</b> rakhein. ${o.flip?"<b>Rotate 180° ON</b> (upside-down feed fix).":"<b>Top Side First</b> alignment active."}`;
+  }
+  (function loadXcPrintOpts(){
+    try{
+      const s=JSON.parse(localStorage.getItem("soumya_xc_print_opts_v1")||"{}");
+      if(s.paper&&el("xcPaperSize"))el("xcPaperSize").value=s.paper;
+      if(s.orient&&el("xcOrientation"))el("xcOrientation").value=s.orient;
+      if(s.align&&el("xcPrintAlign"))el("xcPrintAlign").value=s.align;
+      if(s.mTop!==undefined&&el("xcMarginTop"))el("xcMarginTop").value=s.mTop;
+      if(s.mSide!==undefined&&el("xcMarginSide"))el("xcMarginSide").value=s.mSide;
+      if(s.scale&&el("xcPrintScale"))el("xcPrintScale").value=String(s.scale);
+      if(s.flip!==undefined&&el("xcPrintFlip"))el("xcPrintFlip").value=s.flip?"180":"0";
+    }catch(_){}
+  })();
   function renderPrintPreview(){
     const frame=el("xcPrintFrame"),x=exam(),paper=val("xcChartPaper"),room=val("xcChartRoom");
     const inv=el("xcPrintInv").checked,setsOn=el("xcPrintSets").checked;
+    const po=getXcPrintOpts();
+    const paperDims={A4:[210,297],Legal:[215.9,355.6],Letter:[215.9,279.4],A3:[297,420]};
+    const [pwRaw,phRaw]=paperDims[po.paper]||paperDims.A4;
+    const pageW=po.orient==="landscape"?phRaw:pwRaw;
+    const pageH=po.orient==="landscape"?pwRaw:phRaw;
+    const alignMargin=po.align==="top-left"?"0 auto 0 0":po.align==="top-right"?"0 0 0 auto":po.align==="center"?"auto":"0 auto";
+    const originX=po.align==="top-left"?"left":po.align==="top-right"?"right":"center";
+    const originY=po.align==="center"?"center":"top";
+    const innerTransform=(po.scale<1?`scale(${po.scale}) `:"")+(po.flip?"rotate(180deg)":"");
+    const innerOrigin=po.flip?"center center":`${originX} ${originY}`;
     const list=x?rooms(x["Exam ID"]).filter(r=>r.scheduleId===paper&&(room==="all"||r.id===room)):[];
     const p=x?(schedules(x["Exam ID"]).find(s=>s["Schedule ID"]===paper)||{}):{};
     const school=DB.school||{},name=school["School Name"]||"School",code=val("xcChseCode");
@@ -7949,15 +8442,18 @@ window.addEventListener("DOMContentLoaded",()=>{
       });
     }).join("");
     frame.srcdoc='<!doctype html><html><head><meta charset="utf-8"><style>'+
-      '@page{size:A4 portrait;margin:10mm}*{box-sizing:border-box}body{margin:0;background:#141e2e;color:#111;font-family:'+ "'Times New Roman',Times,serif" +';font-size:10px} .sheet{width:190mm;min-height:260mm;margin:10px auto;background:white;padding:8mm;position:relative;box-shadow:0 2px 12px #0005;break-after:page}header{text-align:center;position:relative;font-size:13px}header aside{position:absolute;right:0;top:0;border:1px solid;padding:4px;max-width:25%;font-size:9px}header h2{font-size:13px;margin:5px 0}.info{line-height:1.5;margin:9px 0}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px solid #333;padding:4px;text-align:center}.roll td{height:15mm}.seat-top{display:flex;justify-content:space-between;font-size:8px}.roll strong,.roll small{display:block}.roll small{font-size:8px}.pro td{height:12mm}.pro th{font-size:9px}.sign{margin-top:12px;line-height:1.7}footer{text-align:right;margin-top:8px;font-weight:bold}.page-no{text-align:center;margin-top:8px;font-size:9px}@media print{body{background:white}.sheet{width:100%;min-height:0;margin:0;padding:0;box-shadow:none}.sheet:last-child{break-after:auto}}'+
-      " .sheet{width:210mm;min-height:297mm;padding:10mm;font-family:'Times New Roman',Times,serif;color:#111;font-size:10px}\n.roll-head{padding:0 25mm 0 0;font-size:13px;font-weight:bold;line-height:1.15}\n.roll-head aside{width:24mm;max-width:none;padding:3px;text-align:center;border:1px solid #222;font-size:9px}\n.roll-head aside span,.roll-head aside b{display:block}.roll-head h2,.pro-head h2{font-size:12px;margin:3px 0}\n.roll-info{line-height:1.4;margin:8px 0 4px;font-size:9px}.centre-line,.room-line{font-size:11px}\n.roll{border-collapse:separate;border-spacing:2px}.roll td{border:1px solid #333;height:12mm;padding:2px 4px;vertical-align:middle}\n.roll .seat-top{font-size:8px;line-height:1}.roll strong{font-size:11px}.roll small{font-size:8px;text-transform:uppercase}\n.sign{font-size:10px;line-height:1.5;max-width:65%;font-weight:bold}.sign div{white-space:nowrap}\nfooter{font-size:10px;line-height:1.2}.page-no{font-size:9px}\n.pro-head{font-size:13px;line-height:1.2}.pro-head .exam-label{text-align:left;font-size:10px}.pro-head h2 small{font-size:10px;text-decoration:underline}\n.roll-sign,.pro-sign{display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px}.roll-sign footer{margin-left:auto}.pro-sign{font-size:10px;margin-top:20px}.pro-note{font-size:9px}.pro-info{font-size:10px;line-height:1.7}.pro th,.pro td{border:1px solid #333}.pro td{height:12mm}.pro th{font-size:9px}\n@media print{body{zoom:1!important}.roll,.roll td,.pro td,.pro th{print-color-adjust:exact}.sheet{width:100%!important;padding:0!important;margin:0!important;min-height:0!important;box-shadow:none}}\n" +
-      "@page{size:A4 portrait;margin:0} .sheet.p3-sheet{width:210mm;height:297mm;min-height:297mm;padding:0;position:relative;background:white;color:#111;font-family:'Times New Roman',Times,serif;overflow:hidden;break-after:page}"+
-      ".p3-heading{position:absolute;top:18mm;left:12mm;right:12mm;text-align:center;line-height:1.15}.p3-label{text-align:left;font: bold 11pt Arial,sans-serif}.p3-school{font-size:14pt;font-weight:bold;margin-top:1.5mm}.p3-district{font-size:9pt}.p3-title{font-weight:bold;font-size:12pt;margin-top:2mm}.p3-subtitle{font-size:10.5pt;font-weight:bold;text-decoration:underline;margin-top:1mm}"+
-      ".p3-info{position:absolute;top:60mm;left:12mm;right:11mm;font:11pt/1.75 Arial,sans-serif}.p3-info div{white-space:nowrap}.p3-table{position:absolute;left:11mm;right:11mm;top:86mm}.p3-cont .p3-table{top:23mm}"+
-      ".p3-table table{width:100%;border-collapse:collapse;table-layout:fixed}.p3-table th,.p3-table td{border:0.6pt solid #333;padding:0;text-align:center;vertical-align:middle;color:#111;background:white}.p3-table th{font:normal 11pt/1.12 Arial,sans-serif}.p3-table thead tr:nth-child(1){height:9mm}.p3-table thead tr:nth-child(2){height:7mm}.p3-table thead tr:nth-child(3){height:7mm}.p3-table tbody tr{height:13.6mm}.p3-table .p3-roll{font:bold 10pt 'Times New Roman',Times,serif}.p3-roll small{display:block;font:7pt Arial,sans-serif}.p3-note{font:10.5pt/1.35 Arial,sans-serif;margin:3mm 2mm 0}.p3-sign{position:absolute;bottom:15mm;left:12mm;right:12mm;display:flex;justify-content:space-between;align-items:flex-start;font:11pt/1.3 Arial,sans-serif}.p3-sign span:last-child{width:40mm}.p3-first .p3-sign{bottom:3mm;font-size:9pt}"+
-      ".sheet.p3-sheet{font-family:Arial,sans-serif}.p3-school{font:bold 16pt/1.15 Arial,sans-serif;margin-top:1mm}.p3-title{font:bold 11pt Arial,sans-serif;margin-top:0}.p3-subtitle{font:bold 10.5pt Arial,sans-serif;margin-top:0.5mm}.p3-label{font:bold 10pt/1.05 Arial,sans-serif}.p3-heading{top:18mm}.p3-info{top:60mm;font:11pt/1.75 Arial,sans-serif}.p3-info>div:first-child,.p3-info-pair>span{overflow:hidden;white-space:nowrap}.p3-info>div:first-child span,.p3-info-pair i{font-style:normal;border-bottom:1px dotted #444}.p3-info-pair{display:flex;gap:2mm}.p3-info-pair>span:first-child{flex:3;min-width:0}.p3-info-pair>span:last-child{flex:2;min-width:0}.p3-info-pair:last-child>span:first-child{flex:4}.p3-info-pair:last-child>span:last-child{flex:1}.p3-info-pair i{font-size:9pt}.p3-table th,.p3-table td{border-left:0;border-right:0}.p3-table th:not(:last-child),.p3-table td:not(:last-child){border-right:0.6pt solid #333}.p3-table th{font:normal 11pt/1.12 Arial,sans-serif}.p3-sign{bottom:20mm;font:11pt/1.3 Arial,sans-serif}.p3-note{margin-top:3mm}"+
+      `@page{size:${po.paper} ${po.orient};margin:${po.mTop}mm ${po.mSide}mm ${po.mSide}mm ${po.mSide}mm}`+
+      '*{box-sizing:border-box}body{margin:0;background:#141e2e;color:#111;font-family:'+ "'Times New Roman',Times,serif" +';font-size:10px}'+
+      `.sheet{width:${pageW-po.mSide*2}mm;min-height:${Math.max(120,pageH-po.mTop-po.mSide-8)}mm;margin:10px auto;background:white;padding:4mm;position:relative;box-shadow:0 2px 12px #0005;break-after:page;vertical-align:top}`+
+      'header{text-align:center;position:relative;font-size:13px}header aside{position:absolute;right:0;top:0;border:1px solid;padding:4px;max-width:25%;font-size:9px}header h2{font-size:13px;margin:5px 0}.info{line-height:1.5;margin:9px 0}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px solid #333;padding:4px;text-align:center}.roll td{height:15mm}.seat-top{display:flex;justify-content:space-between;font-size:8px}.roll strong,.roll small{display:block}.roll small{font-size:8px}.pro td{height:12mm}.pro th{font-size:9px}.sign{margin-top:12px;line-height:1.7}footer{text-align:right;margin-top:8px;font-weight:bold}.page-no{text-align:center;margin-top:8px;font-size:9px}'+
+      "\n.roll-head{padding:0 25mm 0 0;font-size:13px;font-weight:bold;line-height:1.15}\n.roll-head aside{width:24mm;max-width:none;padding:3px;text-align:center;border:1px solid #222;font-size:9px}\n.roll-head aside span,.roll-head aside b{display:block}.roll-head h2,.pro-head h2{font-size:12px;margin:3px 0}\n.roll-info{line-height:1.4;margin:8px 0 4px;font-size:9px}.centre-line,.room-line{font-size:11px}\n.roll{border-collapse:separate;border-spacing:2px}.roll td{border:1px solid #333;height:12mm;padding:2px 4px;vertical-align:middle}\n.roll .seat-top{font-size:8px;line-height:1}.roll strong{font-size:11px}.roll small{font-size:8px;text-transform:uppercase}\n.sign{font-size:10px;line-height:1.5;max-width:65%;font-weight:bold}.sign div{white-space:nowrap}\nfooter{font-size:10px;line-height:1.2}.page-no{font-size:9px}\n.pro-head{font-size:13px;line-height:1.2}.pro-head .exam-label{text-align:left;font-size:10px}.pro-head h2 small{font-size:10px;text-decoration:underline}\n.roll-sign,.pro-sign{display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px}.roll-sign footer{margin-left:auto}.pro-sign{font-size:10px;margin-top:20px}.pro-note{font-size:9px}.pro-info{font-size:10px;line-height:1.7}.pro th,.pro td{border:1px solid #333}.pro td{height:12mm}.pro th{font-size:9px}\n" +
+      ".sheet.p3-sheet{width:210mm;height:297mm;min-height:297mm;padding:0;position:relative;background:white;color:#111;font-family:Arial,sans-serif;overflow:hidden;break-after:page}"+
+      ".p3-heading{position:absolute;top:12mm;left:12mm;right:12mm;text-align:center;line-height:1.15}.p3-label{text-align:left;font:bold 10pt/1.05 Arial,sans-serif}.p3-school{font:bold 16pt/1.15 Arial,sans-serif;margin-top:1mm}.p3-title{font:bold 11pt Arial,sans-serif;margin-top:0}.p3-subtitle{font:bold 10.5pt Arial,sans-serif;margin-top:0.5mm}"+
+      ".p3-info{position:absolute;top:54mm;left:12mm;right:11mm;font:11pt/1.75 Arial,sans-serif}.p3-info div{white-space:nowrap}.p3-info>div:first-child,.p3-info-pair>span{overflow:hidden;white-space:nowrap}.p3-info>div:first-child span,.p3-info-pair i{font-style:normal;border-bottom:1px dotted #444}.p3-info-pair{display:flex;gap:2mm}.p3-info-pair>span:first-child{flex:3;min-width:0}.p3-info-pair>span:last-child{flex:2;min-width:0}.p3-info-pair:last-child>span:first-child{flex:4}.p3-info-pair:last-child>span:last-child{flex:1}.p3-info-pair i{font-size:9pt}"+
+      ".p3-table{position:absolute;left:11mm;right:11mm;top:80mm}.p3-cont .p3-table{top:16mm}"+
+      ".p3-table table{width:100%;border-collapse:collapse;table-layout:fixed}.p3-table th,.p3-table td{border:0.6pt solid #333;border-left:0;border-right:0;padding:0;text-align:center;vertical-align:middle;color:#111;background:white}.p3-table th:not(:last-child),.p3-table td:not(:last-child){border-right:0.6pt solid #333}.p3-table th{font:normal 11pt/1.12 Arial,sans-serif}.p3-table thead tr:nth-child(1){height:9mm}.p3-table thead tr:nth-child(2){height:7mm}.p3-table thead tr:nth-child(3){height:7mm}.p3-table tbody tr{height:13.6mm}.p3-table .p3-roll{font:bold 10pt 'Times New Roman',Times,serif}.p3-roll small{display:block;font:7pt Arial,sans-serif}.p3-note{font:10.5pt/1.35 Arial,sans-serif;margin:3mm 2mm 0}.p3-sign{position:absolute;bottom:18mm;left:12mm;right:12mm;display:flex;justify-content:space-between;align-items:flex-start;font:11pt/1.3 Arial,sans-serif}.p3-sign span:last-child{width:40mm}.p3-first .p3-sign{bottom:3mm;font-size:9pt}"+
       ".roll-sign{margin-top:8mm;gap:6mm;align-items:flex-end}.roll-duty-sign{margin-top:0;max-width:72%;flex:1}.roll-duty-row{display:grid;grid-template-columns:minmax(38mm,1fr) minmax(42mm,1fr);align-items:end;gap:4mm;min-height:9mm;padding:2mm 0;font-size:10pt}.roll-duty-row span{white-space:normal}.roll-sign footer{font-size:9pt;min-width:38mm;margin:0 0 2mm;text-align:right}"+
-      "@media print{.sheet.p3-sheet{width:210mm!important;height:297mm!important;min-height:297mm!important;padding:0!important;margin:0!important;break-after:page}.sheet.p3-sheet:last-child{break-after:auto}}"+
+      `@media print{html,body{background:white!important;margin:0!important;padding:0!important;width:100%!important;zoom:1!important}.roll,.roll td,.pro td,.pro th{print-color-adjust:exact}.sheet{width:${po.orient==="landscape"&&chartType!=="pro"?"100%":"auto"}!important;max-width:100%!important;min-height:0!important;padding:0!important;margin:${alignMargin}!important;box-shadow:none!important;break-inside:avoid!important;break-after:page!important;${innerTransform?`transform:${innerTransform}!important;transform-origin:${innerOrigin}!important;`:""}}.sheet.p3-sheet{width:210mm!important;height:282mm!important;min-height:282mm!important;margin:${alignMargin}!important;${innerTransform?`transform:${innerTransform}!important;transform-origin:${innerOrigin}!important;`:""}}.sheet:last-child{break-after:auto!important}}`+
       '</style></head><body>'+(pages||'<p style="color:white;text-align:center;padding:30px">Select a paper with saved rooms to preview.</p>')+'</body></html>';
   }
   function printRoom(r,pro){
@@ -7966,9 +8462,9 @@ window.addEventListener("DOMContentLoaded",()=>{
   }
   el("xcChartPaper").onchange=renderChartRows;
   el("xcChartRoom").onchange=renderPrintPreview;
-  el("xcPreviewRoll").onclick=()=>{chartType="roll";renderPrintPreview();};
-  el("xcPreviewPro").onclick=()=>{chartType="pro";renderPrintPreview();};
-  ["xcPrintInv","xcPrintSets"].forEach(id=>el(id).onchange=renderPrintPreview);
+  ["xcPrintInv","xcPrintSets","xcPaperSize","xcOrientation","xcPrintAlign","xcMarginTop","xcMarginSide","xcPrintScale","xcPrintFlip"].forEach(id=>{if(el(id))el(id).onchange=()=>{saveXcPrintOpts();renderPrintPreview();};});
+  el("xcPreviewRoll").onclick=()=>{chartType="roll";if(el("xcOrientation"))el("xcOrientation").value="landscape";saveXcPrintOpts();renderPrintPreview();};
+  el("xcPreviewPro").onclick=()=>{chartType="pro";if(el("xcOrientation"))el("xcOrientation").value="portrait";saveXcPrintOpts();renderPrintPreview();};
   el("xcDoorPreset").onclick=()=>{el("xcPrintInv").checked=false;el("xcPrintSets").checked=false;renderPrintPreview();};
   el("xcInvPreset").onclick=()=>{el("xcPrintInv").checked=true;el("xcPrintSets").checked=true;renderPrintPreview();};
   el("xcPrintPreview").onclick=()=>{const w=el("xcPrintFrame").contentWindow;if(w){w.focus();w.print();}};
@@ -8167,7 +8663,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   });
   function printDoc(title, body) {
     const w=window.open("","_blank"); if (!w) return toast("Please allow print windows.");
-    w.document.write(`<!doctype html><html><head><title>${esc(title)}</title><style>body{font-family:Arial,sans-serif;color:#111;padding:18px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #555;padding:7px;text-align:center}h2,h3,p{text-align:center}@page{margin:12mm}tr{break-inside:avoid}</style></head><body>${brandHdrHtml()}${body}</body></html>`);
+    w.document.write(`<!doctype html><html><head><title>${esc(title)}</title><style>body{font-family:Arial,sans-serif;color:#111;padding:6mm 8mm;margin:0}table{border-collapse:collapse;width:100%;font-size:12px}th,td{border:1px solid #555;padding:7px;text-align:center}h2,h3,p{text-align:center}@page{size:A4 portrait;margin:6mm 8mm}tr{break-inside:avoid}</style></head><body>${brandHdrHtml()}${body}</body></html>`);
     w.document.close(); w.focus(); setTimeout(()=>w.print(),300);
   }
   const chseScheduleTemplate=[
@@ -8248,7 +8744,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   el("xcPrintSchedule").onclick=()=>{
     if(!exam())return toast("Select an examination.");
     const w=window.open("","_blank");if(!w)return toast("Please allow print windows.");
-    w.document.write(`<!doctype html><html><head><title>Examination Schedule</title><style>@page{size:A4 portrait;margin:12mm}body{font:12px 'Times New Roman',serif;color:#111}.schedule-paper h3,.schedule-paper h4{text-align:center;margin:4px 0}.schedule-paper table{border-collapse:collapse;width:100%;margin-top:8px}th,td{border:1px solid #555;padding:5px;text-align:left}th{background:#edf0f3}thead{display:table-header-group}tr{break-inside:avoid}small{font-size:10px}</style></head><body>${scheduleDocument()}</body></html>`);
+    w.document.write(`<!doctype html><html><head><title>Examination Schedule</title><style>@page{size:A4 portrait;margin:6mm 8mm}body{font:12px 'Times New Roman',serif;color:#111;margin:0;padding:0}.schedule-paper h3,.schedule-paper h4{text-align:center;margin:4px 0}.schedule-paper table{border-collapse:collapse;width:100%;margin-top:8px}th,td{border:1px solid #555;padding:5px;text-align:left}th{background:#edf0f3}thead{display:table-header-group}tr{break-inside:avoid}small{font-size:10px}</style></head><body>${scheduleDocument()}</body></html>`);
     w.document.close();w.focus();setTimeout(()=>w.print(),300);
   };
   function updatePaperSubjects(){
@@ -9107,7 +9603,7 @@ window.addEventListener("DOMContentLoaded",()=>{
 <script>
 /* Local snapshots and coalesced cloud refreshes. */
 (()=>{
- const keys=["school","spreadsheet_url","sessions","students","classes","subjects","student_subjects","exam_work_records","fee_heads","fee_assignments","fees","attendance","exam_setups","exam_schedules","exam_forms","exams","promotions","tcs","employees","salaries","expenditures","contra_entries","store_items","store_sales","pocket_money","vehicles","transport_expenses","receipt_books","notices","approvals","messaging_logs","activeSession"];
+ const keys=["school","spreadsheet_url","sessions","students","classes","subjects","student_subjects","exam_work_records","fee_heads","fee_assignments","fees","attendance","exam_setups","exam_schedules","exam_forms","exams","promotions","tcs","employees","salaries","expenditures","contra_entries","store_items","store_sales","store_purchases","pocket_money","vehicles","transport_expenses","receipt_books","notices","approvals","messaging_logs","activeSession"];
  let dbPromise,flight=null,epoch=0,fresh=false,timer=null,noticeTimer=null,latestKey="";
  function storage(){
    if(!window.indexedDB)return Promise.resolve(null);
