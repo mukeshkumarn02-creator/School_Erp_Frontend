@@ -4123,10 +4123,20 @@ window.createBoardExamWorkspace=function(api){
             <div><label>Account Active</label><select id="uActive"><option value="true">Active</option><option value="false">Disabled</option></select></div>
           </div>
           <div style="margin-top:10px">
-            <label>Allowed Menus for this User (Role-Based Access Control):</label>
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px">
+              <label style="margin:0">Allowed Menus for this User (Role-Based Access Control):</label>
+              <div class="row-actions">
+                <button type="button" class="btn btn-out btn-sm" onclick="renderUserMenuCheckboxes(['ALL'])">Select All</button>
+                <button type="button" class="btn btn-out btn-sm" onclick="renderUserMenuCheckboxes(['dashboard'])">Only Dashboard</button>
+              </div>
+            </div>
             <div id="userMenuPermsChks" class="chk-wrap"></div>
           </div>
-          <button class="btn btn-ok" style="margin-top:12px" onclick="saveUser()">💾 Save User &amp; Permissions</button>
+          <input type="hidden" id="uEditId" value="">
+          <div class="row-actions" style="margin-top:12px">
+            <button id="btnSaveUser" class="btn btn-ok" onclick="saveUser()">💾 Save User &amp; Permissions</button>
+            <button type="button" class="btn btn-out" onclick="resetUserForm()">↺ New / Clear Form</button>
+          </div>
           <div class="table-wrap" style="margin-top:12px">
             <table id="usersTable" data-excel-title="Users & Role Permissions"><thead><tr><th>Username</th><th>Display Name</th><th>Role</th><th>Allowed Menus</th><th>Active</th><th>Actions</th></tr></thead><tbody id="tblUsers"></tbody></table>
           </div>
@@ -5034,14 +5044,62 @@ function logout(){
   localStorage.removeItem("soumya_erp_sid");localStorage.removeItem("soumya_erp_school");localStorage.removeItem("soumya_erp_user");
   location.href=location.pathname;
 }
+function isUserActiveFlag(val){
+  if(val===undefined||val===null||val==="")return true;
+  if(val===false||val===0)return false;
+  const s=String(val).trim().toLowerCase();
+  return !(s==="false"||s==="0"||s==="no"||s==="disabled"||s==="inactive");
+}
+function parseAllowedMenus(raw,role){
+  const r=String(role||"TEACHER").trim().toUpperCase();
+  if(r==="ADMIN")return["ALL"];
+  let parsed=raw;
+  if(typeof parsed==="string"){
+    const t=parsed.trim();
+    if(!t)return["dashboard"];
+    try{parsed=JSON.parse(t);}catch(_){parsed=t.split(",").map(x=>x.trim()).filter(Boolean);}
+    if(typeof parsed==="string"){try{parsed=JSON.parse(parsed);}catch(_){}}
+  }
+  if(!Array.isArray(parsed)||!parsed.length)return["dashboard"];
+  return parsed.map(x=>String(x||"").trim()).filter(Boolean);
+}
+function userCanAccessPage(page){
+  const u=DB.user||{role:"ADMIN",allowed_menus:["ALL"]};
+  const role=String(u.role||"").trim().toUpperCase();
+  if(role==="ADMIN")return true;
+  const allowed=parseAllowedMenus(u.allowed_menus,role);
+  return page==="dashboard"||allowed.includes("ALL")||allowed.includes(page);
+}
+function syncCurrentUserFromDb(){
+  if(!DB.user||!DB.user.username||!Array.isArray(DB.users)||!DB.users.length)return;
+  const curName=String(DB.user.username).trim().toLowerCase();
+  const match=DB.users.find(u=>String(u["Username"]||"").trim().toLowerCase()===curName);
+  if(!match)return;
+  if(!isUserActiveFlag(match["Active"])){
+    alert("Aapka user account Admin dwara disable kar diya gaya hai. Ab logout ho raha hai.");
+    logout();return;
+  }
+  const role=String(match["Role"]||"TEACHER").trim().toUpperCase();
+  const allowed=parseAllowedMenus(match["Allowed Menus JSON"],role);
+  DB.user={
+    user_id:match["User ID"]||DB.user.user_id||"",
+    username:match["Username"],
+    name:match["Display Name"]||match["Username"],
+    role,
+    allowed_menus:allowed
+  };
+  try{localStorage.setItem("soumya_erp_user",JSON.stringify(DB.user));}catch(_){}
+}
 function applyUserRoleUI(){
   const u=DB.user||{username:"admin",name:"Admin",role:"ADMIN",allowed_menus:["ALL"]};
+  const role=String(u.role||"ADMIN").trim().toUpperCase();
+  const allowed=parseAllowedMenus(u.allowed_menus,role);
+  DB.user={...u,role,allowed_menus:allowed};
   $("topName").textContent=u.name||u.username||"Admin";
-  $("topRole").textContent=u.role||"ADMIN";
-  $("v3LoginMirror").textContent=`${u.name||u.username||"Admin"} (${u.role||"ADMIN"})`;
+  $("topRole").textContent=role;
+  $("v3LoginMirror").textContent=`${u.name||u.username||"Admin"} (${role})`;
   $("topUserAvatar").textContent=String(u.name||u.username||"A").trim().charAt(0).toUpperCase();
-  const allowed=Array.isArray(u.allowed_menus)?u.allowed_menus:["ALL"];
-  const isAll=String(u.role||"").toUpperCase()==="ADMIN"||allowed.includes("ALL");
+  const isAll=role==="ADMIN"||allowed.includes("ALL");
   document.querySelectorAll(".side-nav-menu .nav[data-page]").forEach(btn=>{
     const pg=btn.dataset.page;
     const ok=isAll||pg==="dashboard"||allowed.includes(pg);
@@ -5050,6 +5108,11 @@ function applyUserRoleUI(){
   document.querySelectorAll(".side-nav-menu .nav-folder").forEach(f=>{
     const anyVis=Array.from(f.querySelectorAll(".nav[data-page]")).some(b=>!b.classList.contains("hidden"));
     f.classList.toggle("hidden",!anyVis);
+  });
+  document.querySelectorAll(".v3-util-right button").forEach(btn=>{
+    const oc=btn.getAttribute("onclick")||"";
+    const m=oc.match(/go\('([^']+)'/);
+    if(m)btn.classList.toggle("hidden",!userCanAccessPage(m[1]));
   });
 }
 function applyBrandingHeader(){
@@ -5108,6 +5171,9 @@ function toggleErpTheme(){
   localStorage.setItem("soumya_theme_dark",dark?"1":"0");
 }
 function go(page,btn){
+  if(!userCanAccessPage(page)){
+    return toast("⛔ Permission denied: Aapke role ko '"+page+"' menu ka access nahi hai.");
+  }
   document.querySelectorAll("main.main > section.page").forEach(s=>s.classList.add("hidden"));
   const sec=$("page-"+page);if(sec)sec.classList.remove("hidden");
   document.querySelectorAll(".side-nav-menu .nav").forEach(b=>b.classList.remove("active"));
@@ -7226,27 +7292,75 @@ function applyRolePresetMenus(){
   renderUserMenuCheckboxes(presets[r]||["ALL"]);
 }
 function renderUsersAndRoles(){
-  if(!$("userMenuPermsChks").innerHTML)renderUserMenuCheckboxes(["ALL"]);
+  if(!$("userMenuPermsChks").innerHTML)applyRolePresetMenus();
   $("tblUsers").innerHTML=(DB.users||[]).map((u,idx)=>{
-    let menus=["ALL"];try{menus=JSON.parse(u["Allowed Menus JSON"]||'["ALL"]');}catch(_){}
-    return`<tr><td><b>${esc(u["Username"])}</b></td><td>${esc(u["Display Name"])}</td><td><span class="badge b-blue">${esc(u["Role"])}</span></td><td><small>${esc(menus.includes("ALL")?"ALL MENUS":menus.join(", "))}</small></td><td>${esc(u["Active"])}</td><td class="row-actions"><button class="btn btn-sm" onclick="editUserByIdx(${idx})">✏️ Edit</button><button class="btn btn-bad btn-sm" onclick="delRecord('Users','Username','${esc(u["Username"])}')">🗑️</button></td></tr>`;
-  }).join("");
+    const role=String(u["Role"]||"TEACHER").trim().toUpperCase();
+    const menus=parseAllowedMenus(u["Allowed Menus JSON"],role);
+    const active=isUserActiveFlag(u["Active"]);
+    const isSelf=String(u["Username"]||"").trim().toLowerCase()===String(DB.user?.username||"").trim().toLowerCase();
+    const menuLabel=menus.includes("ALL")?"ALL MENUS (Full Access)":menus.map(id=>ALL_MENU_PAGES.find(m=>m.id===id)?.label||id).join(", ");
+    return`<tr><td><b>${esc(u["Username"])}</b>${isSelf?' <span class="badge b-ok">You</span>':""}</td><td>${esc(u["Display Name"])}</td><td><span class="badge ${role==="ADMIN"?"b-ok":"b-blue"}">${esc(role)}</span></td><td><small>${esc(menuLabel)}</small></td><td><span class="badge ${active?"b-ok":"b-bad"}">${active?"Active":"Disabled"}</span></td><td class="row-actions"><button class="btn btn-sm" onclick="editUserByIdx(${idx})">✏️ Edit</button><button class="btn btn-bad btn-sm" ${isSelf?"disabled title='Cannot delete current logged-in user'":""} onclick="deleteUserByUsername('${esc(u["Username"])}')">🗑️</button></td></tr>`;
+  }).join("")||`<tr><td colspan="6">Abhi koi user record load nahi hua. Sync All Data dabayein.</td></tr>`;
+}
+function resetUserForm(){
+  if($("uEditId"))$("uEditId").value="";
+  $("uName").value="";$("uName").disabled=false;
+  $("uPass").value="";$("uDisp").value="";
+  $("uRole").value="TEACHER";$("uActive").value="true";
+  applyRolePresetMenus();
+  if($("btnSaveUser"))$("btnSaveUser").textContent="💾 Save User & Permissions";
 }
 function editUserByIdx(idx){
   const u=DB.users[idx];if(!u)return;
-  $("uName").value=u["Username"]||"";$("uPass").value=u["Password"]||"";$("uDisp").value=u["Display Name"]||"";
-  $("uRole").value=u["Role"]||"TEACHER";$("uActive").value=String(u["Active"]||"true").toLowerCase()==="false"?"false":"true";
-  let menus=["ALL"];try{menus=JSON.parse(u["Allowed Menus JSON"]||'["ALL"]');}catch(_){}
-  renderUserMenuCheckboxes(menus);
+  if($("uEditId"))$("uEditId").value=u["User ID"]||"";
+  $("uName").value=u["Username"]||"";
+  $("uPass").value=u["Password"]!==undefined&&u["Password"]!==null?String(u["Password"]):"";
+  $("uDisp").value=u["Display Name"]||"";
+  const role=String(u["Role"]||"TEACHER").trim().toUpperCase();
+  $("uRole").value=["ADMIN","ACCOUNTANT","TEACHER","CLERK"].includes(role)?role:"TEACHER";
+  $("uActive").value=isUserActiveFlag(u["Active"])?"true":"false";
+  renderUserMenuCheckboxes(parseAllowedMenus(u["Allowed Menus JSON"],role));
+  if($("btnSaveUser"))$("btnSaveUser").textContent="✅ Update User & Permissions";
+  $("uName").scrollIntoView({behavior:"smooth",block:"center"});
+}
+async function deleteUserByUsername(uname){
+  const target=String(uname||"").trim().toLowerCase();
+  if(!target)return;
+  if(target===String(DB.user?.username||"").trim().toLowerCase()){
+    return toast("Aap apna khud ka active login user delete nahi kar sakte.");
+  }
+  const activeAdmins=(DB.users||[]).filter(u=>String(u["Role"]||"").trim().toUpperCase()==="ADMIN"&&isUserActiveFlag(u["Active"]));
+  const victim=(DB.users||[]).find(u=>String(u["Username"]||"").trim().toLowerCase()===target);
+  if(victim&&String(victim["Role"]||"").trim().toUpperCase()==="ADMIN"&&activeAdmins.length<=1){
+    return toast("Last active ADMIN account delete nahi kiya ja sakta.");
+  }
+  await delRecord("Users","Username",uname);
 }
 async function saveUser(){
-  if(!$("uName").value.trim()||!$("uPass").value.trim())return toast("Username aur Password zaroori hai.");
+  const uname=$("uName").value.trim().toLowerCase();
+  const pwd=$("uPass").value.trim();
+  if(!uname||!pwd)return toast("Username aur Password zaroori hai.");
+  const role=$("uRole").value;
   const chkd=Array.from(document.querySelectorAll(".usr-menu-chk:checked")).map(c=>c.value);
-  const allowed=chkd.length===ALL_MENU_PAGES.length||$("uRole").value==="ADMIN"?["ALL"]:chkd;
+  if(role!=="ADMIN"&&!chkd.length)return toast("Kam se kam 1 menu permission select karein.");
+  const allowed=(role==="ADMIN"||chkd.length===ALL_MENU_PAGES.length)?["ALL"]:chkd;
+  const isAct=$("uActive").value!=="false";
+  if(uname===String(DB.user?.username||"").trim().toLowerCase()&&!isAct){
+    return toast("Aap apne khud ke logged-in account ko disable nahi kar sakte.");
+  }
+  const btn=$("btnSaveUser");if(btn)btn.disabled=true;
   try{
-    const res=await apiPost({action:"save_user",school_id:DB.school_id,user:{username:$("uName").value.trim(),password:$("uPass").value,display_name:$("uDisp").value.trim()||$("uName").value.trim(),role:$("uRole").value,allowed_menus:allowed,active:$("uActive").value!=="false"}});
-    if(res.success){toast("User & Role Permissions saved!");$("uName").value="";$("uPass").value="";loadAllData();}else toast(res.error);
-  }catch(e){toast("Error: "+e.message);}
+    const res=await apiPost({action:"save_user",school_id:DB.school_id,user:{user_id:$("uEditId")?.value||"",username:uname,password:pwd,display_name:$("uDisp").value.trim()||uname,role,allowed_menus:allowed,active:isAct}});
+    if(res.success){
+      if(Array.isArray(res.users))DB.users=res.users;
+      toast("User & Role Permissions saved!");
+      resetUserForm();
+      syncCurrentUserFromDb();
+      applyUserRoleUI();
+      renderUsersAndRoles();
+      loadAllData();
+    }else toast(res.error);
+  }catch(e){toast("Error: "+e.message);}finally{if(btn)btn.disabled=false;}
 }
 
 // =========================================================================
@@ -9636,6 +9750,7 @@ window.addEventListener("DOMContentLoaded",()=>{
    const snap=await read(key);
    if(!snap||fresh||DB.school_id!==sid||identity()!==key)return false;
    keys.forEach(k=>{if(k in snap.data)DB[k]=snap.data[k];});
+   syncCurrentUserFromDb();applyUserRoleUI();
    applyBrandingHeader();renderEverything();if(window.refreshExamCenter)window.refreshExamCenter();
    return true;
  }
@@ -9670,6 +9785,7 @@ window.addEventListener("DOMContentLoaded",()=>{
    DB.sessions=mergeSessionsList(STANDARD_SESSIONS,Array.isArray(DB.sessions)?DB.sessions:[],stuSessions,tcSessions,[defSess]);
    DB.activeSession=(saved&&DB.sessions.includes(saved))?saved:defSess;
    if(!DB.sessions.includes(DB.activeSession))DB.sessions=mergeSessionsList(DB.sessions,[DB.activeSession]);
+   syncCurrentUserFromDb();applyUserRoleUI();
    applyBrandingHeader();renderEverything();if(window.refreshExamCenter)window.refreshExamCenter();
  }
  function refresh(){
