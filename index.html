@@ -78,24 +78,25 @@ body.dark-blue-theme .side-nav-menu > .nav.active,body.dark-blue-theme .nav-fold
 .folder-arrow{font-size:11px;color:#64748b;margin-left:2px}
 .nav-folder-items{display:none}
 .nav-folder.open > .nav-folder-items{
-  display:flex;flex-direction:column;gap:5px;position:absolute;top:calc(100% + 3px);left:0;
-  min-width:250px;max-width:310px;max-height:76vh;overflow-y:auto;
+  display:flex;flex-direction:column;gap:0;position:absolute;top:calc(100% + 4px);left:0;
+  min-width:225px;width:max-content;max-width:min(290px,92vw);max-height:calc(100vh - 150px);overflow-y:auto;
   background:var(--card);border:1px solid #cbd5e1;border-radius:8px;
-  box-shadow:0 12px 30px rgba(15,23,42,.2);padding:7px;z-index:9999;
+  box-shadow:0 10px 26px rgba(15,23,42,.16);padding:5px 0;z-index:9999;
 }
 .nav-folder-items .nav{
-  width:100%;padding:8px 11px;background:var(--card);color:var(--text);
-  border:1px solid #e2e8f0;border-top:2.5px solid #2563eb;border-radius:6px;
-  font-size:12.5px;font-weight:600;text-align:left;display:flex;align-items:center;gap:8px;cursor:pointer;white-space:nowrap;
+  width:100%;padding:8px 14px;background:transparent;color:var(--text);
+  border:none;border-bottom:1px solid #f1f5f9;border-radius:0;
+  font-size:12.5px;font-weight:500;text-align:left;display:flex;align-items:center;gap:9px;cursor:pointer;white-space:nowrap;
+  transition:background .12s ease,color .12s ease;
 }
-.nav-folder-items .nav:nth-child(5n+1){border-top-color:#2563eb}
-.nav-folder-items .nav:nth-child(5n+2){border-top-color:#059669}
-.nav-folder-items .nav:nth-child(5n+3){border-top-color:#7c3aed}
-.nav-folder-items .nav:nth-child(5n+4){border-top-color:#d97706}
-.nav-folder-items .nav:nth-child(5n+5){border-top-color:#0d9488}
-.nav-folder-items .nav:hover,.nav-folder-items .nav.active{background:#eff6ff;color:#1d4ed8;border-color:#93c5fd;font-weight:700}
-body.dark-blue-theme .nav-folder-items .nav{border-color:#233554}
-body.dark-blue-theme .nav-folder-items .nav:hover,body.dark-blue-theme .nav-folder-items .nav.active{background:#1e3a8a;color:#fff}
+.nav-folder-items .nav:last-child{border-bottom:none}
+.nav-folder-items .nav > span:first-child{width:18px;text-align:center;flex-shrink:0}
+.nav-folder-items .nav:hover{background:#eff6ff;color:#1d4ed8;font-weight:600}
+.nav-folder-items .nav.active{background:#eef4ff;color:#1e40af;font-weight:700;border-left:3px solid #2563eb;padding-left:11px}
+body.dark-blue-theme .nav-folder.open > .nav-folder-items{background:#171b21;border-color:#303946;box-shadow:0 12px 30px rgba(0,0,0,.45)}
+body.dark-blue-theme .nav-folder-items .nav{color:#e6eaf1;border-bottom-color:#26303d;background:transparent}
+body.dark-blue-theme .nav-folder-items .nav:hover{background:#1e3a8a;color:#fff}
+body.dark-blue-theme .nav-folder-items .nav.active{background:#1e3a8a;color:#fff;border-left:3px solid #60a5fa;padding-left:11px}
 .pill-badge{background:#dc2626;color:#fff;font-size:10px;font-weight:800;padding:1px 6px;border-radius:99px;margin-left:auto}
 
 /* Optional Vertical Sidebar Mode Toggle */
@@ -305,10 +306,15 @@ body.vertical-sidebar-mode .side-nav-menu>.nav,body.vertical-sidebar-mode .nav-f
 body.vertical-sidebar-mode .nav-folder.has-active-child>.nav-folder-toggle,body.vertical-sidebar-mode .side-nav-menu>.nav.active{background:#285c89;border-color:#59a9ed;color:white}
 body.vertical-sidebar-mode .nav-folder-items .nav{background:transparent;border:0;color:#cfdfef;padding:7px 10px;white-space:normal;font-size:12px}
 body.vertical-sidebar-mode .nav-folder-items .nav:hover,body.vertical-sidebar-mode .nav-folder-items .nav.active{background:#2c5274;color:white}
-body:not(.vertical-sidebar-mode) .nav-folder.open>.nav-folder-items{display:grid;grid-template-columns:repeat(2,minmax(120px,1fr));width:min(590px,88vw);max-width:none;padding:12px 174px 12px 12px;gap:6px;border-radius:11px}
-body:not(.vertical-sidebar-mode) .nav-folder.open>.nav-folder-items:after{content:attr(data-description);position:absolute;right:10px;top:12px;width:146px;padding:10px;border-left:1px solid var(--line);color:var(--muted);font-size:12px;white-space:normal}
-body:not(.vertical-sidebar-mode) .nav-folder-items .nav{white-space:normal;border:1px solid var(--line);border-radius:7px;min-height:37px}
-@media(max-width:700px){body:not(.vertical-sidebar-mode) .nav-folder.open>.nav-folder-items{width:240px;grid-template-columns:1fr;padding:8px}body:not(.vertical-sidebar-mode) .nav-folder.open>.nav-folder-items:after{display:none}}
+body:not(.vertical-sidebar-mode) .nav-folder.open>.nav-folder-items{display:flex;flex-direction:column;gap:0;min-width:225px;width:max-content;max-width:min(290px,92vw);padding:5px 0;border-radius:8px;max-height:calc(100vh - 150px);overflow-y:auto}
+body:not(.vertical-sidebar-mode) .nav-folder.open>.nav-folder-items:after{display:none!important;content:none!important}
+body:not(.vertical-sidebar-mode) .nav-folder-items .nav{white-space:nowrap;border:none;border-bottom:1px solid #f1f5f9;border-radius:0;min-height:0;padding:8px 14px;background:transparent;box-shadow:none}
+body:not(.vertical-sidebar-mode) .nav-folder-items .nav:last-child{border-bottom:none}
+body:not(.vertical-sidebar-mode) .nav-folder-items .nav:hover{background:#eff6ff;color:#1d4ed8;font-weight:600}
+body:not(.vertical-sidebar-mode) .nav-folder-items .nav.active{background:#eef4ff;color:#1e40af;font-weight:700;border-left:3px solid #2563eb;padding-left:11px}
+body.dark-blue-theme:not(.vertical-sidebar-mode) .nav-folder-items .nav{border-bottom-color:#26303d;color:#e6eaf1}
+body.dark-blue-theme:not(.vertical-sidebar-mode) .nav-folder-items .nav:hover,body.dark-blue-theme:not(.vertical-sidebar-mode) .nav-folder-items .nav.active{background:#1e3a8a;color:#fff}
+@media(max-width:700px){body:not(.vertical-sidebar-mode) .nav-folder.open>.nav-folder-items{min-width:210px;width:min(260px,92vw)}}
 #fee-office-dashboard,#fee-office-window,#fee-office-dock{font-family:"Segoe UI",Arial,sans-serif;color:var(--text,#19334c)}
 #fee-office-dashboard .fo-panel,#fee-office-window .fo-panel{background:var(--card,#fff);border:1px solid var(--line,#cbd8e4);border-radius:11px;padding:14px;margin:10px 0}
 #fee-office-dashboard .fo-banner{background:linear-gradient(110deg,#173650,#20645e);color:white;border-radius:11px;padding:16px}
