@@ -805,32 +805,81 @@ body.dark-blue-theme #fee-office-window .fo-payment-footer .fo-total{background:
 }
 #fee-office-window .fo-wa-link:hover{text-decoration:underline}
 
-/* OPTION 6 APPROVED FOOTER — Soft Ice Blue + Royal Blue Text & Action Buttons */
+/* BOTTOM CHECKOUT BAR — Ocean Teal (#0F766E) + White Text + Amber Confirm (Matching Screenshot 4) */
 #fee-office-window .fo-checkout-bar{
   margin-top:auto;padding:12px 16px;border-radius:12px;
-  background:linear-gradient(108deg,#eff6ff 0%,#dbeafe 100%);
-  border:1.5px solid #93c5fd;color:#0f172a;
+  background:linear-gradient(108deg,#115e59 0%,#0f766e 55%,#0d9488 100%);
+  border:1px solid rgba(255,255,255,.22);color:#ffffff;
   display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+  box-shadow:0 8px 22px rgba(15,118,110,.26);
 }
 #fee-office-window .fo-co-stats{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-#fee-office-window .fo-co-s small{display:block;font-size:9.5px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:.4px}
-#fee-office-window .fo-co-s b{font-size:14.5px;font-weight:800;color:#0f172a}
-#fee-office-window .fo-co-s.grand b#fo-total{font-size:23px;font-weight:900;color:#1d4ed8}
-#fee-office-window .fo-co-div{width:1px;height:30px;background:#bfdbfe}
+#fee-office-window .fo-co-s small{display:block;font-size:9.5px;font-weight:800;color:rgba(255,255,255,.86);text-transform:uppercase;letter-spacing:.4px}
+#fee-office-window .fo-co-s b{font-size:15px;font-weight:800;color:#ffffff}
+#fee-office-window .fo-co-s.grand b#fo-total{font-size:23px;font-weight:900;color:#ffffff}
+#fee-office-window .fo-co-div{width:1px;height:30px;background:rgba(255,255,255,.26)}
 #fee-office-window .fo-actions{display:flex;align-items:center;gap:8px;margin:0}
 #fee-office-window #fo-save-print{
-  height:38px;padding:0 14px;border-radius:9px;background:#ffffff;color:#1e3a8a;
-  border:1.5px solid #93c5fd;font-size:12.5px;font-weight:800;cursor:pointer;
+  height:38px;padding:0 14px;border-radius:9px;background:rgba(255,255,255,.16);color:#ffffff;
+  border:1px solid rgba(255,255,255,.4);font-size:12.5px;font-weight:800;cursor:pointer;
   display:inline-flex;align-items:center;gap:6px;
 }
-#fee-office-window #fo-save-print:hover{background:#f8fbff;border-color:#2563eb}
+#fee-office-window #fo-save-print:hover{background:rgba(255,255,255,.26)}
 #fee-office-window #fo-save{
-  height:38px;padding:0 18px;border-radius:9px;background:#1d4ed8;color:#ffffff;
-  border:none;font-size:12.5px;font-weight:800;cursor:pointer;
-  display:inline-flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(29,78,216,.28);
+  height:38px;padding:0 18px;border-radius:9px;background:#f59e0b;color:#ffffff;
+  border:1px solid rgba(255,255,255,.32);font-size:12.5px;font-weight:800;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(0,0,0,.22);
 }
-#fee-office-window #fo-save:hover{background:#1e40af}
+#fee-office-window #fo-save:hover{background:#d97706}
 #fee-office-window #fo-save:disabled,#fee-office-window #fo-save-print:disabled{opacity:.55;cursor:not-allowed}
+#fee-office-window td input.fo-discount:disabled{background:#f1f5f9!important;color:#94a3b8!important;border-color:#e2e8f0!important;cursor:not-allowed}
+
+/* Compact Student Search Launcher before Fee Collection Popup */
+#fo-search-launcher{
+  position:fixed;inset:0;z-index:10025;background:rgba(15,23,42,.58);backdrop-filter:blur(2px);
+  display:flex;align-items:flex-start;justify-content:center;padding:8vh 14px 20px;
+}
+#fo-search-launcher[hidden]{display:none!important}
+.fo-launch-card{
+  width:min(680px,95vw);background:#ffffff;color:#0f172a;border-radius:14px;overflow:hidden;
+  box-shadow:0 26px 65px rgba(2,6,23,.48);border:1px solid #cbd5e1;
+}
+.fo-launch-head{
+  background:linear-gradient(108deg,#0f2942 0%,#1e3a8a 60%,#2563eb 100%);color:#fff;
+  padding:13px 18px;display:flex;align-items:center;justify-content:space-between;
+}
+.fo-launch-head b{font-size:15.5px;display:flex;align-items:center;gap:8px}
+.fo-launch-head button{
+  width:28px;height:28px;border-radius:7px;border:1px solid rgba(255,255,255,.3);
+  background:#ef4444;color:#fff;font-size:15px;font-weight:800;cursor:pointer;
+}
+.fo-launch-body{padding:14px 18px 16px}
+.fo-launch-filters{display:grid;grid-template-columns:150px 150px 1fr;gap:10px;align-items:end}
+.fo-launch-filters label{display:block;font-size:10.5px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.4px}
+.fo-launch-filters select,.fo-launch-filters input{
+  width:100%;height:37px;margin-top:4px;padding:0 11px;border:1.5px solid #cbd5e1;border-radius:8px;
+  font-size:13px;font-weight:600;color:#0f172a;background:#f8fafc;
+}
+.fo-launch-filters input:focus,.fo-launch-filters select:focus{
+  outline:none;border-color:#2563eb;background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.13);
+}
+.fo-launch-meta{margin:9px 0 6px;font-size:11.5px;color:#64748b;font-weight:700;display:flex;justify-content:space-between}
+.fo-launch-list{
+  max-height:330px;overflow-y:auto;border:1px solid #e2e8f0;border-radius:10px;background:#f8fafc;
+}
+.fo-launch-row{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 13px;
+  background:#fff;border-bottom:1px solid #f1f5f9;cursor:pointer;transition:background .12s;
+}
+.fo-launch-row:last-child{border-bottom:none}
+.fo-launch-row:hover{background:#eff6ff}
+.fo-launch-row b{font-size:13px;color:#0f172a;display:block}
+.fo-launch-row small{font-size:11px;color:#475569}
+.fo-launch-go{
+  background:#1d4ed8;color:#fff;border:0;border-radius:7px;padding:6px 12px;
+  font-size:11.5px;font-weight:800;cursor:pointer;white-space:nowrap;
+}
+@media(max-width:640px){.fo-launch-filters{grid-template-columns:1fr 1fr}.fo-launch-filters label:last-child{grid-column:span 2}}
 
 body.dark-blue-theme #fee-office-window{background:#0f141c;color:#e6eaf1;border-color:#303946}
 body.dark-blue-theme #fee-office-window .fo-picker-strip,
@@ -4107,7 +4156,7 @@ window.createBoardExamWorkspace=function(api){
             <h3>📘 Receipt Book Master (Book No &amp; Serial No Range)</h3>
             <div class="form-grid">
               <div><label>Book No *</label><input id="rbNo" placeholder="e.g. RB-2026-01"></div>
-              <div><label>Receipt Prefix</label><input id="rbPrefix" value="REC-"></div>
+              <div><label>Receipt Prefix</label><input id="rbPrefix" value="" placeholder="Optional (e.g. REC-)"></div>
               <div><label>Start Serial No *</label><input id="rbStart" type="number" value="1"></div>
               <div><label>End Serial No *</label><input id="rbEnd" type="number" value="100"></div>
               <div><label>Next Serial No</label><input id="rbNext" type="number" value="1"></div>
@@ -5592,7 +5641,10 @@ function go(page,btn){
   if(page==="exams" && window.initExamCenter)window.initExamCenter();
   if(page==="id_cards")renderIdCardStudio();
   if(page==="cashbook")renderDoubleColumnCashBook();
-  if(page==="fees")renderFeeInstallmentReport();
+  if(page==="fees"){
+    renderFeeInstallmentReport();
+    if(btn && window.openOfficeFeeCollection)setTimeout(()=>window.openOfficeFeeCollection(),0);
+  }
   if(page==="master-control")renderMasterCrudTable();
   if(page==="student_app_login"||page==="mobile_apps"||page==="lan_control"||page==="users")renderAllQrBoxes();
 }
@@ -7140,9 +7192,9 @@ function syncNextReceiptFromBook(){
   if(!bNo){$("feeRecNo").value="";return;}
   const b=(DB.receipt_books||[]).find(r=>String(r["Book No"])===String(bNo));
   if(b){
-    const pfx=b["Prefix"]!==undefined?String(b["Prefix"]):"REC-";
-    const nxt=b["Next Receipt"]||b["Start Receipt"]||1;
-    $("feeRecNo").value=pfx+String(nxt).padStart(4,"0");
+    const pfx=String(b["Prefix"]??"").trim();
+    const nxt=String(b["Next Receipt"]||b["Start Receipt"]||1);
+    $("feeRecNo").value=pfx?(pfx+nxt.padStart(4,"0")):nxt;
   }
 }
 function recalcFeeCounter(){
@@ -7202,7 +7254,7 @@ function renderFees(){
   $("tblFeeHeads").innerHTML=(DB.fee_heads||[]).map((f,idx)=>`<tr><td><b>${esc(f["Head Name"])}</b></td><td>${esc(f["Class"])}</td><td><b>₹${esc(f["Default Amount"])}</b></td><td>${esc(f["Frequency"])}</td><td class="row-actions"><button class="btn btn-sm" onclick="editFeeHeadByIdx(${idx})">✏️</button><button class="btn btn-bad btn-sm" onclick="delRecord('Fee_Heads','Head ID','${esc(f["Head ID"])}')">🗑️</button></td></tr>`).join("")||`<tr><td colspan="5">No fee heads configured yet. Use 1-Click Presets above!</td></tr>`;
 
   // Receipt Books Table
-  $("tblRb").innerHTML=(DB.receipt_books||[]).slice().reverse().map(r=>`<tr><td><b>${esc(r["Book No"])}</b></td><td>${esc(r["Academic Session"])}</td><td>${esc(r["Prefix"]||"REC-")}</td><td>${esc(r["Start Receipt"])} - ${esc(r["End Receipt"])}</td><td><b>${esc(r["Next Receipt"]||r["Start Receipt"])}</b></td><td>${esc(r["Assigned To"])}</td><td><span class="badge ${r["Status"]==="Active"?"b-ok":"b-warn"}">${esc(r["Status"])}</span></td><td><button class="btn btn-bad btn-sm" onclick="delRecord('Receipt_Books','Book No','${esc(r["Book No"])}')">X</button></td></tr>`).join("")||`<tr><td colspan="8">No receipt books added yet.</td></tr>`;
+  $("tblRb").innerHTML=(DB.receipt_books||[]).slice().reverse().map(r=>{const pfxTxt=String(r["Prefix"]??"").trim();return `<tr><td><b>${esc(r["Book No"])}</b></td><td>${esc(r["Academic Session"])}</td><td>${pfxTxt?esc(pfxTxt):"—"}</td><td>${esc(r["Start Receipt"])} - ${esc(r["End Receipt"])}</td><td><b>${esc(r["Next Receipt"]||r["Start Receipt"])}</b></td><td>${esc(r["Assigned To"])}</td><td><span class="badge ${r["Status"]==="Active"?"b-ok":"b-warn"}">${esc(r["Status"])}</span></td><td><button class="btn btn-bad btn-sm" onclick="delRecord('Receipt_Books','Book No','${esc(r["Book No"])}')">X</button></td></tr>`;}).join("")||`<tr><td colspan="8">No receipt books added yet.</td></tr>`;
 
   // Class-wise Fee Summary for Active Session
   const sess=DB.activeSession;
@@ -9622,7 +9674,7 @@ window.addEventListener("DOMContentLoaded",()=>{
          <form id="fo-form">
            <div class="fo-table">
              <table data-no-excel="true">
-               <thead><tr><th style="width:44px">Tick</th><th>Fee Head</th><th style="width:105px">Due (₹)</th><th style="width:116px">Discount (₹)</th><th style="width:116px">Paying (₹)</th><th style="width:115px">After Pay</th></tr></thead>
+               <thead><tr><th style="width:44px">Tick</th><th>Fee Head</th><th style="width:105px">Due (₹)</th><th style="width:132px"><label style="display:inline-flex;align-items:center;gap:5px;cursor:pointer;margin:0;color:inherit;font-size:inherit" title="Tick to enable discount entry"><input type="checkbox" id="fo-enable-discount" style="width:14px;height:14px;min-height:0;margin:0;accent-color:#2563eb"> Discount (₹)</label></th><th style="width:116px">Paying (₹)</th><th style="width:115px">After Pay</th></tr></thead>
                <tbody id="fo-payrows"></tbody>
              </table>
            </div>
@@ -9693,6 +9745,73 @@ window.addEventListener("DOMContentLoaded",()=>{
  document.body.appendChild(win);
  const scrim=document.createElement("div");scrim.id="fo-scrim";scrim.setAttribute("aria-hidden","true");document.body.appendChild(scrim);
  const dock=document.createElement("button");dock.id="fee-office-dock";dock.className="btn";dock.textContent="▣ Restore Fee Collection";dock.hidden=true;document.body.appendChild(dock);
+ const launcher=document.createElement("div");launcher.id="fo-search-launcher";launcher.hidden=true;
+ launcher.innerHTML=`<div class="fo-launch-card" role="dialog" aria-modal="true" aria-label="Search Student for Fee Collection">
+   <div class="fo-launch-head"><b>💳 Fee Collection — Search Student</b><button type="button" id="fo-launch-close" aria-label="Close">×</button></div>
+   <div class="fo-launch-body">
+     <div class="fo-launch-filters">
+       <label>Academic Session<select id="fo-launch-sess"></select></label>
+       <label>Class<select id="fo-launch-cls"></select></label>
+       <label>Roll No / Student Name / Adm No<input id="fo-launch-q" type="search" placeholder="Type Roll No, Student Name or Admission No..." autocomplete="off"></label>
+     </div>
+     <div class="fo-launch-meta"><span id="fo-launch-count">0 students</span><span>Click student or press Enter to open Fee Collection</span></div>
+     <div class="fo-launch-list" id="fo-launch-list"></div>
+   </div>
+ </div>`;
+ document.body.appendChild(launcher);
+ let launchMatches=[];
+ function renderLauncherList(){
+   const sess=el("fo-launch-sess").value||DB.activeSession;
+   const cls=el("fo-launch-cls").value;
+   const q=el("fo-launch-q").value.trim().toLowerCase();
+   launchMatches=(DB.students||[]).filter(s=>stuStatus(s)==="Active"&&
+     (!sess||normSess(stuSess(s))===normSess(sess))&&
+     (!cls||String(s.Class||"")===cls)&&
+     (!q||[s["Roll No"],s["Student Name"],s["Admission No"],s["Mobile No"]].some(v=>String(v||"").toLowerCase().includes(q))))
+     .sort((a,b)=>String(a["Roll No"]||"").localeCompare(String(b["Roll No"]||""),undefined,{numeric:true})||String(a["Student Name"]||"").localeCompare(String(b["Student Name"]||"")));
+   el("fo-launch-count").textContent=`${launchMatches.length} student${launchMatches.length===1?"":"s"} found`;
+   el("fo-launch-list").innerHTML=launchMatches.slice(0,120).map((s,i)=>`<div class="fo-launch-row" data-launch-idx="${i}">
+     <div><b>${esc(s["Student Name"]||"Student")} ${s["Roll No"]?`<span style="color:#1d4ed8;font-size:11.5px">· Roll: ${esc(s["Roll No"])}</span>`:""}</b>
+     <small>Class ${esc(s.Class||"—")}${stuStream(s)?" ("+esc(stuStream(s))+")":""} · Adm: <b>${esc(s["Admission No"])}</b> · Session: ${esc(stuSess(s))}</small></div>
+     <button type="button" class="fo-launch-go">💳 Collect Fee →</button>
+   </div>`).join("")||`<div style="padding:20px;text-align:center;color:#64748b;font-size:12.5px">Is Session / Class / Search me koi active student nahi mila.</div>`;
+ }
+ function openLauncher(){
+   win.hidden=true;dock.hidden=true;
+   const sessions=[...new Set([DB.activeSession,...(DB.sessions||[]),...(DB.students||[]).map(stuSess)].filter(Boolean))];
+   el("fo-launch-sess").innerHTML=sessions.map(ss=>`<option value="${esc(ss)}" ${normSess(ss)===normSess(DB.activeSession)?"selected":""}>${esc(ss)}</option>`).join("");
+   const classes=[...new Set([...(DB.classes||[]).map(c=>c["Class Name"]),...(DB.students||[]).map(s=>s.Class)].filter(Boolean))].sort((a,b)=>String(a).localeCompare(String(b),undefined,{numeric:true}));
+   el("fo-launch-cls").innerHTML='<option value="">All Classes</option>'+classes.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");
+   el("fo-launch-q").value="";
+   renderLauncherList();
+   launcher.hidden=false;
+   setTimeout(()=>el("fo-launch-q").focus(),30);
+ }
+ function pickLaunchedStudent(s){
+   if(!s)return;
+   const sSess=normSess(stuSess(s));
+   if(sSess&&sSess!==normSess(DB.activeSession)&&$("globalSession")){
+     DB.activeSession=sSess;
+     localStorage.setItem("soumya_erp_sess",sSess);
+     $("globalSession").value=sSess;
+     renderEverything();
+   }
+   launcher.hidden=true;
+   open(String(s["Admission No"]),"");
+ }
+ el("fo-launch-close").onclick=()=>{launcher.hidden=true;};
+ launcher.onclick=e=>{
+   if(e.target===launcher){launcher.hidden=true;return;}
+   const row=e.target.closest("[data-launch-idx]");
+   if(row)pickLaunchedStudent(launchMatches[Number(row.dataset.launchIdx)]);
+ };
+ el("fo-launch-sess").onchange=renderLauncherList;
+ el("fo-launch-cls").onchange=renderLauncherList;
+ el("fo-launch-q").oninput=renderLauncherList;
+ launcher.onkeydown=e=>{
+   if(e.key==="Escape"){e.preventDefault();launcher.hidden=true;}
+   if(e.key==="Enter"&&launchMatches.length>=1){e.preventDefault();pickLaunchedStudent(launchMatches[0]);}
+ };
  win.querySelectorAll("button").forEach(b=>{if(!b.type||b.type==="submit"&&b.id!=="fo-save")b.type="button";});
  const value=id=>el(id).value;
  function receiptHeads(f){
@@ -9747,8 +9866,11 @@ window.addEventListener("DOMContentLoaded",()=>{
  }
  function bookNumber(){
    const b=(DB.receipt_books||[]).find(r=>String(r["Book No"])===value("fo-book"));
-   el("fo-number").value=editingNo|| (b?String(b.Prefix||"REC-")+String(b["Next Receipt"]||b["Start Receipt"]||1).padStart(4,"0"):"REC-"+Date.now().toString().slice(-5));
-   el("fo-book-info").textContent=b?`📘 Book #${b["Book No"]} (${b["Start Receipt"]}–${b["End Receipt"]} · Next ${b["Next Receipt"]||b["Start Receipt"]})`:"📘 Auto Receipt Number";
+   const pfx=b?String(b.Prefix??"").trim():"";
+   const nxt=b?String(b["Next Receipt"]||b["Start Receipt"]||1):"";
+   const autoNo=b?(pfx?(pfx+nxt.padStart(4,"0")):nxt):String((DB.fees||[]).length+1);
+   el("fo-number").value=editingNo||autoNo;
+   el("fo-book-info").textContent=b?`📘 Book #${b["Book No"]} (${b["Start Receipt"]}–${b["End Receipt"]} · Next ${pfx?(pfx+nxt.padStart(4,"0")):nxt})`:"📘 Auto Receipt Number";
  }
  function renderStudent(){
    const s=student(),heads=structure(),total=heads.reduce((n,h)=>n+h.total,0),paid=heads.reduce((n,h)=>n+h.paid,0),discAll=heads.reduce((n,h)=>n+h.discount,0);
@@ -9783,18 +9905,21 @@ window.addEventListener("DOMContentLoaded",()=>{
      ["r","⏳","Outstanding Balance Due",outDue]
    ].map(([c,ic,lbl,val])=>`<div class="fo-kpi"><div class="fo-kpi-ico ${c}">${ic}</div><div><small>${lbl}</small><b>${money(val)}</b></div></div>`).join("");
    el("fo-structure").innerHTML=heads.map(h=>`<tr><td><b>${esc(h.head)}</b> ${h.assigned===false?'<small class="fo-unassigned">Not Assigned</small>':""}</td><td>${esc(h.freq)}</td><td><b>${money(h.total)}</b></td><td style="color:#15803d;font-weight:700">${money(h.paid)}</td></tr>`).join("")||'<tr><td colspan="4">No assigned fees.</td></tr>';
-   let previous={};const rec=histList.find(f=>String(f["Receipt No"])===editingNo);
-   if(rec)receiptHeads(rec).forEach(h=>previous[h.head]=h);
+   let previous={},hasExistingDisc=false;const rec=histList.find(f=>String(f["Receipt No"])===editingNo);
+   if(rec)receiptHeads(rec).forEach(h=>{previous[h.head]=h;if(num(h.discount)>0)hasExistingDisc=true;});
+   if(el("fo-enable-discount"))el("fo-enable-discount").checked=hasExistingDisc;
+   const discOn=Boolean(el("fo-enable-discount")?.checked);
+   el("fo-picker").hidden=Boolean(s);
    el("fo-payrows").innerHTML=heads.map((h,i)=>{
      const ic=headIconInfo(h.head);
-     const dVal=num(previous[h.head]?.discount),pVal=num(previous[h.head]?.paid);
+     const dVal=discOn?num(previous[h.head]?.discount):0,pVal=num(previous[h.head]?.paid);
      const rem=Math.max(0,h.due-dVal-pVal);
      const isChk=Boolean(previous[h.head]);
      return `<tr data-index="${i}" class="${h.assigned===false?"fo-disabled-row":""} ${isChk?"fo-row-checked":""}">
        <td><input type="checkbox" class="fo-check" ${h.assigned===false?"disabled":""} ${isChk?"checked":""} aria-label="Select ${esc(h.head)}"></td>
        <td><div class="fo-head-cell"><div class="fo-hico ${ic.cls}">${ic.ico}</div><div><b>${esc(h.head)}</b><small>${esc(h.freq)} · Due ${money(h.due)}</small></div></div></td>
        <td><b>${money(h.due)}</b></td>
-       <td><input class="fo-discount" type="number" min="0" step=".01" ${h.assigned===false?"disabled":""} value="${dVal}"></td>
+       <td><input class="fo-discount" type="number" min="0" step=".01" ${(h.assigned===false||!discOn)?"disabled":""} value="${dVal}"></td>
        <td><input class="fo-paying" type="number" min="0" step=".01" ${h.assigned===false?"disabled":""} value="${pVal}"></td>
        <td class="fo-balance">${balPillHtml(rem,h.assigned)}</td></tr>`;
    }).join("")||'<tr><td colspan="6" style="text-align:center;color:#64748b;padding:18px">Select a student or allocate fee heads before collecting.</td></tr>';
@@ -9818,6 +9943,8 @@ window.addEventListener("DOMContentLoaded",()=>{
    el("fo-kpis").innerHTML=kpis([["Collected",paid],["Pending dues",Math.max(0,total-paid-discount)],["Today's collection",today]]);graph();
  }
  function open(adm="",no=""){
+   if(!adm&&!no){openLauncher();return;}
+   launcher.hidden=true;
    setView("overview");
    currentAdm=String(adm||"");editingNo=String(no||"");win.hidden=false;dock.hidden=true;win.classList.remove("fo-max");win.style.cssText="";
    el("fo-search").value="";el("fo-date").value=todayIso();el("fo-status").hidden=true;
@@ -9864,6 +9991,18 @@ window.addEventListener("DOMContentLoaded",()=>{
  function getHeads(){const heads=structure();return [...el("fo-payrows").querySelectorAll("tr[data-index]")].map(tr=>{
    const h=heads[Number(tr.dataset.index)];return {head:h.head,due:h.due,discount:num(tr.querySelector(".fo-discount").value),paid:num(tr.querySelector(".fo-paying").value),checked:tr.querySelector(".fo-check").checked};
  }).filter(h=>h.checked && (h.paid>0||h.discount>0));}
+ el("fo-enable-discount").onchange=()=>{
+   const on=el("fo-enable-discount").checked,heads=structure();
+   el("fo-payrows").querySelectorAll("tr[data-index]").forEach(tr=>{
+     const h=heads[Number(tr.dataset.index)];if(!h)return;
+     const dInp=tr.querySelector(".fo-discount");
+     dInp.disabled=(h.assigned===false||!on);
+     if(!on)dInp.value=0;
+     const rem=Math.max(0,h.due-num(tr.querySelector(".fo-paying").value)-num(dInp.value));
+     tr.querySelector(".fo-balance").innerHTML=balPillHtml(rem,h.assigned);
+   });
+   updateTotal();
+ };
  el("fo-payrows").oninput=e=>{const tr=e.target.closest("tr[data-index]");if(!tr)return;const h=structure()[Number(tr.dataset.index)];if(!h)return;
    if(e.target.matches(".fo-paying,.fo-discount"))tr.querySelector(".fo-check").checked=true;
    tr.classList.toggle("fo-row-checked",tr.querySelector(".fo-check").checked);
@@ -9930,7 +10069,7 @@ window.addEventListener("DOMContentLoaded",()=>{
  };
  el("fo-records").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.editReceipt)open(currentAdm,b.dataset.editReceipt);if(b.dataset.printReceipt)printFeeReceiptByNo(b.dataset.printReceipt);};
  el("fo-search").oninput=studentOptions;el("fo-student").onchange=()=>{currentAdm=value("fo-student");editingNo="";renderStudent();};
- el("fo-change-student").onclick=()=>{el("fo-picker").hidden=false;el("fo-search").focus();el("fo-search").select();};
+ el("fo-change-student").onclick=()=>openLauncher();
  el("fo-book").onchange=bookNumber;el("fo-mode").onchange=paymentMode;el("fo-period").onchange=graph;
  el("fo-profile").onclick=()=>{win.hidden=true;go("profile");};
  el("fo-books").onclick=()=>{win.hidden=true;go("fees");switchSubTab("page-fees","tab-receipt-master");};
@@ -9972,7 +10111,7 @@ window.addEventListener("DOMContentLoaded",()=>{
  const bookSave=document.querySelector('[onclick="saveReceiptBook()"]');
  const cancelBook=document.createElement("button");cancelBook.type="button";cancelBook.id="fo-cancel-book";cancelBook.className="btn btn-out";cancelBook.textContent="Cancel Edit";cancelBook.hidden=true;
  bookSave.insertAdjacentElement("afterend",cancelBook);bookSave.id="fo-save-book-label";
- cancelBook.onclick=()=>{editingBook="";el("rbNo").readOnly=false;el("rbNo").value="";cancelBook.hidden=true;bookSave.textContent="💾 Save Receipt Book";};
+ cancelBook.onclick=()=>{editingBook="";el("rbNo").readOnly=false;el("rbNo").value="";el("rbPrefix").value="";cancelBook.hidden=true;bookSave.textContent="💾 Save Receipt Book";};
  saveReceiptBook=async function(){
    if(!value("rbNo").trim()||num(value("rbEnd"))<num(value("rbStart"))||num(value("rbNext"))<num(value("rbStart"))||num(value("rbNext"))>num(value("rbEnd"))+1)return toast("Check receipt book range and next serial.");
    const existing=(DB.receipt_books||[]).find(b=>String(b["Book No"])===value("rbNo").trim());
