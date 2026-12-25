@@ -1142,6 +1142,312 @@ body:not(.dark-blue-theme) #modal360Student .sp-table tbody tr:nth-child(even){b
 #modal360Student .sp-mark-compact [data-sp-mark-grid]:not(:empty){margin-top:10px}
 #modal360Student .sp-mark-compact [data-sp-mark-status]:empty{display:none}
 
+/* ================= MODERN BANKING-GRADE STUDENT 360 + CAMPUS WALLET REDESIGN ================= */
+#modal360Student{
+  --sp-bg:#eef2f7;--sp-card:#ffffff;--sp-line:#dbe4ef;--sp-text:#0f172a;--sp-muted:#64748b;--sp-tint:#eff6ff;
+}
+#modal360Student .modal-box{
+  width:min(1480px,96vw);height:91vh;max-height:94vh;background:var(--sp-bg);
+  border-radius:16px;border:1px solid #cbd5e1;box-shadow:0 30px 75px rgba(2,6,23,.48);overflow:hidden;
+}
+/* 1. Global Header Bar (#0F172A -> #1E293B) */
+#modal360Student .modal-head{
+  background:linear-gradient(110deg,#0f172a 0%,#1e293b 62%,#1e3a8a 100%)!important;
+  border-bottom:3px solid #38bdf8!important;
+  padding:13px 18px!important;gap:12px!important;flex-wrap:wrap;
+  box-shadow:0 4px 18px rgba(15,23,42,.28);
+}
+#modal360Student .sp-head-person{display:flex;align-items:center;gap:12px;min-width:0}
+#modal360Student .sp-head-avatar{
+  width:46px;height:46px;border-radius:50%!important;overflow:hidden;flex-shrink:0;
+  background:linear-gradient(135deg,#2563eb,#0d9488);color:#fff;font-size:16px;font-weight:800;
+  display:grid;place-items:center;border:2.5px solid rgba(255,255,255,.35);
+  box-shadow:0 4px 12px rgba(0,0,0,.28);
+}
+#modal360Student .sp-head-avatar img{width:100%;height:100%;object-fit:cover}
+#modal360Student .sp-head-name-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#modal360Student .sp-head-person strong{font-size:17px;color:#fff;letter-spacing:.1px}
+#modal360Student .sp-status-dot{
+  display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;
+  font-size:10.5px;font-weight:800;letter-spacing:.3px;text-transform:uppercase;
+}
+#modal360Student .sp-status-dot.ok{background:rgba(22,163,74,.24);color:#bbf7d0;border:1px solid rgba(134,239,172,.55)}
+#modal360Student .sp-status-dot.bad{background:rgba(220,38,38,.28);color:#fecaca;border:1px solid rgba(252,165,165,.55)}
+#modal360Student .sp-status-dot.warn{background:rgba(217,119,6,.28);color:#fde68a;border:1px solid rgba(252,211,77,.55)}
+#modal360Student .sp-head-person small{display:block;font-size:11.5px;color:#cbd5e1;margin-top:3px}
+#modal360Student .sp-head-right{display:flex;align-items:center;gap:8px;margin-left:auto;flex-wrap:wrap}
+#modal360Student .sp-head-stats{display:flex;gap:8px;margin-left:0}
+#modal360Student .sp-metric-pill{
+  display:flex;flex-direction:column;justify-content:center;
+  min-width:92px;padding:6px 11px;border-radius:10px;
+  border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.08);
+  border-left:3.5px solid #38bdf8;
+}
+#modal360Student .sp-metric-pill.m-fees{border-left-color:#60a5fa;background:rgba(37,99,235,.22)}
+#modal360Student .sp-metric-pill.m-paid{border-left-color:#34d399;background:rgba(16,185,129,.20)}
+#modal360Student .sp-metric-pill.m-due{border-left-color:#fbbf24;background:rgba(245,158,11,.20)}
+#modal360Student .sp-metric-pill.m-att{border-left-color:#c084fc;background:rgba(139,92,246,.22)}
+#modal360Student .sp-metric-pill small{font-size:9.5px;font-weight:700;text-transform:uppercase;color:#cbd5e1;letter-spacing:.3px}
+#modal360Student .sp-metric-pill b{font-size:14.5px;font-weight:800;color:#fff;margin-top:1px;font-variant-numeric:tabular-nums}
+#modal360Student .sp-head-btn-pay{
+  background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;border:1px solid #4ade80;
+  border-radius:9px;padding:7px 13px;font-weight:800;font-size:12px;cursor:pointer;
+}
+#modal360Student .sp-head-btn-search{
+  background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.28);
+  border-radius:9px;padding:7px 11px;font-weight:700;font-size:12px;cursor:pointer;
+}
+#modal360Student .sp-head-btn-close{
+  background:rgba(239,68,68,.9);color:#fff;border:none;border-radius:9px;
+  width:34px;height:34px;font-size:17px;font-weight:800;cursor:pointer;display:grid;place-items:center;
+}
+#modal360Student .sp-head-btn-pay:hover,#modal360Student .sp-head-btn-search:hover,#modal360Student .sp-head-btn-close:hover{filter:brightness(1.1)}
+
+/* 2. Pill-shaped Navigation Tabs */
+#modal360Student .sp-tabs{
+  position:sticky;top:0;z-index:5;display:flex;gap:7px;flex-wrap:wrap;
+  padding:10px 16px;background:#f8fafc!important;border-bottom:1px solid #dbe4ef!important;
+  box-shadow:0 2px 6px rgba(15,23,42,.04);
+}
+#modal360Student .sp-tabs button{
+  background:#ffffff!important;color:#334155!important;border:1px solid #cbd5e1!important;
+  border-radius:999px!important;padding:7px 13px!important;font-weight:700!important;font-size:12px!important;
+  cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .14s ease;
+}
+#modal360Student .sp-tabs button:hover{
+  background:#eff6ff!important;border-color:#60a5fa!important;color:#1e3a8a!important;transform:translateY(-1px);
+}
+#modal360Student .sp-tabs button.active{
+  background:linear-gradient(135deg,#0f172a,#1e3a8a)!important;color:#ffffff!important;
+  border-color:#1e3a8a!important;box-shadow:0 4px 10px rgba(30,58,138,.28)!important;
+}
+#modal360Student .sp-tabs button[data-sp-tab="pocket"].active{
+  background:linear-gradient(135deg,#0f766e,#1e3a8a)!important;border-color:#0f766e!important;
+}
+#modal360Student .sp-content{padding:16px 18px 22px}
+
+/* 3. Left Profile Sidebar */
+#modal360Student .sp-bio-layout{
+  display:grid;grid-template-columns:230px minmax(280px,1fr) minmax(380px,1.45fr);gap:14px;align-items:start;
+}
+#modal360Student .sp-portrait{
+  background:#ffffff!important;border:1px solid #dbe4ef!important;border-radius:14px!important;
+  padding:16px 14px!important;box-shadow:0 4px 14px rgba(15,23,42,.06);
+  display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center;
+  border-top:4px solid #1e3a8a!important;
+}
+#modal360Student .sp-photo-frame{
+  width:138px;height:164px;border-radius:14px;padding:4px;
+  background:linear-gradient(145deg,#dbeafe,#f0fdf4);border:2px solid #93c5fd;
+  box-shadow:0 6px 14px rgba(30,58,138,.12);overflow:hidden;
+}
+#modal360Student .sp-photo-frame img,#modal360Student .sp-no-photo{
+  width:100%!important;height:100%!important;border-radius:10px!important;object-fit:cover;border:none!important;
+}
+#modal360Student .sp-no-photo{
+  display:grid;place-items:center;background:#eff6ff!important;color:#1e3a8a!important;font-weight:800;font-size:12px;
+}
+#modal360Student .sp-side-name{font-size:15px;font-weight:800;color:#0f172a;line-height:1.25}
+#modal360Student .sp-side-sub{font-size:11.5px;color:#475569;font-weight:600}
+#modal360Student .sp-side-badge{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 10px;border-radius:999px;
+  font-size:11px;font-weight:800;background:#dcfce7;color:#166534;border:1px solid #86efac;
+}
+#modal360Student .sp-side-badge.bad{background:#fee2e2;color:#991b1b;border-color:#fca5a5}
+#modal360Student .sp-side-badge.warn{background:#fef3c7;color:#92400e;border-color:#fcd34d}
+#modal360Student .sp-side-actions{width:100%;display:grid;gap:7px;margin-top:6px;padding-top:10px;border-top:1px solid #e2e8f0}
+#modal360Student .sp-side-btn{
+  width:100%;padding:8px 11px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;gap:7px;border:1.5px solid transparent;
+  transition:all .14s ease;
+}
+#modal360Student .sp-side-btn:hover{filter:brightness(1.06);transform:translateY(-1px)}
+#modal360Student .sp-side-btn.sb-photo{background:#eff6ff;color:#1e3a8a;border-color:#93c5fd}
+#modal360Student .sp-side-btn.sb-id{background:#0f172a;color:#ffffff}
+#modal360Student .sp-side-btn.sb-sms{background:#0f766e;color:#ffffff}
+#modal360Student .sp-side-btn.sb-ledger{background:#4338ca;color:#ffffff}
+
+/* 4. Main Content Cards with Tinted Accents */
+#modal360Student .sp-panel{
+  background:#ffffff!important;border:1px solid #dbe4ef!important;border-radius:13px!important;
+  padding:13px 14px!important;margin-bottom:12px!important;
+  box-shadow:0 3px 10px rgba(15,23,42,.04);border-top:3.5px solid #2563eb!important;
+}
+#modal360Student .sp-panel h3{
+  font-size:13.5px!important;font-weight:800!important;color:#0f172a!important;
+  margin:0 0 10px!important;padding-bottom:7px!important;border-bottom:1px solid #e2e8f0!important;
+  display:flex;align-items:center;gap:7px;
+}
+#modal360Student .sp-card-blue{border-top-color:#2563eb!important}
+#modal360Student .sp-card-blue .sp-field{background:#eff6ff!important;border-color:#bfdbfe!important}
+#modal360Student .sp-card-green{border-top-color:#16a34a!important}
+#modal360Student .sp-card-green .sp-field{background:#f0fdf4!important;border-color:#bbf7d0!important}
+#modal360Student .sp-card-amber{border-top-color:#d97706!important}
+#modal360Student .sp-card-amber .sp-field{background:#fffbeb!important;border-color:#fde68a!important}
+#modal360Student .sp-card-indigo{border-top-color:#4338ca!important}
+#modal360Student .sp-card-indigo .sp-field{background:#eef2ff!important;border-color:#c7d2fe!important}
+#modal360Student .sp-card-violet{border-top-color:#7c3aed!important}
+#modal360Student .sp-card-violet .sp-field{background:#f5f3ff!important;border-color:#ddd6fe!important}
+#modal360Student .sp-card-teal{border-top-color:#0f766e!important}
+#modal360Student .sp-card-teal .sp-field{background:#f0fdfa!important;border-color:#99f6e4!important}
+#modal360Student .sp-fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+#modal360Student .sp-field{border:1px solid #cbd5e1;border-radius:8px;padding:8px 10px;overflow-wrap:anywhere}
+#modal360Student .sp-field small{font-size:10px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.25px}
+#modal360Student .sp-field b{font-size:12.5px;font-weight:700;color:#0f172a;margin-top:3px}
+
+/* 5. Bottom Action Bar */
+#modal360Student .sp-actions{
+  display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;
+  margin-top:14px;padding:12px 16px;background:#ffffff;border:1px solid #dbe4ef;border-radius:12px;
+  box-shadow:0 3px 10px rgba(15,23,42,.05);
+}
+#modal360Student .sp-actions .btn{border-radius:9px;padding:8px 16px;font-weight:700;font-size:12.5px}
+
+/* ================= POCKET MONEY — CAMPUS WALLET REDESIGN ================= */
+#modal360Student .cw-top-grid{
+  display:grid;grid-template-columns:minmax(290px,1.25fr) minmax(240px,1fr) minmax(220px,.82fr);
+  gap:14px;margin-bottom:16px;align-items:stretch;
+}
+/* Virtual Campus Wallet Card */
+#modal360Student .cw-vcard{
+  position:relative;overflow:hidden;border-radius:16px;padding:18px 20px;color:#ffffff;
+  background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 58%,#0f766e 100%);
+  box-shadow:0 16px 34px rgba(15,23,42,.34);display:flex;flex-direction:column;justify-content:space-between;min-height:208px;
+}
+#modal360Student .cw-vcard::before{
+  content:"";position:absolute;top:-55px;right:-40px;width:190px;height:190px;border-radius:50%;
+  background:radial-gradient(circle,rgba(56,189,248,.28),transparent 70%);pointer-events:none;
+}
+#modal360Student .cw-vcard::after{
+  content:"";position:absolute;bottom:-60px;left:-35px;width:170px;height:170px;border-radius:50%;
+  background:radial-gradient(circle,rgba(16,185,129,.25),transparent 70%);pointer-events:none;
+}
+#modal360Student .cw-vc-top{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#modal360Student .cw-vc-brand{font-size:10.5px;font-weight:800;letter-spacing:.9px;color:#bae6fd;text-transform:uppercase}
+#modal360Student .cw-vc-status{
+  padding:2.5px 10px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.5px;
+  background:rgba(34,197,94,.25);color:#bbf7d0;border:1px solid rgba(134,239,172,.55);
+}
+#modal360Student .cw-vc-icons{position:relative;z-index:1;display:flex;align-items:center;gap:10px;margin:10px 0 4px}
+#modal360Student .cw-chip{
+  width:38px;height:28px;border-radius:6px;background:linear-gradient(135deg,#fde68a,#f59e0b);
+  border:1px solid rgba(255,255,255,.45);display:grid;place-items:center;box-shadow:inset 0 0 4px rgba(0,0,0,.22);
+}
+#modal360Student .cw-bal-wrap{position:relative;z-index:1;margin:8px 0 12px}
+#modal360Student .cw-bal-wrap small{display:block;font-size:10px;letter-spacing:.8px;color:#cbd5e1;font-weight:700;text-transform:uppercase}
+#modal360Student .cw-bal-wrap b{display:block;font-size:30px;font-weight:900;letter-spacing:.3px;line-height:1.15;color:#ffffff;font-variant-numeric:tabular-nums}
+#modal360Student .cw-vc-foot{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:flex-end;gap:10px;border-top:1px solid rgba(255,255,255,.15);padding-top:9px}
+#modal360Student .cw-vc-holder b{display:block;font-size:13.5px;font-weight:800;letter-spacing:.4px;color:#ffffff}
+#modal360Student .cw-vc-holder small{display:block;font-size:10.5px;color:#cbd5e1;margin-top:1px}
+/* Center Summary Stat Cards */
+#modal360Student .cw-stats-col{display:grid;gap:10px;align-content:stretch}
+#modal360Student .cw-stat-card{
+  background:#ffffff;border:1px solid #dbe4ef;border-radius:12px;padding:12px 14px;
+  display:flex;align-items:center;gap:12px;box-shadow:0 3px 10px rgba(15,23,42,.04);
+}
+#modal360Student .cw-stat-ico{
+  width:42px;height:42px;border-radius:11px;display:grid;place-items:center;font-size:19px;font-weight:900;flex-shrink:0;
+}
+#modal360Student .cw-stat-card.st-cr{background:linear-gradient(135deg,#f0fdf4,#ffffff);border-color:#bbf7d0;border-left:4px solid #16a34a}
+#modal360Student .cw-stat-card.st-cr .cw-stat-ico{background:#dcfce7;color:#15803d}
+#modal360Student .cw-stat-card.st-dr{background:linear-gradient(135deg,#fef2f2,#ffffff);border-color:#fecaca;border-left:4px solid #dc2626}
+#modal360Student .cw-stat-card.st-dr .cw-stat-ico{background:#fee2e2;color:#b91c1c}
+#modal360Student .cw-stat-card.st-bal{background:linear-gradient(135deg,#eff6ff,#ffffff);border-color:#bfdbfe;border-left:4px solid #2563eb}
+#modal360Student .cw-stat-card.st-bal .cw-stat-ico{background:#dbeafe;color:#1d4ed8}
+#modal360Student .cw-stat-card small{display:block;font-size:10.5px;font-weight:700;color:#475569;text-transform:uppercase;letter-spacing:.25px}
+#modal360Student .cw-stat-card b{display:block;font-size:19px;font-weight:900;color:#0f172a;margin-top:2px;font-variant-numeric:tabular-nums}
+#modal360Student .cw-stat-card.st-cr b{color:#15803d}
+#modal360Student .cw-stat-card.st-dr b{color:#b91c1c}
+#modal360Student .cw-stat-card.st-bal b{color:#1e3a8a}
+/* Right Action Buttons Panel (STRICTLY 2 BUTTONS) */
+#modal360Student .cw-actions-panel{
+  background:#ffffff;border:1px solid #dbe4ef;border-radius:14px;padding:16px;
+  display:flex;flex-direction:column;justify-content:center;gap:12px;
+  box-shadow:0 3px 10px rgba(15,23,42,.04);border-top:4px solid #0f766e;
+}
+#modal360Student .cw-actions-panel h4{margin:0;font-size:12px;font-weight:800;text-transform:uppercase;color:#475569;letter-spacing:.4px}
+#modal360Student .cw-btn-add{
+  width:100%;padding:13px 16px;border-radius:11px;border:none;cursor:pointer;
+  background:linear-gradient(135deg,#16a34a,#15803d);color:#fff;
+  font-size:14px;font-weight:800;box-shadow:0 6px 16px rgba(22,163,74,.28);
+  display:flex;align-items:center;justify-content:center;gap:8px;transition:all .14s ease;
+}
+#modal360Student .cw-btn-add:hover{filter:brightness(1.07);transform:translateY(-1px)}
+#modal360Student .cw-btn-dl{
+  width:100%;padding:12px 16px;border-radius:11px;cursor:pointer;
+  background:#f8fafc;color:#0f172a;border:1.5px solid #cbd5e1;
+  font-size:13.5px;font-weight:800;display:flex;align-items:center;justify-content:center;gap:8px;transition:all .14s ease;
+}
+#modal360Student .cw-btn-dl:hover{background:#eff6ff;border-color:#2563eb;color:#1e3a8a}
+/* Wallet Transaction Filters & Table */
+#modal360Student .cw-filter-bar{
+  display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;
+}
+#modal360Student .cw-filter-bar input,#modal360Student .cw-filter-bar select{
+  padding:7px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px;background:#f8fafc;color:#0f172a;width:auto;
+}
+#modal360Student .cw-tx-badge{
+  display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:999px;font-size:10.5px;font-weight:800;
+}
+#modal360Student .cw-tx-badge.cr{background:#dcfce7;color:#166534;border:1px solid #86efac}
+#modal360Student .cw-tx-badge.dr{background:#fee2e2;color:#991b1b;border:1px solid #fca5a5}
+/* Add Fund Centered Dialog */
+dialog.cw-fund-dialog{
+  border:none;padding:0;margin:0;background:transparent;max-width:none;max-height:none;width:100vw;height:100vh;z-index:999990;
+}
+dialog.cw-fund-dialog:not([open]){display:none!important}
+dialog.cw-fund-dialog[open]{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;
+  background:rgba(15,23,42,.58);backdrop-filter:blur(4px);
+}
+dialog.cw-fund-dialog::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
+.cw-fund-card{
+  width:min(440px,95vw);background:#fff;border-radius:14px;overflow:hidden;border:1px solid #cbd5e1;
+  box-shadow:0 28px 64px rgba(2,6,23,.45);font-family:'Segoe UI',system-ui,sans-serif;
+}
+.cw-fund-head{
+  background:linear-gradient(110deg,#0f172a,#0f766e);color:#fff;padding:14px 18px;
+  display:flex;align-items:center;justify-content:space-between;
+}
+.cw-fund-head h3{margin:0;font-size:15.5px;font-weight:800;color:#fff}
+.cw-fund-body{padding:16px 18px;display:grid;gap:11px}
+.cw-fund-body label{display:block;font-size:11.5px;font-weight:700;color:#475569;margin-bottom:4px}
+.cw-fund-body input,.cw-fund-body select{
+  width:100%;padding:9px 11px;border:1.5px solid #cbd5e1;border-radius:8px;font-size:13.5px;color:#0f172a;background:#f8fafc;
+}
+.cw-fund-body input:focus,.cw-fund-body select:focus{outline:none;border-color:#0f766e;background:#fff}
+.cw-fund-foot{
+  padding:12px 18px;background:#f8fafc;border-top:1px solid #e2e8f0;
+  display:flex;justify-content:flex-end;gap:8px;
+}
+@media(max-width:1050px){
+  #modal360Student .cw-top-grid{grid-template-columns:1fr 1fr}
+  #modal360Student .cw-actions-panel{grid-column:1/-1;flex-direction:row;align-items:center;flex-wrap:wrap}
+  #modal360Student .cw-actions-panel h4{width:100%}
+  #modal360Student .cw-btn-add,#modal360Student .cw-btn-dl{flex:1;min-width:180px}
+}
+@media(max-width:860px){
+  #modal360Student .sp-bio-layout{grid-template-columns:1fr}
+  #modal360Student .cw-top-grid{grid-template-columns:1fr}
+  #modal360Student .sp-head-stats{display:none}
+}
+body.dark-blue-theme #modal360Student .sp-tabs{background:#111827!important;border-bottom-color:#263244!important}
+body.dark-blue-theme #modal360Student .sp-tabs button{background:#1e293b!important;color:#cbd5e1!important;border-color:#334155!important}
+body.dark-blue-theme #modal360Student .sp-portrait,
+body.dark-blue-theme #modal360Student .sp-panel,
+body.dark-blue-theme #modal360Student .sp-actions,
+body.dark-blue-theme #modal360Student .cw-stat-card,
+body.dark-blue-theme #modal360Student .cw-actions-panel{background:#172030!important;border-color:#2c3a50!important;color:#e2e8f0!important}
+body.dark-blue-theme #modal360Student .sp-panel h3,
+body.dark-blue-theme #modal360Student .sp-side-name,
+body.dark-blue-theme #modal360Student .sp-field b,
+body.dark-blue-theme #modal360Student .cw-stat-card b{color:#f1f5f9!important}
+body.dark-blue-theme #modal360Student .sp-field{background:#1e293b!important;border-color:#334155!important}
+body.dark-blue-theme #modal360Student .sp-field small,
+body.dark-blue-theme #modal360Student .cw-stat-card small{color:#94a3b8!important}
+body.dark-blue-theme #modal360Student .cw-btn-dl{background:#1e293b;color:#f1f5f9;border-color:#475569}
+
+
 </style>
 <style>#sei-results[hidden]{display:none!important}</style>
 <!-- LOCAL QR -->
@@ -11030,11 +11336,17 @@ window.addEventListener("DOMContentLoaded",()=>{
 (()=>{
  const modal=$("modal360Student"),body=$("m360Body"),head=modal.querySelector(".modal-head");
  let current=null,view="bio";
- const tabs=[["bio","Student bio"],["fees","Fees & payments"],["library","Library & books"],["marks","Mark entry"],["subjects","Assign subjects"],["attendance","Attendance"],["certificates","Certificates"],["store","Store purchases"],["pocket","Pocket money"],["messages","Messages"],["documents","Documents"]];
+ const tabs=[
+   ["bio","👤 Student Bio"],["fees","💳 Fees & Payments"],["library","📚 Library & Books"],
+   ["marks","📝 Mark Entry"],["subjects","📖 Assign Subjects"],["attendance","📅 Attendance"],
+   ["certificates","📜 Certificates"],["store","🛍️ Store Purchases"],["pocket","👛 Pocket money"],
+   ["messages","💬 Messages"],["documents","🗂️ Documents"]
+ ];
  const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
+ const money2=n=>"₹"+Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
  const value=v=>v===undefined||v===null||v===""?"—":esc(v);
  const fields=(pairs)=>`<div class="sp-fields">${pairs.map(([label,v])=>`<div class="sp-field"><small>${esc(label)}</small><b>${value(v)}</b></div>`).join("")}</div>`;
- const panel=(title,content)=>`<section class="sp-panel"><h3>${esc(title)}</h3>${content}</section>`;
+ const panel=(title,content,cls="")=>`<section class="sp-panel ${cls}"><h3>${esc(title)}</h3>${content}</section>`;
  function records(list,cols){
    if(!list.length)return '<p class="sp-empty">No records available for this student.</p>';
    return `<div class="sp-table"><table><thead><tr>${cols.map(c=>`<th>${esc(c)}</th>`).join("")}</tr></thead><tbody>${list.map(r=>`<tr>${cols.map(c=>`<td>${value(r[c])}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
@@ -11047,57 +11359,336 @@ window.addEventListener("DOMContentLoaded",()=>{
    const total=alloc.reduce((n,r)=>n+Number(r.Amount||0),0),paid=fees.reduce((n,r)=>n+Number(r["Paid (₹)"]||0),0),discount=fees.reduce((n,r)=>n+Number(r["Discount (₹)"]||0),0);
    return {get,fees,allFees,alloc,total,paid,due:Math.max(0,total-paid-discount),att:get("attendance"),subs:get("student_subjects")};
  }
+ function walletSummary(rows){
+   const sorted=(rows||[]).slice();
+   let added=0,spent=0;
+   sorted.forEach(r=>{
+     const t=String(r.Type||"").trim().toUpperCase(),a=Number(r["Amount (₹)"]||0);
+     if(t==="CREDIT")added+=a;else if(t==="DEBIT")spent+=a;
+   });
+   const bal=sorted.length&&sorted[sorted.length-1]["Balance After (₹)"]!==undefined&&sorted[sorted.length-1]["Balance After (₹)"]!==""
+     ?Number(sorted[sorted.length-1]["Balance After (₹)"]||0):Math.max(0,added-spent);
+   return {added,spent,bal,sorted};
+ }
+ function printSingleStudentIdCard(s){
+   if(!s)return;
+   if(typeof licHasFeature==="function"&&!licHasFeature("allow_print")){
+     return window.showCenterMessage({type:"error",title:"Access Restricted",message:"Print feature aapke current plan me disabled hai."});
+   }
+   const orient=$("idcOrient")?.value||"portrait";
+   const color=$("idcTheme")?.value||"#1e3a8a";
+   const valid=$("idcValidTxt")?.value||("Valid: "+stuSess(s));
+   const cardHtml=buildSingleIdCardHtml(s,"students",orient,color,valid,true,true);
+   const w=window.open("","_blank","width=760,height=620");
+   if(!w)return window.showCenterMessage({type:"warning",title:"Popup Blocked",message:"Browser me print popup allow karein."});
+   w.document.write(`<!doctype html><html><head><title>ID Card — ${esc(s["Student Name"])}</title><style>@page{size:A4 portrait;margin:12mm}body{font-family:'Segoe UI',sans-serif;margin:0;padding:18px;display:flex;gap:14px;flex-wrap:wrap;justify-content:center;background:#f8fafc}.idcard-box{border:1.5px solid #334155;border-radius:8px;overflow:hidden;background:#fff;color:#0f172a;display:flex;flex-direction:column}.idcard-box.portrait{width:54mm;height:85mm}.idcard-box.landscape{width:86mm;height:54mm}@media print{body{background:#fff;padding:0}}</style></head><body>${cardHtml}<script>setTimeout(()=>window.print(),250);<\/script></body></html>`);
+   w.document.close();
+ }
+ async function sendStudentQuickSms(s){
+   const mob=cleanIndianMobile(s["Mobile No"]||s["Alternate Mobile"]||"");
+   if(!mob)return window.showCenterMessage({type:"warning",title:"Mobile Number Missing",message:"Is student ke profile me 10-digit parent mobile number nahi hai."});
+   const msg=await window.showCenterPrompt(
+     `Student: ${s["Student Name"]} (${s["Class"]})\nMobile: +91-${mob}\n\nMessage likhein (WhatsApp par send hoga):`,
+     `Dear Parent, this is an update from ${DB.school?.["School Name"]||"School"} regarding ${s["Student Name"]} (${s["Admission No"]}).`,
+     "Send SMS / WhatsApp",
+     {type:"info",confirmText:"Send WhatsApp",cancelText:"Cancel"}
+   );
+   if(!msg||!msg.trim())return;
+   window.open(`https://wa.me/91${mob}?text=${encodeURIComponent(msg.trim())}`,"_blank");
+   window.showCenterMessage({type:"success",title:"Message Window Opened",message:`+91-${mob} ke liye WhatsApp message open kar diya gaya hai.`});
+ }
+ function openCampusAddFundModal(s,onDone){
+   let dlg=document.getElementById("cwAddFundDialog");
+   if(!dlg){
+     dlg=document.createElement("dialog");
+     dlg.id="cwAddFundDialog";
+     dlg.className="cw-fund-dialog";
+     dlg.innerHTML=`<div class="cw-fund-card" role="document">
+       <div class="cw-fund-head"><h3>➕ Add Fund to Campus Wallet</h3><button type="button" id="cwFundClose" style="background:rgba(255,255,255,.18);border:none;color:#fff;width:28px;height:28px;border-radius:7px;cursor:pointer;font-weight:800">×</button></div>
+       <form id="cwFundForm">
+         <div class="cw-fund-body">
+           <div id="cwFundStuInfo" style="background:#f0fdfa;border:1px solid #99f6e4;padding:8px 11px;border-radius:8px;font-size:12px;color:#115e59;font-weight:700"></div>
+           <div><label>Amount to Add (₹) *</label><input id="cwFundAmt" type="number" min="1" step="0.01" placeholder="e.g. 500" required></div>
+           <div><label>Deposit Mode / Category</label><select id="cwFundMode"><option value="Cash Deposit">Cash Deposit</option><option value="UPI / PhonePe">UPI / PhonePe</option><option value="Bank Transfer">Bank Transfer</option><option value="Parent Top-up">Parent Top-up</option></select></div>
+           <div><label>Notes / Remarks (Optional)</label><input id="cwFundNotes" placeholder="e.g. Deposited by Father / Monthly Pocket Money"></div>
+         </div>
+         <div class="cw-fund-foot">
+           <button type="button" class="btn btn-out" id="cwFundCancel">Cancel</button>
+           <button type="submit" class="btn btn-ok" id="cwFundSubmit">✅ Credit Wallet</button>
+         </div>
+       </form>
+     </div>`;
+     document.body.appendChild(dlg);
+   }
+   const info=dlg.querySelector("#cwFundStuInfo"),amtEl=dlg.querySelector("#cwFundAmt"),modeEl=dlg.querySelector("#cwFundMode"),notesEl=dlg.querySelector("#cwFundNotes"),subBtn=dlg.querySelector("#cwFundSubmit");
+   info.textContent=`${s["Student Name"]} · ${s["Admission No"]} · Class ${s.Class}`;
+   amtEl.value="";notesEl.value="";modeEl.value="Cash Deposit";subBtn.disabled=false;
+   const close=()=>{if(dlg.open)try{dlg.close();}catch(_){}};
+   dlg.querySelector("#cwFundClose").onclick=close;
+   dlg.querySelector("#cwFundCancel").onclick=close;
+   dlg.oncancel=e=>{e.preventDefault();close();};
+   dlg.querySelector("#cwFundForm").onsubmit=async e=>{
+     e.preventDefault();
+     const amt=Number(amtEl.value||0);
+     if(!isFinite(amt)||amt<=0){
+       return window.showCenterMessage({type:"warning",title:"Invalid Amount",message:"Kripya ₹0 se zyada amount enter karein."});
+     }
+     subBtn.disabled=true;
+     try{
+       const adm=String(s["Admission No"]||"");
+       const res=await apiPost({
+         action:"save_pocket_money",
+         school_id:DB.school_id,
+         entry:{
+           admission_no:adm,
+           student_name:s["Student Name"],
+           class_name:s.Class,
+           tx_type:"CREDIT",
+           amount:amt,
+           category:modeEl.value,
+           item:"Wallet Top-up ("+modeEl.value+")",
+           notes:notesEl.value.trim()
+         }
+       });
+       if(!res.success){
+         return window.showCenterMessage({type:"error",title:"Add Fund Failed",message:res.error||"Unable to credit wallet."});
+       }
+       if(res.entry){if(!Array.isArray(DB.pocket_money))DB.pocket_money=[];DB.pocket_money.push(res.entry);}
+       close();
+       if(typeof onDone==="function")onDone();
+       if(typeof renderOps==="function")try{renderOps();}catch(_){}
+       const newBal=Number(res.balance_after??0);
+       const mob=cleanIndianMobile(s["Mobile No"]||s["Alternate Mobile"]||"");
+       window.showCenterMessage({
+         type:"success",
+         title:"Funds Added Successfully",
+         message:`Credited: ${money2(amt)}\nStudent: ${s["Student Name"]}\nUpdated Wallet Balance: ${money2(newBal)}`,
+         extraText:mob?"📲 WhatsApp Parent":undefined,
+         onExtra:mob?()=>openParentWalletWhatsApp({stu:s,amount:amt,balanceAfter:newBal,txType:"CREDIT",itemsText:"Campus Wallet Top-up ("+modeEl.value+")",date:todayIso()}):undefined
+       });
+     }catch(err){
+       window.showCenterMessage({type:"error",title:"Network Error",message:err.message});
+     }finally{subBtn.disabled=false;}
+   };
+   if(typeof dlg.showModal==="function")dlg.showModal();else dlg.setAttribute("open","");
+   setTimeout(()=>amtEl.focus(),20);
+ }
+ function downloadWalletStatement(s,rows){
+   if(!rows.length){
+     return window.showCenterMessage({type:"info",title:"No Transactions",message:"Is student ke Campus Wallet me abhi koi transaction nahi hai."});
+   }
+   const adm=String(s["Admission No"]||""),sum=walletSummary(rows);
+   window.showCenterMessage({
+     type:"confirm",
+     title:"Download Wallet Statement",
+     message:`Student: ${s["Student Name"]} (${adm})\nTransactions: ${rows.length}\nCurrent Balance: ${money2(sum.bal)}\n\nPrintable PDF Statement kholein ya CSV Excel download karein?`,
+     confirmText:"🖨️ Print / Save PDF",
+     cancelText:"Cancel",
+     extraText:"📥 Download CSV",
+     onExtra:()=>{
+       const hdr=["TX ID","Date","Type","Amount","Balance After","Category","Item","Notes"];
+       const csv=[hdr.join(","),...rows.map(r=>[r["TX ID"],r.Date,r.Type,r["Amount (₹)"],r["Balance After (₹)"],r.Category||"",r.Item||"",r.Notes||""].map(x=>`"${String(x??"").replace(/"/g,'""')}"`).join(","))].join("\r\n");
+       const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob);
+       const a=document.createElement("a");a.href=url;a.download=`Campus_Wallet_${adm}.csv`;document.body.appendChild(a);a.click();a.remove();
+       setTimeout(()=>URL.revokeObjectURL(url),1500);
+       window.showCenterMessage({type:"success",title:"Statement Downloaded",message:`Campus_Wallet_${adm}.csv download ho gaya hai.`});
+     },
+     onConfirm:()=>{
+       if(typeof licHasFeature==="function"&&!licHasFeature("allow_print")){
+         return window.showCenterMessage({type:"error",title:"Access Restricted",message:"Print feature aapke current plan me disabled hai."});
+       }
+       const w=window.open("","_blank","width=860,height=700");
+       if(!w)return window.showCenterMessage({type:"warning",title:"Popup Blocked",message:"Browser me print popup allow karein."});
+       w.document.write(`<!doctype html><html><head><title>Campus Wallet Statement — ${esc(adm)}</title><style>@page{size:A4 portrait;margin:10mm}body{font-family:'Segoe UI',Arial,sans-serif;padding:14px;color:#0f172a}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}th,td{border:1px solid #94a3b8;padding:6px 8px;text-align:left}th{background:#e2e8f0}.sum{display:flex;gap:14px;margin:10px 0;font-size:12.5px}.sum div{border:1px solid #cbd5e1;padding:7px 12px;border-radius:6px;background:#f8fafc}</style></head><body>${brandHdrHtml()}<h3 style="text-align:center;color:#0f172a;text-decoration:underline;margin:8px 0">CAMPUS WALLET — POCKET MONEY STATEMENT</h3><p style="font-size:12.5px"><b>Student:</b> ${esc(s["Student Name"])} (${esc(adm)}) &nbsp;|&nbsp; <b>Class:</b> ${esc(s.Class)} (${esc(stuStream(s))}) &nbsp;|&nbsp; <b>Session:</b> ${esc(stuSess(s))}</p><div class="sum"><div>Total Added (Credit): <b style="color:#15803d">${money2(sum.added)}</b></div><div>Total Spent (Debit): <b style="color:#b91c1c">${money2(sum.spent)}</b></div><div>Available Balance: <b style="color:#1e3a8a">${money2(sum.bal)}</b></div></div><table><thead><tr><th>TX ID</th><th>Date</th><th>Type</th><th>Amount (₹)</th><th>Balance After (₹)</th><th>Notes / Particulars</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r["TX ID"])}</b></td><td>${esc(r.Date)}</td><td><b>${esc(r.Type)}</b></td><td>${money2(r["Amount (₹)"])}</td><td><b>${money2(r["Balance After (₹)"])}</b></td><td>${esc([r.Category,r.Item,r.Notes].filter(Boolean).join(" · ")||"—")}</td></tr>`).join("")}</tbody></table><script>window.print();<\/script></body></html>`);
+       w.document.close();
+     }
+   });
+ }
+ function renderCampusWalletTab(host,s,rows){
+   const adm=String(s["Admission No"]||""),sum=walletSummary(rows);
+   const holder=String(s["Student Name"]||"STUDENT").toUpperCase();
+   const stBadge=stuStatus(s)==="Active"?"ACTIVE":String(stuStatus(s)||"ACTIVE").toUpperCase();
+   const chipSvg=`<svg width="24" height="18" viewBox="0 0 24 18" fill="none"><rect x="1" y="1" width="22" height="16" rx="2.5" stroke="#78350f" stroke-width="1.3"/><path d="M1 6h22M1 12h22M8 1v16M16 1v16" stroke="#78350f" stroke-width="1.1"/></svg>`;
+   const waveSvg=`<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="rgba(255,255,255,.78)" stroke-width="2" stroke-linecap="round"><path d="M8.5 8.5a5 5 0 0 1 0 7"/><path d="M12 5.5a9 9 0 0 1 0 13"/><path d="M15.5 2.5a13 13 0 0 1 0 19"/></svg>`;
+   host.innerHTML=`
+     <div class="cw-top-grid">
+       <div class="cw-vcard">
+         <div class="cw-vc-top">
+           <span class="cw-vc-brand">CAMPUS WALLET • STUDENT POCKET MONEY</span>
+           <span class="cw-vc-status">● ${esc(stBadge)}</span>
+         </div>
+         <div class="cw-vc-icons"><span class="cw-chip">${chipSvg}</span>${waveSvg}</div>
+         <div class="cw-bal-wrap">
+           <small>Available Balance</small>
+           <b>${money2(sum.bal)}</b>
+         </div>
+         <div class="cw-vc-foot">
+           <div class="cw-vc-holder">
+             <b>${esc(holder)}</b>
+             <small>ID: ${esc(adm)} · Class ${esc(s.Class)}${s.Section?"-"+esc(s.Section):""}</small>
+           </div>
+           <div style="font-size:10px;color:#bae6fd;font-weight:800;letter-spacing:.6px">INSTANT<br>PAY</div>
+         </div>
+       </div>
+       <div class="cw-stats-col">
+         <div class="cw-stat-card st-cr">
+           <div class="cw-stat-ico">↓</div>
+           <div><small>Total Money Added (Credit)</small><b>${money2(sum.added)}</b></div>
+         </div>
+         <div class="cw-stat-card st-dr">
+           <div class="cw-stat-ico">↑</div>
+           <div><small>Total Spent (Debit)</small><b>${money2(sum.spent)}</b></div>
+         </div>
+         <div class="cw-stat-card st-bal">
+           <div class="cw-stat-ico">💳</div>
+           <div><small>Current Wallet Balance</small><b>${money2(sum.bal)}</b></div>
+         </div>
+       </div>
+       <div class="cw-actions-panel">
+         <h4>Wallet Actions</h4>
+         <button type="button" class="cw-btn-add" id="cwBtnAddFund">➕ Add Fund</button>
+         <button type="button" class="cw-btn-dl" id="cwBtnDownloadStmt">📥 Download Statement</button>
+       </div>
+     </div>
+     <section class="sp-panel sp-card-teal">
+       <h3>📒 Campus Wallet Transaction History <span style="margin-left:auto;font-size:11.5px;color:#64748b;font-weight:700" id="cwTxCount">${rows.length} transactions</span></h3>
+       <div class="cw-filter-bar">
+         <input type="search" id="cwSearch" placeholder="Search TX ID, notes, item…" style="min-width:190px">
+         <select id="cwTypeFilter"><option value="ALL">All Types</option><option value="CREDIT">CREDIT Only</option><option value="DEBIT">DEBIT Only</option></select>
+         <input type="date" id="cwDateFrom" title="From Date">
+         <input type="date" id="cwDateTo" title="To Date">
+         <button type="button" class="btn btn-out btn-sm" id="cwClearFilters">↺ Clear</button>
+       </div>
+       <div class="sp-table">
+         <table>
+           <thead><tr><th>TX ID</th><th>Date</th><th>Type</th><th>Amount (₹)</th><th>Balance After (₹)</th><th>Notes</th></tr></thead>
+           <tbody id="cwTxBody"></tbody>
+         </table>
+       </div>
+     </section>
+   `;
+   const txBody=host.querySelector("#cwTxBody"),txCnt=host.querySelector("#cwTxCount");
+   const qEl=host.querySelector("#cwSearch"),tpEl=host.querySelector("#cwTypeFilter"),dfEl=host.querySelector("#cwDateFrom"),dtEl=host.querySelector("#cwDateTo");
+   function drawTx(){
+     const q=(qEl.value||"").toLowerCase().trim(),tp=tpEl.value,df=dfEl.value,dt=dtEl.value;
+     const filt=rows.slice().reverse().filter(r=>{
+       const t=String(r.Type||"").trim().toUpperCase(),d=String(r.Date||"").slice(0,10);
+       if(tp!=="ALL"&&t!==tp)return false;
+       if(df&&d<df)return false;
+       if(dt&&d>dt)return false;
+       if(q&&![r["TX ID"],r.Date,r.Type,r.Category,r.Item,r.Notes].some(v=>String(v||"").toLowerCase().includes(q)))return false;
+       return true;
+     });
+     txCnt.textContent=filt.length+" transaction"+(filt.length===1?"":"s");
+     txBody.innerHTML=filt.map(r=>{
+       const isCr=String(r.Type||"").trim().toUpperCase()==="CREDIT";
+       const noteTxt=[r.Category,r.Item,r.Notes].filter(Boolean).join(" · ")||"—";
+       return `<tr>
+         <td><b>${value(r["TX ID"])}</b></td>
+         <td>${value(r.Date)}</td>
+         <td><span class="cw-tx-badge ${isCr?"cr":"dr"}">${isCr?"↓ CREDIT":"↑ DEBIT"}</span></td>
+         <td style="font-weight:800;color:${isCr?"#15803d":"#b91c1c"}">${isCr?"+":"−"}${money2(r["Amount (₹)"])}</td>
+         <td><b>${money2(r["Balance After (₹)"])}</b></td>
+         <td>${esc(noteTxt)}</td>
+       </tr>`;
+     }).join("")||'<tr><td colspan="6" style="text-align:center;color:#64748b;padding:18px">No wallet transactions found in selected filter.</td></tr>';
+   }
+   [qEl,tpEl,dfEl,dtEl].forEach(el=>el.addEventListener("input",drawTx));
+   host.querySelector("#cwClearFilters").onclick=()=>{qEl.value="";tpEl.value="ALL";dfEl.value="";dtEl.value="";drawTx();};
+   host.querySelector("#cwBtnAddFund").onclick=()=>openCampusAddFundModal(s,()=>render());
+   host.querySelector("#cwBtnDownloadStmt").onclick=()=>downloadWalletStatement(s,rows);
+   drawTx();
+ }
  function render(){
    if(!current)return;
    const s=current,d=data(),adm=String(s["Admission No"]||""),pct=d.att.length?Math.round(d.att.filter(a=>a.Status==="P").length/d.att.length*100):null;
-   head.innerHTML=`<div class="sp-head-person"><span class="sp-head-avatar">${s["Student Photo"]?`<img src="${esc(s["Student Photo"])}" alt="">`:esc(String(s["Student Name"]||"S").slice(0,2).toUpperCase())}</span><div><strong>${value(s["Student Name"])} · ${value(stuStatus(s))}</strong><small>Class ${value(s.Class)}-${value(s.Section)} · ${value(stuSess(s))} · ${value(adm)}</small></div></div>
-   <button type="button" class="btn btn-ok btn-sm" data-sp-header-pay>Pay fees</button>
-   <button type="button" class="btn btn-out btn-sm" data-sp-next-search>🔍 Next student search</button>
-   <div class="sp-head-stats"><span>Fees <b>${money(d.total)}</b></span><span>Paid <b>${money(d.paid)}</b></span><span>Due <b>${money(d.due)}</b></span><span>Attendance <b>${pct===null?"—":pct+"%"}</b></span></div>
-   <button type="button" class="btn btn-bad btn-sm" data-sp-close aria-label="Close profile">×</button>`;
+   const st=String(stuStatus(s)||"Active"),stCls=st==="Active"?"ok":st==="TC Issued"?"bad":"warn";
+   head.innerHTML=`<div class="sp-head-person">
+     <span class="sp-head-avatar">${s["Student Photo"]?`<img src="${esc(s["Student Photo"])}" alt="">`:esc(String(s["Student Name"]||"S").trim().split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase())}</span>
+     <div>
+       <div class="sp-head-name-row"><strong>${value(s["Student Name"])}</strong><span class="sp-status-dot ${stCls}">● ${value(st)}</span></div>
+       <small>Class ${value(s.Class)}${s.Section?"-"+esc(s.Section):""} · ${value(stuStream(s))} · Session ${value(stuSess(s))} · ID: ${value(adm)}</small>
+     </div>
+   </div>
+   <div class="sp-head-right">
+     <div class="sp-head-stats">
+       <span class="sp-metric-pill m-fees"><small>Total Fees</small><b>${money(d.total)}</b></span>
+       <span class="sp-metric-pill m-paid"><small>Paid</small><b>${money(d.paid)}</b></span>
+       <span class="sp-metric-pill m-due"><small>Due</small><b>${money(d.due)}</b></span>
+       <span class="sp-metric-pill m-att"><small>Attendance</small><b>${pct===null?"—":pct+"%"}</b></span>
+     </div>
+     <button type="button" class="sp-head-btn-pay" data-sp-header-pay>💳 Pay Fees</button>
+     <button type="button" class="sp-head-btn-search" data-sp-next-search>🔍 Next</button>
+     <button type="button" class="sp-head-btn-close" data-sp-close aria-label="Close profile">×</button>
+   </div>`;
    body.innerHTML=`<nav class="sp-tabs" aria-label="Student profile sections">${tabs.map(([id,label])=>`<button type="button" data-sp-tab="${id}" class="${id===view?"active":""}">${esc(label)}</button>`).join("")}</nav><div class="sp-content" id="sp-content"></div>`;
    head.querySelector("[data-sp-close]").onclick=()=>modal.classList.add("hidden");
    head.querySelector("[data-sp-next-search]").onclick=()=>{modal.classList.add("hidden");window.openStudent360Search();};
-   const pay=()=>{if(stuSess(s)!==normSess(DB.activeSession))return toast("Select this student's academic session first.");if(window.openOfficeFeeCollection)window.openOfficeFeeCollection(adm);};
+   const pay=()=>{if(stuSess(s)!==normSess(DB.activeSession))return window.showCenterMessage({type:"warning",title:"Session Mismatch",message:"Pehle top bar se is student ka academic session select karein."});if(window.openOfficeFeeCollection)window.openOfficeFeeCollection(adm);};
    head.querySelector("[data-sp-header-pay]").onclick=pay;
    body.querySelectorAll("[data-sp-tab]").forEach(b=>b.onclick=()=>{view=b.dataset.spTab;render();});
    const content=$("sp-content");
    if(view==="bio"){
-     const photo=s["Student Photo"]?`<img src="${esc(s["Student Photo"])}" alt="Student photo">`:'<div class="sp-no-photo">No photo</div>';
-     content.innerHTML=`<div class="sp-bio-layout"><aside class="sp-portrait">${photo}<b>${value(s["Student Name"])}</b><small>${value(adm)}</small><button type="button" class="btn btn-out btn-sm" data-sp-photo>Change photo</button></aside>
-     <div class="sp-bio-left">${panel("Personal details",fields([["Date of birth",s.DOB],["Gender",s.Gender],["Blood group",s["Blood Group"]],["Category",s.Category],["Religion",s.Religion],["Status",stuStatus(s)]]))}
-     ${panel("Parents & guardians",fields([["Father",s["Father Name"]],["Father occupation",s["Father Occupation"]],["Mother",s["Mother Name"]],["Mother occupation",s["Mother Occupation"]]]))}
-     ${panel("Contact & address",fields([["Mobile",s["Mobile No"]],["Alternate mobile",s["Alternate Mobile"]],["Address",[s.Address,s["Village/City"],s.District,s.State,s.PIN].filter(Boolean).join(", ")]]))}</div>
-     <div class="sp-bio-right">${panel("Academic enrollment",fields([["Class",s.Class],["Stream",stuStream(s)],["Section",s.Section],["Session",stuSess(s)],["Admission date",s["Date of Admission"]],["Previous school",s["Previous School"]],["Hostel",s["Hostel (Yes/No)"]],["Bus",s["Bus (Yes/No)"]],["Bus route",s["Bus Stop / Route"]]]))}
-     ${panel("Official identifiers",fields([["Admission no.",adm],["Roll no.",s["Roll No"]],["PEN",s["PEN No"]],["APAAR ID",s["APAAR ID"]],["Aadhaar",s["Aadhaar No"]],["Father Aadhaar",s["Father's Aadhaar No"]],["Mother Aadhaar",s["Mother's Aadhaar No"]]]))}
-     ${panel("Student app",fields([["User ID",s["Student App User ID"]||adm],["Enabled",s["Student App Enabled"]],["Disabled message",s["Student App Disabled Message"]]]))}
-     ${panel("Assigned curriculum",records(d.subs,["Subject Name","Subject Code","Max Marks","Pass Marks"]))}</div></div>
-     <div class="sp-actions"><button class="btn btn-out btn-sm" data-sp-edit>Edit profile</button><button class="btn btn-ok btn-sm" data-sp-pay>Collect fee</button><button class="btn btn-out btn-sm" data-sp-print>Print admission folio</button></div>`;
+     const photo=s["Student Photo"]?`<img src="${esc(s["Student Photo"])}" alt="Student photo">`:'<div class="sp-no-photo">NO PHOTO</div>';
+     content.innerHTML=`<div class="sp-bio-layout">
+       <aside class="sp-portrait">
+         <div class="sp-photo-frame">${photo}</div>
+         <div class="sp-side-name">${value(s["Student Name"])}</div>
+         <div class="sp-side-sub">${value(adm)} · Class ${value(s.Class)} (${value(stuStream(s))})</div>
+         <span class="sp-side-badge ${stCls==="ok"?"":stCls}">● ${value(st)}</span>
+         <div class="sp-side-actions">
+           <button type="button" class="sp-side-btn sb-photo" data-sp-photo>📷 Change Photo</button>
+           <button type="button" class="sp-side-btn sb-id" data-sp-idcard>🪪 Print ID Card</button>
+           <button type="button" class="sp-side-btn sb-sms" data-sp-sms>💬 Send SMS</button>
+           <button type="button" class="sp-side-btn sb-ledger" data-sp-ledger>📒 View Ledger</button>
+         </div>
+       </aside>
+       <div class="sp-bio-left">
+         ${panel("👤 Personal Details",fields([["Date of Birth",s.DOB],["Gender",s.Gender],["Blood Group",s["Blood Group"]],["Category",s.Category],["Religion",s.Religion],["Status",st]]),"sp-card-blue")}
+         ${panel("👨‍👩‍👧 Parents & Guardians",fields([["Father's Name",s["Father Name"]],["Father Occupation",s["Father Occupation"]],["Mother's Name",s["Mother Name"]],["Mother Occupation",s["Mother Occupation"]]]),"sp-card-green")}
+         ${panel("📍 Contact & Address",fields([["Mobile No",s["Mobile No"]],["Alternate Mobile",s["Alternate Mobile"]],["Address",[s.Address,s["Village/City"],s.District,s.State,s.PIN].filter(Boolean).join(", ")]]),"sp-card-amber")}
+       </div>
+       <div class="sp-bio-right">
+         ${panel("🎓 Academic Enrollment",fields([["Class",s.Class],["Stream",stuStream(s)],["Section",s.Section],["Session",stuSess(s)],["Admission Date",s["Date of Admission"]],["Previous School",s["Previous School"]],["Hostel",s["Hostel (Yes/No)"]],["Bus",s["Bus (Yes/No)"]],["Bus Route",s["Bus Stop / Route"]]]),"sp-card-indigo")}
+         ${panel("🪪 Official Identifiers",fields([["Admission No.",adm],["Roll No.",s["Roll No"]],["PEN No.",s["PEN No"]],["APAAR ID",s["APAAR ID"]],["Aadhaar No.",s["Aadhaar No"]],["Father Aadhaar",s["Father's Aadhaar No"]],["Mother Aadhaar",s["Mother's Aadhaar No"]]]),"sp-card-violet")}
+         ${panel("📱 Student App & Portal Access",fields([["User ID",s["Student App User ID"]||adm],["Portal Enabled",s["Student App Enabled"]||"Yes"],["Disabled Message",s["Student App Disabled Message"]]]),"sp-card-teal")}
+         ${panel("📚 Assigned Curriculum & Subjects",records(d.subs,["Subject Name","Subject Code","Max Marks","Pass Marks"]),"sp-card-blue")}
+       </div>
+     </div>
+     <div class="sp-actions">
+       <button class="btn btn-out" data-sp-edit>✏️ Edit Profile</button>
+       <button class="btn btn-ok" data-sp-pay>💳 Collect Fee</button>
+       <button class="btn" data-sp-print>🖨️ Print Admission Folio</button>
+     </div>`;
      content.querySelector("[data-sp-photo]").onclick=()=>triggerQuickStuPhoto(adm,stuSess(s));
+     content.querySelector("[data-sp-idcard]").onclick=()=>printSingleStudentIdCard(s);
+     content.querySelector("[data-sp-sms]").onclick=()=>sendStudentQuickSms(s);
+     content.querySelector("[data-sp-ledger]").onclick=()=>{view="fees";render();};
      content.querySelector("[data-sp-edit]").onclick=()=>{modal.classList.add("hidden");go("students");const old=CURRENT_STU_LIST;try{CURRENT_STU_LIST=[s];editStudentByIdx(0);}finally{CURRENT_STU_LIST=old;}};
      content.querySelector("[data-sp-pay]").onclick=pay;
      content.querySelector("[data-sp-print]").onclick=()=>printFolioSheetsForList([s]);
+   }else if(view==="pocket"){
+     renderCampusWalletTab(content,s,d.get("pocket_money"));
    }else{
      const views={
-       fees:()=>panel("Fee allocations",records(d.alloc,["Fee Head","Amount","Frequency"]))+panel("Payment history",d.allFees.length?`<div class="sp-table"><table><thead><tr><th>Receipt No</th><th>Date</th><th>Fee Head</th><th>Paid (₹)</th><th>Discount (₹)</th><th>Payment Mode</th><th>Status</th><th>Actions</th></tr></thead><tbody>${d.allFees.slice().reverse().map(r=>{const isC=String(r.Status||"")==="Cancelled";return `<tr style="${isC?"opacity:.6;text-decoration:line-through":""}"><td><b>${value(r["Receipt No"])}</b></td><td>${value(r.Date)}</td><td>${value(r["Fee Head"])}</td><td><b>${money(r["Paid (₹)"])}</b></td><td>${money(r["Discount (₹)"])}</td><td>${value(r["Payment Mode"])}</td><td>${value(r.Status)}</td><td style="white-space:nowrap">${isC?"Cancelled":`<button type="button" class="btn btn-out btn-sm" onclick="if(window.openOfficeFeeCollection)window.openOfficeFeeCollection('${esc(r["Admission No"])}','${esc(r["Receipt No"])}')">✏️ Edit</button> <button type="button" class="btn btn-bad btn-sm" onclick="cancelFeeReceiptByNo('${esc(r["Receipt No"])}','${esc(r["Academic Session"]||"")}').then(ok=>{if(ok&&typeof show360ModalForStudentObj==='function')show360ModalForStudentObj(DB.students.find(x=>String(x['Admission No'])==='${esc(r["Admission No"])}'));})">🚫 Cancel</button> <button type="button" class="btn btn-out btn-sm" onclick="printFeeReceiptByNo('${esc(r["Receipt No"])}')">🖨️ Print</button>`}</td></tr>`;}).join("")}</tbody></table></div>`:'<p class="sp-empty">No records available for this student.</p>'),
-       library:()=>panel("Library & books",records([...d.get("library_loans"),...d.get("library_issues")],["Book Name","Issue Date","Return Date","Status"])),
-       marks:()=>panel("Exam marks",records(d.get("exams"),["Exam Name","Subject","Max Marks","Theory Marks","Practical Marks","Marks Obtained","Grade","Result"])),
-       subjects:()=>panel("Assigned subjects",records(d.subs,["Subject Name","Subject Code","Max Marks","Pass Marks"])),
-       attendance:()=>panel("Attendance register",records(d.att,["Date","Status","Remarks"])),
-       certificates:()=>panel("Transfer / study certificates",records(d.get("tcs"),["TC No","Issue Date","Status"])),
-       store:()=>panel("Store purchases",records(d.get("store_sales"),["Invoice No","Date","Item Name","Quantity","Total Amount","Status"])),
-       pocket:()=>panel("Pocket money",records(d.get("pocket_money"),["TX ID","Date","Type","Amount (₹)","Balance After (₹)","Notes"])),
-       messages:()=>panel("Student messages",records((DB.notices||[]).filter(n=>String(n["Target Admission No"]||"")===adm),["Created At","Title","Message","Status"])),
-       documents:()=>panel("Student documents",fields([["PEN",s["PEN No"]],["APAAR ID",s["APAAR ID"]],["Previous school",s["Previous School"]]]))+panel("Certificate records",records(d.get("tcs"),["TC No","Issue Date","Status"]))
+       fees:()=>panel("Fee allocations",records(d.alloc,["Fee Head","Amount","Frequency"]),"sp-card-indigo")+panel("Payment history",d.allFees.length?`<div class="sp-table"><table><thead><tr><th>Receipt No</th><th>Date</th><th>Fee Head</th><th>Paid (₹)</th><th>Discount (₹)</th><th>Payment Mode</th><th>Status</th><th>Actions</th></tr></thead><tbody>${d.allFees.slice().reverse().map(r=>{const isC=String(r.Status||"")==="Cancelled";return `<tr style="${isC?"opacity:.6;text-decoration:line-through":""}"><td><b>${value(r["Receipt No"])}</b></td><td>${value(r.Date)}</td><td>${value(r["Fee Head"])}</td><td><b>${money(r["Paid (₹)"])}</b></td><td>${money(r["Discount (₹)"])}</td><td>${value(r["Payment Mode"])}</td><td>${value(r.Status)}</td><td style="white-space:nowrap">${isC?"Cancelled":`<button type="button" class="btn btn-out btn-sm" onclick="if(window.openOfficeFeeCollection)window.openOfficeFeeCollection('${esc(r["Admission No"])}','${esc(r["Receipt No"])}')">✏️ Edit</button> <button type="button" class="btn btn-bad btn-sm" onclick="cancelFeeReceiptByNo('${esc(r["Receipt No"])}','${esc(r["Academic Session"]||"")}').then(ok=>{if(ok&&typeof show360ModalForStudentObj==='function')show360ModalForStudentObj(DB.students.find(x=>String(x['Admission No'])==='${esc(r["Admission No"])}'));})">🚫 Cancel</button> <button type="button" class="btn btn-out btn-sm" onclick="printFeeReceiptByNo('${esc(r["Receipt No"])}')">🖨️ Print</button>`}</td></tr>`;}).join("")}</tbody></table></div>`:'<p class="sp-empty">No records available for this student.</p>',"sp-card-green"),
+       library:()=>panel("📚 Library & Books",records([...d.get("library_loans"),...d.get("library_issues")],["Book Name","Issue Date","Return Date","Status"]),"sp-card-indigo"),
+       marks:()=>panel("📝 Exam Marks",records(d.get("exams"),["Exam Name","Subject","Max Marks","Theory Marks","Practical Marks","Marks Obtained","Grade","Result"]),"sp-card-violet"),
+       subjects:()=>panel("📖 Assigned Subjects",records(d.subs,["Subject Name","Subject Code","Max Marks","Pass Marks"]),"sp-card-blue"),
+       attendance:()=>panel("📅 Attendance Register",records(d.att,["Date","Status","Remarks"]),"sp-card-teal"),
+       certificates:()=>panel("📜 Transfer / Study Certificates",records(d.get("tcs"),["TC No","Issue Date","Status"]),"sp-card-amber"),
+       store:()=>panel("🛍️ Store Purchases",records(d.get("store_sales"),["Invoice No","Date","Item Name","Quantity","Total Amount","Status"]),"sp-card-green"),
+       messages:()=>panel("💬 Student Messages",records((DB.notices||[]).filter(n=>String(n["Target Admission No"]||"")===adm),["Created At","Title","Message","Status"]),"sp-card-blue"),
+       documents:()=>panel("🪪 Student Documents",fields([["PEN",s["PEN No"]],["APAAR ID",s["APAAR ID"]],["Previous school",s["Previous School"]]]),"sp-card-violet")+panel("Certificate records",records(d.get("tcs"),["TC No","Issue Date","Status"]),"sp-card-amber")
      };
      content.innerHTML=views[view]?views[view]():"";
      if(view==="fees"){
-       const b=document.createElement("button");b.className="btn btn-ok btn-sm";b.textContent="Collect fee";b.onclick=pay;content.prepend(b);
+       const b=document.createElement("button");b.className="btn btn-ok btn-sm";b.style.marginBottom="10px";b.textContent="💳 Collect Fee";b.onclick=pay;content.prepend(b);
      }
      if(view==="marks")renderMarksForm(content,s,d);
      if(view==="certificates")renderCertificateForm(content,s);
      if(view==="subjects"&&stuSess(s)===normSess(DB.activeSession)){
-       const b=document.createElement("button");b.className="btn btn-out btn-sm";b.textContent="Open subject allotment";
+       const b=document.createElement("button");b.className="btn btn-out btn-sm";b.textContent="Open Subject Allotment";
        b.onclick=()=>{modal.classList.add("hidden");go("classes");switchSubTab("page-classes","tab-student-subjects");};content.append(b);
      }
    }
