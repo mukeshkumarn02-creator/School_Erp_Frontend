@@ -8850,20 +8850,17 @@ window.addEventListener("DOMContentLoaded",()=>{
     return found.length===1?found[0]:"";
   }
   function setupSeatStream(preferred=""){
-    const fixed=paperStream(),previous=preferred||(el("xcCrossStream").checked?"ALL":fixed);
-    const streams=[...new Set([fixed,previous==="ALL"?"":previous,...(DB.students||[]).map(s=>stuStream(s)),
+    const fixed=paperStream(),previous=preferred||fixed;
+    const streams=[...new Set([fixed,previous,...(DB.students||[]).map(s=>stuStream(s)),
       ...(DB.subjects||[]).map(s=>specificStream(s.Stream))].filter(Boolean))];
     const normalized=new Map();streams.forEach(s=>{if(!normalized.has(streamKey(s)))normalized.set(streamKey(s),s);});
-    const allOpt=el("xcCrossStream").checked?'<option value="ALL">All Streams (Multi-Stream)</option>':"";
-    el("xcSeatStream").innerHTML='<option value="">Select stream</option>'+allOpt+[...normalized.values()].map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
-    el("xcSeatStream").value=previous==="ALL"&&el("xcCrossStream").checked?"ALL":(normalized.get(streamKey(previous))||"");
-    el("xcSeatStream").disabled=Boolean(fixed)&&!el("xcCrossStream").checked;
+    el("xcSeatStream").innerHTML='<option value="">Select stream</option>'+[...normalized.values()].map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
+    el("xcSeatStream").value=normalized.get(streamKey(previous))||"";
+    el("xcSeatStream").disabled=Boolean(fixed);
   }
   function streamAllowed(s){
-    if(el("xcCrossStream").checked)return true;
     const chosen=streamKey(val("xcSeatStream"));
-    if(!chosen)return false;
-    return chosen==="all"||streamKey(stuStream(s))===chosen;
+    return Boolean(chosen)&&(el("xcCrossStream").checked||streamKey(stuStream(s))===chosen);
   }
   function boardHasSubject(s,p){
     let subs=[];try{subs=JSON.parse(s["Subjects JSON"]||"[]");}catch(_){}
@@ -8909,43 +8906,21 @@ window.addEventListener("DOMContentLoaded",()=>{
   }
   function renderCandidates() {
     const list=candidates(),taken=new Set([...seatMap.values()].map(seatKey)),cap=seatCap();
-    const sessCounts=new Map();
-    for(const st of seatMap.values()){
-      const lbl=`${st.stream||"General"} · ${st.session||""}`;
-      sessCounts.set(lbl,(sessCounts.get(lbl)||0)+1);
-    }
-    const mixSummary=sessCounts.size?` [${[...sessCounts.entries()].map(([k,n])=>`${k}: ${n}`).join(" | ")}]`:"";
-    el("xcCandidates").innerHTML=list.map(s=>{const k=seatKey(studentRecord(s));return `<tr><td><input type="checkbox" data-student-key="${esc(k)}" ${taken.has(k)?"checked":""}></td><td>${esc(s["Roll No"])}</td><td>${esc(s["Student Name"])}</td><td>${esc(s.Class)} · ${esc(stuStream(s))} · <b>${esc(stuSess(s))}</b></td></tr>`;}).join("")||'<tr><td colspan="4">Is filter me koi student nahi mila. Session/Class/Stream change karke ya "Allow cross-stream seating" tick karke baki empty seats bhar sakte hain.</td></tr>';
-    el("xcSeatCount").textContent=`${seatMap.size} / ${cap} seats filled · ${cap-seatMap.size} empty · ${list.length} candidates${mixSummary}`;
+    el("xcCandidates").innerHTML=list.map(s=>{const k=seatKey(studentRecord(s));return `<tr><td><input type="checkbox" data-student-key="${esc(k)}" ${taken.has(k)?"checked":""}></td><td>${esc(s["Roll No"])}</td><td>${esc(s["Student Name"])}</td><td>${esc(s.Class)} · ${esc(stuSess(s))}</td></tr>`;}).join("")||'<tr><td colspan="4">Select a stream and check the session, class and paper filters.</td></tr>';
+    el("xcSeatCount").textContent=`${seatMap.size} / ${cap} seats filled · ${list.length} candidates`;
     const rows=Math.ceil(cap/4),sets=val("xcSets");
     el("xcPreview").innerHTML='<div class="xc-board">Blackboard / Front / Invigilator Desk</div><div class="xc-seat-matrix">'+
       Array.from({length:rows},(_,row)=>Array.from({length:4},(_,col)=>{
         const i=col*rows+row,s=seatMap.get(i),set=sets?sets[(row+col*2)%sets.length]:"";
-        return i>=cap?"<div></div>":`<button type="button" data-seat-index="${i}" class="xc-seat-btn ${s?"filled":""}"><span><small>Seat ${String(i+1).padStart(2,"0")}</small><em>${set?"SET-"+set:""}</em></span><b>${esc(s?.roll||"Empty")}</b><small>${esc(s?.name||"")}${s?`<br><span style="color:#1e40af;font-size:9px">${esc(s.stream||"")} · ${esc(s.session||"")}</span>`:""}</button>`;
+        return i>=cap?"<div></div>":`<button type="button" data-seat-index="${i}" class="xc-seat-btn ${s?"filled":""}"><span><small>Seat ${String(i+1).padStart(2,"0")}</small><em>${set?"SET-"+set:""}</em></span><b>${esc(s?.roll||"Empty")}</b><small>${esc(s?.name||"")}</small></button>`;
       }).join("")).join("")+'</div>';
     if(manualSeat>=0)renderManual();
   }
   function renderManual(){
-    const box=el("xcManual"),used=usedSeats(),takenInRoom=new Set([...seatMap.values()].map(seatKey)),current=seatMap.get(manualSeat);
-    const sessions=[...new Set([...(DB.sessions||[]),...(DB.students||[]).map(s=>stuSess(s))].filter(Boolean))];
-    const prevSess=box.querySelector("#xcManualSess")?.value??"ALL";
-    const prevQ=box.querySelector("#xcManualSearch")?.value??"";
-    const list=seatingPool().filter(s=>{
-      if(!s["Admission No"])return false;
-      const k=seatKey(studentRecord(s));
-      if(used.has(k)||takenInRoom.has(k))return false;
-      if(mode!=="Class Exam"&&!boardHasSubject(s,schedule()||{}))return false;
-      if(mode!=="Class Exam"&&!streamAllowed(s))return false;
-      if(prevSess!=="ALL"&&normSess(stuSess(s))!==normSess(prevSess))return false;
-      if(prevQ&&![s["Roll No"],s["Student Name"],s["Admission No"],s["Class"],stuStream(s)].some(v=>String(v||"").toLowerCase().includes(prevQ.toLowerCase())))return false;
-      return true;
-    }).sort((a,b)=>String(a["Roll No"]).localeCompare(String(b["Roll No"]),undefined,{numeric:true}));
-    box.hidden=false;box.innerHTML=`<div class="xc-manual-panel"><b>Manual Seat Assignment (Any Session / Any Stream)</b>`+
-      `<label>Seat number</label><select id="xcManualIndex">${Array.from({length:seatCap()},(_,i)=>`<option value="${i}" ${i===manualSeat?"selected":""}>Seat ${i+1} · ${esc(seatMap.get(i)?.roll||"Empty")}</option>`).join("")}</select>`+
-      `<label>Filter Session</label><select id="xcManualSess"><option value="ALL" ${prevSess==="ALL"?"selected":""}>All Sessions (Mixed)</option>${sessions.map(ss=>`<option value="${esc(ss)}" ${normSess(ss)===normSess(prevSess)?"selected":""}>${esc(ss)}</option>`).join("")}</select>`+
-      `<label>Search (Roll / Name / Adm / Stream)</label><input id="xcManualSearch" value="${esc(prevQ)}" placeholder="Type to search...">`+
-      `<label>Available Student (${list.length})</label><select id="xcManualStudent"><option value="">Select student</option>${list.slice(0,250).map(s=>{const k=seatKey(studentRecord(s));return `<option value="${esc(k)}" ${current&&seatKey(current)===k?"selected":""}>${esc(s["Roll No"])} · ${esc(s["Student Name"])} · ${esc(s.Class)} · ${esc(stuStream(s))} · ${esc(stuSess(s))}</option>`;}).join("")}</select>`+
-      `<div class="row-actions"><button type="button" data-manual="assign">Assign</button><button type="button" data-manual="clear">Clear seat</button><button type="button" data-manual="close">Close</button></div></div>`;
+    const box=el("xcManual"),used=usedSeats(),current=seatMap.get(manualSeat);
+    const list=seatingPool().filter(s=>s["Admission No"]&&streamAllowed(s)&&
+      (mode==="Class Exam"||boardHasSubject(s,schedule()||{}))&&!used.has(seatKey(studentRecord(s))));
+    box.hidden=false;box.innerHTML=`<div class="xc-manual-panel"><b>Manual seat assignment</b><label>Seat number</label><select id="xcManualIndex">${Array.from({length:seatCap()},(_,i)=>`<option value="${i}" ${i===manualSeat?"selected":""}>Seat ${i+1} · ${esc(seatMap.get(i)?.roll||"Empty")}</option>`).join("")}</select><label>Student from any session</label><select id="xcManualStudent"><option value="">Select student</option>${list.map(s=>{const k=seatKey(studentRecord(s));return `<option value="${esc(k)}" ${current&&seatKey(current)===k?"selected":""}>${esc(s["Roll No"])} · ${esc(s["Student Name"])} · ${esc(s.Class)} · ${esc(stuStream(s))} · ${esc(stuSess(s))}</option>`;}).join("")}</select><div class="row-actions"><button type="button" data-manual="assign">Assign</button><button type="button" data-manual="clear">Clear seat</button><button type="button" data-manual="close">Close</button></div></div>`;
   }
   function closeManual(){manualSeat=-1;el("xcManual").hidden=true;el("xcManual").innerHTML="";}
   function renderRoomTable() {
@@ -8961,15 +8936,14 @@ window.addEventListener("DOMContentLoaded",()=>{
   });
   el("xcPreview").onclick=e=>{const b=e.target.closest("[data-seat-index]");if(b){manualSeat=Number(b.dataset.seatIndex);renderManual();}};
   el("xcManualOpen").onclick=()=>{manualSeat=0;while(seatMap.has(manualSeat)&&manualSeat<seatCap())manualSeat++;if(manualSeat>=seatCap())manualSeat=0;renderManual();};
-  el("xcManual").addEventListener("change",e=>{if(e.target.id==="xcManualIndex"){manualSeat=Number(e.target.value);renderManual();}else if(e.target.id==="xcManualSess"){renderManual();}});
-  el("xcManual").addEventListener("input",e=>{if(e.target.id==="xcManualSearch"){const pos=e.target.selectionStart;renderManual();const inp=el("xcManualSearch");if(inp){inp.focus();try{inp.setSelectionRange(pos,pos);}catch(_){}}}});
+  el("xcManual").addEventListener("change",e=>{if(e.target.id==="xcManualIndex"){manualSeat=Number(e.target.value);renderManual();}});
   el("xcManual").onclick=e=>{
     const action=e.target.dataset.manual;if(!action)return;
     if(action==="assign"){
       const k=el("xcManualStudent").value,s=seatingPool().map(studentRecord).find(s=>seatKey(s)===k);
       if(!s||usedSeats().has(k))return toast("Select an available student.");
       const source=seatingPool().find(t=>seatKey(studentRecord(t))===k);
-      if(mode!=="Class Exam"&&(!source||!streamAllowed(source)))return toast("Select the paper stream or enable cross-stream seating.");
+      if(!source||!streamAllowed(source))return toast("Select the paper stream or approve cross-stream seating.");
       for(const [i,t] of seatMap)if(seatKey(t)===k)seatMap.delete(i);
       seatMap.set(manualSeat,s);
     }else if(action==="clear")seatMap.delete(manualSeat);
@@ -8977,17 +8951,18 @@ window.addEventListener("DOMContentLoaded",()=>{
   };
   el("xcAuto").onclick=fillSeats;el("xcFill").onclick=fillSeats;
   el("xcNone").onclick=()=>{seatMap.clear();closeManual();renderCandidates();};
-  function refreshKeepSeats(){closeManual();renderCandidates();}
-  function trimSeatsToCap(){const cap=seatCap();for(const k of [...seatMap.keys()])if(k>=cap)seatMap.delete(k);closeManual();renderCandidates();}
   function resetSeats(){seatMap.clear();closeManual();renderCandidates();if(val("xcRoom")&&!editingRoom)fillSeats();}
-  el("xcLayout").onchange=()=>{if(val("xcLayout")!=="custom")el("xcCapacity").value=val("xcLayout");trimSeatsToCap();};
+  el("xcLayout").onchange=()=>{if(val("xcLayout")!=="custom")el("xcCapacity").value=val("xcLayout");resetSeats();};
   el("xcSets").onchange=()=>renderCandidates();
-  el("xcCapacity").onchange=()=>{el("xcLayout").value=["40","56","24"].includes(val("xcCapacity"))?val("xcCapacity"):"custom";trimSeatsToCap();};
-  // Switching Session / Class / Stream / Opted KEEPS already-seated students so empty seats can be filled from ANY session or stream!
-  el("xcRoomClass").onchange=refreshKeepSeats;
-  el("xcSeatStream").onchange=refreshKeepSeats;
-  el("xcCrossStream").onchange=()=>{setupSeatStream(el("xcCrossStream").checked?"ALL":"");refreshKeepSeats();};
-  el("xcSeatSession").onchange=refreshKeepSeats;el("xcOpted").onchange=refreshKeepSeats;
+  el("xcCapacity").onchange=()=>{el("xcLayout").value=["40","56","24"].includes(val("xcCapacity"))?val("xcCapacity"):"custom";resetSeats();};el("xcRoomClass").onchange=resetSeats;
+  el("xcSeatStream").onchange=resetSeats;
+  el("xcCrossStream").onchange=()=>{
+    if(el("xcCrossStream").checked&&!confirm("Allow students from other streams for this room and paper?"))el("xcCrossStream").checked=false;
+    resetSeats();
+  };
+  // Only session change keeps existing seats so open seats in the room can be filled from any session
+  el("xcSeatSession").onchange=()=>{closeManual();renderCandidates();};
+  el("xcOpted").onchange=resetSeats;
   el("xcRoom").addEventListener("change",()=>{if(!editingRoom)fillSeats();});
   el("xcRoomForm").addEventListener("submit",async e=>{
     e.preventDefault();const x=exam(),p=schedule(),cap=seatCap(),room=val("xcRoom");
