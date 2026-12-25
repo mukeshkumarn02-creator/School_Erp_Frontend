@@ -4868,13 +4868,45 @@ function toast(msg){
   t.textContent=msg;t.classList.remove("hidden");
   clearTimeout(window._tTimer);window._tTimer=setTimeout(()=>t.classList.add("hidden"),4200);
 }
+window.__PERF_LOGS__ = window.__PERF_LOGS__ || [];
+function genRequestId_(action){
+  return String(action||"req").slice(0,12)+"-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
+}
+const READ_ONLY_API_ACTIONS_ = new Set(["get_all_data","login","student_login","get_exams","export_backup"]);
 async function apiPost(payload){
   const url=getApiUrl();
   if(!url||!url.startsWith("https://script.google.com/macros/s/")||!url.endsWith("/exec"))throw new Error("API URL galat hai. Cloud & Sheets me valid /exec URL daalein.");
-  const res=await fetch(url,{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(payload)});
+  const bodyObj={...(payload||{})};
+  const action=String(bodyObj.action||"").trim();
+  if(!READ_ONLY_API_ACTIONS_.has(action)&&!bodyObj.request_id){
+    bodyObj.request_id=genRequestId_(action);
+  }
+  const t0=performance.now();
+  const res=await fetch(url,{method:"POST",redirect:"follow",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify(bodyObj)});
   const text=await res.text();
+  const netMs=Math.round(performance.now()-t0);
   if(!res.ok)throw new Error("HTTP "+res.status+": "+text.slice(0,140));
-  try{return JSON.parse(text);}catch(_){throw new Error("Non-JSON response: "+text.slice(0,140));}
+  let json;
+  try{json=JSON.parse(text);}catch(_){throw new Error("Non-JSON response: "+text.slice(0,140));}
+  const perfEntry={
+    ts:new Date().toISOString(),
+    req_id:bodyObj.request_id||json.perf?.req_id||"",
+    action,
+    ok:Boolean(json.success),
+    network_ms:netMs,
+    be_total_ms:json.perf?.be_total_ms??null,
+    be_lock_ms:json.perf?.be_lock_ms??null,
+    be_read_ms:json.perf?.be_read_ms??null,
+    be_write_ms:json.perf?.be_write_ms??null,
+    cache_hit:Boolean(json.perf?.cache_hit),
+    idempotent_replay:Boolean(json.perf?.idempotent_replay)
+  };
+  window.__PERF_LOGS__.push(perfEntry);
+  if(window.__PERF_LOGS__.length>100)window.__PERF_LOGS__.shift();
+  if(action!=="get_all_data"&&typeof console!=="undefined"&&console.info){
+    console.info(`[ERP-PERF] ${action} | net=${netMs}ms | be=${perfEntry.be_total_ms}ms (lock=${perfEntry.be_lock_ms}, r=${perfEntry.be_read_ms}, w=${perfEntry.be_write_ms}) | cache=${perfEntry.cache_hit} | req=${perfEntry.req_id}`);
+  }
+  return json;
 }
 function fillSelectKeep(id,optionsHtml,fallbackVal){
   const el=$(id);if(!el)return;
@@ -6107,7 +6139,16 @@ async function saveStudentForm(){
   if(TMP_STU_PHOTO!==undefined)student["Student Photo"]=TMP_STU_PHOTO;
   try{
     const res=await apiPost({action:"save_student",school_id:DB.school_id,student,old_admission_no:EDITING_OLD_ADM,old_session:EDITING_OLD_SESS});
-    if(res.success){toast((res.updated?"Updated: ":"Added: ")+res.admission_no);clearStudentForm();switchStudentMainTab("tab-student-register");await loadAllData();}else toast(res.error);
+    if(res.success){
+      const saved=res.student||{...student,"Admission No":res.admission_no};
+      const matchAdm=String(EDITING_OLD_ADM||res.admission_no||"").trim().toLowerCase();
+      const idx=DB.students.findIndex(x=>String(x["Admission No"]||"").trim().toLowerCase()===matchAdm);
+      if(idx>=0)DB.students[idx]={...DB.students[idx],...saved};
+      else DB.students.push(saved);
+      toast((res.updated?"Updated: ":"Added: ")+res.admission_no);
+      clearStudentForm();switchStudentMainTab("tab-student-register");
+      renderStudents();
+    }else toast(res.error);
   }catch(e){toast("Save failed: "+e.message);}finally{$("btnSaveStu").disabled=false;}
 }
 function exportStudentsExcel38(){
@@ -6758,7 +6799,9 @@ function recalcFeeCounter(){
   $("feeSplitCashWrap").classList.toggle("hidden",!isSplit);
   $("feeSplitBankWrap").classList.toggle("hidden",!isSplit);
 }
+let _FEE_SAVING_=false;
 async function collectFee(andPrint){
+  if(_FEE_SAVING_)return;
   const adm=$("feeStuSel").value,stu=DB.students.find(s=>s["Admission No"]===adm);
   if(!stu)return toast("Student select karein.");
   const paid=Number($("feePaid").value||0);
@@ -6783,14 +6826,18 @@ async function collectFee(andPrint){
     payment_mode:mode,
     collected_by:DB.user?.name||"Admin"
   };
+  _FEE_SAVING_=true;
   try{
     const res=await apiPost({action:"collect_fee",school_id:DB.school_id,fee:feeObj});
     if(res.success){
+      const row=res.receipt_row||{"Receipt No":res.receipt_no,"Date":res.date||feeObj.date,"Academic Session":feeObj.academic_session,"Admission No":adm,"Student Name":feeObj.student_name,"Class":feeObj.class_name,"Fee Head":feeObj.fee_head,"Due (₹)":Number(feeObj.amount_due||0),"Discount (₹)":Number(feeObj.discount||0),"Fine (₹)":Number(feeObj.fine||0),"Paid (₹)":paid,"Cash (₹)":cashAmt,"Bank (₹)":bankAmt,"Balance (₹)":res.balance??0,"Payment Mode":mode,"Status":(res.balance??0)===0?"Paid":"Partial","Heads Breakdown JSON":"[]"};
+      DB.fees.push(row);
+      if(feeObj.book_no){const bk=(DB.receipt_books||[]).find(b=>String(b["Book No"])===feeObj.book_no);if(bk)bk["Next Receipt"]=Number(bk["Next Receipt"]||bk["Start Receipt"]||1)+1;}
       toast("Receipt saved: "+res.receipt_no);
-      await loadAllData();
+      renderFees();
       if(andPrint)printFeeReceiptByNo(res.receipt_no);
     }else toast(res.error);
-  }catch(e){toast("Error: "+e.message);}
+  }catch(e){toast("Error: "+e.message);}finally{_FEE_SAVING_=false;}
 }
 function renderFees(){
   // Active Receipt Books dropdown
@@ -7378,7 +7425,6 @@ async function saveUser(){
       syncCurrentUserFromDb();
       applyUserRoleUI();
       renderUsersAndRoles();
-      loadAllData();
     }else toast(res.error);
   }catch(e){toast("Error: "+e.message);}finally{if(btn)btn.disabled=false;}
 }
@@ -7811,7 +7857,9 @@ function renderStoreCart(){
   $("storeCartTotalLbl").textContent=tot.toLocaleString("en-IN");
   updateStoreWalletPreview();
 }
+let _STORE_CHECKOUT_BUSY_=false;
 async function checkoutStoreCart(andPrint){
+  if(_STORE_CHECKOUT_BUSY_)return;
   if(!STORE_CART.length){if($("slItemSel").value)addStoreItemToCart();else return toast("Cart me item add karein.");}
   const adm=$("slStuSel").value,stu=(DB.students||[]).find(s=>s["Admission No"]===adm);
   const mode=$("slMode").value;
@@ -7822,13 +7870,24 @@ async function checkoutStoreCart(andPrint){
     const bal=getStudentWalletBalance(adm);
     if(bal<grand)return toast(`Insufficient Pocket Money Balance! Available: ₹${bal}, Bill: ₹${grand}`);
   }
+  _STORE_CHECKOUT_BUSY_=true;
+  const btn=document.querySelector("#tab-store-pos button.btn-ok");if(btn){btn.disabled=true;btn.dataset.oldTxt=btn.textContent;btn.textContent="Saving…";}
   try{
     const res=await apiPost({action:"save_store_sale_cart",school_id:DB.school_id,academic_session:stu?stuSess(stu):DB.activeSession,admission_no:adm,student_name:stu?stu["Student Name"]:"Walk-in",class_name:stu?stu["Class"]:"",payment_mode:mode,items:cartItems});
     if(res.success){
       const itemsTxt=cartItems.map(x=>`${x.item_name} x${x.quantity}`).join(", ");
       const waBanner=$("slWaLastBanner");
-      STORE_CART=[];renderStoreCart();
-      await loadAllData();
+      if(Array.isArray(res.saved_rows)&&res.saved_rows.length){
+        DB.store_sales.push(...res.saved_rows);
+      }
+      if(res.updated_stocks&&typeof res.updated_stocks==="object"){
+        (DB.store_items||[]).forEach(it=>{
+          const k=String(it["Item Name"]||"").trim().toLowerCase();
+          if(k in res.updated_stocks)it["Stock Quantity"]=res.updated_stocks[k];
+        });
+      }
+      if(res.wallet_entry)DB.pocket_money.push(res.wallet_entry);
+      STORE_CART=[];renderStore();onStoreStudentChange();
       if(res.wallet_debited&&stu){
         const remBal=res.wallet_balance_after!==undefined?res.wallet_balance_after:getStudentWalletBalance(adm);
         const payload={stu,adm,stuName:stu["Student Name"],clsName:stu["Class"],invoiceNo:res.invoice_no,itemsText:itemsTxt,amount:res.total_amount||grand,balanceAfter:remBal,txType:"DEBIT",date:res.date||todayIso()};
@@ -7849,7 +7908,10 @@ async function checkoutStoreCart(andPrint){
       }
       if(andPrint)printStoreInvoiceByNo(res.invoice_no);
     }else toast(res.error);
-  }catch(e){toast("Error: "+e.message);}
+  }catch(e){toast("Error: "+e.message);}finally{
+    _STORE_CHECKOUT_BUSY_=false;
+    if(btn){btn.disabled=false;btn.textContent=btn.dataset.oldTxt||"🧾 Complete Sale & Print Bill";}
+  }
 }
 function editStoreItemByIdx(idx){
   const i=DB.store_items[idx];if(!i)return;
@@ -7857,23 +7919,61 @@ function editStoreItemByIdx(idx){
 }
 async function saveStoreItem(){
   if(!$("stName").value.trim())return toast("Item Name zaroori hai.");
-  try{const res=await apiPost({action:"save_store_item",school_id:DB.school_id,item:{item_id:$("stId").value.trim(),item_name:$("stName").value.trim(),item_code:$("stCode").value.trim(),category:$("stCat").value,size:$("stSize").value.trim(),unit_price:$("stPrice").value,stock_quantity:$("stQty").value}});if(res.success){toast("Item saved!");$("stId").value="";$("stName").value="";loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
+  try{
+    const res=await apiPost({action:"save_store_item",school_id:DB.school_id,item:{item_id:$("stId").value.trim(),item_name:$("stName").value.trim(),item_code:$("stCode").value.trim(),category:$("stCat").value,size:$("stSize").value.trim(),unit_price:$("stPrice").value,stock_quantity:$("stQty").value}});
+    if(res.success){
+      if(res.item){
+        const idx=(DB.store_items||[]).findIndex(x=>String(x["Item ID"])===String(res.item_id));
+        if(idx>=0)DB.store_items[idx]=res.item;else DB.store_items.push(res.item);
+      }
+      toast("Item saved!");$("stId").value="";$("stName").value="";renderStore();
+    }else toast(res.error);
+  }catch(e){toast("Error: "+e.message);}
 }
 async function returnStoreSale(inv,itemNm){
   if(!confirm(`Return "${itemNm}" on Invoice ${inv} & restore stock? (Agar Pocket Money sale hai to wallet me refund bhi hoga)`))return;
-  try{const res=await apiPost({action:"return_store_sale",school_id:DB.school_id,invoice_no:inv,item_name:itemNm});if(res.success){toast(res.wallet_refunded>0?`Returned! ₹${res.wallet_refunded} Pocket Money refunded (Balance: ₹${res.wallet_balance_after})`:"Returned & stock restored!");loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
+  try{
+    const res=await apiPost({action:"return_store_sale",school_id:DB.school_id,invoice_no:inv,item_name:itemNm});
+    if(res.success){
+      (DB.store_sales||[]).forEach(s=>{
+        if(String(s["Invoice No"]||"")===String(inv)&&(!itemNm||String(s["Item Name"]||"").trim().toLowerCase()===String(itemNm).trim().toLowerCase()))s["Status"]="Returned";
+      });
+      if(res.updated_stocks&&typeof res.updated_stocks==="object"){
+        (DB.store_items||[]).forEach(it=>{
+          const k=String(it["Item Name"]||"").trim().toLowerCase();
+          if(k in res.updated_stocks)it["Stock Quantity"]=res.updated_stocks[k];
+        });
+      }
+      if(res.wallet_entry)DB.pocket_money.push(res.wallet_entry);
+      toast(res.wallet_refunded>0?`Returned! ₹${res.wallet_refunded} Pocket Money refunded (Balance: ₹${res.wallet_balance_after})`:"Returned & stock restored!");
+      renderStore();
+    }else toast(res.error);
+  }catch(e){toast("Error: "+e.message);}
 }
 function updateStorePurchaseTotal(){
   const qty=Number($("spQty")?.value||0),rate=Number($("spRate")?.value||0);
   if($("spTotal"))$("spTotal").value=(qty*rate).toFixed(2).replace(/\.00$/,"");
 }
+let _STORE_PUR_BUSY_=false;
 async function saveStorePurchase(){
+  if(_STORE_PUR_BUSY_)return;
   const itemNm=$("spItem").value.trim();if(!itemNm)return toast("Item / Particulars zaroori hai.");
   const qty=Math.max(1,Number($("spQty").value||1)),rate=Number($("spRate").value||0),tot=Number($("spTotal").value||qty*rate);
+  _STORE_PUR_BUSY_=true;
   try{
     const res=await apiPost({action:"save_store_purchase",school_id:DB.school_id,purchase:{date:$("spDate").value||todayIso(),academic_session:DB.activeSession,supplier:$("spVendor").value.trim(),item_name:itemNm,quantity:qty,unit_price:rate,total_amount:tot,payment_mode:$("spMode").value,remarks:$("spRemarks").value.trim(),add_stock:Boolean($("spAddStock")?.checked)}});
-    if(res.success){toast("Store Purchase saved: "+res.purchase_id);$("spItem").value="";$("spVendor").value="";$("spRemarks").value="";$("spRate").value="0";$("spQty").value="1";$("spTotal").value="0";await loadAllData();}else toast(res.error);
-  }catch(e){toast("Error: "+e.message);}
+    if(res.success){
+      if(res.purchase)DB.store_purchases.push(res.purchase);
+      if(res.updated_stocks&&typeof res.updated_stocks==="object"){
+        (DB.store_items||[]).forEach(it=>{
+          const k=String(it["Item Name"]||"").trim().toLowerCase();
+          if(k in res.updated_stocks)it["Stock Quantity"]=res.updated_stocks[k];
+        });
+      }
+      toast("Store Purchase saved: "+res.purchase_id);$("spItem").value="";$("spVendor").value="";$("spRemarks").value="";$("spRate").value="0";$("spQty").value="1";$("spTotal").value="0";
+      renderStore();
+    }else toast(res.error);
+  }catch(e){toast("Error: "+e.message);}finally{_STORE_PUR_BUSY_=false;}
 }
 function setStoreRegToday(){const t=todayIso();if($("srFromDate"))$("srFromDate").value=t;if($("srToDate"))$("srToDate").value=t;renderStoreRegister();}
 function setStoreRegAllDates(){if($("srFromDate"))$("srFromDate").value="";if($("srToDate"))$("srToDate").value="";renderStoreRegister();}
@@ -7946,10 +8046,19 @@ function renderOps(){
   if($("pmCurBalBanner"))$("pmCurBalBanner").textContent=`Selected Student Wallet Balance: ₹${curBal.toLocaleString("en-IN")}`;
   $("tblPm").innerHTML=(DB.pocket_money||[]).slice().reverse().map(p=>`<tr><td>${esc(p["TX ID"])}</td><td>${esc(p["Date"])}</td><td>${esc(p["Admission No"])}</td><td><b>${esc(p["Student Name"])}</b></td><td>${esc(p["Class"])}</td><td><span class="badge ${p["Type"]==="CREDIT"?"b-ok":"b-bad"}">${esc(p["Type"])}</span></td><td>₹${esc(p["Amount (₹)"])}</td><td><b>₹${esc(p["Balance After (₹)"])}</b></td><td class="row-actions">${esc(p["Item"])} ${p["Notes"]?"• "+esc(p["Notes"]):""} <button class="btn btn-ok btn-sm" title="Send WhatsApp Balance Alert" onclick="openParentWalletWhatsApp({adm:'${esc(p["Admission No"])}',stuName:'${esc(p["Student Name"])}',clsName:'${esc(p["Class"])}',itemsText:'${esc(p["Item"]||"Wallet Entry")}',amount:${Number(p["Amount (₹)"]||0)},balanceAfter:${Number(p["Balance After (₹)"]||0)},txType:'${esc(p["Type"])}',date:'${esc(p["Date"])}'})">💬 WA</button></td></tr>`).join("")||`<tr><td colspan="9">No pocket money transactions yet.</td></tr>`;
 }
+let _PM_SAVING_=false;
 async function savePocketMoney(){
+  if(_PM_SAVING_)return;
   const adm=$("pmStuSel").value,stu=DB.students.find(s=>s["Admission No"]===adm),amt=Number($("pmAmt").value||0);
   if(!stu||amt<=0)return toast("Student aur valid Amount daalein.");
-  try{const res=await apiPost({action:"save_pocket_money",school_id:DB.school_id,entry:{admission_no:adm,student_name:stu["Student Name"],class_name:stu["Class"],tx_type:$("pmType").value,amount:amt,item:$("pmItem").value.trim(),notes:$("pmNotes").value.trim()}});if(res.success){toast("Wallet Balance: ₹"+res.balance_after);$("pmAmt").value="";loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
+  _PM_SAVING_=true;
+  try{
+    const res=await apiPost({action:"save_pocket_money",school_id:DB.school_id,entry:{admission_no:adm,student_name:stu["Student Name"],class_name:stu["Class"],tx_type:$("pmType").value,amount:amt,item:$("pmItem").value.trim(),notes:$("pmNotes").value.trim()}});
+    if(res.success){
+      if(res.entry)DB.pocket_money.push(res.entry);
+      toast("Wallet Balance: ₹"+res.balance_after);$("pmAmt").value="";$("pmItem").value="";$("pmNotes").value="";renderOps();
+    }else toast(res.error);
+  }catch(e){toast("Error: "+e.message);}finally{_PM_SAVING_=false;}
 }
 function printStudentPocketPassbook(){
   const adm=$("pmStuSel").value,stu=DB.students.find(s=>s["Admission No"]===adm);
@@ -9276,8 +9385,7 @@ window.addEventListener("DOMContentLoaded",()=>{
      if(editingNo)DB.fees=DB.fees.map(f=>String(f["Receipt No"])===editingNo && normSess(f["Academic Session"])===normSess(DB.activeSession)?{...f,...local,"Due (₹)":due-num(f["Fine (₹)"]),"Fine (₹)":num(f["Fine (₹)"])}:f);else DB.fees.push(local);
      if(!editingNo && fee.book_no){const b=DB.receipt_books.find(b=>String(b["Book No"])===fee.book_no);if(b)b["Next Receipt"]=num(b["Next Receipt"]||b["Start Receipt"])+1;}
      editingNo="";el("fo-student").disabled=false;el("fo-book").disabled=false;el("fo-number").readOnly=false;
-     renderStudent();bookOptions();renderDashboard();renderFees();status("✓ Saved and listed · Syncing in background…");
-     Promise.resolve(loadAllData()).then(()=>status("✓ Saved · Background sync requested")).catch(()=>status("✓ Saved · Refresh failed, use Sync All Data."));
+     renderStudent();bookOptions();renderDashboard();renderFees();status("✓ Saved · Syncing in background…");
    }catch(err){status("Save failed or response unavailable. Sync before retrying. "+err.message);}
    finally{pending=false;el("fo-save").disabled=false;}
  };
@@ -9829,7 +9937,8 @@ window.addEventListener("DOMContentLoaded",()=>{
  }
  function changed(){
    epoch++;clearTimeout(timer);
-   timer=setTimeout(()=>{timer=null;refresh();},350);
+   // Coalesce rapid consecutive saves into a single quiet background sync
+   timer=setTimeout(()=>{timer=null;refresh();},1800);
  }
  window.officeSync={restore,refresh,changed,show,startup,finishStartup};
  // Snapshots are saved after each successful refresh. Page exit cannot guarantee an async write.
