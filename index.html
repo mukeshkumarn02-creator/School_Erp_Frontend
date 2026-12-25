@@ -7232,6 +7232,8 @@ async function collectFee(andPrint){
     collected_by:DB.user?.name||"Admin"
   };
   _FEE_SAVING_=true;
+  const preWin=andPrint?window.open("","_blank","width=920,height=880"):null;
+  if(preWin){preWin.document.write("<p style='font:14px Segoe UI,sans-serif;padding:24px;color:#162f4d'>Generating Fee Receipt…</p>");}
   try{
     const res=await apiPost({action:"collect_fee",school_id:DB.school_id,fee:feeObj});
     if(res.success){
@@ -7240,9 +7242,9 @@ async function collectFee(andPrint){
       if(feeObj.book_no){const bk=(DB.receipt_books||[]).find(b=>String(b["Book No"])===feeObj.book_no);if(bk)bk["Next Receipt"]=Number(bk["Next Receipt"]||bk["Start Receipt"]||1)+1;}
       toast("Receipt saved: "+res.receipt_no);
       renderFees();
-      if(andPrint)printFeeReceiptByNo(res.receipt_no);
-    }else toast(res.error);
-  }catch(e){toast("Error: "+e.message);}finally{_FEE_SAVING_=false;}
+      if(andPrint)printFeeReceipt(row,preWin);
+    }else{if(preWin)preWin.close();toast(res.error);}
+  }catch(e){if(preWin)preWin.close();toast("Error: "+e.message);}finally{_FEE_SAVING_=false;}
 }
 function renderFees(){
   // Active Receipt Books dropdown
@@ -7328,11 +7330,345 @@ async function cancelFeeReceiptByNo(no){
     if(res.success){toast(res.pending_approval?"Sent to Approvals Center!":"Receipt Cancelled!");loadAllData();}else toast(res.error);
   }catch(e){toast("Error: "+e.message);}
 }
-function printFeeReceiptByNo(no){const f=DB.fees.find(x=>String(x["Receipt No"])===String(no));if(f)printFeeReceipt(f);}
-function printFeeReceipt(f){
-  const w=window.open("","_blank","width=880,height=600");
-  const cp=lbl=>`<div style="border:1.5px solid #132c47;padding:14px;width:48.5%"><div style="text-align:center">${brandHdrHtml()}<b style="display:inline-block;margin-top:6px;background:#eff6ff;padding:2px 10px;border-radius:4px;border:1px solid #93c5fd">FEE RECEIPT (${lbl})</b></div><p style="font-size:12px">Receipt No: <b>${esc(f["Receipt No"])}</b> | Date: <b>${esc(f["Date"])}</b> | Session: <b>${esc(f["Academic Session"])}</b><br>Student: <b>${esc(f["Student Name"])}</b> (${esc(f["Admission No"])}) | Class: <b>${esc(f["Class"])}</b></p><table style="width:100%;border-collapse:collapse;font-size:12px" border="1" cellpadding="5"><tr><th>Fee Particulars</th><th>Due</th><th>Fine</th><th>Disc</th><th>Paid</th></tr><tr><td><b>${esc(f["Fee Head"])}</b></td><td>₹${esc(f["Due (₹)"])}</td><td>₹${esc(f["Fine (₹)"])}</td><td>₹${esc(f["Discount (₹)"])}</td><td><b>₹${esc(f["Paid (₹)"])}</b></td></tr></table><p style="font-size:12px">Balance Due: <b>₹${esc(f["Balance (₹)"])}</b> | Payment Mode: <b>${esc(f["Payment Mode"])}</b></p><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:32px;font-size:11.5px;font-weight:700"><span>Depositor</span><span>Authorized Cashier / Seal</span></div></div>`;
-  w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:14px"><div style="display:flex;justify-content:space-between">${cp("OFFICE COPY")}${cp("STUDENT / PARENT COPY")}</div><script>window.print();<\/script></body></html>`);w.document.close();
+function amountToIndianWords(amount){
+  const numVal=Math.max(0,Number(amount||0));
+  const rupees=Math.floor(numVal),paise=Math.round((numVal-rupees)*100);
+  const ones=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
+  const tens=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+  const twoDigits=n=>n<20?ones[n]:(tens[Math.floor(n/10)]+(n%10?" "+ones[n%10]:""));
+  function convertInt(n){
+    if(n===0)return "Zero";
+    const parts=[];
+    const cr=Math.floor(n/10000000);if(cr)parts.push(convertInt(cr)+" Crore");
+    const lk=Math.floor((n%10000000)/100000);if(lk)parts.push(twoDigits(lk)+" Lakh");
+    const th=Math.floor((n%100000)/1000);if(th)parts.push(twoDigits(th)+" Thousand");
+    const hd=Math.floor((n%1000)/100);if(hd)parts.push(ones[hd]+" Hundred");
+    const rm=n%100;if(rm)parts.push(twoDigits(rm));
+    return parts.join(" ");
+  }
+  let words="Rupees "+convertInt(rupees);
+  if(paise>0)words+=" and "+twoDigits(paise)+" Paise";
+  return words+" Only";
+}
+function fmtReceiptDateUpper(v){
+  const months=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
+  const s=String(v||"").trim();
+  let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+  if(m){const mo=months[Math.max(0,Math.min(11,Number(m[2])-1))];return `${String(m[3]).padStart(2,"0")}-${mo}-${m[1]}`;}
+  m=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
+  if(m){const mo=months[Math.max(0,Math.min(11,Number(m[2])-1))];return `${String(m[1]).padStart(2,"0")}-${mo}-${m[3]}`;}
+  return s||fmtReceiptDateUpper(todayIso());
+}
+function printFeeReceiptByNo(no){
+  const list=(DB.fees||[]).filter(x=>String(x["Receipt No"])===String(no));
+  const f=list.find(x=>normSess(x["Academic Session"])===normSess(DB.activeSession))||list[list.length-1];
+  if(f)printFeeReceipt(f);else toast("Receipt "+no+" nahi mila.");
+}
+function printFeeReceipt(f,preWin){
+  if(!f)return;
+  if(typeof licHasFeature==="function"&&!licHasFeature("allow_print")){
+    return toast("🔒 Print feature aapke current plan me disabled hai.");
+  }
+  const w=preWin||window.open("","_blank","width=920,height=880");
+  if(!w)return toast("Popup blocked! Browser me popups allow karein.");
+
+  const fmt2=n=>Number(n||0).toLocaleString("en-IN",{minimumFractionDigits:2,maximumFractionDigits:2});
+  const adm=String(f["Admission No"]||"").trim();
+  const sess=normSess(f["Academic Session"]||DB.activeSession)||DB.activeSession||"2026-27";
+  const stu=(DB.students||[]).find(s=>String(s["Admission No"]||"").trim()===adm&&stuSess(s)===sess)||(DB.students||[]).find(s=>String(s["Admission No"]||"").trim()===adm)||{};
+
+  const recNo=String(f["Receipt No"]||"—").trim();
+  const dtTxt=fmtReceiptDateUpper(f["Date"]||todayIso());
+  const payMode=String(f["Payment Mode"]||"CASH").trim().toUpperCase();
+
+  // Resolve Counter from Receipt Book or User
+  let counterTxt="CASH-01";
+  const matchedBook=(DB.receipt_books||[]).find(b=>{
+    if(f.book_no&&String(b["Book No"])===String(f.book_no))return true;
+    if(normSess(b["Academic Session"])!==sess)return false;
+    const pfx=String(b["Prefix"]??"").trim();
+    if(pfx&&recNo.startsWith(pfx))return true;
+    if(!pfx&&/^\d+$/.test(recNo)){
+      const rn=Number(recNo),st=Number(b["Start Receipt"]||0),en=Number(b["End Receipt"]||0);
+      return st>0&&en>=st&&rn>=st&&rn<=en;
+    }
+    return false;
+  });
+  if(matchedBook&&String(matchedBook["Assigned To"]||"").trim()){
+    const asg=String(matchedBook["Assigned To"]).trim();
+    counterTxt=/^fee\s*counter$/i.test(asg)?`CASH-${String(matchedBook["Book No"]||"01").padStart(2,"0")}`:asg.toUpperCase();
+  }
+
+  const stuName=String(f["Student Name"]||stu["Student Name"]||"—").trim().toUpperCase();
+  const rollNo=String(stu["Roll No"]||f["Roll No"]||"—").trim()||"—";
+  const fatherName=String(stu["Father Name"]||f["Father Name"]||"—").trim()||"—";
+  const rawCls=String(f["Class"]||stu["Class"]||"—").trim();
+  const clsPrefix=/^(class|nursery|lkg|ukg|pre)/i.test(rawCls)||rawCls==="—"?rawCls:("Class "+rawCls);
+  const strm=String(stuStream(stu)||"").trim();
+  const strmPart=strm&&!/^(general|all|none|-)$/i.test(strm)&&!clsPrefix.toLowerCase().includes(strm.toLowerCase())?` (${strm})`:"";
+  const secRaw=String(stu["Section"]||"A").trim();
+  const secPart=secRaw?` - ${/^section/i.test(secRaw)?secRaw:"Section "+secRaw}`:"";
+  const clsSecTxt=clsPrefix+strmPart+secPart;
+
+  // Parse Fee Heads Breakdown
+  let heads=[];
+  try{const parsed=JSON.parse(f["Heads Breakdown JSON"]||"[]");if(Array.isArray(parsed)&&parsed.length)heads=parsed;}catch(_){}
+  if(!heads.length){
+    heads=[{
+      head:f["Fee Head"]||"Tuition Fee",
+      due:Number(f["Due (₹)"]||0)+Number(f["Fine (₹)"]||0),
+      discount:Number(f["Discount (₹)"]||0),
+      paid:Number(f["Paid (₹)"]||0)
+    }];
+  }
+
+  const stuAllocs=(DB.fee_assignments||[]).filter(a=>String(a["Admission No"]||"").trim()===adm&&normSess(a["Academic Session"])===sess);
+  const periodForHead=h=>{
+    const hName=String(h.head||"").trim();
+    const al=stuAllocs.find(a=>String(a["Fee Head"]||"").trim().toLowerCase()===hName.toLowerCase());
+    const hd=(DB.fee_heads||[]).find(x=>String(x["Head Name"]||"").trim().toLowerCase()===hName.toLowerCase());
+    const freq=String(h.period||h.installment||h.freq||al?.["Frequency"]||hd?.["Frequency"]||"").trim();
+    let label="";
+    if(h.period||h.installment)label=String(h.period||h.installment);
+    else if(/exam/i.test(hName)&&(!freq||/year|one/i.test(freq)))label=`Annual Exam ${sess}`;
+    else if(/lab|computer|practical/i.test(hName)&&(!freq||/year/i.test(freq)))label="Annual Lab Fee";
+    else if(/library|sport/i.test(hName)&&(!freq||/year/i.test(freq)))label="Annual Session Charges";
+    else if(/month/i.test(freq))label=`Monthly (${sess})`;
+    else if(/quarter|term|inst/i.test(freq))label=`${freq} (${sess})`;
+    else if(/one/i.test(freq))label=`One-Time (${sess})`;
+    else label=`Annual Session ${sess}`;
+    if(Number(h.discount||0)>0)label+=` (Disc: ₹${fmt2(h.discount)})`;
+    return label;
+  };
+
+  const paidTotal=Number(f["Paid (₹)"]??heads.reduce((n,h)=>n+Number(h.paid||0),0));
+  const discTotal=Number(f["Discount (₹)"]??heads.reduce((n,h)=>n+Number(h.discount||0),0));
+  const wordsTxt=amountToIndianWords(paidTotal);
+
+  // Pending Dues Balance across student's session allocations up to this receipt
+  const totAlloc=stuAllocs.reduce((n,a)=>n+Number(a["Amount"]||0),0);
+  const activeRecs=(DB.fees||[]).filter(r=>r["Status"]!=="Cancelled"&&String(r["Admission No"]||"").trim()===adm&&normSess(r["Academic Session"])===sess);
+  const rIdx=activeRecs.findIndex(r=>String(r["Receipt No"])===recNo);
+  const uptoRecs=rIdx>=0?activeRecs.slice(0,rIdx+1):[...activeRecs,f];
+  const coveredSoFar=uptoRecs.reduce((n,r)=>n+Number(r["Paid (₹)"]||0)+Number(r["Discount (₹)"]||0),0);
+  const pendingBalance=totAlloc>0?Math.max(0,totAlloc-coveredSoFar):Math.max(0,Number(f["Balance (₹)"]||0));
+
+  // School Header & Crest
+  const sch=DB.school||{};
+  const schName=String(sch["School Name"]||"SOUMYA SMART SCHOOL").trim().toUpperCase();
+  const schAddr=String(sch["Address"]||"").trim();
+  const codePart=sch["UDISE Code"]?`DISE Code: ${sch["UDISE Code"]}`:(sch["School Code"]?`DISE Code: ${sch["School Code"]}`:"");
+  const brd=String(sch["Examination Board"]||"").trim();
+  const affPart=brd?`Affiliated to ${/^chse$/i.test(brd)?"CHSE Odisha":/^bse|hsc$/i.test(brd)?"BSE Odisha":brd}`:(sch["Mobile No"]?`Contact: ${sch["Mobile No"]}`:"");
+  const subMeta=[codePart,affPart].filter(Boolean).join(" • ");
+
+  const crestSvg=`<svg class="rcp-crest-svg" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg"><circle cx="32" cy="32" r="29" fill="#f8fafc" stroke="#162f4d" stroke-width="2.4"/><circle cx="32" cy="32" r="23" fill="none" stroke="#162f4d" stroke-width="1.2" stroke-dasharray="2 2"/><path d="M32 14L15 23l17 9 17-9-17-9zm-11 13.5v8.5c0 4.5 4.9 8 11 8s11-3.5 11-8v-8.5L32 33l-11-5.5z" fill="#162f4d"/><path d="M18 52h28" stroke="#162f4d" stroke-width="2" stroke-linecap="round"/></svg>`;
+  const logoHtml=sch["School Logo Data"]?`<img src="${esc(sch["School Logo Data"])}" class="rcp-logo" alt="School Logo">`:crestSvg;
+
+  // Verification QR Code SVG
+  let qrSvg="";
+  try{
+    const qrPayload=`${schName}\nReceipt: ${recNo}\nDate: ${dtTxt}\nAdm: ${adm}\nStudent: ${stuName}\nPaid: INR ${paidTotal.toFixed(2)}`;
+    if(typeof window.qrcode==="function"){
+      const qr=window.qrcode(0,"M");qr.addData(qrPayload);qr.make();
+      qrSvg=qr.createSvgTag({cellSize:2,margin:1});
+    }
+  }catch(_){}
+
+  const denseCls=heads.length>5?"rcp-dense":"";
+  const rowsHtml=heads.map((h,idx)=>`<tr>
+    <td class="c">${idx+1}.</td>
+    <td>${esc(h.head||"Fee")}</td>
+    <td>${esc(periodForHead(h))}</td>
+    <td class="r">₹${fmt2(h.due)}</td>
+    <td class="r"><b>₹${fmt2(h.paid)}</b></td>
+  </tr>`).join("");
+
+  const renderCopy=(copyLabel,isSchoolCopy)=>`
+  <section class="rcp-copy ${denseCls}">
+    <header class="rcp-hdr">
+      <div class="rcp-logo-wrap">${logoHtml}</div>
+      <div class="rcp-sch-text">
+        <h1>${esc(schName)}</h1>
+        ${schAddr?`<div class="rcp-addr">${esc(schAddr)}</div>`:""}
+        ${isSchoolCopy&&subMeta?`<div class="rcp-aff">${esc(subMeta)}</div>`:""}
+      </div>
+    </header>
+
+    <div class="rcp-banner">
+      <div class="rcp-pill">FEES COLLECTION RECEIPT (${esc(sess)})</div>
+      <div class="rcp-copy-tag">${esc(copyLabel)}</div>
+    </div>
+
+    <table class="rcp-meta">
+      <colgroup><col style="width:28%"><col style="width:22%"><col style="width:25%"><col style="width:25%"></colgroup>
+      <tbody>
+        <tr>
+          <td>Receipt No: <b>${esc(recNo)}</b></td>
+          <td>Date: <b>${esc(dtTxt)}</b></td>
+          <td>Counter: <b>${esc(counterTxt)}</b></td>
+          <td>Payment Mode: <b>${esc(payMode)}</b></td>
+        </tr>
+        <tr>
+          <td colspan="2">Student Name: <b>${esc(stuName)}</b></td>
+          <td>Adm No: <b>${esc(adm||"—")}</b></td>
+          <td>Roll No: <b>${esc(rollNo)}</b></td>
+        </tr>
+        <tr>
+          <td colspan="2">Class &amp; Section: <b>${esc(clsSecTxt)}</b></td>
+          <td colspan="2">Father's Name: <b>${esc(fatherName)}</b></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <table class="rcp-items">
+      <colgroup><col style="width:7%"><col style="width:34%"><col style="width:27%"><col style="width:16%"><col style="width:16%"></colgroup>
+      <thead>
+        <tr>
+          <th class="c">S.No.</th>
+          <th>Fee Head / Particulars</th>
+          <th>Installment / Period</th>
+          <th class="r">Due Amount (₹)</th>
+          <th class="r">Paid Amount (₹)</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+      <tfoot>
+        <tr class="rcp-tot-row">
+          <td colspan="5">
+            <div class="rcp-tot-bar">
+              <span class="rcp-tot-lbl">TOTAL RECEIVED AMOUNT</span>
+              <span class="rcp-tot-words">In Words: ${esc(wordsTxt)}</span>
+              <span class="rcp-tot-val">TOTAL: ₹${fmt2(paidTotal)}</span>
+            </div>
+          </td>
+        </tr>
+      </tfoot>
+    </table>
+
+    <div class="rcp-pending-line">
+      ${discTotal>0?`<span style="margin-right:14px;font-weight:600;color:#334155">Discount: ₹${fmt2(discTotal)}</span>`:""}Pending Dues Balance: ₹${fmt2(pendingBalance)}
+    </div>
+
+    <div class="rcp-foot">
+      <div class="rcp-qr">${qrSvg}</div>
+      <div class="rcp-sig-box">
+        <div class="rcp-sig-line"></div>
+        <div>Signature of Parent/Depositor</div>
+      </div>
+      <div class="rcp-sig-box">
+        <div class="rcp-sig-line"></div>
+        <div>Cashier / Authorised Signatory</div>
+      </div>
+    </div>
+    <div class="rcp-note">${isSchoolCopy?"Computer generated receipt. No physical signature required.":"Please retain this student copy for future reference."}</div>
+  </section>`;
+
+  w.document.open();
+  w.document.write(`<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Fee Receipt — ${esc(recNo)} (${esc(stuName)})</title>
+<style>
+  @page { size: A4 portrait; margin: 6mm 9mm; }
+  * { box-sizing: border-box; -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  body { margin: 0; padding: 12px 0 24px; background: #e2e8f0; font-family: 'Segoe UI', Arial, Helvetica, sans-serif; color: #0f172a; }
+  .no-print {
+    max-width: 210mm; margin: 0 auto 10px; background: #0f172a; color: #fff; padding: 8px 14px;
+    border-radius: 8px; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 12px;
+  }
+  .no-print .np-ctrl { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .no-print select, .no-print input { padding: 3px 7px; border-radius: 5px; border: 1px solid #475569; background: #1e293b; color: #fff; font-size: 11.5px; }
+  .no-print button { padding: 6px 14px; border-radius: 6px; border: none; font-weight: 700; cursor: pointer; font-size: 12px; }
+  .np-btn-print { background: #16a34a; color: #fff; }
+  .np-btn-close { background: #475569; color: #fff; }
+  .sheet {
+    width: 210mm; min-height: 284mm; margin: 0 auto; background: #ffffff;
+    padding: 7mm 10mm; box-shadow: 0 10px 30px rgba(15,23,42,.18);
+    display: flex; flex-direction: column; justify-content: flex-start;
+    transform-origin: top center;
+  }
+  .sheet.flip-180 { transform: rotate(180deg); transform-origin: center center; }
+  .rcp-copy { width: 100%; }
+  .rcp-hdr { display: flex; align-items: center; gap: 13px; margin-bottom: 6px; }
+  .rcp-logo-wrap { width: 54px; height: 54px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .rcp-logo, .rcp-crest-svg { width: 54px; height: 54px; object-fit: contain; display: block; }
+  .rcp-sch-text { flex: 1; min-width: 0; }
+  .rcp-sch-text h1 { margin: 0; font-size: 17.5px; font-weight: 800; color: #162f4d; letter-spacing: .25px; line-height: 1.18; text-transform: uppercase; }
+  .rcp-addr { font-size: 11.8px; color: #1e293b; margin-top: 2px; line-height: 1.28; }
+  .rcp-aff { font-size: 11.5px; color: #1e293b; margin-top: 1px; line-height: 1.28; }
+
+  .rcp-banner { position: relative; display: flex; align-items: center; justify-content: center; margin: 7px 0 8px; min-height: 25px; }
+  .rcp-banner::before { content: ""; position: absolute; left: 0; right: 0; top: 50%; border-top: 1.8px solid #162f4d; z-index: 0; }
+  .rcp-pill {
+    position: relative; z-index: 1; background: #162f4d; color: #ffffff;
+    font-size: 12px; font-weight: 800; letter-spacing: .5px; padding: 3.5px 22px; border-radius: 999px;
+  }
+  .rcp-copy-tag {
+    position: absolute; right: 0; z-index: 1; background: #ffffff; color: #8b1d1d;
+    border: 1.6px solid #162f4d; font-size: 11.5px; font-weight: 800; padding: 2.5px 11px; letter-spacing: .4px;
+  }
+
+  .rcp-meta { width: 100%; border-collapse: collapse; table-layout: fixed; margin-bottom: 8px; border: 1.2px solid #4a637d; }
+  .rcp-meta td { border: 1px solid #647b94; padding: 4.5px 8px; font-size: 11.5px; color: #0f172a; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rcp-meta td b { font-weight: 700; color: #000; }
+
+  .rcp-items { width: 100%; border-collapse: collapse; table-layout: fixed; border: 1.2px solid #4a637d; }
+  .rcp-items thead th {
+    background: #e8eef5; color: #0f172a; font-size: 11.3px; font-weight: 700;
+    border: 1px solid #647b94; padding: 5px 8px; text-align: left; text-transform: none;
+  }
+  .rcp-items tbody td { border: 1px solid #647b94; padding: 4.8px 8px; font-size: 11.5px; color: #0f172a; background: #fff; }
+  .rcp-dense .rcp-items tbody td, .rcp-dense .rcp-meta td { padding-top: 3px; padding-bottom: 3px; font-size: 11px; }
+  .rcp-items .c { text-align: center; }
+  .rcp-items .r { text-align: right; font-variant-numeric: tabular-nums; }
+  .rcp-tot-row td { background: #e8eef5 !important; border-top: 1.3px solid #4a637d !important; padding: 5.5px 8px !important; }
+  .rcp-tot-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 11.5px; }
+  .rcp-tot-lbl { font-weight: 800; color: #000; white-space: nowrap; }
+  .rcp-tot-words { flex: 1; text-align: center; color: #0f172a; font-weight: 500; }
+  .rcp-tot-val { font-weight: 800; color: #000; white-space: nowrap; font-size: 12px; font-variant-numeric: tabular-nums; }
+
+  .rcp-pending-line { text-align: right; font-size: 11.8px; font-weight: 800; color: #000; margin-top: 5px; font-variant-numeric: tabular-nums; }
+
+  .rcp-foot { display: flex; align-items: flex-end; justify-content: space-between; margin-top: 6px; gap: 16px; }
+  .rcp-qr { width: 52px; height: 52px; flex-shrink: 0; }
+  .rcp-qr svg { width: 52px !important; height: 52px !important; display: block; }
+  .rcp-sig-box { width: 195px; text-align: center; font-size: 11px; color: #0f172a; padding-bottom: 2px; }
+  .rcp-sig-line { border-top: 1px solid #334155; margin-bottom: 4px; }
+  .rcp-note { text-align: center; font-size: 10.3px; color: #1e293b; margin-top: 3px; }
+
+  .rcp-cut { display: flex; align-items: center; gap: 10px; margin: 11px 0 10px; color: #334155; }
+  .rcp-cut span { flex: 1; border-top: 1.3px dashed #64748b; }
+  .rcp-cut b { font-size: 10.5px; font-weight: 600; letter-spacing: .6px; color: #1e293b; white-space: nowrap; }
+
+  @media print {
+    body { background: #fff; padding: 0; margin: 0; }
+    .no-print { display: none !important; }
+    .sheet { width: 100%; min-height: 0; box-shadow: none; padding: 0; margin: 0; }
+  }
+</style>
+</head>
+<body>
+  <div class="no-print">
+    <div><b>🖨️ Official Fee Receipt (${esc(recNo)})</b> · School Copy + Student Copy (A4 Single Sheet)</div>
+    <div class="np-ctrl">
+      <label>Top Space (mm) <input type="number" id="npTopMm" value="0" min="0" max="30" style="width:52px" onchange="document.getElementById('rcpSheet').style.paddingTop=(7+Number(this.value||0))+'mm'"></label>
+      <label>Scale <select onchange="document.getElementById('rcpSheet').style.zoom=this.value"><option value="1">100%</option><option value="0.96">96%</option><option value="0.92">92%</option></select></label>
+      <label>Feed <select onchange="document.getElementById('rcpSheet').classList.toggle('flip-180',this.value==='180')"><option value="0">Normal (Top First)</option><option value="180">Flip 180° (Reverse Printer)</option></select></label>
+      <button class="np-btn-print" onclick="window.print()">🖨️ Print Receipt</button>
+      <button class="np-btn-close" onclick="window.close()">✖ Close</button>
+    </div>
+  </div>
+  <div class="sheet" id="rcpSheet">
+    ${renderCopy("SCHOOL COPY",true)}
+    <div class="rcp-cut"><span></span><b>✂ SCISSOR CUT / PERFORATION</b><span></span></div>
+    ${renderCopy("STUDENT COPY",false)}
+  </div>
+  <script>window.onload=function(){setTimeout(function(){window.focus();window.print();},220);};<\/script>
+</body>
+</html>`);
+  w.document.close();
 }
 
 // 4-Installment Report & Bulk Fee Allocation
@@ -10050,21 +10386,26 @@ window.addEventListener("DOMContentLoaded",()=>{
      amount_due:due,discount,fine:0,amount_paid:paid,cash_amount:cash,bank_amount:bank,
      payment_mode:mode,heads_breakdown:heads,collected_by:DB.user?.name||"Office"};
    const doPrint=printAfterSave;printAfterSave=false;
+   const preWin=doPrint?window.open("","_blank","width=920,height=880"):null;
+   if(preWin){preWin.document.write("<p style='font:14px Segoe UI,sans-serif;padding:24px;color:#162f4d'>Generating Fee Receipt…</p>");}
    pending=true;el("fo-save").disabled=true;el("fo-save-print").disabled=true;status("Saving…");
    try{
      const res=await apiPost(editingNo?{action:"edit_fee_receipt",school_id:DB.school_id,academic_session:DB.activeSession,receipt_no:editingNo,heads_breakdown:heads,payment_mode:mode,date:fee.date,cash_amount:cash,bank_amount:bank,edited_by:DB.user?.name||"Office"}:
        {action:"collect_fee",school_id:DB.school_id,fee});
-     if(!res.success){status(res.error||"Save failed.");return;}
+     if(!res.success){if(preWin)preWin.close();status(res.error||"Save failed.");return;}
      const recNo=String(res.receipt_no),local={"Receipt No":recNo,Date:fee.date,"Academic Session":DB.activeSession,"Admission No":currentAdm,
        "Student Name":s["Student Name"],Class:s.Class,"Fee Head":fee.fee_head,"Due (₹)":due,"Discount (₹)":discount,"Fine (₹)":0,
        "Paid (₹)":paid,"Cash (₹)":fee.cash_amount,"Bank (₹)":fee.bank_amount,"Balance (₹)":due-discount-paid,
-       "Payment Mode":mode,Status:due-discount-paid===0?"Paid":"Partial","Heads Breakdown JSON":JSON.stringify(heads)};
+       "Payment Mode":mode,Status:due-discount-paid===0?"Paid":"Partial","Heads Breakdown JSON":JSON.stringify(heads),book_no:fee.book_no};
      if(editingNo)DB.fees=DB.fees.map(f=>String(f["Receipt No"])===editingNo && normSess(f["Academic Session"])===normSess(DB.activeSession)?{...f,...local,"Due (₹)":due-num(f["Fine (₹)"]),"Fine (₹)":num(f["Fine (₹)"])}:f);else DB.fees.push(local);
      if(!editingNo && fee.book_no){const b=DB.receipt_books.find(b=>String(b["Book No"])===fee.book_no);if(b)b["Next Receipt"]=num(b["Next Receipt"]||b["Start Receipt"])+1;}
      editingNo="";el("fo-student").disabled=false;el("fo-book").disabled=false;el("fo-number").readOnly=false;
-     renderStudent();bookOptions();renderDashboard();renderFees();status("✓ Payment Saved ("+recNo+") · Syncing in background…");
-     if(doPrint)printFeeReceiptByNo(recNo);
-   }catch(err){status("Save failed or response unavailable. Sync before retrying. "+err.message);}
+     renderStudent();bookOptions();renderDashboard();renderFees();
+     el("fo-status").hidden=false;
+     el("fo-status").innerHTML=`✓ Payment Saved (<b>${esc(recNo)}</b>) <button type="button" class="btn btn-sm" style="margin-left:8px;background:#162f4d;color:#fff;padding:3px 10px" id="fo-quick-print-saved">🖨️ Print Receipt</button>`;
+     const qpBtn=el("fo-quick-print-saved");if(qpBtn)qpBtn.onclick=()=>printFeeReceipt(local);
+     if(doPrint)printFeeReceipt(local,preWin);
+   }catch(err){if(preWin)preWin.close();status("Save failed or response unavailable. Sync before retrying. "+err.message);}
    finally{pending=false;el("fo-save").disabled=false;el("fo-save-print").disabled=false;}
  };
  el("fo-records").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.editReceipt)open(currentAdm,b.dataset.editReceipt);if(b.dataset.printReceipt)printFeeReceiptByNo(b.dataset.printReceipt);};
@@ -10086,13 +10427,6 @@ window.addEventListener("DOMContentLoaded",()=>{
    switchSubTab("page-fees",tabs[t]);if(t==="reports")renderFeeInstallmentReport();if(t==="allocation")renderFeeAllocationTab();
  });
  window.openOfficeFeeCollection=open;
- printFeeReceipt=function(f){
-   const w=window.open("","_blank","width=880,height=650");if(!w)return toast("Allow print windows.");
-   const lines=receiptHeads(f).map(h=>`<tr><td>${esc(h.head)}</td><td>${money(h.due)}</td><td>${money(h.discount)}</td><td>${money(h.paid)}</td></tr>`).join("");
-   const copy=label=>`<div style="border:1px solid #25445e;padding:12px;width:48%;box-sizing:border-box">${brandHdrHtml()}<h3 style="text-align:center">FEE RECEIPT · ${label}</h3><p>Receipt: <b>${esc(f["Receipt No"])}</b> · ${esc(f.Date)}<br>Student: ${esc(f["Student Name"])} · ${esc(f["Admission No"])}<br>Class: ${esc(f.Class)} · Session: ${esc(f["Academic Session"])}</p>
-   <table border="1" cellpadding="5" style="border-collapse:collapse;width:100%"><tr><th>Head</th><th>Due</th><th>Disc.</th><th>Paid</th></tr>${lines}</table><p>Paid: <b>${money(f["Paid (₹)"])}</b> · ${esc(f["Payment Mode"])}</p><p style="margin-top:30px;text-align:right">Authorized signature</p></div>`;
-   w.document.write(`<!doctype html><html><head><title>Fee Receipt</title></head><body style="font:12px Arial;display:flex;justify-content:space-between;gap:10px">${copy("OFFICE COPY")}${copy("STUDENT COPY")}</body></html>`);w.document.close();w.focus();setTimeout(()=>w.print(),250);
- };
  const originalRender=renderFees;
  renderFees=function(){
    originalRender();renderDashboard();
@@ -10249,7 +10583,7 @@ window.addEventListener("DOMContentLoaded",()=>{
      content.querySelector("[data-sp-print]").onclick=()=>printFolioSheetsForList([s]);
    }else{
      const views={
-       fees:()=>panel("Fee allocations",records(d.alloc,["Fee Head","Amount","Frequency"]))+panel("Payment history",records(d.fees,["Receipt No","Date","Fee Head","Paid (₹)","Discount (₹)","Payment Mode","Status"])),
+       fees:()=>panel("Fee allocations",records(d.alloc,["Fee Head","Amount","Frequency"]))+panel("Payment history",d.fees.length?`<div class="sp-table"><table><thead><tr><th>Receipt No</th><th>Date</th><th>Fee Head</th><th>Paid (₹)</th><th>Discount (₹)</th><th>Payment Mode</th><th>Status</th><th>Receipt</th></tr></thead><tbody>${d.fees.slice().reverse().map(r=>`<tr><td><b>${value(r["Receipt No"])}</b></td><td>${value(r.Date)}</td><td>${value(r["Fee Head"])}</td><td><b>${money(r["Paid (₹)"])}</b></td><td>${money(r["Discount (₹)"])}</td><td>${value(r["Payment Mode"])}</td><td>${value(r.Status)}</td><td><button type="button" class="btn btn-out btn-sm" onclick="printFeeReceiptByNo('${esc(r["Receipt No"])}')">🖨️ Print</button></td></tr>`).join("")}</tbody></table></div>`:'<p class="sp-empty">No records available for this student.</p>'),
        library:()=>panel("Library & books",records([...d.get("library_loans"),...d.get("library_issues")],["Book Name","Issue Date","Return Date","Status"])),
        marks:()=>panel("Exam marks",records(d.get("exams"),["Exam Name","Subject","Max Marks","Theory Marks","Practical Marks","Marks Obtained","Grade","Result"])),
        subjects:()=>panel("Assigned subjects",records(d.subs,["Subject Name","Subject Code","Max Marks","Pass Marks"])),
