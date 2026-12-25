@@ -8856,11 +8856,12 @@ window.addEventListener("DOMContentLoaded",()=>{
     const normalized=new Map();streams.forEach(s=>{if(!normalized.has(streamKey(s)))normalized.set(streamKey(s),s);});
     el("xcSeatStream").innerHTML='<option value="">Select stream</option>'+[...normalized.values()].map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
     el("xcSeatStream").value=normalized.get(streamKey(previous))||"";
-    el("xcSeatStream").disabled=Boolean(fixed);
+    el("xcSeatStream").disabled=false;
   }
   function streamAllowed(s){
     const chosen=streamKey(val("xcSeatStream"));
-    return Boolean(chosen)&&(el("xcCrossStream").checked||streamKey(stuStream(s))===chosen);
+    if(!chosen)return el("xcCrossStream").checked;
+    return streamKey(stuStream(s))===chosen;
   }
   function boardHasSubject(s,p){
     let subs=[];try{subs=JSON.parse(s["Subjects JSON"]||"[]");}catch(_){}
@@ -8955,10 +8956,10 @@ window.addEventListener("DOMContentLoaded",()=>{
   el("xcLayout").onchange=()=>{if(val("xcLayout")!=="custom")el("xcCapacity").value=val("xcLayout");resetSeats();};
   el("xcSets").onchange=()=>renderCandidates();
   el("xcCapacity").onchange=()=>{el("xcLayout").value=["40","56","24"].includes(val("xcCapacity"))?val("xcCapacity"):"custom";resetSeats();};el("xcRoomClass").onchange=resetSeats;
-  el("xcSeatStream").onchange=resetSeats;
+  el("xcSeatStream").onchange=()=>{closeManual();renderCandidates();};
   el("xcCrossStream").onchange=()=>{
     if(el("xcCrossStream").checked&&!confirm("Allow students from other streams for this room and paper?"))el("xcCrossStream").checked=false;
-    resetSeats();
+    closeManual();renderCandidates();
   };
   // Keep already-seated students when switching Session or Opted subjects so open seats can be filled from any session
   el("xcSeatSession").onchange=()=>{closeManual();renderCandidates();};
