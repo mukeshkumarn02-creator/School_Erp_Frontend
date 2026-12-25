@@ -4448,7 +4448,7 @@ window.createBoardExamWorkspace=function(api){
             <div><label>Username *</label><input id="uName" placeholder="e.g. clerk1"></div>
             <div><label>Password *</label><input id="uPass" placeholder="Set password"></div>
             <div><label>Display Name *</label><input id="uDisp" placeholder="e.g. Ramesh Babu"></div>
-            <div><label>Role</label><select id="uRole" onchange="applyRolePresetMenus()"><option value="ADMIN">ADMIN (Full Access)</option><option value="ACCOUNTANT">ACCOUNTANT (Finance/Store)</option><option value="TEACHER">TEACHER (Academics/Exams)</option><option value="CLERK">CLERK (Admission/TC/Fees)</option></select></div>
+            <div><label>Role</label><select id="uRole" onchange="applyRolePresetMenus()"><option value="ADMIN">ADMIN (Full Access &amp; Approvals)</option><option value="PRINCIPAL">PRINCIPAL (Full Access &amp; Approvals)</option><option value="ACCOUNTANT">ACCOUNTANT (Finance/Store)</option><option value="TEACHER">TEACHER (Academics/Exams)</option><option value="CLERK">CLERK (Admission/TC/Fees)</option></select></div>
             <div><label>Account Active</label><select id="uActive"><option value="true">Active</option><option value="false">Disabled</option></select></div>
           </div>
           <div style="margin-top:10px">
@@ -5413,9 +5413,19 @@ function isUserActiveFlag(val){
   const s=String(val).trim().toLowerCase();
   return !(s==="false"||s==="0"||s==="no"||s==="disabled"||s==="inactive");
 }
+function isAdminOrPrincipal(roleOverride){
+  const r=String(roleOverride??DB.user?.role??"ADMIN").trim().toUpperCase();
+  return r==="ADMIN"||r==="PRINCIPAL";
+}
+function pushLocalApproval(appr){
+  if(!appr)return;
+  if(!Array.isArray(DB.approvals))DB.approvals=[];
+  DB.approvals.push(appr);
+  if(typeof renderApprovals==="function")renderApprovals();
+}
 function parseAllowedMenus(raw,role){
   const r=String(role||"TEACHER").trim().toUpperCase();
-  if(r==="ADMIN")return["ALL"];
+  if(r==="ADMIN"||r==="PRINCIPAL")return["ALL"];
   let parsed=raw;
   if(typeof parsed==="string"){
     const t=parsed.trim();
@@ -5445,7 +5455,7 @@ function userCanAccessPage(page){
   if(!licCanAccessPage(page))return false;
   const u=DB.user||{role:"ADMIN",allowed_menus:["ALL"]};
   const role=String(u.role||"").trim().toUpperCase();
-  if(role==="ADMIN")return true;
+  if(role==="ADMIN"||role==="PRINCIPAL")return true;
   const allowed=parseAllowedMenus(u.allowed_menus,role);
   return page==="dashboard"||allowed.includes("ALL")||allowed.includes(page);
 }
@@ -5552,7 +5562,12 @@ function applyUserRoleUI(){
   $("topRole").textContent=role;
   $("v3LoginMirror").textContent=`${u.name||u.username||"Admin"} (${role})`;
   $("topUserAvatar").textContent=String(u.name||u.username||"A").trim().charAt(0).toUpperCase();
-  const isAll=role==="ADMIN"||allowed.includes("ALL");
+  const isAll=role==="ADMIN"||role==="PRINCIPAL"||allowed.includes("ALL");
+  if($("salStatus")){
+    const adminOk=isAdminOrPrincipal(role);
+    $("salStatus").value=adminOk?$("salStatus").value:"Pending Approval";
+    $("salStatus").disabled=!adminOk;
+  }
   document.querySelectorAll(".side-nav-menu .nav[data-page]").forEach(btn=>{
     const pg=btn.dataset.page;
     const ok=licCanAccessPage(pg)&&(isAll||pg==="dashboard"||allowed.includes(pg));
@@ -6542,9 +6557,16 @@ async function saveStudentForm(){
     "Student App Enabled":$("f_appena").value,"Student App Disabled Message":$("f_appmsg").value.trim()
   };
   if(TMP_STU_PHOTO!==undefined)student["Student Photo"]=TMP_STU_PHOTO;
+  const needStuApproval=Boolean(EDITING_OLD_ADM)&&!isAdminOrPrincipal();
   try{
-    const res=await apiPost({action:"save_student",school_id:DB.school_id,student,old_admission_no:EDITING_OLD_ADM,old_session:EDITING_OLD_SESS});
+    const res=await apiPost({action:"save_student",school_id:DB.school_id,student,old_admission_no:EDITING_OLD_ADM,old_session:EDITING_OLD_SESS,request_approval_only:needStuApproval,requested_by:DB.user?.name||DB.user?.username||"Staff"});
     if(res.success){
+      if(res.pending_approval){
+        pushLocalApproval(res.approval);
+        toast("⏳ Student profile changes Admin/Principal ke paas approval ke liye bhej diye gaye hain!");
+        clearStudentForm();switchStudentMainTab("tab-student-register");
+        return;
+      }
       const saved=res.student||{...student,"Admission No":res.admission_no};
       const matchAdm=String(EDITING_OLD_ADM||res.admission_no||"").trim().toLowerCase();
       const idx=DB.students.findIndex(x=>String(x["Admission No"]||"").trim().toLowerCase()===matchAdm);
@@ -6683,9 +6705,13 @@ async function issueTc(){
   const s=DB.students.find(x=>x["Admission No"]===$("tcStuSel").value);if(!s)return toast("Student select karein.");
   const activeExisting=DB.tcs.find(t=>String(t["Admission No"]||"").trim().toLowerCase()===String(s["Admission No"]||"").trim().toLowerCase()&&String(t["Status"]||"Issued").toLowerCase()==="issued");
   if(activeExisting)return toast(`Is student ka TC pehle se Issued hai (${activeExisting["TC No"]}). Pehle purana TC Surrender karein.`);
+  const needTcAppr=!isAdminOrPrincipal();
   try{
-    const res=await apiPost({action:"issue_tc",school_id:DB.school_id,tc:{admission_no:s["Admission No"],academic_session:stuSess(s)||DB.activeSession,issue_date:$("tcDate").value,student_name:s["Student Name"],father_name:s["Father Name"],mother_name:s["Mother Name"],dob:s["DOB"],class_name:`${s["Class"]||""}${stuStream(s)&&stuStream(s)!=="General"?" ("+stuStream(s)+")":""}`,date_of_admission:s["Date of Admission"],reason:$("tcReason").value,conduct:$("tcConduct").value,fee_status:$("tcFeeSt").value}});
-    if(res.success){toast("TC Issued: "+res.tc_no);await loadAllData();printTc(res.tc);}else toast(res.error);
+    const res=await apiPost({action:"issue_tc",school_id:DB.school_id,tc:{admission_no:s["Admission No"],academic_session:stuSess(s)||DB.activeSession,issue_date:$("tcDate").value,student_name:s["Student Name"],father_name:s["Father Name"],mother_name:s["Mother Name"],dob:s["DOB"],class_name:`${s["Class"]||""}${stuStream(s)&&stuStream(s)!=="General"?" ("+stuStream(s)+")":""}`,date_of_admission:s["Date of Admission"],reason:$("tcReason").value,conduct:$("tcConduct").value,fee_status:$("tcFeeSt").value,request_approval_only:needTcAppr,requested_by:DB.user?.name||DB.user?.username||"Staff"}});
+    if(res.success){
+      if(res.pending_approval){pushLocalApproval(res.approval);toast("⏳ SLC / TC request Admin/Principal approval ke liye bhej di gayi hai!");}
+      else{toast("TC Issued: "+res.tc_no);await loadAllData();printTc(res.tc);}
+    }else toast(res.error);
   }catch(e){toast("Error: "+e.message);}
 }
 function renderTcs(){
@@ -6710,11 +6736,17 @@ function renderTcs(){
 function printTcByNo(no){const tc=DB.tcs.find(x=>String(x["TC No"])===String(no));if(tc)printTc(tc);}
 async function surrenderTcByNo(no){
   const tc=DB.tcs.find(x=>String(x["TC No"])===String(no));if(!tc)return;
-  const rem=prompt(`TC SURRENDER & AUTOMATIC STUDENT RESTORE\n\nTC No: ${tc["TC No"]}\nStudent: ${tc["Student Name"]} (${tc["Admission No"]})\n\nOK karte hi TC 'Surrendered' mark ho jayega aur Student automatic 'Active' status me restore ho jayega.\n\nSurrender Remarks:`,"Student surrendered TC & restored to Active");
+  const adminOk=isAdminOrPrincipal();
+  const rem=prompt(adminOk
+    ?`TC SURRENDER & AUTOMATIC STUDENT RESTORE\n\nTC No: ${tc["TC No"]}\nStudent: ${tc["Student Name"]} (${tc["Admission No"]})\n\nOK karte hi TC 'Surrendered' mark ho jayega aur Student automatic 'Active' status me restore ho jayega.\n\nSurrender Remarks:`
+    :`SLC / TC SURRENDER APPROVAL REQUEST\n\nTC No: ${tc["TC No"]} (${tc["Student Name"]})\nYe request Admin/Principal ke paas approval ke liye jayegi.\n\nReason / Remarks:`,"Student surrendered TC & restored to Active");
   if(rem===null)return;
   try{
-    const res=await apiPost({action:"surrender_tc",school_id:DB.school_id,tc_no:tc["TC No"],admission_no:tc["Admission No"],surrender_date:todayIso(),remarks:rem.trim()||"TC Surrendered - Restored"});
-    if(res.success){toast(`✅ ${tc["TC No"]} Surrendered! ${tc["Student Name"]} restored to Active.`);await loadAllData();}else toast(res.error);
+    const res=await apiPost({action:"surrender_tc",school_id:DB.school_id,tc_no:tc["TC No"],admission_no:tc["Admission No"],student_name:tc["Student Name"],surrender_date:todayIso(),remarks:rem.trim()||"TC Surrendered - Restored",request_approval_only:!adminOk,requested_by:DB.user?.name||DB.user?.username||"Staff"});
+    if(res.success){
+      if(res.pending_approval){pushLocalApproval(res.approval);toast("⏳ TC Surrender request Admin/Principal approval ke liye bhej di gayi hai!");}
+      else{toast(`✅ ${tc["TC No"]} Surrendered! ${tc["Student Name"]} restored to Active.`);await loadAllData();}
+    }else toast(res.error);
   }catch(e){toast("Error: "+e.message);}
 }
 function printTc(tc){
@@ -7229,14 +7261,23 @@ async function collectFee(andPrint){
     cash_amount:cashAmt,
     bank_amount:bankAmt,
     payment_mode:mode,
-    collected_by:DB.user?.name||"Admin"
+    collected_by:DB.user?.name||DB.user?.username||"Staff",
+    by_admin:isAdminOrPrincipal(),
+    request_approval_only:(!isAdminOrPrincipal()&&Number($("feeDisc").value||0)>0)
   };
   _FEE_SAVING_=true;
-  const preWin=andPrint?window.open("","_blank","width=920,height=880"):null;
+  const willPrintNow=andPrint&&!feeObj.request_approval_only;
+  const preWin=willPrintNow?window.open("","_blank","width=920,height=880"):null;
   if(preWin){preWin.document.write("<p style='font:14px Segoe UI,sans-serif;padding:24px;color:#162f4d'>Generating Fee Receipt…</p>");}
   try{
     const res=await apiPost({action:"collect_fee",school_id:DB.school_id,fee:feeObj});
     if(res.success){
+      if(res.pending_approval){
+        if(preWin)preWin.close();
+        pushLocalApproval(res.approval);
+        toast("⏳ Fee Discount Admin/Principal approval ke liye bhej diya gaya hai! Approve hote hi receipt ban jayegi.");
+        return;
+      }
       const row=res.receipt_row||{"Receipt No":res.receipt_no,"Date":res.date||feeObj.date,"Academic Session":feeObj.academic_session,"Admission No":adm,"Student Name":feeObj.student_name,"Class":feeObj.class_name,"Fee Head":feeObj.fee_head,"Due (₹)":Number(feeObj.amount_due||0),"Discount (₹)":Number(feeObj.discount||0),"Fine (₹)":Number(feeObj.fine||0),"Paid (₹)":paid,"Cash (₹)":cashAmt,"Bank (₹)":bankAmt,"Balance (₹)":res.balance??0,"Payment Mode":mode,"Status":(res.balance??0)===0?"Paid":"Partial","Heads Breakdown JSON":"[]"};
       DB.fees.push(row);
       if(feeObj.book_no){const bk=(DB.receipt_books||[]).find(b=>String(b["Book No"])===feeObj.book_no);if(bk)bk["Next Receipt"]=Number(bk["Next Receipt"]||bk["Start Receipt"]||1)+1;}
@@ -7294,8 +7335,8 @@ function renderFees(){
       <td>₹${esc(f["Balance (₹)"])}</td><td>${esc(f["Payment Mode"])}</td>
       <td><span class="badge ${isCanc?"b-bad":f["Status"]==="Paid"?"b-ok":"b-warn"}">${esc(f["Status"])}</span></td>
       <td class="row-actions" style="flex-wrap:nowrap">
-        <button class="btn btn-out btn-sm" onclick="printFeeReceiptByNo('${esc(f["Receipt No"])}')">🖨️</button>
-        ${!isCanc?`<button class="btn btn-bad btn-sm" onclick="cancelFeeReceiptByNo('${esc(f["Receipt No"])}')" title="Void / Cancel Receipt">🚫</button>`:""}
+        <button class="btn btn-out btn-sm" onclick="printFeeReceiptByNo('${esc(f["Receipt No"])}')">🖨️ Print</button>
+        ${!isCanc?`<button class="btn btn-bad btn-sm" onclick="cancelFeeReceiptByNo('${esc(f["Receipt No"])}')" title="Cancel Fee Receipt">🚫 Cancel</button>`:""}
       </td></tr>`;
   }).join("")||`<tr><td colspan="13">No fee transactions in filter.</td></tr>`;
 }
@@ -7321,14 +7362,34 @@ async function saveReceiptBook(){
     if(res.success){toast("Receipt Book saved!");loadAllData();}else toast(res.error);
   }catch(e){toast("Error: "+e.message);}
 }
-async function cancelFeeReceiptByNo(no){
-  const isAdmin=String(DB.user?.role||"ADMIN").toUpperCase()==="ADMIN";
-  const reason=prompt(isAdmin?`Cancel / Void Receipt ${no}?\nReason enter karein:`:`Request Admin Approval to Void Receipt ${no}?\nReason:`,"Duplicate / Entry Error");
-  if(reason===null)return;
+async function cancelFeeReceiptByNo(no,sessHint){
+  const adminOk=isAdminOrPrincipal();
+  const reason=prompt(adminOk
+    ?`Cancel Fee Receipt ${no}?\nOK karte hi receipt 'Cancelled' ho jayega aur student ka fee balance wapas due me restore ho jayega.\n\nCancel Reason:`
+    :`Receipt Cancel Approval Request (${no})\n\nYe request Admin / Principal ke paas approval ke liye jayegi.\nCancel Reason enter karein:`,"Duplicate / Entry Error");
+  if(reason===null)return false;
+  const targetSess=sessHint||DB.activeSession||"";
   try{
-    const res=await apiPost({action:"cancel_fee_receipt",school_id:DB.school_id,receipt_no:no,reason,request_approval_only:!isAdmin,requested_by:DB.user?.name||"Staff"});
-    if(res.success){toast(res.pending_approval?"Sent to Approvals Center!":"Receipt Cancelled!");loadAllData();}else toast(res.error);
+    const res=await apiPost({action:"cancel_fee_receipt",school_id:DB.school_id,receipt_no:no,academic_session:targetSess,reason:reason.trim()||"Cancelled",request_approval_only:!adminOk,requested_by:DB.user?.name||DB.user?.username||"Staff"});
+    if(res.success){
+      if(res.pending_approval){
+        pushLocalApproval(res.approval);
+        toast("⏳ Receipt Cancel request Admin/Principal ke paas approval ke liye bhej di gayi hai!");
+      }else{
+        DB.fees=(DB.fees||[]).map(f=>{
+          if(String(f["Receipt No"])===String(no)&&(!targetSess||!f["Academic Session"]||normSess(f["Academic Session"])===normSess(targetSess))){
+            return {...f,Status:"Cancelled","Paid (₹)":0,"Cash (₹)":0,"Bank (₹)":0};
+          }
+          return f;
+        });
+        toast("✅ Receipt "+no+" Cancelled!");
+        renderFees();renderDoubleColumnCashBook();
+        if(window.refreshFeeOfficeAfterCancel)window.refreshFeeOfficeAfterCancel(no);
+      }
+      return true;
+    }else toast(res.error);
   }catch(e){toast("Error: "+e.message);}
+  return false;
 }
 function amountToIndianWords(amount){
   const numVal=Math.max(0,Number(amount||0));
@@ -8019,9 +8080,14 @@ function recalcNetSalary(){
 }
 async function saveSalary(){
   const code=$("salEmpSel").value,e=DB.employees.find(x=>x["Emp Code"]===code);if(!e)return toast("Employee select karein.");
+  const adminOk=isAdminOrPrincipal();
+  const salSt=adminOk?$("salStatus").value:"Pending Approval";
   try{
-    const res=await apiPost({action:"save_salary",school_id:DB.school_id,sal:{emp_code:code,full_name:e["Full Name"],designation:e["Designation"],salary_month:$("salMonth").value,basic_salary:$("salBasic").value,allowances:$("salAllow").value,absent_days:$("salAbsDays").value,absent_deduction:$("salAbsDed").value,other_deduction:$("salOthDed").value,payment_mode:$("salMode").value,reference:$("salRef").value.trim(),status:$("salStatus").value,academic_session:DB.activeSession}});
-    if(res.success){toast("Salary recorded: "+res.voucher_no);loadAllData();}else toast(res.error);
+    const res=await apiPost({action:"save_salary",school_id:DB.school_id,sal:{emp_code:code,full_name:e["Full Name"],designation:e["Designation"],salary_month:$("salMonth").value,basic_salary:$("salBasic").value,allowances:$("salAllow").value,absent_days:$("salAbsDays").value,absent_deduction:$("salAbsDed").value,other_deduction:$("salOthDed").value,payment_mode:$("salMode").value,reference:$("salRef").value.trim(),status:salSt,prepared_by:DB.user?.name||DB.user?.username||"Staff",academic_session:DB.activeSession}});
+    if(res.success){
+      toast(salSt==="Pending Approval"?"⏳ Salary payment Admin/Principal approval ke liye bhej diya gaya hai ("+res.voucher_no+")!":"✅ Salary recorded: "+res.voucher_no);
+      await loadAllData();
+    }else toast(res.error);
   }catch(err){toast("Error: "+err.message);}
 }
 function printPayslipByNo(vNo){
@@ -8067,9 +8133,15 @@ function renderApprovals(){
     if(ACTIVE_APPR_CAT==="HISTORY")return st!=="Pending";
     return a["Category"]===ACTIVE_APPR_CAT&&st==="Pending";
   });
+  const canApprove=isAdminOrPrincipal();
   $("tblApprovals").innerHTML=list.map(a=>{
     const st=String(a["Status"]||"Pending");
-    return`<tr><td><b>${esc(a["Approval ID"])}</b></td><td>${esc(String(a["Created At"]||"").slice(0,10))}</td><td><span class="badge b-blue">${esc(a["Category"])}</span></td><td><b>${esc(a["Title"])}</b></td><td>${esc(a["Ref ID"])} ${a["Person Name"]?"• "+esc(a["Person Name"]):""}</td><td>₹${esc(a["Amount (₹)"]||0)}</td><td>${esc(a["Requested By"])}</td><td><span class="badge ${st==="Approved"?"b-ok":st==="Rejected"?"b-bad":"b-warn"}">${esc(st)}</span></td><td>${esc(a["Remarks"])}</td><td class="row-actions">${st==="Pending"?`<button class="btn btn-ok btn-sm" onclick="decideApproval('${esc(a["Approval ID"])}','Approved')">✅ Approve</button><button class="btn btn-bad btn-sm" onclick="decideApproval('${esc(a["Approval ID"])}','Rejected')">✕ Reject</button>`:`<small>${esc(a["Action By"]||"")}</small>`}</td></tr>`;
+    const actHtml=st==="Pending"
+      ?(canApprove
+        ?`<button class="btn btn-ok btn-sm" onclick="decideApproval('${esc(a["Approval ID"])}','Approved')">✅ Approve</button><button class="btn btn-bad btn-sm" onclick="decideApproval('${esc(a["Approval ID"])}','Rejected')">✕ Reject</button>`
+        :`<span class="badge b-warn">⏳ Admin/Principal Only</span>`)
+      :`<small>${esc(a["Action By"]||"")}</small>`;
+    return`<tr><td><b>${esc(a["Approval ID"])}</b></td><td>${esc(String(a["Created At"]||"").slice(0,10))}</td><td><span class="badge b-blue">${esc(a["Category"])}</span></td><td><b>${esc(a["Title"])}</b></td><td>${esc(a["Ref ID"])} ${a["Person Name"]?"• "+esc(a["Person Name"]):""}</td><td>₹${esc(a["Amount (₹)"]||0)}</td><td>${esc(a["Requested By"])}</td><td><span class="badge ${st==="Approved"?"b-ok":st==="Rejected"?"b-bad":"b-warn"}">${esc(st)}</span></td><td>${esc(a["Remarks"])}</td><td class="row-actions">${actHtml}</td></tr>`;
   }).join("")||`<tr><td colspan="10">Is category me koi pending approval nahi hai.</td></tr>`;
 }
 async function submitManualApprovalReq(){
@@ -8080,9 +8152,10 @@ async function submitManualApprovalReq(){
   }catch(e){toast("Error: "+e.message);}
 }
 async function decideApproval(id,decision){
+  if(!isAdminOrPrincipal())return toast("⛔ Sirf Admin ya Principal hi requests approve/reject kar sakte hain.");
   const rem=prompt(`${decision} Approval ${id} — Optional Remarks:`,decision==="Approved"?"Approved by Principal/Admin":"Rejected");
   if(rem===null)return;
-  try{const res=await apiPost({action:"action_approval",school_id:DB.school_id,approval_id:id,decision,action_by:DB.user?.name||"Admin",remarks:rem});if(res.success){toast(`Approval ${decision}!`);loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
+  try{const res=await apiPost({action:"action_approval",school_id:DB.school_id,approval_id:id,decision,action_by:DB.user?.name||DB.user?.role||"Admin",remarks:rem});if(res.success){toast(`✅ Approval ${decision} & Applied!`);await loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
 }
 
 function renderUserMenuCheckboxes(selectedList=["ALL"]){
@@ -8093,6 +8166,7 @@ function applyRolePresetMenus(){
   const r=$("uRole").value;
   const presets={
     ADMIN:["ALL"],
+    PRINCIPAL:["ALL"],
     ACCOUNTANT:["dashboard","fees","cashbook","store","pocket_money","transport"],
     TEACHER:["dashboard","students","attendance","exams","classes","student_app_login","id_cards"],
     CLERK:["dashboard","import","students","promotion","tc","fees","id_cards","messaging"]
@@ -8107,7 +8181,7 @@ function renderUsersAndRoles(){
     const active=isUserActiveFlag(u["Active"]);
     const isSelf=String(u["Username"]||"").trim().toLowerCase()===String(DB.user?.username||"").trim().toLowerCase();
     const menuLabel=menus.includes("ALL")?"ALL MENUS (Full Access)":menus.map(id=>ALL_MENU_PAGES.find(m=>m.id===id)?.label||id).join(", ");
-    return`<tr><td><b>${esc(u["Username"])}</b>${isSelf?' <span class="badge b-ok">You</span>':""}</td><td>${esc(u["Display Name"])}</td><td><span class="badge ${role==="ADMIN"?"b-ok":"b-blue"}">${esc(role)}</span></td><td><small>${esc(menuLabel)}</small></td><td><span class="badge ${active?"b-ok":"b-bad"}">${active?"Active":"Disabled"}</span></td><td class="row-actions"><button class="btn btn-sm" onclick="editUserByIdx(${idx})">✏️ Edit</button><button class="btn btn-bad btn-sm" ${isSelf?"disabled title='Cannot delete current logged-in user'":""} onclick="deleteUserByUsername('${esc(u["Username"])}')">🗑️</button></td></tr>`;
+    return`<tr><td><b>${esc(u["Username"])}</b>${isSelf?' <span class="badge b-ok">You</span>':""}</td><td>${esc(u["Display Name"])}</td><td><span class="badge ${(role==="ADMIN"||role==="PRINCIPAL")?"b-ok":"b-blue"}">${esc(role)}</span></td><td><small>${esc(menuLabel)}</small></td><td><span class="badge ${active?"b-ok":"b-bad"}">${active?"Active":"Disabled"}</span></td><td class="row-actions"><button class="btn btn-sm" onclick="editUserByIdx(${idx})">✏️ Edit</button><button class="btn btn-bad btn-sm" ${isSelf?"disabled title='Cannot delete current logged-in user'":""} onclick="deleteUserByUsername('${esc(u["Username"])}')">🗑️</button></td></tr>`;
   }).join("")||`<tr><td colspan="6">Abhi koi user record load nahi hua. Sync All Data dabayein.</td></tr>`;
 }
 function resetUserForm(){
@@ -8125,7 +8199,7 @@ function editUserByIdx(idx){
   $("uPass").value=u["Password"]!==undefined&&u["Password"]!==null?String(u["Password"]):"";
   $("uDisp").value=u["Display Name"]||"";
   const role=String(u["Role"]||"TEACHER").trim().toUpperCase();
-  $("uRole").value=["ADMIN","ACCOUNTANT","TEACHER","CLERK"].includes(role)?role:"TEACHER";
+  $("uRole").value=["ADMIN","PRINCIPAL","ACCOUNTANT","TEACHER","CLERK"].includes(role)?role:"TEACHER";
   $("uActive").value=isUserActiveFlag(u["Active"])?"true":"false";
   renderUserMenuCheckboxes(parseAllowedMenus(u["Allowed Menus JSON"],role));
   if($("btnSaveUser"))$("btnSaveUser").textContent="✅ Update User & Permissions";
@@ -8137,9 +8211,9 @@ async function deleteUserByUsername(uname){
   if(target===String(DB.user?.username||"").trim().toLowerCase()){
     return toast("Aap apna khud ka active login user delete nahi kar sakte.");
   }
-  const activeAdmins=(DB.users||[]).filter(u=>String(u["Role"]||"").trim().toUpperCase()==="ADMIN"&&isUserActiveFlag(u["Active"]));
+  const activeAdmins=(DB.users||[]).filter(u=>isAdminOrPrincipal(u["Role"])&&isUserActiveFlag(u["Active"]));
   const victim=(DB.users||[]).find(u=>String(u["Username"]||"").trim().toLowerCase()===target);
-  if(victim&&String(victim["Role"]||"").trim().toUpperCase()==="ADMIN"&&activeAdmins.length<=1){
+  if(victim&&isAdminOrPrincipal(victim["Role"])&&activeAdmins.length<=1){
     return toast("Last active ADMIN account delete nahi kiya ja sakta.");
   }
   await delRecord("Users","Username",uname);
@@ -8150,8 +8224,8 @@ async function saveUser(){
   if(!uname||!pwd)return toast("Username aur Password zaroori hai.");
   const role=$("uRole").value;
   const chkd=Array.from(document.querySelectorAll(".usr-menu-chk:checked")).map(c=>c.value);
-  if(role!=="ADMIN"&&!chkd.length)return toast("Kam se kam 1 menu permission select karein.");
-  const allowed=(role==="ADMIN"||chkd.length===ALL_MENU_PAGES.length)?["ALL"]:chkd;
+  if(!isAdminOrPrincipal(role)&&!chkd.length)return toast("Kam se kam 1 menu permission select karein.");
+  const allowed=(isAdminOrPrincipal(role)||chkd.length===ALL_MENU_PAGES.length)?["ALL"]:chkd;
   const isAct=$("uActive").value!=="false";
   if(uname===String(DB.user?.username||"").trim().toLowerCase()&&!isAct){
     return toast("Aap apne khud ke logged-in account ko disable nahi kar sakte.");
@@ -8279,8 +8353,14 @@ async function onQuickStuPhotoPicked(inp){
   toast("Compressing & uploading student photo...");
   try{
     const d=await autoCompressImageFile(f,{maxW:250,maxH:310,preserveAlpha:false});
-    const res=await apiPost({action:"save_student_photo",school_id:DB.school_id,admission_no:QUICK_PHOTO_TARGET.adm,academic_session:QUICK_PHOTO_TARGET.sess,photo_data:d});
+    const stuObj=DB.students.find(x=>String(x["Admission No"]).trim().toLowerCase()===QUICK_PHOTO_TARGET.adm.toLowerCase()&&(!QUICK_PHOTO_TARGET.sess||stuSess(x)===QUICK_PHOTO_TARGET.sess));
+    const res=await apiPost({action:"save_student_photo",school_id:DB.school_id,admission_no:QUICK_PHOTO_TARGET.adm,academic_session:QUICK_PHOTO_TARGET.sess,student_name:stuObj?.["Student Name"]||QUICK_PHOTO_TARGET.adm,photo_data:d,request_approval_only:!isAdminOrPrincipal(),requested_by:DB.user?.name||DB.user?.username||"Staff"});
     if(res.success){
+      if(res.pending_approval){
+        pushLocalApproval(res.approval);
+        toast("⏳ Student photo change Admin/Principal approval ke liye bhej diya gaya hai!");
+        return;
+      }
       const stu=DB.students.find(x=>String(x["Admission No"]).trim().toLowerCase()===QUICK_PHOTO_TARGET.adm.toLowerCase()&&(!QUICK_PHOTO_TARGET.sess||stuSess(x)===QUICK_PHOTO_TARGET.sess));
       if(stu)stu["Student Photo"]=d;
       renderStudents();renderIdCardStudio();
@@ -10050,6 +10130,8 @@ window.addEventListener("DOMContentLoaded",()=>{
                <div class="fo-co-s grand"><small>Total Payable Now</small><b id="fo-total">₹0</b></div>
              </div>
              <div class="fo-actions">
+               <button type="button" id="fo-cancel-edit" hidden style="background:rgba(255,255,255,.16);color:#fff;border:1.5px solid rgba(255,255,255,.45);border-radius:10px;padding:9px 12px;font-weight:700;font-size:12px;cursor:pointer">✖ Exit Edit</button>
+               <button type="button" id="fo-void-editing" hidden style="background:#dc2626;color:#fff;border:1.5px solid #fca5a5;border-radius:10px;padding:9px 12px;font-weight:800;font-size:12px;cursor:pointer">🚫 Cancel Receipt</button>
                <button type="button" id="fo-save-print">🖨️ Save &amp; Print</button>
                <button type="submit" id="fo-save">✅ Confirm Payment</button>
              </div>
@@ -10228,12 +10310,15 @@ window.addEventListener("DOMContentLoaded",()=>{
    el("fo-ring-pct").textContent=pct+"%";
    el("fo-ring-sub").textContent=`${money(paid)} paid of ${money(total)}`;
    el("fo-ring-fill").style.width=pct+"%";
+   if(el("fo-cancel-edit"))el("fo-cancel-edit").hidden=!editingNo;
+   if(el("fo-void-editing"))el("fo-void-editing").hidden=!editingNo;
    // Update nav badge counts
    const assignedCnt=heads.filter(h=>h.assigned!==false).length;
    const histList=studentFees();
+   const allStuRecs=(DB.fees||[]).filter(f=>normSess(f["Academic Session"])===normSess(DB.activeSession)&&String(f["Admission No"])===currentAdm);
    el("fo-cnt-overview").textContent=assignedCnt;
    el("fo-cnt-heads").textContent=heads.length;
-   el("fo-cnt-history").textContent=histList.length;
+   el("fo-cnt-history").textContent=allStuRecs.length;
    // Update icon KPIs
    el("fo-student-kpis").innerHTML=[
      ["b","📊","Total Assigned Fees",total],
@@ -10259,7 +10344,10 @@ window.addEventListener("DOMContentLoaded",()=>{
        <td><input class="fo-paying" type="number" min="0" step=".01" ${h.assigned===false?"disabled":""} value="${pVal}"></td>
        <td class="fo-balance">${balPillHtml(rem,h.assigned)}</td></tr>`;
    }).join("")||'<tr><td colspan="6" style="text-align:center;color:#64748b;padding:18px">Select a student or allocate fee heads before collecting.</td></tr>';
-   el("fo-records").innerHTML=histList.slice().reverse().map(f=>`<tr><td><b>${esc(f["Receipt No"])}</b></td><td>${esc(f.Date)}</td><td><b style="color:#15803d">${money(f["Paid (₹)"])}</b></td><td>${esc(f["Payment Mode"])}</td><td><button class="btn btn-out btn-sm" type="button" data-edit-receipt="${esc(f["Receipt No"])}">✏️ Edit</button> <button class="btn btn-out btn-sm" type="button" data-print-receipt="${esc(f["Receipt No"])}">🖨️ Print</button></td></tr>`).join("")||'<tr><td colspan="5">No saved collections for this student.</td></tr>';
+   el("fo-records").innerHTML=allStuRecs.slice().reverse().map(f=>{
+     const isCanc=String(f.Status||"")==="Cancelled";
+     return `<tr style="${isCanc?"opacity:.6;background:#fef2f2":""}"><td style="${isCanc?"text-decoration:line-through":""}"><b>${esc(f["Receipt No"])}</b></td><td>${esc(f.Date)}</td><td>${isCanc?'<span class="badge b-bad">Cancelled</span>':`<b style="color:#15803d">${money(f["Paid (₹)"])}</b>`}</td><td>${esc(f["Payment Mode"])}</td><td style="white-space:nowrap">${isCanc?'<small style="color:#991b1b;font-weight:700">Voided</small>':`<button class="btn btn-out btn-sm" type="button" data-edit-receipt="${esc(f["Receipt No"])}">✏️ Edit</button> <button class="btn btn-bad btn-sm" type="button" data-cancel-receipt="${esc(f["Receipt No"])}">🚫 Cancel</button> <button class="btn btn-out btn-sm" type="button" data-print-receipt="${esc(f["Receipt No"])}">🖨️ Print</button>`}</td></tr>`;
+   }).join("")||'<tr><td colspan="5">No saved collections for this student.</td></tr>';
    updateTotal();
  }
  function kpis(items){return items.map(([t,n],i)=>`<div class="fo-kpi" style="--tint:${["#e0ebfc","#e0f4e9","#fbe4e4"][i]};--edge:${["#a9c7f0","#a7d7be","#edb2b2"][i]}"><small>${t}</small><b>${money(n)}</b></div>`).join("");}
@@ -10381,18 +10469,31 @@ window.addEventListener("DOMContentLoaded",()=>{
    const paid=heads.reduce((n,h)=>n+h.paid,0),discount=heads.reduce((n,h)=>n+h.discount,0),due=heads.reduce((n,h)=>n+h.due,0);
    const cash=mode==="Split"?num(value("fo-cash")):mode==="Cash"?paid:0,bank=mode==="Split"?num(value("fo-bank")):mode==="Cash"?0:paid;
    if(cash<0||bank<0||Math.abs(cash+bank-paid)>0.005){status("Cash and bank parts must equal the payment.");return;}
+   const adminOk=isAdminOrPrincipal();
+   const needApproval=!adminOk&&(Boolean(editingNo)||discount>0);
+   const actorName=DB.user?.name||DB.user?.username||"Staff";
    const fee={book_no:editingNo?"":value("fo-book"),receipt_no:value("fo-number"),academic_session:DB.activeSession,date:value("fo-date"),
      admission_no:currentAdm,student_name:s["Student Name"],class_name:s.Class,fee_head:heads.length===1?heads[0].head:"Multiple Fee Heads",
      amount_due:due,discount,fine:0,amount_paid:paid,cash_amount:cash,bank_amount:bank,
-     payment_mode:mode,heads_breakdown:heads,collected_by:DB.user?.name||"Office"};
-   const doPrint=printAfterSave;printAfterSave=false;
+     payment_mode:mode,heads_breakdown:heads,collected_by:actorName,by_admin:adminOk,request_approval_only:(!editingNo&&needApproval)};
+   const doPrint=printAfterSave&&!needApproval;printAfterSave=false;
    const preWin=doPrint?window.open("","_blank","width=920,height=880"):null;
    if(preWin){preWin.document.write("<p style='font:14px Segoe UI,sans-serif;padding:24px;color:#162f4d'>Generating Fee Receipt…</p>");}
-   pending=true;el("fo-save").disabled=true;el("fo-save-print").disabled=true;status("Saving…");
+   pending=true;el("fo-save").disabled=true;el("fo-save-print").disabled=true;status(needApproval?"Sending to Admin/Principal for Approval…":"Saving…");
    try{
-     const res=await apiPost(editingNo?{action:"edit_fee_receipt",school_id:DB.school_id,academic_session:DB.activeSession,receipt_no:editingNo,heads_breakdown:heads,payment_mode:mode,date:fee.date,cash_amount:cash,bank_amount:bank,edited_by:DB.user?.name||"Office"}:
-       {action:"collect_fee",school_id:DB.school_id,fee});
+     const res=await apiPost(editingNo
+       ?{action:"edit_fee_receipt",school_id:DB.school_id,academic_session:DB.activeSession,receipt_no:editingNo,heads_breakdown:heads,payment_mode:mode,date:fee.date,cash_amount:cash,bank_amount:bank,edited_by:actorName,request_approval_only:needApproval}
+       :{action:"collect_fee",school_id:DB.school_id,fee});
      if(!res.success){if(preWin)preWin.close();status(res.error||"Save failed.");return;}
+     if(res.pending_approval){
+       if(preWin)preWin.close();
+       pushLocalApproval(res.approval);
+       const wasEdit=Boolean(editingNo);
+       editingNo="";el("fo-student").disabled=false;el("fo-book").disabled=false;el("fo-number").readOnly=false;
+       renderStudent();bookOptions();
+       status(wasEdit?"⏳ Receipt Edit request Admin/Principal approval ke liye bhej di gayi hai!":"⏳ Fee Discount (₹"+discount+") Admin/Principal approval ke liye bhej diya gaya hai! Approve hote hi receipt ban jayegi.");
+       return;
+     }
      const recNo=String(res.receipt_no),local={"Receipt No":recNo,Date:fee.date,"Academic Session":DB.activeSession,"Admission No":currentAdm,
        "Student Name":s["Student Name"],Class:s.Class,"Fee Head":fee.fee_head,"Due (₹)":due,"Discount (₹)":discount,"Fine (₹)":0,
        "Paid (₹)":paid,"Cash (₹)":fee.cash_amount,"Bank (₹)":fee.bank_amount,"Balance (₹)":due-discount-paid,
@@ -10408,7 +10509,23 @@ window.addEventListener("DOMContentLoaded",()=>{
    }catch(err){if(preWin)preWin.close();status("Save failed or response unavailable. Sync before retrying. "+err.message);}
    finally{pending=false;el("fo-save").disabled=false;el("fo-save-print").disabled=false;}
  };
- el("fo-records").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.editReceipt)open(currentAdm,b.dataset.editReceipt);if(b.dataset.printReceipt)printFeeReceiptByNo(b.dataset.printReceipt);};
+ function exitReceiptEdit(){
+   editingNo="";el("fo-student").disabled=false;el("fo-book").disabled=false;el("fo-number").readOnly=false;
+   bookOptions();renderStudent();el("fo-status").hidden=true;
+ }
+ el("fo-cancel-edit").onclick=exitReceiptEdit;
+ el("fo-void-editing").onclick=async()=>{if(editingNo)await cancelFeeReceiptByNo(editingNo,DB.activeSession);};
+ window.refreshFeeOfficeAfterCancel=function(cancelledNo){
+   if(editingNo&&String(editingNo)===String(cancelledNo)){editingNo="";el("fo-student").disabled=false;el("fo-book").disabled=false;el("fo-number").readOnly=false;}
+   if(!win.hidden&&currentAdm){bookOptions();renderStudent();}
+   renderDashboard();
+ };
+ el("fo-records").onclick=async e=>{
+   const b=e.target.closest("button");if(!b)return;
+   if(b.dataset.editReceipt)open(currentAdm,b.dataset.editReceipt);
+   if(b.dataset.cancelReceipt)await cancelFeeReceiptByNo(b.dataset.cancelReceipt,DB.activeSession);
+   if(b.dataset.printReceipt)printFeeReceiptByNo(b.dataset.printReceipt);
+ };
  el("fo-search").oninput=studentOptions;el("fo-student").onchange=()=>{currentAdm=value("fo-student");editingNo="";renderStudent();};
  el("fo-change-student").onclick=()=>openLauncher();
  el("fo-book").onchange=bookNumber;el("fo-mode").onchange=paymentMode;el("fo-period").onchange=graph;
@@ -10547,9 +10664,9 @@ window.addEventListener("DOMContentLoaded",()=>{
    const adm=String(current["Admission No"]||""),sess=stuSess(current);
    const match=r=>String(r["Admission No"]||"")===adm&&(!r["Academic Session"]||normSess(r["Academic Session"])===sess);
    const get=k=>(Array.isArray(DB[k])?DB[k]:[]).filter(match);
-   const fees=get("fees").filter(f=>f.Status!=="Cancelled"),alloc=get("fee_assignments");
+   const allFees=get("fees"),fees=allFees.filter(f=>f.Status!=="Cancelled"),alloc=get("fee_assignments");
    const total=alloc.reduce((n,r)=>n+Number(r.Amount||0),0),paid=fees.reduce((n,r)=>n+Number(r["Paid (₹)"]||0),0),discount=fees.reduce((n,r)=>n+Number(r["Discount (₹)"]||0),0);
-   return {get,fees,alloc,total,paid,due:Math.max(0,total-paid-discount),att:get("attendance"),subs:get("student_subjects")};
+   return {get,fees,allFees,alloc,total,paid,due:Math.max(0,total-paid-discount),att:get("attendance"),subs:get("student_subjects")};
  }
  function render(){
    if(!current)return;
@@ -10583,7 +10700,7 @@ window.addEventListener("DOMContentLoaded",()=>{
      content.querySelector("[data-sp-print]").onclick=()=>printFolioSheetsForList([s]);
    }else{
      const views={
-       fees:()=>panel("Fee allocations",records(d.alloc,["Fee Head","Amount","Frequency"]))+panel("Payment history",d.fees.length?`<div class="sp-table"><table><thead><tr><th>Receipt No</th><th>Date</th><th>Fee Head</th><th>Paid (₹)</th><th>Discount (₹)</th><th>Payment Mode</th><th>Status</th><th>Receipt</th></tr></thead><tbody>${d.fees.slice().reverse().map(r=>`<tr><td><b>${value(r["Receipt No"])}</b></td><td>${value(r.Date)}</td><td>${value(r["Fee Head"])}</td><td><b>${money(r["Paid (₹)"])}</b></td><td>${money(r["Discount (₹)"])}</td><td>${value(r["Payment Mode"])}</td><td>${value(r.Status)}</td><td><button type="button" class="btn btn-out btn-sm" onclick="printFeeReceiptByNo('${esc(r["Receipt No"])}')">🖨️ Print</button></td></tr>`).join("")}</tbody></table></div>`:'<p class="sp-empty">No records available for this student.</p>'),
+       fees:()=>panel("Fee allocations",records(d.alloc,["Fee Head","Amount","Frequency"]))+panel("Payment history",d.allFees.length?`<div class="sp-table"><table><thead><tr><th>Receipt No</th><th>Date</th><th>Fee Head</th><th>Paid (₹)</th><th>Discount (₹)</th><th>Payment Mode</th><th>Status</th><th>Actions</th></tr></thead><tbody>${d.allFees.slice().reverse().map(r=>{const isC=String(r.Status||"")==="Cancelled";return `<tr style="${isC?"opacity:.6;text-decoration:line-through":""}"><td><b>${value(r["Receipt No"])}</b></td><td>${value(r.Date)}</td><td>${value(r["Fee Head"])}</td><td><b>${money(r["Paid (₹)"])}</b></td><td>${money(r["Discount (₹)"])}</td><td>${value(r["Payment Mode"])}</td><td>${value(r.Status)}</td><td style="white-space:nowrap">${isC?"Cancelled":`<button type="button" class="btn btn-out btn-sm" onclick="if(window.openOfficeFeeCollection)window.openOfficeFeeCollection('${esc(r["Admission No"])}','${esc(r["Receipt No"])}')">✏️ Edit</button> <button type="button" class="btn btn-bad btn-sm" onclick="cancelFeeReceiptByNo('${esc(r["Receipt No"])}','${esc(r["Academic Session"]||"")}').then(ok=>{if(ok&&typeof show360ModalForStudentObj==='function')show360ModalForStudentObj(DB.students.find(x=>String(x['Admission No'])==='${esc(r["Admission No"])}'));})">🚫 Cancel</button> <button type="button" class="btn btn-out btn-sm" onclick="printFeeReceiptByNo('${esc(r["Receipt No"])}')">🖨️ Print</button>`}</td></tr>`;}).join("")}</tbody></table></div>`:'<p class="sp-empty">No records available for this student.</p>'),
        library:()=>panel("Library & books",records([...d.get("library_loans"),...d.get("library_issues")],["Book Name","Issue Date","Return Date","Status"])),
        marks:()=>panel("Exam marks",records(d.get("exams"),["Exam Name","Subject","Max Marks","Theory Marks","Practical Marks","Marks Obtained","Grade","Result"])),
        subjects:()=>panel("Assigned subjects",records(d.subs,["Subject Name","Subject Code","Max Marks","Pass Marks"])),
