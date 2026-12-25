@@ -595,6 +595,266 @@ body.dark-blue-theme #fee-office-window .fo-payment-footer .fo-total{background:
 }
 #fee-office-window .fo-qr canvas,#fee-office-window .fo-qr svg{width:115px;height:115px;background:#fff;image-rendering:pixelated;flex-shrink:0}
 
+/* ==================== OPTION 6 EXECUTIVE FEE COLLECTION REDESIGN ==================== */
+#fo-scrim{backdrop-filter:blur(2px);background:rgba(15,23,42,.58)}
+#fee-office-window{
+  width:min(1220px,95vw);height:min(780px,91vh);max-width:97vw;max-height:95vh;
+  left:calc((100vw - min(1220px,95vw))/2);top:calc((100vh - min(780px,91vh))/2);
+  background:#f4f7fb;color:#0f172a;border:1px solid rgba(255,255,255,.45);border-radius:16px;
+  box-shadow:0 30px 75px rgba(2,6,23,.52);display:flex;flex-direction:column;overflow:hidden;
+}
+#fee-office-window[hidden]{display:none!important}
+#fee-office-window .fo-title{
+  background:linear-gradient(108deg,#0f2942 0%,#1e3a8a 58%,#2563eb 100%);
+  padding:13px 20px;min-height:68px;display:flex;align-items:center;gap:14px;flex-shrink:0;
+  border-bottom:1px solid rgba(255,255,255,.16);
+}
+#fee-office-window .fo-avatar{
+  width:46px;height:46px;border-radius:12px;flex-shrink:0;
+  background:linear-gradient(135deg,#38bdf8,#6366f1);color:#fff;font-size:17px;font-weight:900;
+  border:2px solid rgba(255,255,255,.68);box-shadow:0 4px 12px rgba(0,0,0,.22);
+}
+#fee-office-window .fo-head-meta{min-width:0}
+#fee-office-window .fo-title b#fo-student-title{font-size:17px;font-weight:800;color:#fff;letter-spacing:.2px;display:inline}
+#fee-office-window .fo-head-sub{font-size:12px;font-weight:600;color:#bfdbfe;margin-left:6px}
+#fee-office-window .fo-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px;padding:0;background:transparent}
+#fee-office-window .fo-chip{
+  background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.24);
+  padding:2px 9px;border-radius:99px;font-size:10.5px;font-weight:600;color:#e0f2fe;
+}
+#fee-office-window .fo-chip.ok{background:rgba(22,163,74,.32);border-color:rgba(74,222,128,.5);color:#dcfce7}
+#fee-office-window .fo-window-controls{display:flex;align-items:center;gap:7px;margin-left:auto}
+#fee-office-window .fo-window-controls button{
+  height:30px;width:30px;border-radius:8px;border:1px solid rgba(255,255,255,.28);
+  background:rgba(255,255,255,.14);color:#fff;font-size:14px;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;justify-content:center;
+}
+#fee-office-window .fo-window-controls button:hover{background:rgba(255,255,255,.25)}
+#fee-office-window .fo-window-controls .fo-change{width:auto;padding:0 12px;font-size:11.5px;gap:5px}
+#fee-office-window .fo-window-controls #fo-close{background:#ef4444;border-color:#fca5a5}
+#fee-office-window .fo-window-controls #fo-close:hover{background:#dc2626}
+
+#fee-office-window .fo-picker-strip{
+  background:#fff;border-bottom:1px solid #e2e8f0;padding:10px 20px;
+  display:grid;grid-template-columns:1.1fr 1.6fr auto;gap:12px;align-items:end;flex-shrink:0;
+}
+#fee-office-window .fo-picker-strip label{font-size:10.5px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.4px;margin:0}
+#fee-office-window .fo-picker-strip input,#fee-office-window .fo-picker-strip select{
+  height:35px;min-height:35px;border:1.5px solid #cbd5e1;border-radius:8px;padding:0 11px;
+  font-size:12.5px;font-weight:600;color:#0f172a;background:#f8fafc;margin-top:4px;
+}
+#fee-office-window .fo-picker-strip input:focus,#fee-office-window .fo-picker-strip select:focus{
+  outline:none;border-color:#2563eb;background:#fff;box-shadow:0 0 0 3px rgba(37,99,235,.12);
+}
+#fee-office-window .fo-sess-pill{
+  height:35px;padding:0 14px;border-radius:8px;background:#eff6ff;border:1px solid #bfdbfe;
+  color:#1e40af;font-size:12px;font-weight:800;display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+}
+
+#fee-office-window .fo-body{padding:14px 20px 16px;flex:1;overflow:auto;display:flex;flex-direction:column}
+#fee-office-window .fo-desk{
+  display:grid;grid-template-columns:282px minmax(0,1fr);gap:16px;flex:1;min-height:0;align-items:stretch;
+}
+#fee-office-window .fo-sidebar{
+  background:transparent;border:0;padding:0;display:flex;flex-direction:column;gap:11px;
+}
+#fee-office-window .fo-side-card{
+  background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;
+  box-shadow:0 2px 10px rgba(15,23,42,.04);
+}
+#fee-office-window .fo-side-nav{display:flex;flex-direction:column;gap:4px;margin:0}
+#fee-office-window .fo-side-nav button{
+  display:flex;align-items:center;gap:9px;padding:9px 11px;border-radius:8px;
+  font-size:12.5px;font-weight:600;color:#475569;background:transparent;border:0;cursor:pointer;width:100%;
+}
+#fee-office-window .fo-side-nav button:hover{background:#f1f5f9;color:#0f172a}
+#fee-office-window .fo-side-nav button.active{
+  background:#eff6ff;color:#1d4ed8;font-weight:700;border-left:3px solid #2563eb;padding-left:8px;
+}
+#fee-office-window .fo-nav-cnt{
+  margin-left:auto;font-size:10.5px;background:#e2e8f0;color:#334155;padding:1px 7px;border-radius:99px;font-weight:700;
+}
+#fee-office-window .fo-side-nav button.active .fo-nav-cnt{background:#dbeafe;color:#1e40af}
+
+#fee-office-window .fo-ring-card{
+  display:flex;align-items:center;gap:12px;background:linear-gradient(135deg,#f8fafc,#eff6ff);
+  border:1px solid #dbeafe;border-radius:12px;padding:11px 12px;
+}
+#fee-office-window .fo-ring-info{min-width:0;flex:1}
+#fee-office-window .fo-ring-info b{display:block;font-size:12.5px;color:#0f172a}
+#fee-office-window .fo-ring-info small{display:block;font-size:11px;color:#475569;margin-top:2px}
+#fee-office-window .fo-ring-bar{height:6px;background:#e2e8f0;border-radius:99px;margin-top:7px;overflow:hidden}
+#fee-office-window .fo-ring-bar span{display:block;height:100%;background:linear-gradient(90deg,#16a34a,#22c55e);border-radius:99px;transition:width .25s ease}
+
+#fee-office-window #fo-student-kpis.fo-kpis{display:flex;flex-direction:column;gap:7px;margin:0}
+#fee-office-window #fo-student-kpis .fo-kpi{
+  display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;
+  border:1px solid #e2e8f0;background:#fff;min-height:0;
+}
+#fee-office-window .fo-kpi-ico{
+  width:34px;height:34px;border-radius:9px;display:grid;place-items:center;font-size:15px;flex-shrink:0;
+}
+#fee-office-window .fo-kpi-ico.b{background:#dbeafe;color:#1d4ed8}
+#fee-office-window .fo-kpi-ico.g{background:#dcfce7;color:#15803d}
+#fee-office-window .fo-kpi-ico.r{background:#fee2e2;color:#b91c1c}
+#fee-office-window #fo-student-kpis .fo-kpi small{font-size:10.5px;color:#64748b;font-weight:700;text-transform:none;display:block}
+#fee-office-window #fo-student-kpis .fo-kpi b{font-size:16.5px;font-weight:800;margin-top:1px}
+#fee-office-window #fo-student-kpis .fo-kpi:nth-child(1) b{color:#1e40af}
+#fee-office-window #fo-student-kpis .fo-kpi:nth-child(2) b{color:#15803d}
+#fee-office-window #fo-student-kpis .fo-kpi:nth-child(3) b{color:#dc2626}
+
+#fee-office-window .fo-book-side{
+  background:#f0fdf4;border:1px solid #bbf7d0;border-radius:11px;padding:10px 12px;margin-top:auto;
+}
+#fee-office-window .fo-book-top{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#fee-office-window .fo-book-side b{font-size:11.5px;color:#166534;display:block}
+#fee-office-window .fo-book-side select{
+  margin-top:6px;height:29px;min-height:29px;font-size:11.5px;border-color:#86efac;background:#fff;color:#14532d;font-weight:600;
+}
+#fee-office-window #fo-books{
+  background:#fff;border:1px solid #86efac;color:#166534;padding:4px 9px;border-radius:7px;font-size:11px;font-weight:700;cursor:pointer;
+}
+
+#fee-office-window .fo-workspace{
+  background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px 16px;
+  box-shadow:0 2px 10px rgba(15,23,42,.04);display:flex;flex-direction:column;min-width:0;
+}
+#fee-office-window .fo-ws-head{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;
+  padding-bottom:9px;margin-bottom:10px;border-bottom:1px solid #f1f5f9;
+}
+#fee-office-window .fo-ws-head h3{margin:0;font-size:15px;font-weight:800;color:#0f172a;display:flex;align-items:center;gap:8px}
+#fee-office-window .fo-ws-head h3 small{font-size:11px;font-weight:600;color:#64748b}
+#fee-office-window .fo-installments{
+  background:transparent;border:0;padding:0;margin:0;display:flex;align-items:center;gap:5px;flex-wrap:wrap;
+}
+#fee-office-window .fo-inst-tag{font-size:10.5px;font-weight:800;color:#b45309;margin-right:2px}
+#fee-office-window .fo-installments button[data-portion]{
+  padding:4px 10px;border-radius:99px;border:1px solid #cbd5e1;background:#f8fafc;
+  font-size:11px;font-weight:700;color:#334155;cursor:pointer;
+}
+#fee-office-window .fo-installments button[data-portion]:hover,
+#fee-office-window .fo-installments button[data-portion].active{
+  background:#eff6ff;border-color:#2563eb;color:#1d4ed8;
+}
+
+#fee-office-window [data-view-pane="overview"]{display:flex;flex-direction:column;flex:1}
+#fee-office-window [data-view-pane="overview"][hidden]{display:none!important}
+#fee-office-window #fo-form{display:flex;flex-direction:column;flex:1}
+#fee-office-window .fo-table{
+  border:1px solid #e2e8f0;border-radius:10px;overflow:auto;max-height:265px;
+}
+#fee-office-window table{border-collapse:separate;border-spacing:0;width:100%}
+#fee-office-window th{
+  background:#f1f5f9;color:#475569;font-size:10.5px;font-weight:800;text-transform:uppercase;
+  letter-spacing:.35px;padding:9px 10px;border:0;border-bottom:1px solid #e2e8f0;position:sticky;top:0;z-index:1;
+}
+#fee-office-window td,#fee-office-window tr:nth-child(odd) td,#fee-office-window tr:nth-child(even) td{
+  background:#fff;color:#0f172a;border:0;border-bottom:1px solid #f1f5f9;padding:8.5px 10px;font-size:12.5px;vertical-align:middle;
+}
+#fee-office-window tr.fo-row-checked td{background:#f8fbff}
+#fee-office-window tr.fo-disabled-row td{background:#f8fafc;color:#94a3b8}
+#fee-office-window .fo-head-cell{display:flex;align-items:center;gap:9px}
+#fee-office-window .fo-hico{
+  width:27px;height:27px;border-radius:7px;background:#eff6ff;color:#1d4ed8;
+  display:grid;place-items:center;font-size:13px;flex-shrink:0;
+}
+#fee-office-window .fo-hico.p{background:#f3e8ff;color:#7e22ce}
+#fee-office-window .fo-hico.a{background:#fef3c7;color:#b45309}
+#fee-office-window .fo-hico.t{background:#dcfce7;color:#15803d}
+#fee-office-window .fo-head-cell b{display:block;font-size:12.5px;color:inherit}
+#fee-office-window .fo-head-cell small{display:block;font-size:10.5px;color:#64748b;font-weight:500}
+#fee-office-window td input[type=number]{
+  width:96px;max-width:105px;height:31px;min-height:31px;border:1.5px solid #cbd5e1;border-radius:7px;
+  padding:0 8px;font-weight:700;font-size:12px;color:#0f172a;background:#fff;
+}
+#fee-office-window td input[type=number]:focus{outline:none;border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.15)}
+#fee-office-window input.fo-check{width:16px;height:16px;accent-color:#2563eb;cursor:pointer}
+#fee-office-window .fo-bal-pill{display:inline-block;padding:3px 8px;border-radius:99px;font-size:11px;font-weight:700;white-space:nowrap}
+#fee-office-window .fo-bal-pill.ok{background:#dcfce7;color:#166534}
+#fee-office-window .fo-bal-pill.mid{background:#fef3c7;color:#92400e}
+#fee-office-window .fo-bal-pill.warn{background:#fee2e2;color:#991b1b}
+
+#fee-office-window .fo-pay-meta{
+  display:grid;grid-template-columns:1fr 1fr 1.75fr;gap:12px;margin-top:11px;align-items:end;
+}
+#fee-office-window .fo-pay-meta label{font-size:10px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.4px}
+#fee-office-window .fo-pay-meta input,#fee-office-window .fo-pay-meta select{
+  height:35px;min-height:35px;border:1.5px solid #cbd5e1;border-radius:8px;padding:0 10px;
+  font-size:12.5px;font-weight:700;color:#0f172a;background:#fff;margin-top:4px;
+}
+#fee-office-window #fo-number{color:#1e40af;font-weight:800}
+#fee-office-window .fo-mode-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:4px}
+#fee-office-window .fo-mtile{
+  height:35px;border:1.5px solid #cbd5e1;border-radius:8px;background:#f8fafc;
+  display:inline-flex;align-items:center;justify-content:center;gap:5px;
+  font-size:11.5px;font-weight:700;color:#334155;cursor:pointer;padding:0 6px;
+}
+#fee-office-window .fo-mtile:hover{background:#f1f5f9}
+#fee-office-window .fo-mtile.active{
+  background:#2563eb;border-color:#1d4ed8;color:#fff;box-shadow:0 2px 8px rgba(37,99,235,.28);
+}
+
+#fee-office-window .fo-dest-strip{
+  margin-top:9px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;
+  background:#f8fafc;border:1px solid #e2e8f0;border-radius:8px;padding:7px 12px;font-size:11.5px;color:#475569;font-weight:600;
+}
+#fee-office-window .fo-dest-strip b{color:#15803d}
+#fee-office-window .fo-wa-link{
+  background:transparent;border:0;color:#1d4ed8;font-size:11.5px;font-weight:700;cursor:pointer;padding:0;
+}
+#fee-office-window .fo-wa-link:hover{text-decoration:underline}
+
+/* OPTION 6 APPROVED FOOTER — Soft Ice Blue + Royal Blue Text & Action Buttons */
+#fee-office-window .fo-checkout-bar{
+  margin-top:auto;padding:12px 16px;border-radius:12px;
+  background:linear-gradient(108deg,#eff6ff 0%,#dbeafe 100%);
+  border:1.5px solid #93c5fd;color:#0f172a;
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+}
+#fee-office-window .fo-co-stats{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
+#fee-office-window .fo-co-s small{display:block;font-size:9.5px;font-weight:800;color:#475569;text-transform:uppercase;letter-spacing:.4px}
+#fee-office-window .fo-co-s b{font-size:14.5px;font-weight:800;color:#0f172a}
+#fee-office-window .fo-co-s.grand b#fo-total{font-size:23px;font-weight:900;color:#1d4ed8}
+#fee-office-window .fo-co-div{width:1px;height:30px;background:#bfdbfe}
+#fee-office-window .fo-actions{display:flex;align-items:center;gap:8px;margin:0}
+#fee-office-window #fo-save-print{
+  height:38px;padding:0 14px;border-radius:9px;background:#ffffff;color:#1e3a8a;
+  border:1.5px solid #93c5fd;font-size:12.5px;font-weight:800;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;
+}
+#fee-office-window #fo-save-print:hover{background:#f8fbff;border-color:#2563eb}
+#fee-office-window #fo-save{
+  height:38px;padding:0 18px;border-radius:9px;background:#1d4ed8;color:#ffffff;
+  border:none;font-size:12.5px;font-weight:800;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;box-shadow:0 4px 12px rgba(29,78,216,.28);
+}
+#fee-office-window #fo-save:hover{background:#1e40af}
+#fee-office-window #fo-save:disabled,#fee-office-window #fo-save-print:disabled{opacity:.55;cursor:not-allowed}
+
+body.dark-blue-theme #fee-office-window{background:#0f141c;color:#e6eaf1;border-color:#303946}
+body.dark-blue-theme #fee-office-window .fo-picker-strip,
+body.dark-blue-theme #fee-office-window .fo-side-card,
+body.dark-blue-theme #fee-office-window .fo-workspace,
+body.dark-blue-theme #fee-office-window #fo-student-kpis .fo-kpi{background:#171c24;border-color:#2d3748;color:#e6eaf1}
+body.dark-blue-theme #fee-office-window .fo-ring-card{background:#172133;border-color:#2b4368}
+body.dark-blue-theme #fee-office-window .fo-ring-info b,
+body.dark-blue-theme #fee-office-window .fo-ws-head h3{color:#f1f5f9}
+body.dark-blue-theme #fee-office-window th{background:#1e2633;color:#94a3b8;border-bottom-color:#2d3748}
+body.dark-blue-theme #fee-office-window td{background:#171c24!important;color:#e6eaf1;border-bottom-color:#232c3a}
+body.dark-blue-theme #fee-office-window input,body.dark-blue-theme #fee-office-window select{background:#1e2633;color:#f1f5f9;border-color:#384659}
+body.dark-blue-theme #fee-office-window .fo-mtile{background:#1e2633;color:#cbd5e1;border-color:#384659}
+body.dark-blue-theme #fee-office-window .fo-mtile.active{background:#2563eb;color:#fff;border-color:#3b82f6}
+body.dark-blue-theme #fee-office-window .fo-dest-strip{background:#1e2633;border-color:#2d3748;color:#cbd5e1}
+body.dark-blue-theme #fee-office-window .fo-checkout-bar{background:linear-gradient(108deg,#172554,#1e3a8a);border-color:#3b82f6;color:#fff}
+body.dark-blue-theme #fee-office-window .fo-co-s small{color:#bfdbfe}
+body.dark-blue-theme #fee-office-window .fo-co-s b,body.dark-blue-theme #fee-office-window .fo-co-s.grand b#fo-total{color:#fff}
+@media(max-width:860px){
+  #fee-office-window .fo-picker-strip{grid-template-columns:1fr 1fr}
+  #fee-office-window .fo-desk{grid-template-columns:1fr}
+  #fee-office-window .fo-pay-meta{grid-template-columns:1fr 1fr}
+}
+
 </style>
 <!-- MAIN OFFICE DASHBOARD STYLE -->
 <style>
@@ -9298,46 +9558,136 @@ window.addEventListener("DOMContentLoaded",()=>{
    if(leading)leading.textContent=folderIcons[f.id]||"📁";
  });
  const win=document.createElement("div");win.id="fee-office-window";win.hidden=true;win.setAttribute("role","dialog");win.setAttribute("aria-label","Fee Collection");
- win.innerHTML=`<div class="fo-title" id="fo-title"><div class="fo-avatar" id="fo-avatar">F</div><div><b id="fo-student-title">Fee Collection</b><div class="fo-tags" id="fo-student-tags">Select a student</div></div>
- <div class="fo-window-controls"><button id="fo-change-student" class="fo-change" aria-label="Change student">Student</button><button id="fo-min" aria-label="Minimize">−</button><button id="fo-max" aria-label="Maximize or restore">□</button><button id="fo-close" aria-label="Close">×</button></div></div>
- <div class="fo-body"><div class="fo-fields fo-picker" id="fo-picker"><label>Search Student<input id="fo-search" placeholder="Name / admission / roll"></label><label>Student<select id="fo-student"></select></label></div>
- <div class="fo-kpis" id="fo-student-kpis"></div>
- <section class="fo-panel fo-structure-panel"><h3>▤ Fee Heads & Assigned Structure</h3><div class="fo-table table-wrap"><table data-excel-title="Student Fee Structure"><thead><tr><th>Fee head</th><th>Frequency</th><th>Total fee</th><th>Paid</th></tr></thead><tbody id="fo-structure"></tbody></table></div></section>
- <section class="fo-panel fo-collection-panel"><div class="fo-book row-actions" style="justify-content:space-between"><b id="fo-book-info">Receipt Book</b><button class="btn btn-out btn-sm" id="fo-books">Receipt Master</button></div>
- <form id="fo-form"><div class="fo-fields"><label>Receipt Book<select id="fo-book"></select></label><label>Receipt No<input id="fo-number" required></label><label>Payment Date<input type="date" id="fo-date" required></label><label>Payment Mode<select id="fo-mode"><option>Cash</option><option>PhonePe</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option><option value="Split">Cash + Bank Split</option></select></label></div>
- <div class="fo-fields" id="fo-split" hidden><label>Cash part<input type="number" min="0" step=".01" id="fo-cash"></label><label>Bank part<input type="number" min="0" step=".01" id="fo-bank"></label></div>
- <div class="fo-account" id="fo-account"></div><div class="fo-qr" id="fo-qr" hidden><div id="fo-qr-code"></div><div><b>PhonePe payment</b><div id="fo-phone"></div><div class="fo-muted" id="fo-qr-note"></div><button type="button" class="btn btn-out btn-sm" id="fo-profile">Office Profile</button></div></div>
- <div class="fo-installments">⚡ 4-Installment Quick Fill (÷4 per Head)
- ${[[.25,"1st Inst (25%)"],[.5,"2nd Inst (25%)"],[.75,"3rd Inst (25%)"],[1,"4th / Full Due"]].map(([n,t])=>`<button type="button" class="btn btn-out btn-sm" data-portion="${n}">${t}</button>`).join("")}</div>
- <div class="fo-select-heading"><b>Select Fee Heads to Collect (Partial Payment Supported)</b><span>Tick heads &amp; enter paying amount</span></div><div class="fo-table table-wrap"><table data-excel-title="Fee Collection Heads"><thead><tr><th>Select</th><th>Fee head</th><th>Due</th><th>Disc (₹)</th><th>Paying (₹)</th><th>Balance</th></tr></thead><tbody id="fo-payrows"></tbody></table></div>
- <div class="fo-actions"><button class="btn btn-ok" id="fo-save" type="submit">Collect & Save</button></div></form>
- <div class="fo-sync" id="fo-status" hidden role="status"></div></section>
- <section class="fo-panel"><h3>Saved Collections</h3><div class="fo-table"><table><thead><tr><th>Receipt</th><th>Date</th><th>Amount</th><th>Mode</th><th>Actions</th></tr></thead><tbody id="fo-records"></tbody></table></div></section></div>`;
- // Keep the approved compact collection window in reading order.
- const collection=win.querySelector(".fo-collection-panel"),form=win.querySelector("#fo-form");
- const selectHeading=form.querySelector(".fo-select-heading"),payTable=form.querySelector("table[data-excel-title='Fee Collection Heads']").parentElement;
- form.prepend(selectHeading,payTable);
- const bookLabel=win.querySelector("#fo-book").closest("label");
- win.querySelector(".fo-book").insertBefore(bookLabel,win.querySelector("#fo-books"));
- const totalBox=document.createElement("div");totalBox.className="fo-total";totalBox.innerHTML='<span>Total payable</span><b id="fo-total">₹0</b>';
- const footer=document.createElement("div");footer.className="fo-payment-footer";
- form.querySelector(".fo-actions").before(footer);
- footer.append(win.querySelector("#fo-qr"),totalBox,form.querySelector(".fo-actions"));
- win.querySelector("#fo-save").textContent="Confirm payment";
- const history=win.querySelector("#fo-records").closest("section");
- const desk=document.createElement("div");desk.className="fo-desk";
- desk.innerHTML=`<aside class="fo-sidebar"><div class="fo-side-label">Collection</div>
- <nav class="fo-side-nav" aria-label="Collection sections"><button type="button" class="active" data-view="overview">Overview</button><button type="button" data-view="heads">Fee heads</button><button type="button" data-view="history">Payment history</button></nav></aside>
- <div class="fo-workspace"><h3 id="fo-view-title">Payment workspace</h3><div data-view-pane="overview"></div><div data-view-pane="heads" hidden></div><div data-view-pane="history" hidden></div></div>`;
- desk.querySelector(".fo-sidebar").append(win.querySelector("#fo-student-kpis"));
- desk.querySelector('[data-view-pane="overview"]').append(collection);
- desk.querySelector('[data-view-pane="heads"]').append(win.querySelector(".fo-structure-panel"));
- desk.querySelector('[data-view-pane="history"]').append(history);
- win.querySelector(".fo-body").append(desk);
+ win.innerHTML=`
+ <div class="fo-title" id="fo-title">
+   <div class="fo-avatar" id="fo-avatar">F</div>
+   <div class="fo-head-meta">
+     <div><b id="fo-student-title">Fee Collection</b><span class="fo-head-sub" id="fo-head-sub"></span></div>
+     <div class="fo-tags" id="fo-student-tags"><span class="fo-chip">Select a student below to collect fees</span></div>
+   </div>
+   <div class="fo-window-controls">
+     <button id="fo-change-student" class="fo-change" aria-label="Change student">⇄ Change Student</button>
+     <button id="fo-min" aria-label="Minimize">−</button>
+     <button id="fo-max" aria-label="Maximize or restore">□</button>
+     <button id="fo-close" aria-label="Close">×</button>
+   </div>
+ </div>
+ <div class="fo-picker-strip" id="fo-picker">
+   <label>🔍 Search Student<input id="fo-search" placeholder="Type Name / Admission No / Roll No..."></label>
+   <label>🎓 Selected Student<select id="fo-student"></select></label>
+   <div class="fo-sess-pill">📅 Session: <span id="fo-win-session"></span></div>
+ </div>
+ <div class="fo-body">
+   <div class="fo-desk">
+     <aside class="fo-sidebar">
+       <div class="fo-side-card">
+         <nav class="fo-side-nav" aria-label="Collection sections">
+           <button type="button" class="active" data-view="overview"><span>💳</span> Overview &amp; Collect <span class="fo-nav-cnt" id="fo-cnt-overview">0</span></button>
+           <button type="button" data-view="heads"><span>▤</span> Assigned Fee Heads <span class="fo-nav-cnt" id="fo-cnt-heads">0</span></button>
+           <button type="button" data-view="history"><span>🧾</span> Payment History <span class="fo-nav-cnt" id="fo-cnt-history">0</span></button>
+         </nav>
+       </div>
+       <div class="fo-ring-card" id="fo-ring-card">
+         <svg width="60" height="60" viewBox="0 0 64 64" aria-hidden="true">
+           <circle cx="32" cy="32" r="25" fill="none" stroke="#dbeafe" stroke-width="7"/>
+           <circle id="fo-ring-arc" cx="32" cy="32" r="25" fill="none" stroke="#16a34a" stroke-width="7" stroke-dasharray="157" stroke-dashoffset="157" stroke-linecap="round" transform="rotate(-90 32 32)"/>
+           <text id="fo-ring-pct" x="32" y="36" text-anchor="middle" font-size="13" font-weight="800" fill="#15803d">0%</text>
+         </svg>
+         <div class="fo-ring-info">
+           <b>Fee Recovery Status</b>
+           <small id="fo-ring-sub">₹0 paid of ₹0</small>
+           <div class="fo-ring-bar"><span id="fo-ring-fill" style="width:0%"></span></div>
+         </div>
+       </div>
+       <div class="fo-side-card" style="padding:10px">
+         <div class="fo-kpis" id="fo-student-kpis"></div>
+       </div>
+       <div class="fo-book-side">
+         <div class="fo-book-top">
+           <b id="fo-book-info">📘 Receipt Book</b>
+           <button type="button" id="fo-books">Manage</button>
+         </div>
+         <select id="fo-book" aria-label="Receipt Book"></select>
+       </div>
+     </aside>
+     <div class="fo-workspace">
+       <div class="fo-ws-head">
+         <h3 id="fo-view-title">💰 Payment Workspace <small>Tick fee heads &amp; enter partial or full amount</small></h3>
+         <div class="fo-installments" id="fo-inst-wrap">
+           <span class="fo-inst-tag">⚡ Quick Fill:</span>
+           ${[[.25,"1st (25%)"],[.5,"2nd (25%)"],[.75,"3rd (25%)"],[1,"Full Due"]].map(([n,t])=>`<button type="button" data-portion="${n}">${t}</button>`).join("")}
+         </div>
+       </div>
+       <div data-view-pane="overview">
+         <form id="fo-form">
+           <div class="fo-table">
+             <table data-no-excel="true">
+               <thead><tr><th style="width:44px">Tick</th><th>Fee Head</th><th style="width:105px">Due (₹)</th><th style="width:116px">Discount (₹)</th><th style="width:116px">Paying (₹)</th><th style="width:115px">After Pay</th></tr></thead>
+               <tbody id="fo-payrows"></tbody>
+             </table>
+           </div>
+           <div class="fo-pay-meta">
+             <label>Receipt No *<input id="fo-number" required></label>
+             <label>Payment Date *<input type="date" id="fo-date" required></label>
+             <div>
+               <label>Payment Mode</label>
+               <div class="fo-mode-tiles" id="fo-mode-tiles">
+                 <button type="button" class="fo-mtile active" data-fomode="Cash">💵 Cash</button>
+                 <button type="button" class="fo-mtile" data-fomode="PhonePe">📱 PhonePe</button>
+                 <button type="button" class="fo-mtile" data-fomode="Bank Transfer">🏦 Bank</button>
+                 <button type="button" class="fo-mtile" data-fomode="Split">⇄ Split</button>
+               </div>
+               <select id="fo-mode" hidden><option>Cash</option><option>PhonePe</option><option>UPI</option><option>Bank Transfer</option><option>Cheque</option><option value="Split">Cash + Bank Split</option></select>
+             </div>
+           </div>
+           <div class="fo-fields" id="fo-split" hidden style="grid-template-columns:1fr 1fr;margin-top:8px">
+             <label>Cash Part (₹)<input type="number" min="0" step=".01" id="fo-cash"></label>
+             <label>Bank Part (₹)<input type="number" min="0" step=".01" id="fo-bank"></label>
+           </div>
+           <div class="fo-dest-strip">
+             <span id="fo-account">🏦 Destination Account: <b>Cash in Hand</b></span>
+             <button type="button" class="fo-wa-link" id="fo-wa-btn">💬 Parent WhatsApp Receipt</button>
+           </div>
+           <div class="fo-qr" id="fo-qr" hidden style="margin-top:8px">
+             <div id="fo-qr-code"></div>
+             <div><b>📱 PhonePe / UPI Scan &amp; Pay</b><div id="fo-phone"></div><div class="fo-muted" id="fo-qr-note"></div><button type="button" class="btn btn-out btn-sm" id="fo-profile" style="margin-top:5px">Office Profile</button></div>
+           </div>
+           <div class="fo-sync" id="fo-status" hidden role="status"></div>
+           <div class="fo-checkout-bar">
+             <div class="fo-co-stats">
+               <div class="fo-co-s"><small>Discount</small><b id="fo-sum-disc">₹0</b></div>
+               <div class="fo-co-div"></div>
+               <div class="fo-co-s"><small>Remaining Due</small><b id="fo-sum-rem">₹0</b></div>
+               <div class="fo-co-div"></div>
+               <div class="fo-co-s grand"><small>Total Payable Now</small><b id="fo-total">₹0</b></div>
+             </div>
+             <div class="fo-actions">
+               <button type="button" id="fo-save-print">🖨️ Save &amp; Print</button>
+               <button type="submit" id="fo-save">✅ Confirm Payment</button>
+             </div>
+           </div>
+         </form>
+       </div>
+       <div data-view-pane="heads" hidden>
+         <section class="fo-panel fo-structure-panel"><div class="fo-table"><table data-no-excel="true"><thead><tr><th>Fee Head</th><th>Frequency</th><th>Total Fee</th><th>Paid</th></tr></thead><tbody id="fo-structure"></tbody></table></div></section>
+       </div>
+       <div data-view-pane="history" hidden>
+         <section class="fo-panel"><div class="fo-table"><table data-no-excel="true"><thead><tr><th>Receipt</th><th>Date</th><th>Amount</th><th>Mode</th><th>Actions</th></tr></thead><tbody id="fo-records"></tbody></table></div></section>
+       </div>
+     </div>
+   </div>
+ </div>`;
+ const desk=win.querySelector(".fo-desk");
+ let printAfterSave=false;
  function setView(view){
    desk.querySelectorAll("[data-view-pane]").forEach(p=>p.hidden=p.dataset.viewPane!==view);
    desk.querySelectorAll("[data-view]").forEach(b=>b.classList.toggle("active",b.dataset.view===view));
-   desk.querySelector("#fo-view-title").textContent=({overview:"Payment workspace",heads:"Assigned fee heads",history:"Payment history"})[view];
+   el("fo-inst-wrap").hidden=view!=="overview";
+   desk.querySelector("#fo-view-title").innerHTML=({
+     overview:'💰 Payment Workspace <small>Tick fee heads &amp; enter partial or full amount</small>',
+     heads:'▤ Assigned Fee Heads <small>Session-wise allocated structure</small>',
+     history:'🧾 Payment History <small>Edit or reprint saved receipts</small>'
+   })[view];
  }
  desk.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>setView(b.dataset.view));
  document.body.appendChild(win);
@@ -9382,26 +9732,74 @@ window.addEventListener("DOMContentLoaded",()=>{
    el("fo-book").innerHTML='<option value="">Automatic receipt</option>'+list.map(b=>`<option value="${esc(b["Book No"])}">${esc(b["Book No"])}</option>`).join("");
    if(list.length)el("fo-book").value=list[0]["Book No"];bookNumber();
  }
+ function headIconInfo(name){
+   const k=String(name||"").toLowerCase();
+   if(/lab|practical|science|comp/.test(k))return {cls:"p",ico:"🔬"};
+   if(/exam|form|board/.test(k))return {cls:"a",ico:"📝"};
+   if(/bus|trans|van/.test(k))return {cls:"t",ico:"🚌"};
+   if(/hostel|mess|food/.test(k))return {cls:"p",ico:"🏨"};
+   return {cls:"",ico:"🎓"};
+ }
+ function balPillHtml(rem,assigned){
+   if(assigned===false)return '<span class="fo-unassigned">Not Assigned</span>';
+   if(rem<=0.005)return '<span class="fo-bal-pill ok">✓ Cleared</span>';
+   return `<span class="fo-bal-pill ${rem>1000?"warn":"mid"}">${money(rem)} due</span>`;
+ }
  function bookNumber(){
    const b=(DB.receipt_books||[]).find(r=>String(r["Book No"])===value("fo-book"));
-   el("fo-number").value=editingNo|| (b?String(b.Prefix||"REC-")+String(b["Next Receipt"]||b["Start Receipt"]||1).padStart(4,"0"):"REC-"+Date.now());
-   el("fo-book-info").textContent=b?`Active Book: ${b["Book No"]} · ${b["Start Receipt"]}–${b["End Receipt"]} · Next ${b["Next Receipt"]||b["Start Receipt"]}`:"No active receipt book · Automatic receipt number";
+   el("fo-number").value=editingNo|| (b?String(b.Prefix||"REC-")+String(b["Next Receipt"]||b["Start Receipt"]||1).padStart(4,"0"):"REC-"+Date.now().toString().slice(-5));
+   el("fo-book-info").textContent=b?`📘 Book #${b["Book No"]} (${b["Start Receipt"]}–${b["End Receipt"]} · Next ${b["Next Receipt"]||b["Start Receipt"]})`:"📘 Auto Receipt Number";
  }
  function renderStudent(){
-   const s=student(),heads=structure(),total=heads.reduce((n,h)=>n+h.total,0),paid=heads.reduce((n,h)=>n+h.paid,0);
-   win.classList.toggle("fo-has-student",Boolean(s));el("fo-picker").hidden=Boolean(s);
-   el("fo-student-title").textContent=editingNo?"Edit Collection · "+editingNo:s?s["Student Name"]:"Fee Collection";
-   el("fo-student-tags").textContent=s?`Class ${s.Class} - ${s.Section||""} · PEN: ${s["PEN No"]||"-"} · Adm No: ${s["Admission No"]} · Roll: ${s["Roll No"]||"-"}`:"Select a student";
-   el("fo-avatar").textContent=s?String(s["Student Name"]||"S").slice(0,2).toUpperCase():"F";
+   const s=student(),heads=structure(),total=heads.reduce((n,h)=>n+h.total,0),paid=heads.reduce((n,h)=>n+h.paid,0),discAll=heads.reduce((n,h)=>n+h.discount,0);
+   const outDue=Math.max(0,total-paid-discAll);
+   const pct=total>0?Math.min(100,Math.round(((paid+discAll)/total)*100)):0;
+   win.classList.toggle("fo-has-student",Boolean(s));
+   el("fo-win-session").textContent=DB.activeSession||"";
+   el("fo-student-title").textContent=editingNo?"Edit Receipt · "+editingNo:s?s["Student Name"]:"Fee Collection";
+   el("fo-head-sub").textContent=s&&!editingNo?"· Fee Collection":"";
+   el("fo-student-tags").innerHTML=s
+     ? `<span class="fo-chip">${esc(s.Class)}${stuStream(s)?" · "+esc(stuStream(s)):""}</span><span class="fo-chip">Adm: ${esc(s["Admission No"])}</span><span class="fo-chip">Roll: ${esc(s["Roll No"]||"—")}</span><span class="fo-chip ok">● Active Student</span>`
+     : `<span class="fo-chip">Search or choose a student below to collect fees</span>`;
+   const initials=s?String(s["Student Name"]||"S").trim().split(/\s+/).map(w=>w[0]).slice(0,2).join("").toUpperCase():"FC";
+   el("fo-avatar").textContent=initials||"FC";
    if(s?.["Student Photo"]){const img=document.createElement("img");img.src=s["Student Photo"];img.alt="Student";el("fo-avatar").replaceChildren(img);}
-   el("fo-student-kpis").innerHTML=kpis([["Total assigned fees",total],["Total amount paid",paid],["Outstanding balance due",Math.max(0,total-paid-heads.reduce((n,h)=>n+h.discount,0))]]);
-   el("fo-structure").innerHTML=heads.map(h=>`<tr><td>${esc(h.head)} ${h.assigned===false?'<small class="fo-unassigned">Not Assigned</small>':""}</td><td>${esc(h.freq)}</td><td>${money(h.total)}</td><td>${money(h.paid)}</td></tr>`).join("")||'<tr><td colspan="4">No assigned fees.</td></tr>';
-   let previous={};const rec=studentFees().find(f=>String(f["Receipt No"])===editingNo);
+   // Update progress ring
+   const circ=157,offset=Math.round(circ-(circ*pct/100));
+   el("fo-ring-arc").setAttribute("stroke-dashoffset",String(offset));
+   el("fo-ring-pct").textContent=pct+"%";
+   el("fo-ring-sub").textContent=`${money(paid)} paid of ${money(total)}`;
+   el("fo-ring-fill").style.width=pct+"%";
+   // Update nav badge counts
+   const assignedCnt=heads.filter(h=>h.assigned!==false).length;
+   const histList=studentFees();
+   el("fo-cnt-overview").textContent=assignedCnt;
+   el("fo-cnt-heads").textContent=heads.length;
+   el("fo-cnt-history").textContent=histList.length;
+   // Update icon KPIs
+   el("fo-student-kpis").innerHTML=[
+     ["b","📊","Total Assigned Fees",total],
+     ["g","✅","Total Amount Paid",paid],
+     ["r","⏳","Outstanding Balance Due",outDue]
+   ].map(([c,ic,lbl,val])=>`<div class="fo-kpi"><div class="fo-kpi-ico ${c}">${ic}</div><div><small>${lbl}</small><b>${money(val)}</b></div></div>`).join("");
+   el("fo-structure").innerHTML=heads.map(h=>`<tr><td><b>${esc(h.head)}</b> ${h.assigned===false?'<small class="fo-unassigned">Not Assigned</small>':""}</td><td>${esc(h.freq)}</td><td><b>${money(h.total)}</b></td><td style="color:#15803d;font-weight:700">${money(h.paid)}</td></tr>`).join("")||'<tr><td colspan="4">No assigned fees.</td></tr>';
+   let previous={};const rec=histList.find(f=>String(f["Receipt No"])===editingNo);
    if(rec)receiptHeads(rec).forEach(h=>previous[h.head]=h);
-   el("fo-payrows").innerHTML=heads.map((h,i)=>`<tr data-index="${i}" class="${h.assigned===false?"fo-disabled-row":""}"><td><input type="checkbox" class="fo-check" ${h.assigned===false?"disabled":""} ${previous[h.head]?"checked":""} aria-label="Select ${esc(h.head)}"></td><td>${esc(h.head)} ${h.assigned===false?'<small class="fo-unassigned">Not Assigned</small>':""}</td><td>${money(h.due)}</td><td><input class="fo-discount" type="number" min="0" step=".01" ${h.assigned===false?"disabled":""} value="${num(previous[h.head]?.discount)}"></td><td><input class="fo-paying" type="number" min="0" step=".01" ${h.assigned===false?"disabled":""} value="${num(previous[h.head]?.paid)}"></td><td class="fo-balance">${money(h.due-num(previous[h.head]?.discount)-num(previous[h.head]?.paid))}</td></tr>`).join("")||'<tr><td colspan="6">Allocate fees before collecting.</td></tr>';
-   el("fo-records").innerHTML=studentFees().slice().reverse().map(f=>`<tr><td>${esc(f["Receipt No"])}</td><td>${esc(f.Date)}</td><td>${money(f["Paid (₹)"])}</td><td>${esc(f["Payment Mode"])}</td><td><button class="btn btn-out btn-sm" type="button" data-edit-receipt="${esc(f["Receipt No"])}">Edit</button> <button class="btn btn-out btn-sm" type="button" data-print-receipt="${esc(f["Receipt No"])}">Print</button></td></tr>`).join("")||'<tr><td colspan="5">No saved collections.</td></tr>';
+   el("fo-payrows").innerHTML=heads.map((h,i)=>{
+     const ic=headIconInfo(h.head);
+     const dVal=num(previous[h.head]?.discount),pVal=num(previous[h.head]?.paid);
+     const rem=Math.max(0,h.due-dVal-pVal);
+     const isChk=Boolean(previous[h.head]);
+     return `<tr data-index="${i}" class="${h.assigned===false?"fo-disabled-row":""} ${isChk?"fo-row-checked":""}">
+       <td><input type="checkbox" class="fo-check" ${h.assigned===false?"disabled":""} ${isChk?"checked":""} aria-label="Select ${esc(h.head)}"></td>
+       <td><div class="fo-head-cell"><div class="fo-hico ${ic.cls}">${ic.ico}</div><div><b>${esc(h.head)}</b><small>${esc(h.freq)} · Due ${money(h.due)}</small></div></div></td>
+       <td><b>${money(h.due)}</b></td>
+       <td><input class="fo-discount" type="number" min="0" step=".01" ${h.assigned===false?"disabled":""} value="${dVal}"></td>
+       <td><input class="fo-paying" type="number" min="0" step=".01" ${h.assigned===false?"disabled":""} value="${pVal}"></td>
+       <td class="fo-balance">${balPillHtml(rem,h.assigned)}</td></tr>`;
+   }).join("")||'<tr><td colspan="6" style="text-align:center;color:#64748b;padding:18px">Select a student or allocate fee heads before collecting.</td></tr>';
+   el("fo-records").innerHTML=histList.slice().reverse().map(f=>`<tr><td><b>${esc(f["Receipt No"])}</b></td><td>${esc(f.Date)}</td><td><b style="color:#15803d">${money(f["Paid (₹)"])}</b></td><td>${esc(f["Payment Mode"])}</td><td><button class="btn btn-out btn-sm" type="button" data-edit-receipt="${esc(f["Receipt No"])}">✏️ Edit</button> <button class="btn btn-out btn-sm" type="button" data-print-receipt="${esc(f["Receipt No"])}">🖨️ Print</button></td></tr>`).join("")||'<tr><td colspan="5">No saved collections for this student.</td></tr>';
    updateTotal();
-   if(window._refreshV4Toolbars)window._refreshV4Toolbars();
  }
  function kpis(items){return items.map(([t,n],i)=>`<div class="fo-kpi" style="--tint:${["#e0ebfc","#e0f4e9","#fbe4e4"][i]};--edge:${["#a9c7f0","#a7d7be","#edb2b2"][i]}"><small>${t}</small><b>${money(n)}</b></div>`).join("");}
  function graph(){
@@ -9431,7 +9829,12 @@ window.addEventListener("DOMContentLoaded",()=>{
    studentOptions();bookOptions();renderStudent();paymentMode();
  }
  function paymentMode(){
-   const mode=value("fo-mode");el("fo-account").textContent="Destination account · "+(mode==="Cash"?"Cash in Hand":"Bank / UPI");
+   const mode=value("fo-mode");
+   win.querySelectorAll("[data-fomode]").forEach(b=>{
+     const match=b.dataset.fomode===mode||(b.dataset.fomode==="PhonePe"&&mode==="UPI")||(b.dataset.fomode==="Bank Transfer"&&mode==="Cheque");
+     b.classList.toggle("active",match);
+   });
+   el("fo-account").innerHTML="🏦 Destination Account: <b>"+(mode==="Cash"?"Cash in Hand":mode==="Split"?"Cash + Bank Split":"Bank / UPI · Instant PhonePe QR Ready")+"</b>";
    el("fo-split").hidden=mode!=="Split";
    el("fo-qr").hidden=!["PhonePe","UPI"].includes(mode);if(el("fo-qr").hidden)return;
    const phone=DB.school?.["PhonePe Mobile"]||"",upi=DB.school?.["PhonePe UPI ID"]||"";
@@ -9447,8 +9850,15 @@ window.addEventListener("DOMContentLoaded",()=>{
  }
  function status(text){el("fo-status").hidden=false;el("fo-status").textContent=text;}
  function updateTotal(){
-   const amount=getHeads().reduce((n,h)=>n+h.paid,0);
+   const allHeads=structure();
+   const totalDueAll=allHeads.filter(h=>h.assigned!==false).reduce((n,h)=>n+h.due,0);
+   const chosen=getHeads();
+   const amount=chosen.reduce((n,h)=>n+h.paid,0);
+   const disc=chosen.reduce((n,h)=>n+h.discount,0);
+   const rem=Math.max(0,totalDueAll-amount-disc);
    el("fo-total").textContent=money(amount);
+   if(el("fo-sum-disc"))el("fo-sum-disc").textContent=money(disc);
+   if(el("fo-sum-rem"))el("fo-sum-rem").textContent=money(rem);
    if(["PhonePe","UPI"].includes(value("fo-mode")))paymentMode();
  }
  function getHeads(){const heads=structure();return [...el("fo-payrows").querySelectorAll("tr[data-index]")].map(tr=>{
@@ -9456,10 +9866,40 @@ window.addEventListener("DOMContentLoaded",()=>{
  }).filter(h=>h.checked && (h.paid>0||h.discount>0));}
  el("fo-payrows").oninput=e=>{const tr=e.target.closest("tr[data-index]");if(!tr)return;const h=structure()[Number(tr.dataset.index)];if(!h)return;
    if(e.target.matches(".fo-paying,.fo-discount"))tr.querySelector(".fo-check").checked=true;
-   tr.querySelector(".fo-balance").textContent=money(Math.max(0,h.due-num(tr.querySelector(".fo-paying").value)-num(tr.querySelector(".fo-discount").value)));
+   tr.classList.toggle("fo-row-checked",tr.querySelector(".fo-check").checked);
+   const rem=Math.max(0,h.due-num(tr.querySelector(".fo-paying").value)-num(tr.querySelector(".fo-discount").value));
+   tr.querySelector(".fo-balance").innerHTML=balPillHtml(rem,h.assigned);
    updateTotal();
  };
- win.querySelectorAll("[data-portion]").forEach(b=>b.onclick=()=>{const heads=structure();el("fo-payrows").querySelectorAll("tr[data-index]").forEach(tr=>{const h=heads[Number(tr.dataset.index)],v=Math.round(Math.min(h.due,Math.max(0,h.total*num(b.dataset.portion)-h.paid-h.discount))*100)/100;tr.querySelector(".fo-paying").value=v;tr.querySelector(".fo-check").checked=v>0;tr.querySelector(".fo-balance").textContent=money(h.due-v);});updateTotal();});
+ win.querySelectorAll("[data-portion]").forEach(b=>b.onclick=()=>{
+   win.querySelectorAll("[data-portion]").forEach(x=>x.classList.toggle("active",x===b));
+   const heads=structure();
+   el("fo-payrows").querySelectorAll("tr[data-index]").forEach(tr=>{
+     const h=heads[Number(tr.dataset.index)];if(h.assigned===false)return;
+     const v=Math.round(Math.min(h.due,Math.max(0,h.total*num(b.dataset.portion)-h.paid-h.discount))*100)/100;
+     tr.querySelector(".fo-paying").value=v;tr.querySelector(".fo-check").checked=v>0;
+     tr.classList.toggle("fo-row-checked",v>0);
+     tr.querySelector(".fo-balance").innerHTML=balPillHtml(Math.max(0,h.due-v-num(tr.querySelector(".fo-discount").value)),h.assigned);
+   });
+   updateTotal();
+ });
+ el("fo-mode-tiles").onclick=e=>{
+   const b=e.target.closest("[data-fomode]");if(!b)return;
+   el("fo-mode").value=b.dataset.fomode;paymentMode();
+ };
+ el("fo-wa-btn").onclick=()=>{
+   const s=student();if(!s)return toast("Pehle student select karein.");
+   const mob=String(s["Mobile No"]||s["Alternate Mobile"]||"").replace(/\D/g,"").slice(-10);
+   if(mob.length<10)return toast("Student record me 10-digit parent mobile nahi hai.");
+   const last=studentFees().slice(-1)[0];
+   const paidNow=num(el("fo-total").textContent.replace(/[^0-9.]/g,""));
+   const amt=paidNow>0?paidNow:num(last?.["Paid (₹)"]);
+   const recNo=paidNow>0?value("fo-number"):(last?.["Receipt No"]||"—");
+   const remTxt=el("fo-sum-rem")?.textContent||"₹0";
+   const msg=`*${(DB.school?.["School Name"]||"School").toUpperCase()}*\n*Fee Payment Update*\n\nStudent: *${s["Student Name"]}* (${s.Class})\nAdm No: ${s["Admission No"]}\nReceipt No: ${recNo}\nAmount Paid: *${money(amt)}*\nRemaining Balance: *${remTxt}*\n\nThank you.`;
+   window.open(`https://wa.me/91${mob}?text=${encodeURIComponent(msg)}`,"_blank");
+ };
+ el("fo-save-print").onclick=()=>{printAfterSave=true;el("fo-form").requestSubmit();};
  el("fo-form").onsubmit=async e=>{
    e.preventDefault();if(pending)return;const s=student(),heads=getHeads(),mode=value("fo-mode");
    if(!s||!heads.length||heads.some(h=>h.paid<0||h.discount<0||h.paid+h.discount>h.due)||!heads.some(h=>h.paid>0)){status("Select a student and enter valid payment amounts.");return;}
@@ -9470,7 +9910,8 @@ window.addEventListener("DOMContentLoaded",()=>{
      admission_no:currentAdm,student_name:s["Student Name"],class_name:s.Class,fee_head:heads.length===1?heads[0].head:"Multiple Fee Heads",
      amount_due:due,discount,fine:0,amount_paid:paid,cash_amount:cash,bank_amount:bank,
      payment_mode:mode,heads_breakdown:heads,collected_by:DB.user?.name||"Office"};
-   pending=true;el("fo-save").disabled=true;status("Saving…");
+   const doPrint=printAfterSave;printAfterSave=false;
+   pending=true;el("fo-save").disabled=true;el("fo-save-print").disabled=true;status("Saving…");
    try{
      const res=await apiPost(editingNo?{action:"edit_fee_receipt",school_id:DB.school_id,academic_session:DB.activeSession,receipt_no:editingNo,heads_breakdown:heads,payment_mode:mode,date:fee.date,cash_amount:cash,bank_amount:bank,edited_by:DB.user?.name||"Office"}:
        {action:"collect_fee",school_id:DB.school_id,fee});
@@ -9482,13 +9923,14 @@ window.addEventListener("DOMContentLoaded",()=>{
      if(editingNo)DB.fees=DB.fees.map(f=>String(f["Receipt No"])===editingNo && normSess(f["Academic Session"])===normSess(DB.activeSession)?{...f,...local,"Due (₹)":due-num(f["Fine (₹)"]),"Fine (₹)":num(f["Fine (₹)"])}:f);else DB.fees.push(local);
      if(!editingNo && fee.book_no){const b=DB.receipt_books.find(b=>String(b["Book No"])===fee.book_no);if(b)b["Next Receipt"]=num(b["Next Receipt"]||b["Start Receipt"])+1;}
      editingNo="";el("fo-student").disabled=false;el("fo-book").disabled=false;el("fo-number").readOnly=false;
-     renderStudent();bookOptions();renderDashboard();renderFees();status("✓ Saved · Syncing in background…");
+     renderStudent();bookOptions();renderDashboard();renderFees();status("✓ Payment Saved ("+recNo+") · Syncing in background…");
+     if(doPrint)printFeeReceiptByNo(recNo);
    }catch(err){status("Save failed or response unavailable. Sync before retrying. "+err.message);}
-   finally{pending=false;el("fo-save").disabled=false;}
+   finally{pending=false;el("fo-save").disabled=false;el("fo-save-print").disabled=false;}
  };
  el("fo-records").onclick=e=>{const b=e.target.closest("button");if(!b)return;if(b.dataset.editReceipt)open(currentAdm,b.dataset.editReceipt);if(b.dataset.printReceipt)printFeeReceiptByNo(b.dataset.printReceipt);};
  el("fo-search").oninput=studentOptions;el("fo-student").onchange=()=>{currentAdm=value("fo-student");editingNo="";renderStudent();};
- el("fo-change-student").onclick=()=>{el("fo-picker").hidden=!el("fo-picker").hidden;if(!el("fo-picker").hidden)el("fo-search").focus();};
+ el("fo-change-student").onclick=()=>{el("fo-picker").hidden=false;el("fo-search").focus();el("fo-search").select();};
  el("fo-book").onchange=bookNumber;el("fo-mode").onchange=paymentMode;el("fo-period").onchange=graph;
  el("fo-profile").onclick=()=>{win.hidden=true;go("profile");};
  el("fo-books").onclick=()=>{win.hidden=true;go("fees");switchSubTab("page-fees","tab-receipt-master");};
