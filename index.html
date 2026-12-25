@@ -8960,9 +8960,9 @@ window.addEventListener("DOMContentLoaded",()=>{
     if(el("xcCrossStream").checked&&!confirm("Allow students from other streams for this room and paper?"))el("xcCrossStream").checked=false;
     resetSeats();
   };
-  // Only session change keeps existing seats so open seats in the room can be filled from any session
+  // Keep already-seated students when switching Session or Opted subjects so open seats can be filled from any session
   el("xcSeatSession").onchange=()=>{closeManual();renderCandidates();};
-  el("xcOpted").onchange=resetSeats;
+  el("xcOpted").onchange=()=>{closeManual();renderCandidates();};
   el("xcRoom").addEventListener("change",()=>{if(!editingRoom)fillSeats();});
   el("xcRoomForm").addEventListener("submit",async e=>{
     e.preventDefault();const x=exam(),p=schedule(),cap=seatCap(),room=val("xcRoom");
