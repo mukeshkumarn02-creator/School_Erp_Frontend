@@ -4347,12 +4347,22 @@ window.createBoardExamWorkspace=function(api){
             <div><label>Stream Filter</label><select id="idcStream" onchange="renderIdCardStudio()"><option value="">All Streams</option></select></div>
             <div><label>Orientation</label><select id="idcOrient" onchange="renderIdCardStudio()"><option value="portrait">Portrait (Vertical)</option><option value="landscape">Landscape (Horizontal)</option></select></div>
             <div><label>Designer Template</label><select id="idcTheme" onchange="renderIdCardStudio()">
-              <option value="#1e3a8a">1. Royal Navy Blue</option>
-              <option value="#15803d">2. Emerald Academy Green</option>
-              <option value="#991b1b">3. Crimson Heritage Red</option>
-              <option value="#b45309">4. Golden Saffron</option>
-              <option value="#0f766e">5. Cyber Teal</option>
-              <option value="#6d28d9">6. Royal Violet</option>
+              <optgroup label="✨ New Designer Portrait Templates (CR80)">
+                <option value="tpl01">TEMPLATE 01 — Classic Navy &amp; Gold</option>
+                <option value="tpl02">TEMPLATE 02 — Modern Cyan &amp; Indigo</option>
+                <option value="tpl03">TEMPLATE 03 — Emerald &amp; Gold</option>
+                <option value="tpl04">TEMPLATE 04 — Burgundy &amp; Amber</option>
+                <option value="tpl05">TEMPLATE 05 — Tech Teal &amp; Orange</option>
+                <option value="tpl06">TEMPLATE 06 — Purple &amp; Platinum</option>
+              </optgroup>
+              <optgroup label="Classic Color Presets">
+                <option value="#1e3a8a">1. Royal Navy Blue</option>
+                <option value="#15803d">2. Emerald Academy Green</option>
+                <option value="#991b1b">3. Crimson Heritage Red</option>
+                <option value="#b45309">4. Golden Saffron</option>
+                <option value="#0f766e">5. Cyber Teal</option>
+                <option value="#6d28d9">6. Royal Violet</option>
+              </optgroup>
             </select></div>
             <div><label>Validity / Academic Label</label><input id="idcValidTxt" value="Valid: 2026-27" oninput="renderIdCardStudio()"></div>
             <div><label>Search Name / Adm No</label><input id="idcSearch" placeholder="Filter cards..." oninput="renderIdCardStudio()"></div>
@@ -7346,7 +7356,7 @@ function printIdCardsA4Sheet(){
   const typ=$("idcTargetType").value,orient=$("idcOrient").value,color=$("idcTheme").value,valid=$("idcValidTxt").value,dob=$("idcShowDob").checked,back=$("idcShowBack").checked;
   const cards=list.map(it=>buildSingleIdCardHtml(it,typ,orient,color,valid,dob,back)).join("");
   const w=window.open("","_blank","width=1050,height=850");
-  w.document.write(`<!DOCTYPE html><html><head><title>ID Cards A4 Sheet</title><style>@page{size:A4 portrait;margin:8mm}body{font-family:'Segoe UI',sans-serif;margin:0;padding:8px}.grid{display:flex;flex-wrap:wrap;gap:10px}.idcard-box{border:1.5px solid #334155;border-radius:8px;overflow:hidden;background:#fff;color:#0f172a;display:flex;flex-direction:column;page-break-inside:avoid}.idcard-box.portrait{width:54mm;height:85mm}.idcard-box.landscape{width:86mm;height:54mm}</style></head><body><div class="grid">${cards}</div><script>setTimeout(()=>window.print(),350);<\/script></body></html>`);
+  w.document.write(`<!DOCTYPE html><html><head><title>ID Cards A4 Sheet</title><style>@page{size:A4 portrait;margin:8mm}*{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}body{font-family:'Segoe UI',sans-serif;margin:0;padding:8px}.grid{display:flex;flex-wrap:wrap;gap:10px}.idcard-box{border:1.5px solid #334155;border-radius:8px;overflow:hidden;background:#fff;color:#0f172a;display:flex;flex-direction:column;page-break-inside:avoid}.idcard-box.portrait{width:54mm;height:86mm}.idcard-box.landscape{width:86mm;height:54mm}</style></head><body><div class="grid">${cards}</div><script>setTimeout(()=>window.print(),350);<\/script></body></html>`);
   w.document.close();
 }
 
@@ -11783,6 +11793,185 @@ window.addEventListener("DOMContentLoaded",()=>{
 </script>
 <!-- ID CARD GRAPHICS -->
 <script>
+/* ================= 6 INBUILT DESIGNER PORTRAIT ID CARD TEMPLATES (CR80 54x86mm) ================= */
+(()=>{
+  const DESIGNER_TEMPLATES = {
+    tpl01: { label:"CLASSIC NAVY & GOLD", pri:"#0f2544", pri2:"#1e3a8a", acc:"#d4a235", acc2:"#f5d061", bg:"#ffffff", soft:"#f8fafc", border:"#d4a235", pillBg:"#ffffff", pillFg:"#0f2544", mode:"navyGold" },
+    tpl02: { label:"MODERN CYAN & INDIGO", pri:"#1e1b4b", pri2:"#312e81", acc:"#06b6d4", acc2:"#22d3ee", bg:"#ffffff", soft:"#ecfeff", border:"#06b6d4", pillBg:"#06b6d4", pillFg:"#0f172a", mode:"cyanIndigo" },
+    tpl03: { label:"EMERALD & GOLD", pri:"#064e3b", pri2:"#065f46", acc:"#d4a235", acc2:"#facc15", bg:"#ffffff", soft:"#ecfdf5", border:"#d4a235", pillBg:"#065f46", pillFg:"#fde68a", mode:"emeraldGold" },
+    tpl04: { label:"BURGUNDY & AMBER", pri:"#5c0f1e", pri2:"#881337", acc:"#d97706", acc2:"#f59e0b", bg:"#fffbeb", soft:"#fef3c7", border:"#b45309", pillBg:"#5c0f1e", pillFg:"#fde68a", mode:"burgundyAmber" },
+    tpl05: { label:"TECH TEAL & ORANGE", pri:"#0f3d3e", pri2:"#1e293b", acc:"#f97316", acc2:"#fb923c", bg:"#ffffff", soft:"#fff7ed", border:"#f97316", pillBg:"#f97316", pillFg:"#ffffff", mode:"tealOrange" },
+    tpl06: { label:"PURPLE & PLATINUM", pri:"#3b0764", pri2:"#581c87", acc:"#94a3b8", acc2:"#e2e8f0", bg:"#ffffff", soft:"#f5f3ff", border:"#94a3b8", pillBg:"#3b0764", pillFg:"#f1f5f9", mode:"purplePlatinum" }
+  };
+
+  function makeBarcodeSvg(text, color){
+    const s = String(text || "000000").toUpperCase();
+    let bars = "", x = 2;
+    const addBar = (w, draw) => { if (draw) bars += `<rect x="${x}" y="0" width="${w}" height="18" fill="${color}"/>`; x += w; };
+    addBar(2,1); addBar(1,0); addBar(1,1); addBar(1,0);
+    for (let i = 0; i < Math.min(s.length, 16); i++) {
+      const code = s.charCodeAt(i);
+      addBar(((code >> 0) & 1) ? 2 : 1, 1);
+      addBar(((code >> 1) & 1) ? 2 : 1, 0);
+      addBar(((code >> 2) & 1) ? 2 : 1, 1);
+      addBar(((code >> 3) & 1) ? 1 : 2, 0);
+      addBar(((code >> 4) & 1) ? 2 : 1, 1);
+      addBar(1, 0);
+    }
+    addBar(2,1); addBar(1,0); addBar(2,1);
+    return `<svg viewBox="0 0 ${x+2} 18" preserveAspectRatio="none" style="width:100%;height:15px;display:block">${bars}</svg>`;
+  }
+
+  function makeQrSvg(text){
+    try{
+      if(typeof window.qrcode==="function"){
+        const qr=window.qrcode(0,"L");qr.addData(String(text||"ID"));qr.make();
+        return qr.createSvgTag({cellSize:2,margin:1});
+      }
+    }catch(_){}
+    return "";
+  }
+
+  function headerArtSvg(t){
+    if(t.mode==="navyGold"){
+      return `<svg viewBox="0 0 216 96" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+        <rect width="216" height="82" fill="${t.pri}"/>
+        <polygon points="0,68 216,52 216,84 0,84" fill="${t.pri2}" opacity=".85"/>
+        <polygon points="0,78 216,62 216,68 0,85" fill="${t.acc}"/>
+        <polygon points="0,85 216,68 216,71 0,88" fill="${t.acc2}" opacity=".85"/>
+        <polygon points="184,0 216,0 216,32" fill="${t.acc}" opacity=".35"/>
+      </svg>`;
+    }
+    if(t.mode==="cyanIndigo"){
+      return `<svg viewBox="0 0 216 96" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+        <defs><linearGradient id="cg2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${t.pri}"/><stop offset="100%" stop-color="${t.pri2}"/></linearGradient></defs>
+        <path d="M0,0 H216 V64 Q162,92 108,72 T0,80 Z" fill="url(#cg2)"/>
+        <path d="M0,74 Q58,58 112,76 T216,66 V74 Q162,96 108,79 T0,86 Z" fill="${t.acc}"/>
+        <path d="M0,84 Q60,72 118,86 T216,76" fill="none" stroke="${t.acc2}" stroke-width="2" opacity=".7"/>
+      </svg>`;
+    }
+    if(t.mode==="emeraldGold"){
+      return `<svg viewBox="0 0 216 96" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+        <rect width="216" height="76" fill="${t.pri}"/>
+        <rect y="73" width="216" height="3.5" fill="${t.acc}"/>
+        <rect y="78" width="216" height="1.5" fill="${t.pri2}"/>
+        <circle cx="204" cy="14" r="24" fill="${t.acc}" opacity=".16"/>
+        <circle cx="12" cy="70" r="18" fill="${t.acc}" opacity=".12"/>
+      </svg>`;
+    }
+    if(t.mode==="burgundyAmber"){
+      return `<svg viewBox="0 0 216 96" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+        <polygon points="0,0 216,0 216,58 0,84" fill="${t.pri}"/>
+        <polygon points="0,78 216,52 216,59 0,86" fill="${t.acc}"/>
+        <polygon points="0,85 216,59 216,62 0,89" fill="${t.acc2}" opacity=".75"/>
+      </svg>`;
+    }
+    if(t.mode==="tealOrange"){
+      return `<svg viewBox="0 0 216 96" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+        <rect width="216" height="74" fill="${t.pri2}"/>
+        <polygon points="0,0 165,0 112,74 0,74" fill="${t.pri}"/>
+        <polygon points="0,68 145,68 158,76 0,76" fill="${t.acc}"/>
+        <polygon points="158,76 216,44 216,54 166,80" fill="${t.acc}"/>
+        <polygon points="172,80 216,56 216,62 178,84" fill="${t.acc2}" opacity=".7"/>
+      </svg>`;
+    }
+    return `<svg viewBox="0 0 216 96" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%">
+      <defs><linearGradient id="pg6" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${t.pri}"/><stop offset="100%" stop-color="${t.pri2}"/></linearGradient></defs>
+      <path d="M0,0 H216 V68 Q108,96 0,68 Z" fill="url(#pg6)"/>
+      <path d="M0,66 Q108,94 216,66 L216,72 Q108,100 0,72 Z" fill="${t.acc2}"/>
+      <path d="M0,72 Q108,99 216,72" fill="none" stroke="${t.acc}" stroke-width="1.5"/>
+    </svg>`;
+  }
+
+  function renderDesignerCard(item,typ,orient,tplKey,validTxt,showDob,showBack){
+    const t=DESIGNER_TEMPLATES[tplKey];
+    const schName=esc(DB.school["School Name"]||"School ERP");
+    const schAddr=esc(DB.school["Address"]||"");
+    const schMob=esc(DB.school["Mobile No"]||"");
+    const isEmp=typ==="employees";
+    const name=esc(isEmp?(item["Full Name"]||"-"):(item["Student Name"]||"-")).toUpperCase();
+    const code=esc(isEmp?(item["Emp Code"]||"-"):(item["Admission No"]||"-"));
+    const rawPhoto=isEmp?(item["Photo Data"]||""):(item["Student Photo"]||"");
+    const logoFallback=`<svg viewBox="0 0 36 36" style="width:24px;height:24px"><circle cx="18" cy="18" r="16" fill="#fff" stroke="${t.acc}" stroke-width="2"/><path d="M18 8L7 14l11 6 11-6-11-6zm-7 9v5c0 2.7 3.1 5 7 5s7-2.3 7-5v-5l-7 3.8-7-3.8z" fill="${t.pri}"/></svg>`;
+    const logoHtml=DB.school["School Logo Data"]
+      ?`<img src="${esc(DB.school["School Logo Data"])}" style="width:30px;height:30px;border-radius:50%;background:#fff;padding:1.5px;border:1.8px solid ${t.acc};object-fit:contain;flex-shrink:0">`
+      :`<span style="width:30px;height:30px;border-radius:50%;background:#fff;border:1.8px solid ${t.acc};display:inline-flex;align-items:center;justify-content:center;flex-shrink:0">${logoFallback}</span>`;
+    const sigHtml=DB.school["Principal Signature"]?`<img src="${esc(DB.school["Principal Signature"])}" style="height:18px;max-width:60px;display:block;margin:0 auto 1px;object-fit:contain">`:"";
+    const photoHtml=rawPhoto
+      ?`<img src="${esc(rawPhoto)}" style="width:54px;height:66px;object-fit:cover;border-radius:9px;border:2.2px solid ${t.border};box-shadow:0 3px 8px rgba(15,23,42,.18);display:block;background:#fff">`
+      :`<div style="width:54px;height:66px;border-radius:9px;border:2px dashed ${t.border};background:#fff;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:800;color:#64748b">PHOTO</div>`;
+    const clsTxt=isEmp?esc(item["Designation"]||"-"):`${esc(item["Class"]||"-")}-${esc(item["Section"]||"A")} (${esc(stuStream(item))})`;
+    const fatherTxt=isEmp?esc(item["Department"]||"-"):esc(item["Father Name"]||"-");
+    const dobTxt=esc(item["DOB"]||"-"),bgTxt=esc(item["Blood Group"]||"-"),rollTxt=esc(item["Roll No"]||"-"),mobTxt=esc(item["Mobile No"]||"-");
+    const watermark=t.mode==="emeraldGold"
+      ?`<svg viewBox="0 0 80 80" style="position:absolute;right:6px;bottom:34px;width:72px;height:72px;opacity:.065;pointer-events:none"><circle cx="40" cy="40" r="36" fill="none" stroke="${t.pri}" stroke-width="4"/><circle cx="40" cy="40" r="26" fill="none" stroke="${t.acc}" stroke-width="3"/><text x="40" y="45" text-anchor="middle" font-size="11" font-weight="900" fill="${t.pri}">SEAL</text></svg>`:"";
+    const innerBorder=t.mode==="emeraldGold"?`box-shadow:inset 0 0 0 2px ${t.acc},inset 0 0 0 3.5px #fff;`:"";
+    const rows=isEmp
+      ?`<tr><td style="color:${t.pri};font-weight:700;padding:1.5px 3px;width:36%">Designation</td><td style="padding:1.5px 3px;font-weight:700">${clsTxt}</td></tr>
+        <tr><td style="color:${t.pri};font-weight:700;padding:1.5px 3px">Dept.</td><td style="padding:1.5px 3px">${fatherTxt}</td></tr>
+        <tr><td style="color:${t.pri};font-weight:700;padding:1.5px 3px">Join Date</td><td style="padding:1.5px 3px">${esc(item["Join Date"]||"-")}</td></tr>
+        <tr><td style="color:${t.pri};font-weight:700;padding:1.5px 3px">Mobile</td><td style="padding:1.5px 3px;font-weight:700">${mobTxt}</td></tr>`
+      :`<tr><td style="color:${t.pri};font-weight:700;padding:1.3px 3px;width:34%">${t.mode==="tealOrange"?"🎓 ":""}Class</td><td style="padding:1.3px 3px;font-weight:700">${clsTxt}</td></tr>
+        <tr><td style="color:${t.pri};font-weight:700;padding:1.3px 3px">${t.mode==="tealOrange"?"# ":""}Roll No</td><td style="padding:1.3px 3px;font-weight:700">${rollTxt}</td></tr>
+        <tr><td style="color:${t.pri};font-weight:700;padding:1.3px 3px">${t.mode==="tealOrange"?"👤 ":""}Father</td><td style="padding:1.3px 3px">${fatherTxt}</td></tr>
+        ${showDob?`<tr><td style="color:${t.pri};font-weight:700;padding:1.3px 3px">${t.mode==="tealOrange"?"🎂 ":""}DOB / BG</td><td style="padding:1.3px 3px">${dobTxt} &nbsp;|&nbsp; <b style="color:#b91c1c">${bgTxt}</b></td></tr>`:""}
+        <tr><td style="color:${t.pri};font-weight:700;padding:1.3px 3px">${t.mode==="tealOrange"?"📞 ":""}Mobile</td><td style="padding:1.3px 3px;font-weight:700">${mobTxt}</td></tr>`;
+    const barcode=makeBarcodeSvg(code,t.pri);
+    const qrHtml=t.mode==="cyanIndigo"?`<div style="width:29px;height:29px;flex-shrink:0;border:1px solid ${t.acc};border-radius:3px;padding:1px;background:#fff">${makeQrSvg(name+" | "+code+" | "+clsTxt)}</div>`:"";
+    const bcBlock=qrHtml
+      ?`<div style="display:flex;align-items:center;gap:5px;margin-top:3px"><div style="flex:1;min-width:0">${barcode}<div style="font-size:6.2px;text-align:center;color:#475569;letter-spacing:.9px;font-weight:700">${code}</div></div>${qrHtml}</div>`
+      :`<div style="margin-top:3px">${barcode}<div style="font-size:6.2px;text-align:center;color:#475569;letter-spacing:1.1px;font-weight:700">${code}</div></div>`;
+
+    const front=`<div class="idcard-box ${orient}" style="position:relative;border:1.8px solid ${t.pri};border-radius:9px;background:${t.bg};overflow:hidden;display:flex;flex-direction:column;${innerBorder}-webkit-print-color-adjust:exact;print-color-adjust:exact">
+      <div style="position:relative;min-height:66px;padding:6px 7px 14px;display:flex;align-items:center;gap:6px;z-index:1">
+        ${headerArtSvg(t)}
+        <div style="position:relative;z-index:2;display:flex;align-items:center;gap:6px;width:100%">
+          ${logoHtml}
+          <div style="min-width:0;line-height:1.13;text-align:center;flex:1">
+            <b style="display:block;font-size:8.4px;color:#fff;letter-spacing:.15px;text-transform:uppercase">${schName}</b>
+            ${schAddr?`<small style="display:block;font-size:6.3px;color:${t.mode==="navyGold"?"#fde68a":"#e2e8f0"};margin-top:1px">${schAddr}</small>`:""}
+          </div>
+        </div>
+      </div>
+      ${watermark}
+      <div style="position:relative;z-index:2;flex:1;display:flex;flex-direction:column;align-items:center;padding:0 7px 5px;margin-top:-10px">
+        <span style="display:inline-block;background:${t.pillBg};color:${t.pillFg};border:1.3px solid ${t.acc};font-size:6.9px;font-weight:900;letter-spacing:.6px;padding:2px 9px;border-radius:999px;box-shadow:0 2px 5px rgba(15,23,42,.16)">${isEmp?"STAFF IDENTITY CARD":"STUDENT IDENTITY CARD"}</span>
+        <div style="margin:5px 0 3px">${photoHtml}</div>
+        <b style="font-size:9.8px;color:${t.pri};text-align:center;line-height:1.12;letter-spacing:.15px">${name}</b>
+        <span style="font-size:7.6px;font-weight:800;color:#334155;background:${t.soft};border:1px solid ${t.border};padding:1px 7px;border-radius:4px;margin:2px 0 4px">ID: ${code}</span>
+        <table style="width:100%;border-collapse:collapse;font-size:7.2px;line-height:1.25;background:${t.soft};border:1px solid ${t.border}55;border-radius:4px;overflow:hidden;margin:0">
+          ${rows}
+        </table>
+        <div style="width:100%;margin-top:auto;padding-top:3px">
+          ${bcBlock}
+          <div style="display:flex;justify-content:space-between;align-items:flex-end;border-top:1px dashed ${t.border};margin-top:3px;padding-top:2px;font-size:6.5px">
+            <span style="font-weight:800;color:${t.pri}">${esc(validTxt)}</span>
+            <span style="text-align:center;line-height:1">${sigHtml}<b style="color:${t.pri}">Principal</b></span>
+          </div>
+        </div>
+      </div>
+      <div style="height:4px;background:linear-gradient(90deg,${t.pri},${t.acc},${t.pri2});flex-shrink:0"></div>
+    </div>`;
+
+    if(!showBack)return front;
+    const back=`<div class="idcard-box ${orient}" style="border:1.8px solid ${t.pri};border-radius:9px;background:${t.bg};padding:10px;display:flex;flex-direction:column;justify-content:space-between;font-size:9px;overflow:hidden;-webkit-print-color-adjust:exact;print-color-adjust:exact">
+      <div style="border-bottom:2px solid ${t.acc};padding-bottom:4px;font-weight:900;color:${t.pri};text-align:center;font-size:8.5px;letter-spacing:.4px">INSTRUCTIONS &amp; RETURN INFO</div>
+      <ul style="margin:6px 0;padding-left:14px;line-height:1.45;color:#1e293b"><li>This card is non-transferable &amp; must be worn daily on campus.</li><li>In case of loss, report immediately to the school office.</li><li>If found, please return to the address below:</li></ul>
+      <div style="text-align:center;margin:4px auto;width:44px;height:44px">${makeQrSvg(schName+" | "+code+" | "+mobTxt)}</div>
+      <div style="background:${t.soft};padding:6px;border-radius:6px;text-align:center;border:1px solid ${t.border};line-height:1.35"><b style="color:${t.pri}">${schName}</b><br>${schAddr}<br>Ph: ${schMob}</div>
+    </div>`;
+    return front+back;
+  }
+
+  const prevBuild = buildSingleIdCardHtml;
+  buildSingleIdCardHtml = function(item,typ,orient,color,validTxt,showDob,showBack){
+    if(DESIGNER_TEMPLATES[color] && orient==="portrait"){
+      return renderDesignerCard(item,typ,orient,color,validTxt,showDob,showBack);
+    }
+    const mappedColor = DESIGNER_TEMPLATES[color] ? DESIGNER_TEMPLATES[color].pri : color;
+    return prevBuild.call(this,item,typ,orient,mappedColor,validTxt,showDob,showBack);
+  };
+})();
 /* Optional decorative backgrounds for the ID card front. */
 (()=>{
  const theme=$("idcTheme");if(!theme)return;
