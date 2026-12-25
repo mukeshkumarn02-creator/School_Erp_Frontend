@@ -252,6 +252,87 @@ body.dark-blue-theme .info-box{background:#0b1528}
 .img-prev{height:50px;border:1px solid #cbd5e1;border-radius:6px;padding:2px;background:#fff;margin-top:5px;object-fit:contain}
 .toast{position:fixed;bottom:18px;right:18px;background:#0f172a;color:#fff;padding:11px 16px;border-radius:8px;z-index:100900;max-width:430px;box-shadow:0 14px 32px rgba(0,0,0,.35);border-left:4px solid #22c55e;font-weight:600}
 
+/* ================= GLOBAL CENTERED MESSAGE MODAL (BANKING UI) ================= */
+.toast,#toast,#office-result-notice{display:none!important}
+dialog.cm-dialog{
+  border:none;padding:0;margin:0;background:transparent;
+  max-width:none;max-height:none;width:100vw;height:100vh;
+  overflow:visible;z-index:999999;
+}
+dialog.cm-dialog:not([open]){display:none!important}
+dialog.cm-dialog[open]{
+  position:fixed;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:16px;background:rgba(15,23,42,.58);
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+}
+dialog.cm-dialog::backdrop{
+  background:rgba(15,23,42,.58);
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);
+}
+.cm-card{
+  width:min(440px,94vw);background:#ffffff;color:#0f172a;
+  border-radius:14px;overflow:hidden;border:1px solid #cbd5e1;
+  box-shadow:0 28px 70px rgba(2,6,23,.48);
+  animation:cmPopIn .16s cubic-bezier(.2,.9,.3,1.1);
+  font-family:'Segoe UI',system-ui,-apple-system,sans-serif;
+}
+@keyframes cmPopIn{from{opacity:0;transform:scale(.92) translateY(8px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.cm-topbar{height:5px;width:100%;background:#1e3a8a}
+.cm-card.cm-success .cm-topbar{background:linear-gradient(90deg,#15803d,#22c55e)}
+.cm-card.cm-error .cm-topbar{background:linear-gradient(90deg,#b91c1c,#ef4444)}
+.cm-card.cm-warning .cm-topbar{background:linear-gradient(90deg,#b45309,#f59e0b)}
+.cm-card.cm-info .cm-topbar{background:linear-gradient(90deg,#1e3a8a,#2563eb)}
+.cm-card.cm-confirm .cm-topbar{background:linear-gradient(90deg,#0f172a,#1e3a8a)}
+.cm-head{
+  display:flex;align-items:flex-start;gap:14px;padding:20px 22px 10px;
+}
+.cm-ico{
+  width:46px;height:46px;border-radius:12px;flex-shrink:0;
+  display:flex;align-items:center;justify-content:center;
+}
+.cm-ico svg{width:26px;height:26px;display:block}
+.cm-card.cm-success .cm-ico{background:#dcfce7;color:#15803d;border:1px solid #86efac}
+.cm-card.cm-error .cm-ico{background:#fee2e2;color:#b91c1c;border:1px solid #fca5a5}
+.cm-card.cm-warning .cm-ico{background:#fef3c7;color:#b45309;border:1px solid #fcd34d}
+.cm-card.cm-info .cm-ico{background:#dbeafe;color:#1d4ed8;border:1px solid #93c5fd}
+.cm-card.cm-confirm .cm-ico{background:#e2e8f0;color:#0f172a;border:1px solid #94a3b8}
+.cm-text{flex:1;min-width:0;padding-top:2px}
+.cm-title{margin:0 0 6px;font-size:17px;font-weight:800;color:#0f172a;line-height:1.25;letter-spacing:-.1px}
+.cm-msg{margin:0;font-size:13.5px;color:#334155;line-height:1.52;word-break:break-word;white-space:pre-line}
+.cm-input-wrap{margin-top:12px}
+.cm-input{
+  width:100%;padding:9px 12px;border:1.5px solid #cbd5e1;border-radius:8px;
+  font-size:13.5px;color:#0f172a;background:#f8fafc;outline:none;font-family:inherit;
+}
+.cm-input:focus{border-color:#2563eb;background:#ffffff;box-shadow:0 0 0 3px rgba(37,99,235,.15)}
+.cm-foot{
+  display:flex;align-items:center;justify-content:flex-end;gap:9px;flex-wrap:wrap;
+  padding:14px 22px 18px;margin-top:8px;background:#f8fafc;border-top:1px solid #e2e8f0;
+}
+.cm-btn{
+  border-radius:8px;padding:9px 22px;font-size:13px;font-weight:700;cursor:pointer;
+  border:1.5px solid transparent;transition:filter .12s,transform .08s;font-family:inherit;
+}
+.cm-btn:hover{filter:brightness(1.06)}
+.cm-btn:active{transform:scale(.98)}
+.cm-btn-cancel{background:#ffffff;color:#334155;border-color:#cbd5e1}
+.cm-btn-cancel:hover{background:#f1f5f9}
+.cm-btn-ok{background:#1e3a8a;color:#ffffff}
+.cm-card.cm-success .cm-btn-ok{background:#15803d}
+.cm-card.cm-error .cm-btn-ok{background:#dc2626}
+.cm-card.cm-warning .cm-btn-ok{background:#d97706}
+.cm-card.cm-info .cm-btn-ok{background:#1d4ed8}
+.cm-card.cm-confirm .cm-btn-ok{background:#0f172a}
+.cm-btn-extra{background:#eff6ff;color:#1e3a8a;border-color:#93c5fd}
+.cm-btn:focus-visible{outline:3px solid rgba(37,99,235,.45);outline-offset:2px}
+/* Hidden fallback styling for browsers without dialog.showModal */
+.cm-fallback-open{
+  position:fixed!important;inset:0!important;display:flex!important;align-items:center!important;
+  justify-content:center!important;z-index:999999!important;background:rgba(15,23,42,.58)!important;
+  backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);padding:16px!important;
+}
+
+
 /* Modals */
 .modal-backdrop{position:fixed;inset:0;background:rgba(2,6,23,.68);z-index:100200;display:flex;align-items:center;justify-content:center;padding:16px}
 .modal-box{background:var(--card);color:var(--text);width:min(1020px,96vw);max-height:91vh;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 60px rgba(0,0,0,.45);border:1.5px solid var(--line)}
@@ -2570,13 +2651,13 @@ window.createBoardExamWorkspace=function(api){
  el("xcWorkspace").append(root);
  const v=id=>el(id).value.trim(),key=x=>String(x||"").trim().toLowerCase();
  let editing="",lastExam="",selected=new Set(),batchSelected=new Set(),candidates=[],bulkPayload=[],rowTypes=new Map();
- const formMessage=t=>el("bcFormMessage").textContent=t;
+ const formMessage=t=>{el("bcFormMessage").textContent="";if(t)window.showCenterNoticeFromToast(t);};
  const forms=()=> (DB.exam_forms||[]).filter(f=>f["Exam ID"]===api.exam()?.["Exam ID"]&&f.Stream===v("bcStream")&&f["Student Type"]===v("bcType"));
  const cfg=()=>{
    const x=api.exam(),m=x?api.meta(x["Exam ID"]):{};
    return {college:m.boardCollege||"NC11",voc:m.boardVoc||"NC01",prefix:m.boardPrefix||"NC",hsc:m.boardHscSeries||""};
  };
- const message=t=>el("bcMessage").textContent=t;
+ const message=t=>{el("bcMessage").textContent="";if(t)window.showCenterNoticeFromToast(t);};
  const dateInput=v=>{const t=String(v||"");if(/^\d{4}-\d{2}-\d{2}/.test(t))return t.slice(0,10);const m=t.match(/^(\d{2})[/-](\d{2})[/-](\d{4})$/);return m?m[3]+"-"+m[2]+"-"+m[1]:"";};
  const parseSubs=f=>{try{return JSON.parse(f["Subjects JSON"]||"[]");}catch(_){return [];}};
  function reg(){
@@ -2708,7 +2789,7 @@ window.createBoardExamWorkspace=function(api){
  async function removeFormByNo(formNo){
    const f=(DB.exam_forms||[]).find(a=>a["Form No"]===formNo);
    if(!f)return;
-   if(!confirm(`Remove form fill-up for "${f["Student Name"]}" (${formNo})?\nYe action student ka exam form delete kar dega.`))return;
+   if(!(await showCenterConfirm(`Remove form fill-up for "${f["Student Name"]}" (${formNo})?\nYe action student ka exam form delete kar dega.`,"Remove Exam Form")))return;
    try{
      await api.post("delete_record",{tab:"Exam_Form_Fillup",key_col:"Form No",key_val:formNo});
      selected.delete(formNo);
@@ -2797,7 +2878,7 @@ window.createBoardExamWorkspace=function(api){
    const b=el("bcBulkConfirm");b.disabled=true;
    try{const r=await api.post("bulk_save_exam_forms",{forms:bulkPayload});el("bcBulkDialog").close();batchSelected.clear();
      await api.refreshData();message(r.added+" forms submitted, "+r.skipped+" already saved.");}
-   catch(err){el("bcBulkMessage").textContent=err.message;b.disabled=false;}
+   catch(err){el("bcBulkMessage").textContent="";window.showCenterMessage({type:"error",title:"Bulk Save Failed",message:err.message});b.disabled=false;}
  };
  el("bcRows").onchange=ev=>{const n=ev.target.dataset.bcSelect;if(n){if(ev.target.checked)selected.add(n);else selected.delete(n);}};
  async function assign(nos,manual=""){
@@ -2809,19 +2890,19 @@ window.createBoardExamWorkspace=function(api){
  el("bcRemoveSelected").onclick=async()=>{
    const nos=[...selected];
    if(!nos.length)return message("Pehle remove karne ke liye saved forms select karein.");
-   if(!confirm(`Remove ${nos.length} selected exam form fill-up(s)?`))return;
+   if(!(await showCenterConfirm(`Remove ${nos.length} selected exam form fill-up(s)?`,"Remove Selected Forms")))return;
    try{
      const r=await api.post("bulk_delete_exam_forms",{form_nos:nos});
      selected.clear();await api.refreshData();
      message(`${r.deleted||0} form fill-up(s) removed.`);
    }catch(err){message(err.message);}
  };
- el("bcRows").onclick=ev=>{
+ el("bcRows").onclick=async ev=>{
    const b=ev.target.closest("button");if(!b)return;
    if(b.dataset.bcDel)return removeFormByNo(b.dataset.bcDel);
    const f=(DB.exam_forms||[]).find(a=>a["Form No"]===(b.dataset.bcEdit||b.dataset.bcManual||b.dataset.bcPrint));if(!f)return;
    if(b.dataset.bcPrint)return printAdmitCardByNo(f["Form No"]);
-   if(b.dataset.bcManual){const n=prompt("Enter admit card number",f["Admit Card No"]||"");if(n)assign([f["Form No"]],n);return;}
+   if(b.dataset.bcManual){const n=await showCenterPrompt("Enter admit card number",f["Admit Card No"]||"","Assign Admit Card No");if(n)assign([f["Form No"]],n);return;}
    openStudent({"Admission No":f["Admission No"]});
  };
  function loadSaved(f){
@@ -5087,6 +5168,24 @@ window.createBoardExamWorkspace=function(api){
 <datalist id="dlVehicles"></datalist>
 <input id="quickStuPhotoInp" type="file" accept="image/*" class="hidden" onchange="onQuickStuPhotoPicked(this)">
 <div id="toast" class="toast hidden"></div>
+<dialog id="centerMsgDialog" class="cm-dialog" aria-modal="true" aria-labelledby="cmTitle" aria-describedby="cmMessage">
+  <div id="cmCard" class="cm-card cm-info" role="document">
+    <div class="cm-topbar"></div>
+    <div class="cm-head">
+      <div id="cmIcon" class="cm-ico" aria-hidden="true"></div>
+      <div class="cm-text">
+        <h3 id="cmTitle" class="cm-title">Notice</h3>
+        <div id="cmMessage" class="cm-msg"></div>
+        <div id="cmInputWrap" class="cm-input-wrap hidden"><input id="cmInput" type="text" class="cm-input" autocomplete="off"></div>
+      </div>
+    </div>
+    <div class="cm-foot">
+      <button type="button" id="cmExtraBtn" class="cm-btn cm-btn-extra hidden"></button>
+      <button type="button" id="cmCancelBtn" class="cm-btn cm-btn-cancel hidden">Cancel</button>
+      <button type="button" id="cmOkBtn" class="cm-btn cm-btn-ok">OK</button>
+    </div>
+  </div>
+</dialog>
 
 <script>
 const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbyq64cahrKFX7bt4oq6NhUr42jsk8WwEkAxCROYoR16LN96t71sgA7oEAh81HgKcTGl/exec";
@@ -5172,10 +5271,283 @@ function mergeSessionsList(...lists){
   lists.flat().forEach(x=>{const ns=normSess(x);if(ns)set.add(ns);});
   return [...set].sort((a,b)=>{const ya=parseInt(a.slice(0,4),10)||0,yb=parseInt(b.slice(0,4),10)||0;return ya!==yb?ya-yb:a.localeCompare(b);});
 }
+
+// =========================================================================
+// GLOBAL CENTERED POP-UP MESSAGE MODAL (showCenterMessage & showCenterConfirm)
+// =========================================================================
+(function(){
+  const ICONS = {
+    success: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5" opacity=".2"/><path d="M7.5 12.5l3 3 6-6.5"/></svg>',
+    error:   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5" opacity=".2"/><path d="M15 9l-6 6M9 9l6 6"/></svg>',
+    warning: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5L2.5 20h19L12 3.5z" fill="currentColor" opacity=".12"/><path d="M12 3.5L2.5 20h19L12 3.5z"/><path d="M12 9.5v4.5M12 17h.01"/></svg>',
+    info:    '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5" opacity=".18"/><path d="M12 11v5M12 8h.01"/></svg>',
+    confirm: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5" opacity=".15"/><path d="M9.2 9.3a3 3 0 1 1 4.2 2.7c-.9.4-1.4 1-1.4 2v.4M12 17.5h.01"/></svg>'
+  };
+  const DEFAULT_TITLES = {
+    success: "Saved Successfully",
+    error:   "Error Occurred",
+    warning: "Attention Required",
+    info:    "Notice",
+    confirm: "Please Confirm"
+  };
+
+  let activeResolve = null;
+  let activeOpts = null;
+  let autoTimer = null;
+  let lastShownSource = "";
+  let lastShownAt = 0;
+
+  function ensureDialog(){
+    let dlg = document.getElementById("centerMsgDialog");
+    if (!dlg) {
+      const wrap = document.createElement("div");
+      wrap.innerHTML = "<dialog id=\"centerMsgDialog\" class=\"cm-dialog\" aria-modal=\"true\" aria-labelledby=\"cmTitle\" aria-describedby=\"cmMessage\">\n  <div id=\"cmCard\" class=\"cm-card cm-info\" role=\"document\">\n    <div class=\"cm-topbar\"></div>\n    <div class=\"cm-head\">\n      <div id=\"cmIcon\" class=\"cm-ico\" aria-hidden=\"true\"></div>\n      <div class=\"cm-text\">\n        <h3 id=\"cmTitle\" class=\"cm-title\">Notice</h3>\n        <div id=\"cmMessage\" class=\"cm-msg\"></div>\n        <div id=\"cmInputWrap\" class=\"cm-input-wrap hidden\"><input id=\"cmInput\" type=\"text\" class=\"cm-input\" autocomplete=\"off\"></div>\n      </div>\n    </div>\n    <div class=\"cm-foot\">\n      <button type=\"button\" id=\"cmExtraBtn\" class=\"cm-btn cm-btn-extra hidden\"></button>\n      <button type=\"button\" id=\"cmCancelBtn\" class=\"cm-btn cm-btn-cancel hidden\">Cancel</button>\n      <button type=\"button\" id=\"cmOkBtn\" class=\"cm-btn cm-btn-ok\">OK</button>\n    </div>\n  </div>\n</dialog>";
+      dlg = wrap.firstElementChild;
+      document.body.appendChild(dlg);
+    }
+    return dlg;
+  }
+
+  function cleanMsgText(raw){
+    return String(raw ?? "").trim();
+  }
+
+  function classifyNotice(rawMsg, hintType){
+    const text = cleanMsgText(rawMsg);
+    const low = text.toLowerCase();
+    if (hintType === "error" || hintType === "success" || hintType === "warning" || hintType === "info" || hintType === "confirm") {
+      return { type: hintType, title: smartTitle(text, hintType), message: text };
+    }
+    // Error signals
+    if (/^\s*❌|⛔|\b(error|failed|fail|invalid|denied|blocked|galat|nahi\s*mila|nahi\s*hai|nahi\s*kiya\s*ja|zaroori|insufficient|unavailable|unable|cannot|exception|rejected|disabled|popup blocked)\b/i.test(text)) {
+      return { type: "error", title: smartTitle(text, "error"), message: text };
+    }
+    // Pending approval / processing info signals
+    if (/^\s*⏳|\b(approval\s*ke\s*liye|sent\s*to\s*approvals|pending\s*approval|ban\s*raha\s*hai|restoring\s*backup|compressing|uploading|loading|processing|synchronis|syncing|generating|please\s*wait|reset\s*cancelled)\b/i.test(text)) {
+      return { type: "info", title: smartTitle(text, "info"), message: text };
+    }
+    // Explicit success signals
+    if (/^\s*(✅|✓)|\b(saved|updated|added|deleted|cancelled|restored|unlocked|published|unpublished|synced|recorded|collected|received|complete|completed|allocated|copied|assigned|issued|surrendered|approved|removed|cleared|prepared|registered|imported|promoted|deducted|returned|sent|copied!)\b/i.test(text) && !/\b(pehle|select|check|enter|please|allow|nahi|fail|error|warning|duplicate|already|reset cancelled)\b/i.test(low)) {
+      return { type: "success", title: smartTitle(text, "success"), message: text };
+    }
+    // Warning signals
+    if (/^\s*⚠|\b(warning|duplicate|already|pehle\s*se|check\s+|select\s+|enter\s+|kam\s*se\s*kam|limit|exceed|expired|hold|paused|allow\s+print|valid\s+|first)\b/i.test(text)) {
+      return { type: "warning", title: smartTitle(text, "warning"), message: text };
+    }
+    return { type: "info", title: smartTitle(text, "info"), message: text };
+  }
+
+  function smartTitle(text, type){
+    const low = text.toLowerCase();
+    if (type === "confirm") return "Please Confirm";
+    if (/approval/.test(low)) return type === "success" ? "Approval Updated" : "Sent for Approval";
+    if (/receipt.*cancel|void/.test(low)) return type === "error" ? "Cancel Failed" : "Receipt Cancelled";
+    if (/receipt|payment|fee.*collect|collected|invoice/.test(low) && type === "success") return "Payment Successful";
+    if (/salary/.test(low) && type === "success") return "Salary Recorded";
+    if (/tc|slc/.test(low) && type === "success") return "TC / SLC Updated";
+    if (/delete|removed/.test(low) && type === "success") return "Deleted Successfully";
+    if (/update/.test(low) && type === "success") return "Updated Successfully";
+    if (/saved|save/.test(low) && type === "success") return "Saved Successfully";
+    if (/register/.test(low) && type === "success") return "Registration Successful";
+    if (/backup|restore/.test(low) && type === "success") return "Backup / Restore Complete";
+    if (/import/.test(low) && type === "success") return "Import Complete";
+    if (/publish/.test(low) && type === "success") return "Publication Updated";
+    if (/network|http|unavailable|timeout/.test(low)) return "Network / Sync Error";
+    if (/disabled|denied|permission|suspended|expired|blocked/.test(low)) return "Access Restricted";
+    if (/duplicate|already/.test(low)) return "Duplicate Entry";
+    if (/invalid|check|enter|select|zaroori|required/.test(low)) return type === "error" ? "Invalid Input" : "Action Required";
+    if (/compressing|uploading|restoring|ban रहा|ban raha|processing|synchronis/.test(low)) return "Processing";
+    return DEFAULT_TITLES[type] || "Notice";
+  }
+
+  function finishModal(result){
+    const dlg = document.getElementById("centerMsgDialog");
+    clearTimeout(autoTimer); autoTimer = null;
+    const opts = activeOpts;
+    const resFn = activeResolve;
+    activeOpts = null;
+    activeResolve = null;
+    if (dlg) {
+      if (dlg.open && typeof dlg.close === "function") {
+        try { dlg.close(); } catch (_) {}
+      }
+      dlg.classList.remove("cm-fallback-open");
+      dlg.removeAttribute("open");
+    }
+    const val = (opts && opts.prompt && dlg) ? (dlg.querySelector("#cmInput")?.value ?? "") : null;
+    if (resFn) resFn((opts && opts.prompt) ? (result ? val : null) : Boolean(result));
+    if (opts) {
+      try {
+        if (result && typeof opts.onConfirm === "function") opts.onConfirm(opts.prompt ? val : true);
+        if (!result && typeof opts.onCancel === "function") opts.onCancel();
+      } catch (e) { console.error("showCenterMessage callback error:", e); }
+    }
+  }
+
+  function bindEvents(dlg){
+    if (dlg.dataset.cmBound) return;
+    dlg.dataset.cmBound = "1";
+    const okBtn = dlg.querySelector("#cmOkBtn");
+    const cancelBtn = dlg.querySelector("#cmCancelBtn");
+    const extraBtn = dlg.querySelector("#cmExtraBtn");
+    okBtn.addEventListener("click", () => finishModal(true));
+    cancelBtn.addEventListener("click", () => finishModal(false));
+    extraBtn.addEventListener("click", () => {
+      const fn = activeOpts && activeOpts.onExtra;
+      finishModal(true);
+      if (typeof fn === "function") { try { fn(); } catch (e) { console.error(e); } }
+    });
+    dlg.addEventListener("cancel", e => {
+      e.preventDefault();
+      finishModal(false);
+    });
+    dlg.addEventListener("keydown", e => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        finishModal(false);
+      } else if (e.key === "Enter" && !e.shiftKey) {
+        const tgt = e.target;
+        if (tgt && tgt.id === "cmCancelBtn") {
+          e.preventDefault(); e.stopPropagation(); finishModal(false);
+        } else if (tgt && tgt.id === "cmExtraBtn") {
+          e.preventDefault(); e.stopPropagation(); extraBtn.click();
+        } else {
+          e.preventDefault(); e.stopPropagation(); finishModal(true);
+        }
+      }
+    });
+  }
+
+  window.showCenterMessage = function(options){
+    const raw = (typeof options === "string" || typeof options === "number")
+      ? classifyNotice(String(options))
+      : (options || {});
+    const type = ["success","error","warning","info","confirm"].includes(raw.type) ? raw.type : "info";
+    const message = cleanMsgText(raw.message);
+    if (!message && !raw.title) return Promise.resolve(true);
+
+    // Avoid duplicate double-popup when officeSync generic notice is immediately followed by specific toast()
+    const now = Date.now();
+    const src = raw._source || "direct";
+    if (src === "sync" && activeOpts && lastShownSource === "toast" && (now - lastShownAt) < 900) {
+      return Promise.resolve(true);
+    }
+
+    // Close/resolve any previously open non-confirm modal cleanly before showing new one
+    if (activeResolve && activeOpts) {
+      if (activeOpts.type === "confirm" && src === "sync") {
+        return Promise.resolve(true);
+      }
+      const prevRes = activeResolve;
+      activeResolve = null;
+      activeOpts = null;
+      clearTimeout(autoTimer); autoTimer = null;
+      prevRes(false);
+    }
+
+    const dlg = ensureDialog();
+    bindEvents(dlg);
+    const card = dlg.querySelector("#cmCard");
+    const ico = dlg.querySelector("#cmIcon");
+    const titleEl = dlg.querySelector("#cmTitle");
+    const msgEl = dlg.querySelector("#cmMessage");
+    const okBtn = dlg.querySelector("#cmOkBtn");
+    const cancelBtn = dlg.querySelector("#cmCancelBtn");
+    const extraBtn = dlg.querySelector("#cmExtraBtn");
+    const inpWrap = dlg.querySelector("#cmInputWrap");
+    const inpEl = dlg.querySelector("#cmInput");
+
+    const isPrompt = Boolean(raw.prompt);
+    card.className = "cm-card cm-" + type;
+    ico.innerHTML = ICONS[type] || ICONS.info;
+    titleEl.textContent = raw.title || smartTitle(message, type);
+    msgEl.textContent = message;
+    if (inpWrap && inpEl) {
+      inpWrap.classList.toggle("hidden", !isPrompt);
+      if (isPrompt) {
+        inpEl.type = raw.inputType || "text";
+        inpEl.value = raw.defaultValue !== undefined ? String(raw.defaultValue) : "";
+        inpEl.placeholder = raw.placeholder || "";
+      }
+    }
+    okBtn.textContent = raw.confirmText || ((type === "confirm" || isPrompt) ? "Yes, Proceed" : "OK");
+    cancelBtn.textContent = raw.cancelText || "Cancel";
+    cancelBtn.classList.toggle("hidden", type !== "confirm" && !isPrompt);
+    if (raw.extraText && typeof raw.onExtra === "function") {
+      extraBtn.textContent = raw.extraText;
+      extraBtn.classList.remove("hidden");
+    } else {
+      extraBtn.classList.add("hidden");
+    }
+
+    lastShownSource = src;
+    lastShownAt = now;
+
+    return new Promise(resolve => {
+      activeOpts = raw;
+      activeResolve = resolve;
+      // Guarantee top-layer rendering above every popup/dialog
+      if (dlg.open) {
+        try { dlg.close(); } catch (_) {}
+      }
+      if (typeof dlg.showModal === "function") {
+        try { dlg.showModal(); } catch (_) { dlg.setAttribute("open", ""); dlg.classList.add("cm-fallback-open"); }
+      } else {
+        dlg.setAttribute("open", "");
+        dlg.classList.add("cm-fallback-open");
+      }
+      setTimeout(() => { try { (isPrompt && inpEl ? inpEl : okBtn).focus(); if (isPrompt && inpEl && inpEl.select) inpEl.select(); } catch (_) {} }, 10);
+      if (raw.autoClose && Number(raw.autoClose) > 0 && type !== "confirm" && !isPrompt) {
+        autoTimer = setTimeout(() => finishModal(true), Number(raw.autoClose));
+      }
+    });
+  };
+
+  window.showCenterConfirm = function(message, title, confirmText, cancelText){
+    return window.showCenterMessage({
+      type: "confirm",
+      title: title || "Please Confirm",
+      message: String(message ?? ""),
+      confirmText: confirmText || "Yes, Proceed",
+      cancelText: cancelText || "Cancel"
+    });
+  };
+
+  window.showCenterPrompt = function(message, defaultValue, title, opts){
+    return window.showCenterMessage(Object.assign({
+      type: "info",
+      prompt: true,
+      title: title || "Enter Details",
+      message: String(message ?? ""),
+      defaultValue: defaultValue !== undefined ? String(defaultValue) : "",
+      confirmText: "OK",
+      cancelText: "Cancel"
+    }, opts || {}));
+  };
+
+  window.showCenterNoticeFromToast = function(msg, hintType, extraOpts){
+    const info = classifyNotice(msg, hintType);
+    const isTransient = /^\s*(compressing|uploading|restoring backup|school aur google sheet database ban raha|generating|preparing|synchronising)/i.test(info.message);
+    return window.showCenterMessage(Object.assign({
+      type: info.type,
+      title: info.title,
+      message: info.message,
+      autoClose: isTransient ? 1800 : false,
+      _source: extraOpts && extraOpts._source ? extraOpts._source : "toast"
+    }, extraOpts || {}));
+  };
+
+  // Global safety net: route any stray alert() to showCenterMessage
+  window.alert = function(msg){
+    const info = classifyNotice(msg);
+    window.showCenterMessage({ type: info.type, title: info.title || "Notice", message: info.message });
+  };
+})();
+
 function toast(msg){
-  const t=$("toast");if(!t)return;
-  t.textContent=msg;t.classList.remove("hidden");
-  clearTimeout(window._tTimer);window._tTimer=setTimeout(()=>t.classList.add("hidden"),4200);
+  if(window.showCenterNoticeFromToast)return window.showCenterNoticeFromToast(msg);
+  return window.showCenterMessage({type:"info",title:"Notice",message:String(msg??"")});
 }
 window.__PERF_LOGS__ = window.__PERF_LOGS__ || [];
 function genRequestId_(action){
@@ -5313,9 +5685,9 @@ async function doRegister(){
   try{
     const res=await apiPost({action:"register_school",examination_board:board,class_from:cFrom,class_to:cTo,school_name:$("rSchoolName").value.trim(),mobile:$("rMobile").value.trim(),address:$("rAddress").value.trim(),username:$("rUser").value.trim(),password:$("rPass").value});
     if(!res.success)return toast("Error: "+res.error);
-    alert("School Registered!\nSchool ID: "+res.school_id+"\nClasses Auto-Assigned: "+(res.class_from||cFrom)+" to "+(res.class_to||cTo)+(res.classes_created!==undefined?" ("+res.classes_created+" classes)":"")+"\nIsse note kar lein.");
+    await showCenterMessage({type:"success",title:"School Registered Successfully",message:"School ID: "+res.school_id+"\nClasses Auto-Assigned: "+(res.class_from||cFrom)+" to "+(res.class_to||cTo)+(res.classes_created!==undefined?" ("+res.classes_created+" classes)":"")+"\n\nKripya apna School ID note kar lein."});
     $("lSchoolId").value=res.school_id;switchAuthTab("login");
-  }catch(e){alert("Registration Error:\n"+e.message);}finally{$("btnReg").disabled=false;}
+  }catch(e){showCenterMessage({type:"error",title:"Registration Failed",message:e.message});}finally{$("btnReg").disabled=false;}
 }
 async function doLogin(){
   const sid=$("lSchoolId").value.trim().toUpperCase();if(!sid)return toast("School ID daalein.");
@@ -5324,7 +5696,7 @@ async function doLogin(){
     const res=await apiPost({action:"login",school_id:sid,username:$("lUser").value.trim(),password:$("lPass").value});
     if(!res.success)return toast(res.error);
     openApp(sid,res.school,res.user,res.license);
-  }catch(e){alert("Login Error:\n"+e.message);}finally{$("btnLogin").disabled=false;}
+  }catch(e){showCenterMessage({type:"error",title:"Login Error",message:e.message});}finally{$("btnLogin").disabled=false;}
 }
 async function doStudentPortalLogin(){
   const sid=$("slSchoolId").value.trim().toUpperCase(),uid=$("slUserId").value.trim(),pwd=$("slPass").value.trim();
@@ -5334,7 +5706,7 @@ async function doStudentPortalLogin(){
     const res=await apiPost({action:"student_login",school_id:sid,userid:uid,password:pwd});
     if(!res.success)return toast(res.error);
     renderReadOnlyStudentPortal(sid,res);
-  }catch(e){alert("Student Login Error:\n"+e.message);}finally{$("btnStuLogin").disabled=false;}
+  }catch(e){showCenterMessage({type:"error",title:"Student Login Error",message:e.message});}finally{$("btnStuLogin").disabled=false;}
 }
 function renderReadOnlyStudentPortal(sid,data){
   $("authScreen").classList.add("hidden");$("app").classList.add("hidden");$("studentPortalScreen").classList.remove("hidden");
@@ -5464,15 +5836,15 @@ function applyLicenseUI(){
   const st=String(lic.status||"Active").trim().toLowerCase();
   const expired=lic.valid_until&&/^\d{4}-\d{2}-\d{2}$/.test(lic.valid_until)&&todayIso()>lic.valid_until;
   if((st==="suspended"||st==="blocked"||st==="expired"||expired)&&DB.school_id){
-    alert(lic.lock_message||("Software plan "+lic.status+" / Expired ho chuka hai. Developer se contact karein."));
-    logout();return;
+    showCenterMessage({type:"error",title:"Software Access Suspended",message:lic.lock_message||("Software plan "+lic.status+" / Expired ho chuka hai. Developer se contact karein."),onConfirm:()=>logout(),onCancel:()=>logout()});
+    return;
   }
   // Plan badge pill in utility bar
   let pill=document.getElementById("licPlanPill");
   const utilLeft=document.querySelector(".v3-util-left");
   const isLimited=st==="trial"||st==="limited"||!(Array.isArray(lic.allowed_menus)&&lic.allowed_menus.includes("ALL"));
   if(utilLeft&&isLimited){
-    if(!pill){pill=document.createElement("span");pill.id="licPlanPill";pill.style.cssText="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:2px 9px;border-radius:99px;font-weight:800;font-size:10.5px;margin-left:6px;cursor:pointer";pill.onclick=()=>alert(lic.lock_message||`Current Plan: ${lic.plan_name}\nValid Until: ${lic.valid_until||"N/A"}\nFull features unlock karne ke liye developer se contact karein.`);utilLeft.appendChild(pill);}
+    if(!pill){pill=document.createElement("span");pill.id="licPlanPill";pill.style.cssText="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:2px 9px;border-radius:99px;font-weight:800;font-size:10.5px;margin-left:6px;cursor:pointer";pill.onclick=()=>showCenterMessage({type:"info",title:"Plan & License Info",message:lic.lock_message||`Current Plan: ${lic.plan_name}\nValid Until: ${lic.valid_until||"N/A"}\nFull features unlock karne ke liye developer se contact karein.`});utilLeft.appendChild(pill);}
     pill.textContent=`🔒 ${lic.plan_name||lic.status}${lic.valid_until?" · Till "+lic.valid_until:""}`;
   }else if(pill){pill.remove();}
 
@@ -5539,8 +5911,8 @@ function syncCurrentUserFromDb(){
   const match=DB.users.find(u=>String(u["Username"]||"").trim().toLowerCase()===curName);
   if(!match)return;
   if(!isUserActiveFlag(match["Active"])){
-    alert("Aapka user account Admin dwara disable kar diya gaya hai. Ab logout ho raha hai.");
-    logout();return;
+    showCenterMessage({type:"error",title:"Account Disabled",message:"Aapka user account Admin dwara disable kar diya gaya hai. Ab logout ho raha hai.",onConfirm:()=>logout(),onCancel:()=>logout()});
+    return;
   }
   const role=String(match["Role"]||"TEACHER").trim().toUpperCase();
   const allowed=parseAllowedMenus(match["Allowed Menus JSON"],role);
@@ -5713,7 +6085,7 @@ function onSessionChange(){
   renderEverything();
 }
 async function addNewSessionPrompt(){
-  const s=prompt("Enter Academic Session (e.g. 2014-15 or 2028-29):");if(!s||!s.trim())return;
+  const s=await showCenterPrompt("Enter Academic Session (e.g. 2014-15 or 2028-29):","","Add Academic Session",{placeholder:"e.g. 2028-29"});if(!s||!s.trim())return;
   const clean=normSess(s.trim());if(!clean)return;
   DB.sessions=mergeSessionsList(DB.sessions,[clean]);
   DB.activeSession=clean;localStorage.setItem("soumya_erp_sess",clean);
@@ -6384,16 +6756,16 @@ function renderAdmVisualFolioStack(){
   }).join("");
 }
 
-function printFilteredAdmissionRegister(){
+async function printFilteredAdmissionRegister(){
   if(!CURRENT_STU_LIST.length)return toast("Admission Register print karne ke liye filter me koi student nahi hai.");
   let target=CURRENT_STU_LIST;
   if(ADM_REG_VIEW_MODE==="table"&&!$("tab-admission-register").classList.contains("hidden")){
     const chkd=Array.from(document.querySelectorAll(".adm-reg-row-chk:checked")).map(c=>CURRENT_STU_LIST[Number(c.value)]).filter(Boolean);
     if(chkd.length)target=chkd;
   }
-  if(target.length>150&&!confirm(`Current filter me ${target.length} Admission Register Folio pages hain. Pehle 150 pages print preview me kholein?`)){
-    target=target.slice(0,150);
-  }else if(target.length>150){
+  if(target.length>150){
+    const ok=await showCenterConfirm(`Current filter me ${target.length} Admission Register Folio pages hain. Pehle 150 pages print preview me kholein?`,"Large Print Batch");
+    if(!ok)return;
     target=target.slice(0,150);
   }
   printFolioSheetsForList(target);
@@ -6525,7 +6897,7 @@ function editStudentByIdx(idx){
 async function deleteStudentByIdx(idx){
   const s=CURRENT_STU_LIST[idx];if(!s)return;
   const adm=String(s["Admission No"]||"").trim(),sess=stuSess(s);
-  if(!adm||!confirm(`Delete "${s["Student Name"]}" (${adm} • ${sess})?`))return;
+  if(!adm||!(await showCenterConfirm(`Delete "${s["Student Name"]}" (${adm} • ${sess})?`,"Delete Student")))return;
   try{const res=await apiPost({action:"delete_record",school_id:DB.school_id,tab:"Students",key_col:"Admission No",key_val:adm,extra_col:"Academic Session",extra_val:sess});if(res.success){toast("Deleted: "+adm);await loadAllData();}else toast(res.error);}catch(e){toast("Delete failed: "+e.message);}
 }
 async function clearSelectedClassStudents(){
@@ -6533,7 +6905,7 @@ async function clearSelectedClassStudents(){
   if(!sess||sess==="ALL")return toast("Clear Class ke liye pehle ek specific Session select karein (All Sessions nahi).");
   const cls=$("stuFilterCls").value;if(!cls)return toast("Pehle filter se Class select karein.");
   const strm=$("stuFilterStream").value||"All",sec=$("stuFilterSec").value||"All";
-  if(!confirm(`WARNING: Session ${sess}, Class "${cls}" (Stream: ${strm}, Sec: ${sec}) ke sabhi students delete karein?`))return;
+  if(!(await showCenterConfirm(`Session ${sess}, Class "${cls}" (Stream: ${strm}, Sec: ${sec}) ke sabhi students delete karein?\nYe action undo nahi hoga.`,"Clear Class Students")))return;
   try{const res=await apiPost({action:"clear_students_by_class",school_id:DB.school_id,academic_session:sess,class_name:cls,stream:strm,section:sec});if(res.success){toast(res.deleted+" students deleted.");await loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
 }
 async function saveStudentForm(){
@@ -6587,7 +6959,7 @@ function exportStudentsExcel38(){
   XLSX.writeFile(wb,`Students_${sTag}_${$("stuFilterCls").value||"All"}_${$("stuFilterStream").value||"All"}.xlsx`);
 }
 async function delRecord(tab,keyCol,keyVal){
-  if(!confirm(`Delete ${keyVal} from ${tab}?`))return;
+  if(!(await showCenterConfirm(`Delete "${keyVal}" from ${tab}?`,"Delete Record")))return;
   try{const res=await apiPost({action:"delete_record",school_id:DB.school_id,tab,key_col:keyCol,key_val:keyVal});if(res.success){toast("Deleted!");loadAllData();}else toast(res.error);}catch(e){toast("Delete failed: "+e.message);}
 }
 
@@ -6737,9 +7109,9 @@ function printTcByNo(no){const tc=DB.tcs.find(x=>String(x["TC No"])===String(no)
 async function surrenderTcByNo(no){
   const tc=DB.tcs.find(x=>String(x["TC No"])===String(no));if(!tc)return;
   const adminOk=isAdminOrPrincipal();
-  const rem=prompt(adminOk
-    ?`TC SURRENDER & AUTOMATIC STUDENT RESTORE\n\nTC No: ${tc["TC No"]}\nStudent: ${tc["Student Name"]} (${tc["Admission No"]})\n\nOK karte hi TC 'Surrendered' mark ho jayega aur Student automatic 'Active' status me restore ho jayega.\n\nSurrender Remarks:`
-    :`SLC / TC SURRENDER APPROVAL REQUEST\n\nTC No: ${tc["TC No"]} (${tc["Student Name"]})\nYe request Admin/Principal ke paas approval ke liye jayegi.\n\nReason / Remarks:`,"Student surrendered TC & restored to Active");
+  const rem=await showCenterPrompt(adminOk
+    ?`TC No: ${tc["TC No"]}\nStudent: ${tc["Student Name"]} (${tc["Admission No"]})\n\nOK karte hi TC 'Surrendered' mark ho jayega aur Student automatic 'Active' status me restore ho jayega.\n\nSurrender Remarks:`
+    :`TC No: ${tc["TC No"]} (${tc["Student Name"]})\nYe request Admin/Principal ke paas approval ke liye jayegi.\n\nReason / Remarks:`,"Student surrendered TC & restored to Active",adminOk?"TC Surrender & Restore":"TC Surrender Approval Request",{type:adminOk?"warning":"info",confirmText:adminOk?"Surrender & Restore":"Send for Approval"});
   if(rem===null)return;
   try{
     const res=await apiPost({action:"surrender_tc",school_id:DB.school_id,tc_no:tc["TC No"],admission_no:tc["Admission No"],student_name:tc["Student Name"],surrender_date:todayIso(),remarks:rem.trim()||"TC Surrendered - Restored",request_approval_only:!adminOk,requested_by:DB.user?.name||DB.user?.username||"Staff"});
@@ -6851,7 +7223,7 @@ async function bulkFillRegularEligible(){
   const ex=DB.exam_setups.find(x=>x["Exam ID"]===$("efExamSel").value);if(!ex)return toast("Exam select karein.");
   const exSess=normSess(ex["Academic Session"]);
   const list=DB.students.filter(s=>stuStatus(s)==="Active"&&stuSess(s)===exSess&&(!ex["Target Class"]||s["Class"]===ex["Target Class"])&&(!ex["Stream"]||ex["Stream"]==="All"||stuStream(s)===ex["Stream"]));
-  if(!list.length||!confirm(`${list.length} Regular students ke exam forms bulk generate karein?`))return;
+  if(!list.length||!(await showCenterConfirm(`${list.length} Regular students ke exam forms bulk generate karein?`,"Bulk Generate Exam Forms")))return;
   const minAtt=Number(ex["Min Attendance %"]||0);
   const forms=list.map(stu=>{
     const attPct=getStudentAttendancePct(stu["Admission No"],exSess),ok=attPct===null||attPct>=minAtt;
@@ -6869,7 +7241,7 @@ function renderExamFormsTable(){
   $("tblExamForms").innerHTML=list.map(f=>`<tr><td><b>${esc(f["Form No"])}</b></td><td><span class="badge ${f["Student Type"]==="Ex-Regular"?"b-warn":"b-blue"}">${esc(f["Student Type"])}</span></td><td>${esc(f["Admission No"])}</td><td><b>${esc(f["Student Name"])}</b></td><td>${esc(f["Class"])} (${esc(f["Stream"])})</td><td>${f["Attendance %"]!==""?esc(f["Attendance %"])+"%":"—"}</td><td>₹${esc(f["Total Fee"])}</td><td><span class="badge ${f["Payment Status"]==="Paid"?"b-ok":"b-warn"}" style="cursor:pointer" onclick="toggleExamFormPay('${esc(f["Form No"])}','${f["Payment Status"]==="Paid"?"Pending":"Paid"}')">${esc(f["Payment Status"])}</span></td><td><span class="badge ${f["Eligibility Status"]==="Eligible"?"b-ok":"b-warn"}">${esc(f["Eligibility Status"])}</span></td><td class="row-actions"><button class="btn btn-out btn-sm" onclick="printExamFormByNo('${esc(f["Form No"])}')">📄 Form</button><button class="btn btn-sm" onclick="printAdmitCardByNo('${esc(f["Form No"])}')">🎫 Admit</button><button class="btn btn-bad btn-sm" onclick="deleteExamFormByNo('${esc(f["Form No"])}')">🗑 Remove</button></td></tr>`).join("")||`<tr><td colspan="10">No exam forms found.</td></tr>`;
 }
 async function deleteExamFormByNo(no){
-  if(!confirm(`Remove Exam Form ${no}?`))return;
+  if(!(await showCenterConfirm(`Remove Exam Form ${no}?`,"Remove Exam Form")))return;
   try{const res=await apiPost({action:"delete_record",school_id:DB.school_id,tab:"Exam_Form_Fillup",key_col:"Form No",key_val:no});if(res.success){toast("Form removed: "+no);loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
 }
 async function toggleExamFormPay(no,st){try{const res=await apiPost({action:"update_exam_form_status",school_id:DB.school_id,form_no:no,payment_status:st});if(res.success){toast("Updated!");loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}}
@@ -7070,7 +7442,7 @@ async function copySubjectsBetweenClasses(){
   if(!fromCls||!toCls||fromCls.toLowerCase()===toCls.toLowerCase())return toast("From Class aur To Class alag-alag select karein (e.g. XI se XII).");
   const src=DB.subjects.filter(s=>String(s["Class"]||"").trim().toLowerCase()===fromCls.toLowerCase()&&(!strm||String(s["Stream"]||"All")===strm));
   if(!src.length)return toast(`Class "${fromCls}" me copy karne ke liye koi subject nahi mila.`);
-  if(!confirm(`Class "${fromCls}" ke ${src.length} subjects ko Same As "${fromCls}" → Class "${toCls}" me copy karein?`))return;
+  if(!(await showCenterConfirm(`Class "${fromCls}" ke ${src.length} subjects ko Same As "${fromCls}" → Class "${toCls}" me copy karein?`,"Copy Subjects")))return;
   try{
     const res=await bulkSaveSubjectsWithFallback(src.map(s=>({class_name:toCls,stream:s["Stream"]||"All",subject_name:s["Subject Name"],subject_code:s["Subject Code"]||"",max_marks:s["Max Marks"]||100,pass_marks:s["Pass Marks"]||33,subject_type:s["Subject Type"]||"Core"})));
     if(res.success){toast(`✅ Class ${toCls} me ${res.added} subjects copy ho gaye (${res.skipped||0} skipped)!`);await loadAllData();}else toast(res.error);
@@ -7181,7 +7553,7 @@ async function saveBulkStudentSubjects(forAllFiltered){
   const targets=forAllFiltered?FILTERED_ASSIGN_STUS:FILTERED_ASSIGN_STUS.filter(s=>SELECTED_ASSIGN_STUS.has(stuAssignKey(s)));
   if(!targets.length)return toast("⚠️ Step 2 me student tick karein (ya Same for ALL Filtered dabayein).");
   const mode=document.querySelector('input[name="assignSubMode"]:checked')?.value||"replace";
-  if((forAllFiltered||targets.length>1)&&!confirm(`${forAllFiltered?"⚡ SAME FOR ALL FILTERED":"✅ BULK SUBJECT ASSIGN"}\nStudents: ${targets.length}\nSubjects (${subjects.length}): ${subjects.map(s=>s.subject_name).join(", ")}\n\nSave karein?`))return;
+  if((forAllFiltered||targets.length>1)&&!(await showCenterConfirm(`Students: ${targets.length}\nSubjects (${subjects.length}): ${subjects.map(s=>s.subject_name).join(", ")}\n\nSave karein?`,forAllFiltered?"Same Subjects for All Filtered":"Bulk Subject Allotment")))return;
   $("btnSaveTickedStuSubs").disabled=true;$("btnSaveAllFilteredSubs").disabled=true;
   try{
     const fallbackSess=$("assignSessFilter").value!=="ALL"?$("assignSessFilter").value:DB.activeSession;
@@ -7191,7 +7563,7 @@ async function saveBulkStudentSubjects(forAllFiltered){
 }
 async function clearBulkStudentSubjects(){
   const targets=FILTERED_ASSIGN_STUS.filter(s=>SELECTED_ASSIGN_STUS.has(stuAssignKey(s)));
-  if(!targets.length||!confirm(`${targets.length} ticked students ke assigned subjects clear karein?`))return;
+  if(!targets.length||!(await showCenterConfirm(`${targets.length} ticked students ke assigned subjects clear karein?`,"Clear Assigned Subjects")))return;
   try{const res=await apiPost({action:"bulk_assign_student_subjects",school_id:DB.school_id,mode:"clear",academic_session:DB.activeSession,students:targets.map(s=>({admission_no:s["Admission No"],academic_session:stuSess(s)})),subjects:[]});if(res.success){toast("Cleared!");await loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
 }
 
@@ -7364,9 +7736,9 @@ async function saveReceiptBook(){
 }
 async function cancelFeeReceiptByNo(no,sessHint){
   const adminOk=isAdminOrPrincipal();
-  const reason=prompt(adminOk
-    ?`Cancel Fee Receipt ${no}?\nOK karte hi receipt 'Cancelled' ho jayega aur student ka fee balance wapas due me restore ho jayega.\n\nCancel Reason:`
-    :`Receipt Cancel Approval Request (${no})\n\nYe request Admin / Principal ke paas approval ke liye jayegi.\nCancel Reason enter karein:`,"Duplicate / Entry Error");
+  const reason=await showCenterPrompt(adminOk
+    ?`OK karte hi Receipt ${no} 'Cancelled' ho jayega aur student ka fee balance wapas due me restore ho jayega.\n\nCancel Reason:`
+    :`Ye request Admin / Principal ke paas approval ke liye jayegi.\nCancel Reason enter karein:`,"Duplicate / Entry Error",adminOk?"Cancel Fee Receipt "+no:"Receipt Cancel Approval ("+no+")",{type:adminOk?"error":"info",confirmText:adminOk?"Cancel Receipt":"Send for Approval"});
   if(reason===null)return false;
   const targetSess=sessHint||DB.activeSession||"";
   try{
@@ -7872,7 +8244,7 @@ async function removeBulkFeeAllocation(){
   const heads=getSelectedFeeHeadsPayload().map(h=>h.fee_head);
   const stus=FILTERED_FEE_ALLOC_STUS.filter(s=>SELECTED_FEE_ALLOC_STUS.has(stuAssignKey(s)));
   if(!stus.length)return toast("Students tick karein.");
-  if(!confirm(`${stus.length} students se ${heads.length?heads.join(", "):"SABHI allocated fee heads"} remove karein?`))return;
+  if(!(await showCenterConfirm(`${stus.length} students se ${heads.length?heads.join(", "):"SABHI allocated fee heads"} remove karein?`,"Remove Fee Allocation")))return;
   try{
     const res=await apiPost({action:"bulk_remove_student_fees",school_id:DB.school_id,academic_session:DB.activeSession,students:stus.map(s=>({admission_no:s["Admission No"],academic_session:stuSess(s)||DB.activeSession})),head_names:heads});
     if(res.success){toast(`Removed ${res.removed} allocations.`);await loadAllData();}else toast(res.error);
@@ -8153,7 +8525,7 @@ async function submitManualApprovalReq(){
 }
 async function decideApproval(id,decision){
   if(!isAdminOrPrincipal())return toast("⛔ Sirf Admin ya Principal hi requests approve/reject kar sakte hain.");
-  const rem=prompt(`${decision} Approval ${id} — Optional Remarks:`,decision==="Approved"?"Approved by Principal/Admin":"Rejected");
+  const rem=await showCenterPrompt(`Approval ID: ${id}\nOptional Remarks:`,decision==="Approved"?"Approved by Principal/Admin":"Rejected",decision==="Approved"?"Approve Request":"Reject Request",{type:decision==="Approved"?"success":"error",confirmText:decision==="Approved"?"Yes, Approve":"Yes, Reject"});
   if(rem===null)return;
   try{const res=await apiPost({action:"action_approval",school_id:DB.school_id,approval_id:id,decision,action_by:DB.user?.name||DB.user?.role||"Admin",remarks:rem});if(res.success){toast(`✅ Approval ${decision} & Applied!`);await loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
 }
@@ -8436,7 +8808,7 @@ async function restoreFromJsonFile(){
     const txt=await f.text(),parsed=JSON.parse(txt),data=parsed.data||parsed;
     const tabs=Object.keys(data).filter(k=>Array.isArray(data[k]));
     if(!tabs.length)return toast("Valid ERP backup format nahi mila.");
-    if(!confirm(`WARNING: Backup file me ${tabs.length} tables mile hain.\nKya aap current Google Sheet database me ye backup restore karna chahte hain?`))return;
+    if(!(await showCenterConfirm(`Backup file me ${tabs.length} tables mile hain.\nKya aap current Google Sheet database me ye backup restore karna chahte hain?`,"Restore Backup")))return;
     toast("Restoring backup into Google Sheets...");
     const res=await apiPost({action:"restore_backup",school_id:DB.school_id,data,keep_profile:false});
     if(res.success){toast(`✅ Restored ${res.restored_tabs} tables (${res.restored_rows} rows)!`);await loadAllData();}else toast(res.error);
@@ -8509,9 +8881,9 @@ function exportMasterTableExcel(){
   XLSX.utils.book_append_sheet(wb,ws,key.slice(0,28));XLSX.writeFile(wb,`${DB.school_id}_${key}_${todayIso()}.xlsx`);
 }
 async function runSafeBackupAndFormat(){
-  if(!confirm("⚠️ STEP 1/2: Database reset karne se pehle automatic JSON Backup download hoga.\nContinue?"))return;
+  if(!(await showCenterConfirm("STEP 1/2: Database reset karne se pehle automatic JSON Backup download hoga.\nKya aap continue karna chahte hain?","Reset Database Warning")))return;
   await downloadJsonBackup();
-  const code=prompt(`⚠️ STEP 2/2: Confirm full transaction & student reset for ${DB.school_id}.\nType "RESET" to clear data (School Profile & Users safe rahenge):`);
+  const code=await showCenterPrompt(`STEP 2/2: Confirm full transaction & student reset for ${DB.school_id}.\nType "RESET" to clear data (School Profile & Users safe rahenge):`,"","Confirm Database Reset",{type:"error",placeholder:"Type RESET",confirmText:"Reset Database"});
   if(code!=="RESET")return toast("Reset cancelled.");
   try{const res=await apiPost({action:"clean_all_data",school_id:DB.school_id,keep_masters:false});if(res.success){toast("Database reset complete!");await loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
 }
@@ -8719,7 +9091,7 @@ async function checkoutStoreCart(andPrint){
         }
         toast(`Pocket Money ₹${payload.amount} deducted! Balance: ₹${remBal}`);
         if(cleanIndianMobile(stu["Mobile No"]||stu["Alternate Mobile"]||"")){
-          if(confirm(`✅ Sale Saved (${res.invoice_no})\nPocket Money Deducted: ₹${payload.amount}\nRemaining Wallet Balance: ₹${remBal}\n\nParents ko WhatsApp balance message bhejein?`)){
+          if(await showCenterConfirm(`Sale Saved (${res.invoice_no})\nPocket Money Deducted: ₹${payload.amount}\nRemaining Wallet Balance: ₹${remBal}\n\nParents ko WhatsApp balance message bhejein?`,"Send WhatsApp Alert","Yes, Send WhatsApp","No")){
             openParentWalletWhatsApp(payload);
           }
         }
@@ -8752,7 +9124,7 @@ async function saveStoreItem(){
   }catch(e){toast("Error: "+e.message);}
 }
 async function returnStoreSale(inv,itemNm){
-  if(!confirm(`Return "${itemNm}" on Invoice ${inv} & restore stock? (Agar Pocket Money sale hai to wallet me refund bhi hoga)`))return;
+  if(!(await showCenterConfirm(`Return "${itemNm}" on Invoice ${inv} & restore stock? (Agar Pocket Money sale hai to wallet me refund bhi hoga)`,"Return Store Sale")))return;
   try{
     const res=await apiPost({action:"return_store_sale",school_id:DB.school_id,invoice_no:inv,item_name:itemNm});
     if(res.success){
@@ -8949,7 +9321,7 @@ async function saveSingleStuAppCred(adm,i,ena){
   try{const res=await apiPost({action:"update_student_app_account",school_id:DB.school_id,admission_no:adm,app_uid:$("appUid_"+i).value,app_pwd:$("appPwd_"+i).value,app_enabled:ena});if(res.success){toast("Updated app login for "+adm);loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
 }
 async function bulkSyncStudentPasswords(overwriteAll){
-  if(overwriteAll&&!confirm("Sabhi students ke passwords unke mobile ke last 6 digits par reset karein?"))return;
+  if(overwriteAll&&!(await showCenterConfirm("Sabhi students ke passwords unke mobile ke last 6 digits par reset karein?","Reset All Student Passwords")))return;
   try{const res=await apiPost({action:"bulk_sync_student_app_passwords",school_id:DB.school_id,overwrite_all:overwriteAll});if(res.success){toast(`Synced ${res.updated} student passwords!`);loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
 }
 function printStudentAppCredentialsList(){
@@ -9365,7 +9737,7 @@ window.addEventListener("DOMContentLoaded",()=>{
       el("xcSubject").focus();return;
     }
     if (rooms(x["Exam ID"]).some(r=>r.scheduleId===id)) return toast("Remove this paper's room allocations first.");
-    if (confirm("Delete this scheduled paper?")) {
+    if (await showCenterConfirm("Delete this scheduled paper?","Delete Exam Paper")) {
       try {await post("delete_record",{tab:"Exam_Schedules",key_col:"Schedule ID",key_val:id});await refreshData();} catch(err){message(err);}
     }
   };
@@ -9543,7 +9915,7 @@ window.addEventListener("DOMContentLoaded",()=>{
     if(!val("xcPaperStream"))return toast("Select the paper stream.");
     updatePaperTime();
     const override=el("xcAllowOverlap").checked;
-    if(override&&!confirm("Allow this paper to run at the same time as another stream?"))return;
+    if(override&&!(await showCenterConfirm("Allow this paper to run at the same time as another stream?","Allow Schedule Overlap")))return;
     const max=Number(val("xcTh"))+Number(val("xcPr"));
     if (max<=0 || Number(val("xcPass"))>max) return toast("Check maximum and pass marks.");
     try {
@@ -9685,8 +10057,8 @@ window.addEventListener("DOMContentLoaded",()=>{
   el("xcSets").onchange=()=>renderCandidates();
   el("xcCapacity").onchange=()=>{el("xcLayout").value=["40","56","24"].includes(val("xcCapacity"))?val("xcCapacity"):"custom";resetSeats();};el("xcRoomClass").onchange=resetSeats;
   el("xcSeatStream").onchange=()=>{closeManual();renderCandidates();};
-  el("xcCrossStream").onchange=()=>{
-    if(el("xcCrossStream").checked&&!confirm("Allow students from other streams for this room and paper?"))el("xcCrossStream").checked=false;
+  el("xcCrossStream").onchange=async()=>{
+    if(el("xcCrossStream").checked&&!(await showCenterConfirm("Allow students from other streams for this room and paper?","Allow Cross-Stream Seating")))el("xcCrossStream").checked=false;
     closeManual();renderCandidates();
   };
   // Keep already-seated students when switching Session or Opted subjects so open seats can be filled from any session
@@ -9724,7 +10096,7 @@ window.addEventListener("DOMContentLoaded",()=>{
       seatMap=new Map(r.students.map((s,i)=>[(s.seat||i+1)-1,{...s,session:s.session||x["Academic Session"]}])); closeManual(); renderCandidates(); return;
     }
     if (b.dataset.roomDel) {
-      if (!confirm("Delete this room allocation?")) return;
+      if (!(await showCenterConfirm("Delete this room allocation?","Delete Room Allocation"))) return;
       try {await post("delete_exam_work_record",{record_id:id});editingRoom="";seatMap.clear();closeManual();await refreshData();} catch(err){message(err);} return;
     }
     printRoom(r,Boolean(b.dataset.roomPro));
@@ -9894,7 +10266,7 @@ window.addEventListener("DOMContentLoaded",()=>{
       editingExpense=r.id;
       Object.entries({xcExpDate:"date",xcHead:"head",xcPayee:"payee",xcAmount:"amount",xcPayMode:"mode",xcRef:"ref"}).forEach(([id,k])=>el(id).value=r[k]||"");return;
     }
-    if (confirm("Delete this expense?")) {try {await post("delete_exam_work_record",{record_id:r.id});editingExpense="";await refreshData();} catch(err){message(err);}}
+    if (await showCenterConfirm("Delete this expense?","Delete Expense")) {try {await post("delete_exam_work_record",{record_id:r.id});editingExpense="";await refreshData();} catch(err){message(err);}}
   });
   el("xcPrintExpenses").onclick=()=>{
     const x=exam();if (!x) return toast("Select an examination.");
@@ -10399,7 +10771,11 @@ window.addEventListener("DOMContentLoaded",()=>{
    }catch(_){el("fo-qr-note").textContent="Unable to generate QR.";}}
    else if(upi)el("fo-qr-note").textContent="QR library unavailable.";
  }
- function status(text){el("fo-status").hidden=false;el("fo-status").textContent=text;}
+ function status(text){
+   const t=String(text||"").trim();if(!t)return;
+   el("fo-status").hidden=true;
+   window.showCenterNoticeFromToast(t, /^saving/i.test(t)||/^sending/i.test(t)?"info":undefined);
+ }
  function updateTotal(){
    const allHeads=structure();
    const totalDueAll=allHeads.filter(h=>h.assigned!==false).reduce((n,h)=>n+h.due,0);
@@ -10502,10 +10878,13 @@ window.addEventListener("DOMContentLoaded",()=>{
      if(!editingNo && fee.book_no){const b=DB.receipt_books.find(b=>String(b["Book No"])===fee.book_no);if(b)b["Next Receipt"]=num(b["Next Receipt"]||b["Start Receipt"])+1;}
      editingNo="";el("fo-student").disabled=false;el("fo-book").disabled=false;el("fo-number").readOnly=false;
      renderStudent();bookOptions();renderDashboard();renderFees();
-     el("fo-status").hidden=false;
-     el("fo-status").innerHTML=`✓ Payment Saved (<b>${esc(recNo)}</b>) <button type="button" class="btn btn-sm" style="margin-left:8px;background:#162f4d;color:#fff;padding:3px 10px" id="fo-quick-print-saved">🖨️ Print Receipt</button>`;
-     const qpBtn=el("fo-quick-print-saved");if(qpBtn)qpBtn.onclick=()=>printFeeReceipt(local);
-     if(doPrint)printFeeReceipt(local,preWin);
+     el("fo-status").hidden=true;
+     if(doPrint){
+       printFeeReceipt(local,preWin);
+       window.showCenterMessage({type:"success",title:"Payment Successful",message:"Receipt No: "+recNo+"\nAmount Paid: "+money(paid)+"\nFee receipt saved and opened for print."});
+     }else{
+       window.showCenterMessage({type:"success",title:"Payment Successful",message:"Receipt No: "+recNo+"\nAmount Paid: "+money(paid)+"\nPayment saved successfully.",extraText:"🖨️ Print Receipt",onExtra:()=>printFeeReceipt(local)});
+     }
    }catch(err){if(preWin)preWin.close();status("Save failed or response unavailable. Sync before retrying. "+err.message);}
    finally{pending=false;el("fo-save").disabled=false;el("fo-save-print").disabled=false;}
  };
@@ -10763,8 +11142,8 @@ window.addEventListener("DOMContentLoaded",()=>{
          const paper=papers[Number(tr.dataset.markIndex)],sub=d.subs.find(a=>String(a["Subject Name"]||"").trim().toLowerCase()===String(paper["Subject Name"]).trim().toLowerCase())||{"Subject Name":paper["Subject Name"]},max=Number(paper["Max Theory"]||0)+Number(paper["Max Practical"]||0)||Number(sub["Max Marks"]||100);
          return {admission_no:s["Admission No"],student_name:s["Student Name"],class_name:s.Class,subject:sub["Subject Name"],max_marks:max,pass_marks:Number(sub["Pass Marks"]||max*.33),theory_marks:Number(tr.querySelector("[data-theory]").value||0),practical_marks:Number(tr.querySelector("[data-practical]").value||0)};
        });
-       if(!marks.length){status.textContent="Enter or change marks first.";return;}
-       if(marks.some(m=>m.theory_marks<0||m.practical_marks<0||m.theory_marks+m.practical_marks>m.max_marks)){status.textContent="Total must be between 0 and maximum marks.";return;}
+       if(!marks.length){status.textContent="";window.showCenterMessage({type:"warning",title:"No Marks Changed",message:"Enter or change marks first."});return;}
+       if(marks.some(m=>m.theory_marks<0||m.practical_marks<0||m.theory_marks+m.practical_marks>m.max_marks)){status.textContent="";window.showCenterMessage({type:"warning",title:"Invalid Marks",message:"Total must be between 0 and maximum marks."});return;}
        const b=grid.querySelector("[data-save-marks]");b.disabled=true;
        try{
          const r=await apiPost({action:"save_marks",school_id:DB.school_id,academic_session:stuSess(s),exam_category:ex["Exam Category"],exam_name:ex["Exam Name"],marks});
@@ -10772,9 +11151,9 @@ window.addEventListener("DOMContentLoaded",()=>{
          marks.forEach(m=>{const rec={"Admission No":m.admission_no,"Academic Session":stuSess(s),"Exam Category":ex["Exam Category"],"Exam Name":ex["Exam Name"],Subject:m.subject,"Max Marks":m.max_marks,"Theory Marks":m.theory_marks,"Practical Marks":m.practical_marks,"Marks Obtained":m.theory_marks+m.practical_marks};
            const idx=DB.exams.findIndex(x=>x["Admission No"]===m.admission_no&&normSess(x["Academic Session"])===stuSess(s)&&x["Exam Name"]===ex["Exam Name"]&&x.Subject===m.subject);
            if(idx<0)DB.exams.push(rec);else DB.exams[idx]={...DB.exams[idx],...rec};});
-         status.textContent="Marks saved.";grid.querySelectorAll("[data-changed]").forEach(tr=>delete tr.dataset.changed);
+         status.textContent="";window.showCenterMessage({type:"success",title:"Marks Saved",message:"Student marks saved successfully."});grid.querySelectorAll("[data-changed]").forEach(tr=>delete tr.dataset.changed);
          await loadAllData();
-       }catch(err){status.textContent="Save failed: "+err.message;}finally{b.disabled=false;}
+       }catch(err){status.textContent="";window.showCenterMessage({type:"error",title:"Save Failed",message:err.message});}finally{b.disabled=false;}
      };
      grid.querySelector("[data-print-marks]").onclick=()=>{
        const html=buildMarksheetCardHtml(s["Admission No"],ex["Exam Name"],stuSess(s),ex["Exam Category"]);
@@ -10954,7 +11333,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   }
   async function save(){
     if(busy)return;
-    if(!selected.size&&!confirm("Is student ke sabhi assigned subjects clear karein?"))return;
+    if(!selected.size&&!(await showCenterConfirm("Is student ke sabhi assigned subjects clear karein?","Clear Assigned Subjects")))return;
     busy=true;const btn=modal.querySelector(".se-save"),status=modal.querySelector(".se-status");
     btn.disabled=true;status.textContent="Saving…";
     try{
@@ -10963,7 +11342,7 @@ window.addEventListener("DOMContentLoaded",()=>{
       status.textContent="Saved. Refreshing list…";
       try{await loadAllData();}catch(e){toast("Saved. Refresh the list to see changes.");}
       busy=false;close();toast("Student subjects saved.");
-    }catch(e){status.textContent=e.message;busy=false;btn.disabled=false;}
+    }catch(e){status.textContent="";window.showCenterMessage({type:"error",title:"Save Failed",message:e.message});busy=false;btn.disabled=false;}
   }
   window.loadSingleStudentForAssign=idx=>open(FILTERED_ASSIGN_STUS[idx]);
   document.addEventListener("keydown",e=>{if(modal&&e.key==="Escape"){e.preventDefault();close();}});
@@ -11028,10 +11407,9 @@ window.addEventListener("DOMContentLoaded",()=>{
    if(!ok)show("Cloud sync unavailable. Showing locally saved data if available.","error");
  }
  function show(message,kind="success"){
-   let box=document.getElementById("office-result-notice");
-   if(!box){box=document.createElement("div");box.id="office-result-notice";box.setAttribute("role","status");document.body.append(box);}
-   box.className=kind;box.textContent=message;box.hidden=false;
-   clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>box.hidden=true,2400);
+   if(window.showCenterNoticeFromToast){
+     window.showCenterNoticeFromToast(message, kind==="error"?"error":"success", {_source:"sync"});
+   }
  }
  function apply(res){
    Object.keys(res).forEach(k=>{if(k in DB && !["user","school_id"].includes(k))DB[k]=res[k];});
@@ -11208,7 +11586,7 @@ window.addEventListener("DOMContentLoaded",()=>{
      if(e.target===popup||e.target.closest("[data-close]"))return closeEditor();
      const b=e.target.closest("[data-save]");if(!b)return;
      const inputs=[...popup.querySelectorAll("[data-mark]")],msg=popup.querySelector(".xm-message");
-     if(inputs.some((v,i)=>v.value===""||Number(v.value)<0||Number(v.value)>list[i].max)){msg.textContent="Enter valid marks for every subject.";return;}
+     if(inputs.some((v,i)=>v.value===""||Number(v.value)<0||Number(v.value)>list[i].max)){msg.textContent="";window.showCenterMessage({type:"warning",title:"Invalid Marks",message:"Enter valid marks for every subject."});return;}
      const marks=list.map((r,i)=>{
        const prior=old.find(o=>key(o.Subject)===key(r.name)),obt=Number(inputs[i].value),pr=Math.min(Number(prior?.["Practical Marks"]||0),obt);
        return {admission_no:s["Admission No"],student_name:s["Student Name"],class_name:s.Class,subject:r.name,max_marks:r.max,pass_marks:r.pass,theory_marks:obt-pr,practical_marks:pr};
@@ -11221,7 +11599,7 @@ window.addEventListener("DOMContentLoaded",()=>{
        marks.forEach(m=>{const obt=Number(m.theory_marks)+Number(m.practical_marks);DB.exams.push({"Academic Session":x["Academic Session"],"Exam Category":x["Exam Category"],"Exam Name":x["Exam Name"],"Admission No":m.admission_no,"Student Name":m.student_name,Class:m.class_name,Subject:m.subject,"Max Marks":m.max_marks,"Theory Marks":m.theory_marks,"Practical Marks":m.practical_marks,"Marks Obtained":obt,Grade:grade(obt/m.max_marks*100),Result:obt>=m.pass_marks?"Pass":"Needs Improvement"});});
        const pub=publication(x["Exam ID"]);if(pub.id)setPublication(x["Exam ID"],pub.id,false);
        const show=b.dataset.save==="1";closeEditor();drawRows();if(show)openPreview(s);
-     }catch(err){msg.textContent=err.message;popup?.querySelectorAll("button").forEach(b=>b.disabled=false);}
+     }catch(err){msg.textContent="";window.showCenterMessage({type:"error",title:"Save Failed",message:err.message});popup?.querySelectorAll("button").forEach(b=>b.disabled=false);}
    };
    popup.oninput=e=>{if(e.target.dataset.mark===undefined)return;const i=Number(e.target.dataset.mark),v=e.target.value;popup.querySelector('[data-grade="'+i+'"]').textContent=v===""?"—":grade(Number(v)/list[i].max*100);};
    popup.querySelector("input").focus();
@@ -11229,7 +11607,7 @@ window.addEventListener("DOMContentLoaded",()=>{
  async function publish(flag){
    const x=exam();if(!x)return toast("Select an examination.");
    if(flag&&!(DB.exams||[]).some(r=>key(r["Exam Name"])===key(x["Exam Name"])&&normSess(r["Academic Session"])===normSess(x["Academic Session"])&&key(r["Exam Category"])===key(x["Exam Category"])))return toast("Save marks before publishing.");
-   if(!confirm(flag?"Publish results for this entire examination to the student app?":"Unpublish this examination's results?"))return;
+   if(!(await showCenterConfirm(flag?"Publish results for this entire examination to the student app?":"Unpublish this examination's results?",flag?"Publish Exam Results":"Unpublish Exam Results")))return;
    const pub=publication(x["Exam ID"]);
    try{const r=await apiPost({action:"save_exam_work_record",school_id:DB.school_id,record:{type:"publication",exam_id:x["Exam ID"],id:pub.id,data:{published:flag}}});
      if(!r.success)throw Error(r.error||"Save failed");setPublication(x["Exam ID"],r.record_id,flag);drawRows();toast(flag?"Results published.":"Results unpublished.");
@@ -11379,7 +11757,7 @@ window.addEventListener("DOMContentLoaded",()=>{
  el("empImportSave").onclick=async()=>{
    const selected=[...document.querySelectorAll("[data-emp-import]:checked")].map(c=>rows[Number(c.dataset.empImport)]);
    if(!selected.length)return;
-   const btn=el("empImportSave"),status=el("empImportStatus");btn.disabled=true;status.textContent="Saving employees…";
+   const btn=el("empImportSave"),status=el("empImportStatus");btn.disabled=true;status.textContent="";
    try{
      const res=await apiPost({action:"import_employees",school_id:DB.school_id,employees:selected});
      if(!res.success)throw new Error(res.error||"Import failed.");
@@ -11482,7 +11860,7 @@ window.addEventListener("DOMContentLoaded",()=>{
    const selected=[...e("rows").querySelectorAll("input:checked")].map(x=>plan[Number(x.dataset.index)]).filter(p=>p?.reason==="Ready");
    if(!selected.length)return;
    const mode=e("mode").value,cls=e("class").value.trim(),stream=e("stream").value,sess=e("session").value;
-   if(!confirm(`Save subjects for ${selected.length} students? ${mode==="replace"?"Existing assignments will be replaced.":"Existing assignments will be kept."}`))return;
+   if(!(await showCenterConfirm(`Save subjects for ${selected.length} students? ${mode==="replace"?"Existing assignments will be replaced.":"Existing assignments will be kept."}`,"Bulk Save Subjects")))return;
    const task=window.officeProcess?.begin("Saving subject allotments",selected.length);
    busy=true;panel.querySelectorAll("button,input,select").forEach(x=>x.disabled=true);
    let done=0;
