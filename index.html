@@ -28,8 +28,18 @@ body{margin:0;background:var(--bg);color:var(--text);font-size:13px;overflow-x:h
 .hidden{display:none!important}
 
 /* ================= AUTH & STUDENT PORTAL LOGIN ================= */
-.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(circle at 20% 20%,#1e3a8a 0%,#0f172a 65%,#020617 100%)}
-.auth-card{background:#fff;color:#0f172a;width:100%;max-width:460px;padding:26px 28px;border-radius:14px;box-shadow:0 24px 55px rgba(0,0,0,.42);border-top:5px solid #217346}
+.auth-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:22px;background:radial-gradient(circle at 20% 20%,#1e3a8a 0%,#0f172a 65%,#020617 100%)}
+.auth-shell{width:100%;max-width:980px;display:grid;grid-template-columns:minmax(340px,1.04fr) minmax(350px,.96fr);background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 28px 65px rgba(0,0,0,.48);border-top:5px solid #217346;align-items:stretch}
+.auth-poster-pane{background:#f8fafc;display:flex;align-items:center;justify-content:center;padding:10px;border-right:1px solid #e2e8f0;min-width:0}
+.auth-poster-pane img{width:100%;height:auto;max-height:660px;object-fit:contain;display:block;border-radius:10px}
+.auth-card{background:#fff;color:#0f172a;width:100%;max-width:none;padding:26px 30px;border-radius:0;box-shadow:none;border-top:none;display:flex;flex-direction:column;justify-content:center;min-width:0}
+@media(max-width:860px){
+  .auth-wrap{padding:14px;align-items:flex-start}
+  .auth-shell{grid-template-columns:1fr;max-width:480px;border-radius:14px}
+  .auth-card{order:1;padding:22px 20px}
+  .auth-poster-pane{order:2;border-right:none;border-top:1px solid #e2e8f0;padding:8px;background:#fff}
+  .auth-poster-pane img{max-height:none;border-radius:8px}
+}
 .auth-brand-top{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .auth-brand-icon{width:46px;height:46px;border-radius:10px;background:linear-gradient(135deg,#132c47,#2563eb);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;flex-shrink:0}
 .auth-card h2{margin:0;color:#132c47;font-size:19px;font-weight:800}
@@ -3635,8 +3645,12 @@ window.createBoardExamWorkspace=function(api){
 <!-- 0. ADMIN / SCHOOL LOGIN & REGISTRATION + STUDENT PORTAL SCREEN        -->
 <!-- ===================================================================== -->
 <div id="authScreen" class="auth-wrap">
-  <div class="auth-card">
-    <div class="auth-brand-top">
+  <div class="auth-shell">
+    <div class="auth-poster-pane">
+      <img src="./login-banner.jpg" alt="Stardot SoumyaInfotech School ERP — Simplify School Management">
+    </div>
+    <div class="auth-card">
+      <div class="auth-brand-top">
       <div class="auth-brand-icon">🏫</div>
       <div>
         <h2>Soumya Smart School ERP</h2>
@@ -3686,6 +3700,7 @@ window.createBoardExamWorkspace=function(api){
     </div>
     <div style="margin-top:14px;padding-top:10px;border-top:1px solid #e2e8f0;text-align:center;font-size:11px;color:#64748b">
       Powered by <b style="color:#dc2626">SoumyaInfotech</b> &amp; <b style="color:#0284c7">stardot</b> · 📞 9776016457 · 🌐 www.stardot.co.in
+    </div>
     </div>
   </div>
 </div>
