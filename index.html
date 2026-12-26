@@ -3638,6 +3638,193 @@ window.createBoardExamWorkspace=function(api){
 };
 
 </script>
+<style id="darkThemeMasterCss">
+/* ===== COMPREHENSIVE DARK BLUE THEME — EVERY MENU, SUBMENU, PANEL, TILE & TABLE ===== */
+body.dark-blue-theme main.main{color:#e2e8f0}
+body.dark-blue-theme .card,
+body.dark-blue-theme .subtab-pane > .card,
+body.dark-blue-theme .info-box,
+body.dark-blue-theme .upload-step,
+body.dark-blue-theme #xcCenter .xc-panel,
+body.dark-blue-theme #xcCenter .xc-tile,
+body.dark-blue-theme #xc-fillup .board-panel,
+body.dark-blue-theme #xcExamdayPanel .xc-day-subcard,
+body.dark-blue-theme #xcExamdayPanel .xc-day-kpi,
+body.dark-blue-theme #xcExamdayPanel .xc-day-flow,
+body.dark-blue-theme #page-photo_studio .ps-kpi,
+body.dark-blue-theme #page-photo_studio .ps-stu-banner,
+body.dark-blue-theme #page-photo_studio .ps-crop-stage,
+body.dark-blue-theme #page-photo_studio .ps-dropzone,
+body.dark-blue-theme #page-photo_studio .ps-bulk-card,
+body.dark-blue-theme #page-photo_studio .ps-gal-card,
+body.dark-blue-theme #page-photo_studio .card,
+body.dark-blue-theme #page-backup .info-box,
+body.dark-blue-theme .xc-print-options,
+body.dark-blue-theme .xc-manual-panel,
+body.dark-blue-theme .xm-panel,
+body.dark-blue-theme .s360-search-box,
+body.dark-blue-theme .se-dialog{
+  background:#151d2a!important;
+  border-color:#2d3c52!important;
+  color:#e2e8f0!important;
+}
+body.dark-blue-theme #xcCenter .xc-tile.active{
+  background:linear-gradient(135deg,#172e52,#1e3a8a)!important;
+  border-color:#60a5fa!important;
+  color:#fff!important;
+}
+body.dark-blue-theme #xcCenter .xc-tile b,
+body.dark-blue-theme #xcCenter .xc-panel h3,
+body.dark-blue-theme #xcCenter .xc-title,
+body.dark-blue-theme #xc-fillup h3,
+body.dark-blue-theme #xcExamdayPanel h3,
+body.dark-blue-theme #xcExamdayPanel h4,
+body.dark-blue-theme #page-photo_studio h3,
+body.dark-blue-theme #page-photo_studio h4,
+body.dark-blue-theme #page-photo_studio .ps-kpi strong,
+body.dark-blue-theme #page-photo_studio #psActiveStuName,
+body.dark-blue-theme #page-backup h4,
+body.dark-blue-theme .upload-step-title,
+body.dark-blue-theme .card h3,
+body.dark-blue-theme .card h4,
+body.dark-blue-theme .info-box h4{
+  color:#93c5fd!important;
+}
+body.dark-blue-theme #xcCenter .xc-tile small,
+body.dark-blue-theme #xcCenter p,
+body.dark-blue-theme #page-photo_studio small,
+body.dark-blue-theme #page-photo_studio .ps-kpi small,
+body.dark-blue-theme #page-backup p,
+body.dark-blue-theme #page-backup small,
+body.dark-blue-theme .form-grid label,
+body.dark-blue-theme #xcCenter label,
+body.dark-blue-theme #xc-fillup label,
+body.dark-blue-theme #page-photo_studio label{
+  color:#cbd5e1!important;
+}
+/* Darken inline light backgrounds across ALL pages (never touches ID cards or print iframes) */
+body.dark-blue-theme main.main [style*="background:#f8fafc" i]:not(.idcard-box):not(.idcard-box *),
+body.dark-blue-theme main.main [style*="background: #f8fafc" i]:not(.idcard-box):not(.idcard-box *),
+body.dark-blue-theme main.main [style*="background:#fff" i]:not(.idcard-box):not(.idcard-box *):not(.btn),
+body.dark-blue-theme main.main [style*="background: #fff" i]:not(.idcard-box):not(.idcard-box *):not(.btn),
+body.dark-blue-theme main.main [style*="background:#f1f5f9" i]:not(.idcard-box):not(.idcard-box *),
+body.dark-blue-theme main.main [style*="background:#ffffff" i]:not(.idcard-box):not(.idcard-box *):not(.btn){
+  background:#1b2536!important;
+  border-color:#334155!important;
+  color:#e2e8f0!important;
+}
+body.dark-blue-theme main.main [style*="background:#eff6ff" i]:not(.idcard-box):not(.idcard-box *),
+body.dark-blue-theme main.main [style*="background:#f0f9ff" i]:not(.idcard-box):not(.idcard-box *),
+body.dark-blue-theme main.main [style*="linear-gradient(135deg,#eff6ff" i],
+body.dark-blue-theme main.main [style*="linear-gradient(90deg,#eff6ff" i]{
+  background:#162844!important;
+  border-color:#2b4c7e!important;
+  color:#dbeafe!important;
+}
+body.dark-blue-theme main.main [style*="background:#ecfdf5" i]:not(.idcard-box):not(.idcard-box *),
+body.dark-blue-theme main.main [style*="background:#f0fdf4" i]:not(.idcard-box):not(.idcard-box *){
+  background:#0f2e24!important;
+  border-color:#1f6f54!important;
+  color:#a7f3d0!important;
+}
+body.dark-blue-theme main.main [style*="background:#fffbeb" i]:not(.idcard-box):not(.idcard-box *){
+  background:#332610!important;
+  border-color:#855d14!important;
+  color:#fde68a!important;
+}
+body.dark-blue-theme main.main [style*="background:#fff1f2" i]:not(.idcard-box):not(.idcard-box *){
+  background:#381620!important;
+  border-color:#88253d!important;
+  color:#fecdd3!important;
+}
+body.dark-blue-theme main.main [style*="background:#f5f3ff" i]:not(.idcard-box):not(.idcard-box *){
+  background:#231b42!important;
+  border-color:#543e9e!important;
+  color:#ddd6fe!important;
+}
+/* Ensure readable text inside dark inline boxes */
+body.dark-blue-theme main.main [style*="color:#0f172a" i]:not(.idcard-box):not(.idcard-box *),
+body.dark-blue-theme main.main [style*="color:#1e3a8a" i]:not(.idcard-box):not(.idcard-box *),
+body.dark-blue-theme main.main [style*="color:#1e40af" i]:not(.idcard-box):not(.idcard-box *),
+body.dark-blue-theme main.main [style*="color:#0c4a6e" i]:not(.idcard-box):not(.idcard-box *),
+body.dark-blue-theme main.main [style*="color:#334155" i]:not(.idcard-box):not(.idcard-box *),
+body.dark-blue-theme main.main [style*="color:#475569" i]:not(.idcard-box):not(.idcard-box *){
+  color:#e2e8f0!important;
+}
+/* Fix tables & Exam Day / Board tables in Dark Blue Theme */
+body.dark-blue-theme main.main table:not(.idcard-box *){
+  background:#111927!important;
+  color:#e2e8f0!important;
+}
+body.dark-blue-theme main.main table:not(.idcard-box *) thead th{
+  background:#1e2c42!important;
+  color:#e2e8f0!important;
+  border-color:#334155!important;
+}
+body.dark-blue-theme main.main table:not(.idcard-box *) tbody td{
+  background:#111927!important;
+  color:#e2e8f0!important;
+  border-color:#263244!important;
+}
+body.dark-blue-theme main.main table:not(.idcard-box *) tbody tr:nth-child(even) td{
+  background:#172233!important;
+}
+body.dark-blue-theme main.main table:not(.idcard-box *) tbody tr:hover td{
+  background:#1f3250!important;
+}
+body.dark-blue-theme #xcExamdayPanel .xc-day-table-wrap,
+body.dark-blue-theme .table-wrap{
+  background:#111927!important;
+  border-color:#334155!important;
+}
+body.dark-blue-theme #xcExamdayPanel .xc-day-table tr.is-absent td{background:#332610!important;color:#fde68a!important}
+body.dark-blue-theme #xcExamdayPanel .xc-day-table tr.is-mp td{background:#381620!important;color:#fecdd3!important}
+/* Inputs, selects, textareas, tabs, KPIs & Photo Studio specifics */
+body.dark-blue-theme main.main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+body.dark-blue-theme main.main select,
+body.dark-blue-theme main.main textarea{
+  background:#0f172a!important;
+  color:#f1f5f9!important;
+  border-color:#3b4d68!important;
+}
+body.dark-blue-theme main.main input::placeholder,
+body.dark-blue-theme main.main textarea::placeholder{color:#94a3b8!important}
+body.dark-blue-theme main.main .tabs-nav button{
+  background:#172133!important;
+  color:#cbd5e1!important;
+  border-color:#2d3c52!important;
+}
+body.dark-blue-theme main.main .tabs-nav button.active{
+  background:linear-gradient(135deg,#1d4ed8,#2563eb)!important;
+  color:#fff!important;
+  border-color:#60a5fa!important;
+}
+body.dark-blue-theme #page-photo_studio .ps-stu-thumb,
+body.dark-blue-theme #page-photo_studio .ps-gal-photo,
+body.dark-blue-theme #page-photo_studio .ps-bulk-img{
+  background:#0f172a!important;
+  border-color:#3b4d68!important;
+  color:#94a3b8!important;
+}
+body.dark-blue-theme #page-photo_studio .ps-kpi:nth-child(2){background:#0f2e24!important;border-color:#1f6f54!important}
+body.dark-blue-theme #page-photo_studio .ps-kpi:nth-child(2) strong{color:#6ee7b7!important}
+body.dark-blue-theme #page-photo_studio .ps-kpi:nth-child(3){background:#332610!important;border-color:#855d14!important}
+body.dark-blue-theme #page-photo_studio .ps-kpi:nth-child(3) strong{color:#fcd34d!important}
+body.dark-blue-theme #page-photo_studio .ps-kpi:nth-child(4){background:#162844!important;border-color:#2b4c7e!important}
+body.dark-blue-theme #page-photo_studio .ps-kpi:nth-child(4) strong{color:#93c5fd!important}
+body.dark-blue-theme #page-photo_studio .ps-dropzone{background:#12233d!important;border-color:#3b82f6!important}
+body.dark-blue-theme #page-photo_studio .ps-dropzone:hover{background:#193154!important}
+body.dark-blue-theme #page-photo_studio .ps-bulk-card.matched{background:#0f2e24!important;border-color:#1f6f54!important}
+body.dark-blue-theme #page-photo_studio .ps-bulk-card.unmatched{background:#332610!important;border-color:#855d14!important}
+body.dark-blue-theme #page-photo_studio .ps-bulk-card.uploaded{background:#162844!important;border-color:#3b82f6!important}
+body.dark-blue-theme #page-photo_studio .ps-crop-canvas{background:#0f172a!important;border-color:#3b82f6!important}
+body.dark-blue-theme .xc-seat-btn{background:#162844!important;color:#e2e8f0!important;border-color:#3b82f6!important}
+body.dark-blue-theme .xc-seat-btn.filled{background:#1e3a8a!important;color:#fff!important}
+body.dark-blue-theme .xc-preview-tools{background:#172133!important;border-bottom-color:#334155!important;color:#e2e8f0!important}
+body.dark-blue-theme .xc-preview-tools button{background:#0f172a!important;color:#e2e8f0!important;border-color:#475569!important}
+body.dark-blue-theme dialog{background:#151d2a!important;color:#e2e8f0!important;border-color:#334155!important}
+body.dark-blue-theme .v3-footer-bar{background:#0f172a!important;color:#94a3b8!important;border-top-color:#233554!important}
+</style>
 </head>
 <body class="v3-classic-horizontal v4-office-excel">
 
@@ -5701,16 +5888,20 @@ window.createBoardExamWorkspace=function(api){
       <!-- ==================== PAGE 17: BACKUP & RESTORE ==================== -->
       <section id="page-backup" class="page hidden">
         <div class="card">
-          <h3>💾 Database Backup &amp; Restore (Full JSON Snapshot &amp; Google Drive Cloud Archive)</h3>
+          <h3>💾 Database Backup &amp; Restore (Cloud, Custom PC Folder &amp; Local PostgreSQL)</h3>
+          <div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:8px;padding:8px 12px;margin-bottom:12px;font-size:12px;color:#1e3a8a">
+            <b>🏫 Active Registered School:</b> <span id="bkpSchoolBadge" style="font-weight:800">—</span> &nbsp;|&nbsp;
+            <span style="color:#475569">Har registered school ka custom backup folder path aur PostgreSQL config alag-alag save hota hai. Sabhi dates <b>DD/MM/YYYY</b> format me rakhi jaati hain.</span>
+          </div>
           <div class="form-grid" style="grid-template-columns:repeat(auto-fit,minmax(290px,1fr))">
             <div class="info-box" style="margin-top:0">
-              <h4 style="margin:0 0 6px;color:#1e3a8a">1. Download Full Local Backup</h4>
-              <p style="font-size:12px;color:var(--muted)">Downloads all 28 Google Sheet tabs (Students, Fees, Cashbook, Exams, TC, Staff, Store, etc.) as a timestamped `.json` archive.</p>
+              <h4 style="margin:0 0 6px;color:#1e3a8a">1. Download Full Local Backup (JSON)</h4>
+              <p style="font-size:12px;color:var(--muted)">Downloads all Google Sheet tabs (Students, Fees, Cashbook, Exams, TC, Staff, Store, etc.) as a timestamped <code>.json</code> archive.</p>
               <button class="btn btn-ok" onclick="downloadJsonBackup()">⬇️ Download Full JSON Backup</button>
             </div>
             <div class="info-box" style="margin-top:0">
               <h4 style="margin:0 0 6px;color:#059669">2. Google Drive Automatic Cloud Backup</h4>
-              <p style="font-size:12px;color:var(--muted)">Saves full database backup directly inside your Google Drive (`ERP_Backups_SCH-...` folder).</p>
+              <p style="font-size:12px;color:var(--muted)">Saves full database backup directly inside your Google Drive (<code>ERP_Backups_SCH-...</code> folder).</p>
               <div class="row-actions">
                 <input id="drvFolderId" placeholder="Optional Drive Folder ID" style="max-width:190px">
                 <button class="btn" onclick="backupToDrive()">☁️ Backup to Drive</button>
@@ -5718,11 +5909,81 @@ window.createBoardExamWorkspace=function(api){
             </div>
             <div class="info-box" style="margin-top:0">
               <h4 style="margin:0 0 6px;color:#d97706">3. Restore Database from Backup File</h4>
-              <p style="font-size:12px;color:var(--muted)">Select a previously exported `.json` backup file to restore all records directly into Google Sheets.</p>
+              <p style="font-size:12px;color:var(--muted)">Select a previously exported <code>.json</code> backup file to restore all records directly into Google Sheets.</p>
               <input type="file" id="restoreJsonFile" accept=".json" style="margin-bottom:8px">
               <button class="btn btn-warn" onclick="restoreFromJsonFile()">♻️ Restore Backup to Cloud DB</button>
             </div>
           </div>
+        </div>
+
+        <!-- 4. CUSTOMIZE PC FOLDER PATH SAVE & RESTORE -->
+        <div class="card" id="pgCustomFolderCard" style="border-left:5px solid #0284c7">
+          <h3>
+            <span>📂 4. Customize PC Folder Path — Direct Save &amp; Restore</span>
+            <span id="cfStatusPill" class="badge b-warn">No Folder Selected</span>
+          </h3>
+          <p style="font-size:12px;color:var(--muted);margin:0 0 10px">
+            Apne PC me koi bhi custom folder (jaise <code>D:\SchoolERP_Backups\SCH-...</code>, <code>E:\MySchoolData\</code>, ya USB Drive) chunein. Ek baar folder choose karne ke baad aap 1-click me <b>JSON + PostgreSQL (.sql)</b> dono us folder me directly save aur wapas restore kar sakte hain. <i>(Chrome / Edge Desktop me direct folder write supported hai.)</i>
+          </p>
+          <div class="form-grid" style="margin-bottom:10px">
+            <div>
+              <label>Selected PC Folder Name</label>
+              <input id="cfFolderName" readonly value="Not selected yet" style="font-weight:800;color:#0f172a">
+            </div>
+            <div>
+              <label>Custom Folder Path Note (Reference)</label>
+              <input id="cfPathLabel" placeholder="e.g. D:\SchoolERP_Backups\PSHSS" oninput="saveCustomFolderMeta()">
+            </div>
+            <div>
+              <label>Last Saved to Custom Folder</label>
+              <input id="cfLastSaved" readonly value="Never" style="font-weight:700;color:#065f46">
+            </div>
+          </div>
+          <div class="row-actions" style="margin-bottom:10px">
+            <button type="button" class="btn" onclick="pickCustomBackupFolder()">📁 Choose Custom PC Folder</button>
+            <button type="button" class="btn btn-ok" onclick="saveAllToCustomFolder()">💾 Save JSON + PostgreSQL (.sql) to Folder</button>
+            <button type="button" class="btn btn-out" onclick="refreshCustomFolderFiles()">🔄 Refresh Folder Files</button>
+            <button type="button" class="btn btn-bad btn-sm" onclick="clearCustomBackupFolder()">✕ Forget Folder</button>
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-left:auto;cursor:pointer">
+              <input type="checkbox" id="cfAutoDaily" onchange="saveCustomFolderMeta()" style="width:auto">
+              ⚡ Auto-Save Daily Snapshot on Login/Sync
+            </label>
+          </div>
+          <div class="table-wrap">
+            <table data-no-excel="true">
+              <thead><tr><th>Backup File Name</th><th>Type</th><th>Size</th><th>Date (DD/MM/YYYY)</th><th>Actions</th></tr></thead>
+              <tbody id="cfFilesRows"><tr><td colspan="5" style="text-align:center;color:#64748b">Select a custom PC folder above to view saved backup files.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 5. LOCAL PC POSTGRESQL SAVE & RESTORE -->
+        <div class="card" id="pgLocalDbCard" style="border-left:5px solid #4f46e5">
+          <h3>
+            <span>🐘 5. Local PC PostgreSQL Database — Export, Live Save &amp; Restore</span>
+            <span id="pgBridgeStatusPill" class="badge b-warn">Bridge Offline / Optional</span>
+          </h3>
+          <p style="font-size:12px;color:var(--muted);margin:0 0 10px">
+            Apne school ka poora data Local PC <b>PostgreSQL</b> database me save aur restore karein:
+            <br>• <b>1-Click <code>.sql</code> Dump Export:</b> Standard PostgreSQL script (<code>CREATE TABLE IF NOT EXISTS</code> + <code>UPSERT</code> + <code>JSONB</code>) — seedha <code>pgAdmin</code> ya <code>psql</code> me run karein.
+            <br>• <b>Optional Live Bridge (Direct 1-Click Sync):</b> <code>erp_postgres_bridge.py</code> download karke local PC par run karein, phir browser se seedha PostgreSQL me Save &amp; Restore karein.
+          </p>
+          <div class="form-grid" style="margin-bottom:10px">
+            <div><label>PostgreSQL Host</label><input id="pgHost" value="localhost" oninput="savePgConfig()"></div>
+            <div><label>Port</label><input id="pgPort" value="5432" oninput="savePgConfig()"></div>
+            <div><label>Database Name</label><input id="pgDbName" value="school_erp" oninput="savePgConfig()"></div>
+            <div><label>Username</label><input id="pgUser" value="postgres" oninput="savePgConfig()"></div>
+            <div style="grid-column:span 2"><label>Local Bridge URL (for direct browser ↔ PostgreSQL save/restore)</label><input id="pgBridgeUrl" value="http://localhost:5055" oninput="savePgConfig()"></div>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn btn-ok" onclick="downloadPostgresSqlDump()">🐘 Export PostgreSQL Dump (.sql)</button>
+            <button type="button" class="btn" style="background:#4f46e5;color:#fff" onclick="testLocalPgBridge()">⚡ Test Bridge</button>
+            <button type="button" class="btn btn-ok" onclick="saveLiveToLocalPostgres()">⬆️ Save Live to Local PostgreSQL</button>
+            <button type="button" class="btn btn-warn" onclick="restoreLiveFromLocalPostgres()">♻️ Restore from Local PostgreSQL</button>
+            <button type="button" class="btn btn-out" onclick="downloadPgBridgeScript()">🐍 Download erp_postgres_bridge.py</button>
+            <button type="button" class="btn btn-out" onclick="downloadPgRestoreBat()">⚙️ Download restore_postgres.bat</button>
+          </div>
+          <div id="pgStatusBox" class="info-box" style="margin-top:10px">Status: Ready — 1-click <b>.sql</b> dump export ya Local Bridge connect karein.</div>
         </div>
       </section>
 
@@ -7121,6 +7382,7 @@ function go(page,btn){
     renderFeeInstallmentReport();
     if(btn && window.openOfficeFeeCollection)setTimeout(()=>window.openOfficeFeeCollection(),0);
   }
+  if(page==="backup" && window.initBackupToolsPage)window.initBackupToolsPage();
   if(page==="master-control")renderMasterCrudTable();
   if(page==="student_app_login"||page==="mobile_apps"||page==="lan_control"||page==="users")renderAllQrBoxes();
 }
@@ -7615,13 +7877,16 @@ function printFilteredStudentList(){
   if(!CURRENT_STU_LIST.length)return toast("Current filter me print karne ke liye koi student nahi hai.");
   const f=getStuFilterSummary(),w=window.open("","_blank","width=1050,height=800");
   const rowsHtml=CURRENT_STU_LIST.map((s,i)=>`<tr><td style="text-align:center">${i+1}</td><td><b>${esc(s["Admission No"])}</b></td><td>${esc(stuSess(s))}</td><td>${esc(s["Roll No"])}</td><td><b>${esc(s["Student Name"])}</b></td><td>${esc(s["Gender"])}</td><td>${esc(s["Category"])}</td><td>${esc(s["DOB"])}</td><td>${esc(s["Father Name"])}</td><td>${esc(s["Mobile No"])}</td><td>${esc(s["Class"])}-${esc(s["Section"])}</td><td>${esc(stuStream(s))}</td><td>${esc(stuStatus(s))}</td></tr>`).join("");
-  w.document.write(`<!DOCTYPE html><html><head><title>Student List — ${esc(f.sess)}</title><style>@page{size:A4 portrait;margin:10mm}body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;padding:12px;font-size:11px}.no-print{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px}.meta{background:#f8fafc;border:1px solid #94a3b8;padding:7px 10px;border-radius:5px;margin:6px 0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{page-break-inside:avoid}th,td{border:1px solid #334155;padding:4.5px 6px}th{background:#e2e8f0}@media print{.no-print{display:none!important}body{padding:0}}</style></head><body><div class="no-print"><button onclick="window.print()">🖨️ Print / Save PDF</button><button onclick="window.close()">✖ Close</button></div>${brandHdrHtml()}<h3 style="text-align:center;margin:8px 0 4px;color:#132c47;text-decoration:underline">STUDENT LIST (FILTER-WISE REPORT)</h3><div class="meta"><span><b>Session:</b> ${esc(f.sess)} | <b>Class:</b> ${esc(f.cls)} | <b>Stream:</b> ${esc(f.strm)} | <b>Section:</b> ${esc(f.sec)} | <b>Status:</b> ${esc(f.st)}</span><span><b>Printed:</b> ${esc(todayIso())}</span></div><div class="meta"><span><b>Total:</b> ${f.total} | <b>Boys:</b> ${f.boys} | <b>Girls:</b> ${f.girls}</span><span><b>Category:</b> Gen: ${f.cats.General} | OBC: ${f.cats.OBC} | SEBC: ${f.cats.SEBC} | SC: ${f.cats.SC} | ST: ${f.cats.ST}</span></div><table><thead><tr><th>Sl</th><th>Adm No</th><th>Session</th><th>Roll</th><th>Student Name</th><th>Gender</th><th>Cat</th><th>DOB</th><th>Father's Name</th><th>Mobile</th><th>Class</th><th>Stream</th><th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:38px;font-weight:700"><span>Class Teacher</span><span>Verified By</span><span style="text-align:center">${sigHtml()}Principal Signature &amp; Seal</span></div><script>setTimeout(()=>window.print(),300);<\/script></body></html>`);
+  w.document.write(`<!DOCTYPE html><html><head><title>Student List — ${esc(f.sess)}</title><style>@page{size:A4 portrait;margin:10mm}body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;padding:12px;font-size:11px}.no-print{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px}.meta{background:#f8fafc;border:1px solid #94a3b8;padding:7px 10px;border-radius:5px;margin:6px 0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{page-break-inside:avoid}th,td{border:1px solid #334155;padding:4.5px 6px}th{background:#e2e8f0}@media print{.no-print{display:none!important}body{padding:0}}</style></head><body><div class="no-print"><button onclick="window.print()">🖨️ Print / Save PDF</button><button onclick="window.close()">✖ Close</button></div>${brandHdrHtml()}<h3 style="text-align:center;margin:8px 0 4px;color:#132c47;text-decoration:underline">STUDENT LIST (FILTER-WISE REPORT)</h3><div class="meta"><span><b>Session:</b> ${esc(f.sess)} | <b>Class:</b> ${esc(f.cls)} | <b>Stream:</b> ${esc(f.strm)} | <b>Section:</b> ${esc(f.sec)} | <b>Status:</b> ${esc(f.st)}</span><span><b>Printed:</b> ${esc(fmtDmy(todayIso()))}</span></div><div class="meta"><span><b>Total:</b> ${f.total} | <b>Boys:</b> ${f.boys} | <b>Girls:</b> ${f.girls}</span><span><b>Category:</b> Gen: ${f.cats.General} | OBC: ${f.cats.OBC} | SEBC: ${f.cats.SEBC} | SC: ${f.cats.SC} | ST: ${f.cats.ST}</span></div><table><thead><tr><th>Sl</th><th>Adm No</th><th>Session</th><th>Roll</th><th>Student Name</th><th>Gender</th><th>Cat</th><th>DOB</th><th>Father's Name</th><th>Mobile</th><th>Class</th><th>Stream</th><th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:38px;font-weight:700"><span>Class Teacher</span><span>Verified By</span><span style="text-align:center">${sigHtml()}Principal Signature &amp; Seal</span></div><script>setTimeout(()=>window.print(),300);<\/script></body></html>`);
   w.document.close();
 }
 function fmtDmy(v){
   const s=String(v||"").trim();if(!s)return "—";
-  const m=s.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  return m?`${m[3]}/${m[2]}/${m[1]}`:s;
+  let m=s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+  if(m)return `${String(m[3]).padStart(2,"0")}/${String(m[2]).padStart(2,"0")}/${m[1]}`;
+  m=s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+  if(m)return `${String(m[1]).padStart(2,"0")}/${String(m[2]).padStart(2,"0")}/${m[3]}`;
+  return s;
 }
 function generateBarcodeSvg(codeText){
   const str=String(codeText||"ADM20260001");
@@ -7873,7 +8138,7 @@ function printTabularAdmissionRegister(){
     const ids=[s["PEN No"]?`PEN: ${esc(s["PEN No"])}`:"",s["APAAR ID"]?`APAAR: ${esc(s["APAAR ID"])}`:"",s["Aadhaar No"]?`UID: ${esc(s["Aadhaar No"])}`:""].filter(Boolean).join("<br>");
     return`<tr><td style="text-align:center">${i+1}</td><td><b>${esc(s["Admission No"])}</b><br><small>DOA: ${esc(s["Date of Admission"]||"-")}</small></td><td><b>${esc(stuSess(s))}</b><br>${esc(s["Class"])}-${esc(s["Section"])} (${esc(stuStream(s))})<br><small>Roll: ${esc(s["Roll No"]||"-")}</small></td><td><b>${esc(s["Student Name"])}</b>${s["Religion"]?`<br><small>${esc(s["Religion"])}</small>`:""}</td><td>${esc(s["Gender"])}<br><b>${esc(s["Category"])}</b></td><td>${esc(s["DOB"]||"-")}</td><td><b>F:</b> ${esc(s["Father Name"]||"-")}<br><b>M:</b> ${esc(s["Mother Name"]||"-")}</td><td>${ids||"-"}</td><td>${esc(uniqAddr||"-")}<br><b>Mob:</b> ${esc(s["Mobile No"]||"-")}</td><td>${esc(s["Previous School"]||"-")}</td><td>${tcInfo}</td></tr>`;
   }).join("");
-  w.document.write(`<!DOCTYPE html><html><head><title>Tabular Admission Register — ${esc(f.sess)}</title><style>@page{size:A4 landscape;margin:8mm}body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;padding:10px;font-size:10px}.no-print{display:flex;gap:8px;justify-content:flex-end;margin-bottom:8px}.meta{background:#f8fafc;border:1px solid #94a3b8;padding:6px 10px;border-radius:5px;margin:5px 0;display:flex;justify-content:space-between;flex-wrap:wrap}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{page-break-inside:avoid}th,td{border:1px solid #334155;padding:4px 5px;vertical-align:top}th{background:#dbeafe}@media print{.no-print{display:none!important}body{padding:0}}</style></head><body><div class="no-print"><button onclick="window.print()">🖨️ Print Tabular Admission Register</button><button onclick="window.close()">✖ Close</button></div>${brandHdrHtml()}<h3 style="text-align:center;margin:6px 0 4px;color:#132c47;text-decoration:underline">TABULAR ADMISSION REGISTER SUMMARY (SESSION &amp; FILTER WISE)</h3><div class="meta"><span><b>Session:</b> ${esc(f.sess)} | <b>Class:</b> ${esc(f.cls)} | <b>Stream:</b> ${esc(f.strm)} | <b>Section:</b> ${esc(f.sec)} | <b>Status:</b> ${esc(f.st)}</span><span><b>Printed:</b> ${esc(todayIso())}</span></div><div class="meta"><span><b>Total Admissions:</b> ${f.total} | <b>Boys:</b> ${f.boys} | <b>Girls:</b> ${f.girls}</span><span><b>Category:</b> Gen: ${f.cats.General} | OBC: ${f.cats.OBC} | SEBC: ${f.cats.SEBC} | SC: ${f.cats.SC} | ST: ${f.cats.ST}</span></div><table><thead><tr><th>Sl</th><th>Adm No &amp; DOA</th><th>Session / Class / Roll</th><th>Student's Full Name</th><th>Sex / Cat</th><th>DOB</th><th>Father's &amp; Mother's Name</th><th>PEN / APAAR / UID</th><th>Permanent Address &amp; Mobile</th><th>Previous School</th><th>Status / TC Info</th></tr></thead><tbody>${rowsHtml}</tbody></table><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:34px;font-weight:700;font-size:11.5px"><span>Admission In-Charge</span><span>Checked By</span><span style="text-align:center">${sigHtml()}Principal Signature &amp; Seal</span></div><script>setTimeout(()=>window.print(),300);<\/script></body></html>`);
+  w.document.write(`<!DOCTYPE html><html><head><title>Tabular Admission Register — ${esc(f.sess)}</title><style>@page{size:A4 landscape;margin:8mm}body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;padding:10px;font-size:10px}.no-print{display:flex;gap:8px;justify-content:flex-end;margin-bottom:8px}.meta{background:#f8fafc;border:1px solid #94a3b8;padding:6px 10px;border-radius:5px;margin:5px 0;display:flex;justify-content:space-between;flex-wrap:wrap}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{page-break-inside:avoid}th,td{border:1px solid #334155;padding:4px 5px;vertical-align:top}th{background:#dbeafe}@media print{.no-print{display:none!important}body{padding:0}}</style></head><body><div class="no-print"><button onclick="window.print()">🖨️ Print Tabular Admission Register</button><button onclick="window.close()">✖ Close</button></div>${brandHdrHtml()}<h3 style="text-align:center;margin:6px 0 4px;color:#132c47;text-decoration:underline">TABULAR ADMISSION REGISTER SUMMARY (SESSION &amp; FILTER WISE)</h3><div class="meta"><span><b>Session:</b> ${esc(f.sess)} | <b>Class:</b> ${esc(f.cls)} | <b>Stream:</b> ${esc(f.strm)} | <b>Section:</b> ${esc(f.sec)} | <b>Status:</b> ${esc(f.st)}</span><span><b>Printed:</b> ${esc(fmtDmy(todayIso()))}</span></div><div class="meta"><span><b>Total Admissions:</b> ${f.total} | <b>Boys:</b> ${f.boys} | <b>Girls:</b> ${f.girls}</span><span><b>Category:</b> Gen: ${f.cats.General} | OBC: ${f.cats.OBC} | SEBC: ${f.cats.SEBC} | SC: ${f.cats.SC} | ST: ${f.cats.ST}</span></div><table><thead><tr><th>Sl</th><th>Adm No &amp; DOA</th><th>Session / Class / Roll</th><th>Student's Full Name</th><th>Sex / Cat</th><th>DOB</th><th>Father's &amp; Mother's Name</th><th>PEN / APAAR / UID</th><th>Permanent Address &amp; Mobile</th><th>Previous School</th><th>Status / TC Info</th></tr></thead><tbody>${rowsHtml}</tbody></table><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:34px;font-weight:700;font-size:11.5px"><span>Admission In-Charge</span><span>Checked By</span><span style="text-align:center">${sigHtml()}Principal Signature &amp; Seal</span></div><script>setTimeout(()=>window.print(),300);<\/script></body></html>`);
   w.document.close();
 }
 function printSingleStudentFolio(idx){const s=CURRENT_STU_LIST[idx];if(s)printFolioSheetsForList([s],idx+1);}
@@ -8873,13 +9138,9 @@ function amountToIndianWords(amount){
   return words+" Only";
 }
 function fmtReceiptDateUpper(v){
-  const months=["JAN","FEB","MAR","APR","MAY","JUN","JUL","AUG","SEP","OCT","NOV","DEC"];
   const s=String(v||"").trim();
-  let m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
-  if(m){const mo=months[Math.max(0,Math.min(11,Number(m[2])-1))];return `${String(m[3]).padStart(2,"0")}-${mo}-${m[1]}`;}
-  m=s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})/);
-  if(m){const mo=months[Math.max(0,Math.min(11,Number(m[2])-1))];return `${String(m[1]).padStart(2,"0")}-${mo}-${m[3]}`;}
-  return s||fmtReceiptDateUpper(todayIso());
+  if(!s)return fmtDmy(todayIso());
+  return fmtDmy(s);
 }
 function printFeeReceiptByNo(no){
   const list=(DB.fees||[]).filter(x=>String(x["Receipt No"])===String(no));
@@ -10931,7 +11192,7 @@ window.addEventListener("DOMContentLoaded",()=>{
       const chunks=chartType==="pro"?Array.from({length:Math.max(1,Math.ceil(students.length/24))*2},(_,i)=>students.slice(i*12,(i+1)*12)):[students];
       return chunks.map((chunk,part)=>{
       if(chartType==="pro"){
-        const dateText=v=>{const m=String(v||"").match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+"-"+m[2]+"-"+m[1]:String(v||"");};
+        const dateText=v=>{const t=String(v||"").trim();return t?fmtDmy(t):"";};
         const first=part%2===0,last=!first;
         const proHeader=first?'<div class="p3-heading"><div class="p3-label">Examination &nbsp;&nbsp; (C)<br>-------------------------<br>CHSE Form No.9</div><div class="p3-school">COUNCIL OF HIGHER SECONDARY EDUCATION, ODISHA,<br> BHUBNESWAR-13</div><div class="p3-title">PROFORMA – III</div><div class="p3-subtitle">ATTENDANCE-CUM-PAPER DISTRIBUTION FORM</div></div>'+
           '<div class="p3-info"><div>Name of the Centre <span>'+esc(name)+'</span></div><div class="p3-info-pair"><span>Date: <i>'+esc(dateText(p["Exam Date"]))+'</i></span><span>Subject: <i>'+esc(p["Subject Name"]||"")+'</i></span></div><div class="p3-info-pair"><span>Name of the Examination <i>'+esc(x["Exam Name"])+'</i></span><span>Sitting <i>'+esc(p["Shift/Time"]||"")+'</i></span></div></div>':"";
@@ -11274,7 +11535,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   function scheduleDocument(){
     const x=exam();if(!x)return "";
     const rows=schedules(x["Exam ID"]).slice().sort((a,b)=>String(a["Exam Date"]).localeCompare(String(b["Exam Date"])));
-    const dateText=v=>{const t=String(v||"");const m=t.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?m[3]+"-"+m[2]+"-"+m[1]:t;};
+    const dateText=v=>{const t=String(v||"").trim();return t?fmtDmy(t):"";};
     const day=v=>{const d=new Date(String(v||"").slice(0,10)+"T12:00:00");return isNaN(d)? "":d.toLocaleDateString("en-GB",{weekday:"short"}).toUpperCase();};
     return `<div class="schedule-paper"><h3>${esc(x["Exam Name"])}</h3><h4>${esc(DB.school?.["School Name"]||"")}</h4><h4>EXAMINATION SCHEDULE</h4>
       <table><thead><tr><th>Date</th><th>Day</th><th>Stream / Course</th><th>Subject</th><th>Regular students</th><th>Ex-Regular students</th><th>Total students</th></tr></thead><tbody>${rows.map(p=>{const c=paperCounts(p);return `<tr><td>${esc(dateText(p["Exam Date"]))}</td><td>${esc(day(p["Exam Date"]))}</td><td>${esc(String(p.Stream||"").toUpperCase())}</td><td>${esc(p["Subject Name"])}</td><td>${c[0]}</td><td>${c[1]}</td><td>${c[0]+c[1]}</td></tr>`;}).join("")}</tbody></table><small>Student counts are per paper; a student may appear in more than one subject.</small></div>`;
@@ -11437,8 +11698,8 @@ window.addEventListener("DOMContentLoaded",()=>{
 
   function formatDdMmYyyy(v) {
     const t = String(v || "").trim();
-    const m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
-    return m ? `${m[3]}-${m[2]}-${m[1]}` : t;
+    if (!t) return "";
+    return fmtDmy(t);
   }
 
   function numberToWordsEn(n) {
@@ -15461,6 +15722,608 @@ window.addEventListener("DOMContentLoaded",()=>{
       }, 650);
     }
   });
+})();
+</script>
+
+<!-- LOCAL PC POSTGRESQL BACKUP/RESTORE, CUSTOM FOLDER PATH & GLOBAL DD/MM/YYYY FORMATTER -->
+<script>
+(()=>{
+  const IDB_NAME = "soumya_erp_backup_handles_v1";
+  const IDB_STORE = "folders";
+  let activeDirHandle = null;
+
+  const schoolKey = () => String(DB.school_id || "DEFAULT").trim().toUpperCase();
+  const cfgStorageKey = () => "soumya_pg_bkp_cfg_" + schoolKey();
+  const cfMetaKey = () => "soumya_cf_meta_" + schoolKey();
+  const stampForFile = () => {
+    const d = new Date();
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const yyyy = d.getFullYear();
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mi = String(d.getMinutes()).padStart(2, "0");
+    return `${dd}-${mm}-${yyyy}_${hh}${mi}`;
+  };
+  const fmtDateObjDmy = (d) => {
+    const dd = String(d.getDate()).padStart(2, "0");
+    const mm = String(d.getMonth() + 1).padStart(2, "0");
+    const yyyy = d.getFullYear();
+    const hh = String(d.getHours()).padStart(2, "0");
+    const mi = String(d.getMinutes()).padStart(2, "0");
+    return `${dd}/${mm}/${yyyy} ${hh}:${mi}`;
+  };
+
+  // ==================== INDEXEDDB FOR PERSISTENT FOLDER HANDLE ====================
+  function openIdb() {
+    return new Promise((resolve, reject) => {
+      if (!window.indexedDB) return reject(new Error("IndexedDB unavailable"));
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE);
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function idbSet(k, val) {
+    const db = await openIdb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(val, k);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+  async function idbGet(k) {
+    const db = await openIdb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, "readonly");
+      const req = tx.objectStore(IDB_STORE).get(k);
+      req.onsuccess = () => resolve(req.result || null);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function idbDel(k) {
+    const db = await openIdb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).delete(k);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function ensureDirPermission(handle, mode = "readwrite") {
+    if (!handle) return false;
+    if ((await handle.queryPermission({ mode })) === "granted") return true;
+    return (await handle.requestPermission({ mode })) === "granted";
+  }
+
+  // ==================== COLLECT FULL ERP DATA SNAPSHOT ====================
+  function collectLocalSnapshot() {
+    return {
+      success: true,
+      app: "Soumya Smart School ERP",
+      school_id: DB.school_id,
+      school_name: DB.school?.["School Name"] || "",
+      date_format: "DD/MM/YYYY",
+      exported_at: new Date().toISOString(),
+      exported_date_dmy: fmtDmy(todayIso()),
+      data: {
+        School_Profile: DB.school && Object.keys(DB.school).length ? [DB.school] : [],
+        Students: DB.students || [],
+        Classes: DB.classes || [],
+        Subjects: DB.subjects || [],
+        Student_Subjects: DB.student_subjects || [],
+        Fee_Heads: DB.fee_heads || [],
+        Fee_Assignments: DB.fee_assignments || [],
+        Fees: DB.fees || [],
+        Attendance: DB.attendance || [],
+        Exam_Setup: DB.exam_setups || [],
+        Exam_Schedules: DB.exam_schedules || [],
+        Exam_Form_Fillup: DB.exam_forms || [],
+        Exams: DB.exams || [],
+        Exam_Work_Records: DB.exam_work_records || [],
+        Promotions: DB.promotions || [],
+        Transfer_Certificates: DB.tcs || [],
+        Employees: DB.employees || [],
+        Salaries: DB.salaries || [],
+        Expenditures: DB.expenditures || [],
+        Contra_Entries: DB.contra_entries || [],
+        Store_Items: DB.store_items || [],
+        Store_Sales: DB.store_sales || [],
+        Store_Purchases: DB.store_purchases || [],
+        Pocket_Money: DB.pocket_money || [],
+        Vehicles: DB.vehicles || [],
+        Transport_Expenses: DB.transport_expenses || [],
+        Receipt_Books: DB.receipt_books || [],
+        Student_Notifications: DB.notices || [],
+        Approvals: DB.approvals || [],
+        Messaging_Logs: DB.messaging_logs || [],
+        Users: DB.users || []
+      }
+    };
+  }
+
+  // ==================== POSTGRESQL SQL DUMP GENERATOR ====================
+  function pgLiteral(val) {
+    if (val === null || val === undefined) return "NULL";
+    return "'" + String(val).replace(/'/g, "''") + "'";
+  }
+  function pgTableName(raw) {
+    return "erp_" + String(raw || "").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
+  }
+
+  window.buildPostgresSqlDump = function(snapshotObj) {
+    const snap = snapshotObj || collectLocalSnapshot();
+    const sid = String(snap.school_id || DB.school_id || "UNKNOWN").toUpperCase();
+    const data = snap.data || {};
+    const lines = [
+      "-- ============================================================================",
+      "-- Soumya Smart School ERP — PostgreSQL Full Database Backup",
+      `-- School ID   : ${sid}`,
+      `-- School Name : ${String(snap.school_name || "").replace(/\n/g, " ")}`,
+      `-- Exported    : ${fmtDateObjDmy(new Date())} (DD/MM/YYYY)`,
+      "-- Usage       : psql -h localhost -p 5432 -U postgres -d school_erp -f this_file.sql",
+      "-- ============================================================================",
+      "BEGIN;",
+      "",
+      "CREATE TABLE IF NOT EXISTS erp_school_snapshots (",
+      "  school_id VARCHAR(64) NOT NULL,",
+      "  tab_name VARCHAR(80) NOT NULL,",
+      "  row_index INTEGER NOT NULL,",
+      "  record_key VARCHAR(160),",
+      "  payload JSONB NOT NULL,",
+      "  synced_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),",
+      "  PRIMARY KEY (school_id, tab_name, row_index)",
+      ");",
+      "",
+      "CREATE INDEX IF NOT EXISTS idx_erp_snap_school_tab ON erp_school_snapshots (school_id, tab_name);",
+      "CREATE INDEX IF NOT EXISTS idx_erp_snap_key ON erp_school_snapshots (record_key);",
+      ""
+    ];
+
+    Object.keys(data).forEach(tab => {
+      const rows = Array.isArray(data[tab]) ? data[tab] : [];
+      const tbl = pgTableName(tab);
+      lines.push(`-- Table: ${tab} (${rows.length} rows)`);
+      lines.push(`CREATE TABLE IF NOT EXISTS ${tbl} (`);
+      lines.push("  school_id VARCHAR(64) NOT NULL,");
+      lines.push("  row_index INTEGER NOT NULL,");
+      lines.push("  record_key VARCHAR(160),");
+      lines.push("  payload JSONB NOT NULL,");
+      lines.push("  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),");
+      lines.push("  PRIMARY KEY (school_id, row_index)");
+      lines.push(");");
+      lines.push(`DELETE FROM ${tbl} WHERE school_id = ${pgLiteral(sid)};`);
+      lines.push(`DELETE FROM erp_school_snapshots WHERE school_id = ${pgLiteral(sid)} AND tab_name = ${pgLiteral(tab)};`);
+
+      rows.forEach((row, idx) => {
+        const keyVal = String(
+          row?.["Admission No"] || row?.["Receipt No"] || row?.["TC No"] ||
+          row?.["Exam ID"] || row?.["Schedule ID"] || row?.["Form No"] ||
+          row?.["Emp Code"] || row?.["Voucher No"] || row?.["Invoice No"] ||
+          row?.["TX ID"] || row?.["Record ID"] || row?.["Approval ID"] ||
+          row?.["User ID"] || row?.["Username"] || row?.["Class ID"] ||
+          row?.["Subject ID"] || row?.["Head ID"] || row?.["Assign ID"] ||
+          row?.["Book No"] || row?.["School ID"] || (idx + 1)
+        ).slice(0, 155);
+        const jsonText = JSON.stringify(row || {});
+        lines.push(
+          `INSERT INTO ${tbl} (school_id, row_index, record_key, payload, updated_at) VALUES (${pgLiteral(sid)}, ${idx + 1}, ${pgLiteral(keyVal)}, ${pgLiteral(jsonText)}::jsonb, NOW());`
+        );
+        lines.push(
+          `INSERT INTO erp_school_snapshots (school_id, tab_name, row_index, record_key, payload, synced_at) VALUES (${pgLiteral(sid)}, ${pgLiteral(tab)}, ${idx + 1}, ${pgLiteral(keyVal)}, ${pgLiteral(jsonText)}::jsonb, NOW());`
+        );
+      });
+      lines.push("");
+    });
+
+    lines.push("COMMIT;");
+    return lines.join("\n");
+  };
+
+  function getPgCfg() {
+    try { return JSON.parse(localStorage.getItem(cfgStorageKey()) || "{}"); } catch (_) { return {}; }
+  }
+  window.savePgConfig = function() {
+    const cfg = {
+      host: $("pgHost")?.value.trim() || "localhost",
+      port: $("pgPort")?.value.trim() || "5432",
+      dbname: $("pgDbName")?.value.trim() || "school_erp",
+      user: $("pgUser")?.value.trim() || "postgres",
+      bridgeUrl: ($("pgBridgeUrl")?.value.trim() || "http://localhost:5055").replace(/\/+$/, "")
+    };
+    localStorage.setItem(cfgStorageKey(), JSON.stringify(cfg));
+  };
+
+  function getCfMeta() {
+    try { return JSON.parse(localStorage.getItem(cfMetaKey()) || "{}"); } catch (_) { return {}; }
+  }
+  window.saveCustomFolderMeta = function() {
+    const meta = {
+      ...getCfMeta(),
+      pathLabel: $("cfPathLabel")?.value.trim() || "",
+      autoDaily: Boolean($("cfAutoDaily")?.checked)
+    };
+    localStorage.setItem(cfMetaKey(), JSON.stringify(meta));
+  };
+
+  window.initBackupToolsPage = async function() {
+    if ($("bkpSchoolBadge")) {
+      $("bkpSchoolBadge").textContent = `${DB.school?.["School Name"] || "School"} (${DB.school_id || "—"})`;
+    }
+    const pg = getPgCfg();
+    if ($("pgHost")) $("pgHost").value = pg.host || "localhost";
+    if ($("pgPort")) $("pgPort").value = pg.port || "5432";
+    if ($("pgDbName")) $("pgDbName").value = pg.dbname || "school_erp";
+    if ($("pgUser")) $("pgUser").value = pg.user || "postgres";
+    if ($("pgBridgeUrl")) $("pgBridgeUrl").value = pg.bridgeUrl || "http://localhost:5055";
+
+    const meta = getCfMeta();
+    if ($("cfPathLabel")) $("cfPathLabel").value = meta.pathLabel || "";
+    if ($("cfLastSaved")) $("cfLastSaved").value = meta.lastSaved || "Never";
+    if ($("cfAutoDaily")) $("cfAutoDaily").checked = Boolean(meta.autoDaily);
+
+    try {
+      const stored = await idbGet("dir_" + schoolKey());
+      if (stored) {
+        activeDirHandle = stored;
+        if ($("cfFolderName")) $("cfFolderName").value = stored.name;
+        const perm = await stored.queryPermission({ mode: "read" });
+        if ($("cfStatusPill")) {
+          $("cfStatusPill").className = "badge " + (perm === "granted" ? "b-ok" : "b-blue");
+          $("cfStatusPill").textContent = perm === "granted" ? ("Connected: " + stored.name) : ("Click Refresh to Allow: " + stored.name);
+        }
+        if (perm === "granted") await refreshCustomFolderFiles(true);
+      } else {
+        activeDirHandle = null;
+        if ($("cfFolderName")) $("cfFolderName").value = "Not selected yet";
+        if ($("cfStatusPill")) { $("cfStatusPill").className = "badge b-warn"; $("cfStatusPill").textContent = "No Folder Selected"; }
+      }
+    } catch (_) {}
+  };
+
+  // ==================== CUSTOM PC FOLDER SAVE & RESTORE ====================
+  window.pickCustomBackupFolder = async function() {
+    if (!window.showDirectoryPicker) {
+      return showCenterMessage({
+        type: "info",
+        title: "Use Chrome / Edge Desktop",
+        message: "Direct PC folder picker sirf Google Chrome / Microsoft Edge desktop browser me supported hai. Is browser me aap Card 1 (JSON Download) aur Card 5 (PostgreSQL .sql Export) use kar sakte hain."
+      });
+    }
+    try {
+      const handle = await window.showDirectoryPicker({ mode: "readwrite" });
+      activeDirHandle = handle;
+      await idbSet("dir_" + schoolKey(), handle);
+      $("cfFolderName").value = handle.name;
+      $("cfStatusPill").className = "badge b-ok";
+      $("cfStatusPill").textContent = "Connected: " + handle.name;
+      await refreshCustomFolderFiles(true);
+      toast(`📁 Custom backup folder set: "${handle.name}"`);
+    } catch (e) {
+      if (e && e.name !== "AbortError") toast("Folder Error: " + e.message);
+    }
+  };
+
+  window.clearCustomBackupFolder = async function() {
+    if (!(await showCenterConfirm("Is school ke liye saved custom folder reference hatayein? (Files delete nahi hongi)", "Forget Backup Folder"))) return;
+    activeDirHandle = null;
+    try { await idbDel("dir_" + schoolKey()); } catch (_) {}
+    $("cfFolderName").value = "Not selected yet";
+    $("cfStatusPill").className = "badge b-warn";
+    $("cfStatusPill").textContent = "No Folder Selected";
+    $("cfFilesRows").innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b">Select a custom PC folder above to view saved backup files.</td></tr>';
+  };
+
+  async function writeTextFileToDir(handle, fileName, content) {
+    const fh = await handle.getFileHandle(fileName, { create: true });
+    const w = await fh.createWritable();
+    await w.write(content);
+    await w.close();
+  }
+
+  window.saveAllToCustomFolder = async function(silent = false) {
+    if (!DB.school_id) return;
+    if (!activeDirHandle) {
+      if (!silent) return toast("Pehle '📁 Choose Custom PC Folder' button se apna backup folder select karein.");
+      return;
+    }
+    try {
+      const ok = await ensureDirPermission(activeDirHandle, "readwrite");
+      if (!ok) { if (!silent) toast("Folder write permission allow nahi hui."); return; }
+
+      const snap = collectLocalSnapshot();
+      const sql = buildPostgresSqlDump(snap);
+      const stamp = stampForFile();
+      const jsonName = `ERP_Backup_${schoolKey()}_${stamp}.json`;
+      const sqlName = `ERP_PostgreSQL_${schoolKey()}_${stamp}.sql`;
+
+      await writeTextFileToDir(activeDirHandle, jsonName, JSON.stringify(snap, null, 2));
+      await writeTextFileToDir(activeDirHandle, sqlName, sql);
+
+      const savedStr = fmtDateObjDmy(new Date());
+      const meta = { ...getCfMeta(), lastSaved: savedStr, lastDailyIso: todayIso() };
+      localStorage.setItem(cfMetaKey(), JSON.stringify(meta));
+      if ($("cfLastSaved")) $("cfLastSaved").value = savedStr;
+      if ($("cfStatusPill")) { $("cfStatusPill").className = "badge b-ok"; $("cfStatusPill").textContent = "Connected: " + activeDirHandle.name; }
+
+      await refreshCustomFolderFiles(true);
+      if (!silent) {
+        showCenterMessage({
+          type: "success",
+          title: "Saved to Custom PC Folder!",
+          message: `Folder: ${activeDirHandle.name}\n• ${jsonName}\n• ${sqlName}\n\nDate: ${savedStr}`
+        });
+      }
+    } catch (e) {
+      if (!silent) toast("Save to Folder Error: " + e.message);
+    }
+  };
+
+  window.refreshCustomFolderFiles = async function(silent = false) {
+    const tbody = $("cfFilesRows");
+    if (!tbody) return;
+    if (!activeDirHandle) {
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b">Select a custom PC folder above to view saved backup files.</td></tr>';
+      return;
+    }
+    try {
+      const ok = await ensureDirPermission(activeDirHandle, "read");
+      if (!ok) { if (!silent) toast("Folder read permission allow nahi hui."); return; }
+      const files = [];
+      for await (const [name, handle] of activeDirHandle.entries()) {
+        if (handle.kind !== "file") continue;
+        if (!/\.(json|sql)$/i.test(name)) continue;
+        const f = await handle.getFile();
+        files.push({ name, size: f.size, lastModified: f.lastModified });
+      }
+      files.sort((a, b) => b.lastModified - a.lastModified);
+      if (!files.length) {
+        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#64748b">Is folder me abhi koi backup file (.json / .sql) nahi hai.</td></tr>';
+        return;
+      }
+      tbody.innerHTML = files.map(f => {
+        const isJson = /\.json$/i.test(f.name);
+        return `<tr>
+          <td><b>${esc(f.name)}</b></td>
+          <td><span class="badge ${isJson ? "b-ok" : "b-blue"}">${isJson ? "JSON Backup" : "PostgreSQL .SQL"}</span></td>
+          <td>${fmtBytesHuman(f.size)}</td>
+          <td>${fmtDateObjDmy(new Date(f.lastModified))}</td>
+          <td class="row-actions">
+            ${isJson ? `<button type="button" class="btn btn-warn btn-sm" onclick="restoreFromCustomFolderFile('${esc(f.name.replace(/'/g, "\\'"))}')">♻️ Restore</button>` : ""}
+            <button type="button" class="btn btn-out btn-sm" onclick="downloadFromCustomFolderFile('${esc(f.name.replace(/'/g, "\\'"))}')">⬇️</button>
+          </td>
+        </tr>`;
+      }).join("");
+    } catch (e) {
+      if (!silent) toast("Folder Read Error: " + e.message);
+    }
+  };
+
+  window.downloadFromCustomFolderFile = async function(fileName) {
+    if (!activeDirHandle) return;
+    try {
+      const fh = await activeDirHandle.getFileHandle(fileName);
+      const f = await fh.getFile();
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(f);
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch (e) { toast("Download Error: " + e.message); }
+  };
+
+  window.restoreFromCustomFolderFile = async function(fileName) {
+    if (!activeDirHandle) return;
+    try {
+      const fh = await activeDirHandle.getFileHandle(fileName);
+      const f = await fh.getFile();
+      const parsed = JSON.parse(await f.text());
+      const data = parsed.data || parsed;
+      const tabs = Object.keys(data).filter(k => Array.isArray(data[k]));
+      if (!tabs.length) return toast("Valid ERP JSON backup format nahi mila.");
+      const ok = await showCenterConfirm(
+        `Custom folder file "${fileName}" me ${tabs.length} tables mile hain.\nKya aap current school (${DB.school_id}) database ko is backup se restore karna chahte hain?`,
+        "Restore from Custom PC Folder"
+      );
+      if (!ok) return;
+      toast("Restoring backup to Cloud Sheets DB...");
+      const res = await apiPost({ action: "restore_backup", school_id: DB.school_id, data, keep_profile: false });
+      if (res.success) {
+        showCenterMessage({ type: "success", title: "Restore Complete!", message: `Restored ${res.restored_tabs} tables (${res.restored_rows} rows) from ${fileName}.` });
+        await loadAllData();
+      } else toast(res.error);
+    } catch (e) { toast("Restore Error: " + e.message); }
+  };
+
+  // ==================== LOCAL PC POSTGRESQL EXPORT & BRIDGE ====================
+  window.downloadPostgresSqlDump = function() {
+    if (!DB.school_id) return toast("Pehle school login karein.");
+    const snap = collectLocalSnapshot();
+    const sql = buildPostgresSqlDump(snap);
+    const fname = `ERP_PostgreSQL_${schoolKey()}_${stampForFile()}.sql`;
+    const blob = new Blob([sql], { type: "application/sql;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = fname;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    const kb = Math.max(1, Math.round(blob.size / 1024));
+    $("pgStatusBox").innerHTML = `✅ Exported PostgreSQL dump: <b>${esc(fname)}</b> (~${kb} KB · ${fmtDateObjDmy(new Date())})`;
+    toast(`🐘 PostgreSQL SQL Dump downloaded: ${fname}`);
+  };
+
+  window.testLocalPgBridge = async function() {
+    savePgConfig();
+    const cfg = getPgCfg();
+    $("pgStatusBox").textContent = "Testing Local PostgreSQL Bridge at " + cfg.bridgeUrl + "...";
+    try {
+      const r = await fetch(cfg.bridgeUrl + "/health", { method: "GET" });
+      const j = await r.json();
+      if (j.ok) {
+        $("pgBridgeStatusPill").className = "badge b-ok";
+        $("pgBridgeStatusPill").textContent = "Bridge ONLINE (PG Connected)";
+        $("pgStatusBox").innerHTML = `✅ <b>PostgreSQL Bridge ONLINE!</b> DB: <b>${esc(j.database || cfg.dbname)}</b> · Host: <b>${esc(j.host || cfg.host)}:${esc(j.port || cfg.port)}</b>`;
+      } else throw new Error(j.error || "Not ready");
+    } catch (e) {
+      $("pgBridgeStatusPill").className = "badge b-bad";
+      $("pgBridgeStatusPill").textContent = "Bridge Offline";
+      $("pgStatusBox").innerHTML = `⚠️ Local Bridge offline hai (<code>${esc(cfg.bridgeUrl)}</code>). <b>🐍 Download erp_postgres_bridge.py</b> karke PC par run karein, ya direct <b>🐘 Export PostgreSQL Dump (.sql)</b> use karein.`;
+    }
+  };
+
+  window.saveLiveToLocalPostgres = async function() {
+    savePgConfig();
+    const cfg = getPgCfg();
+    const snap = collectLocalSnapshot();
+    $("pgStatusBox").textContent = "Saving live school data to Local PostgreSQL...";
+    try {
+      const r = await fetch(cfg.bridgeUrl + "/save", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pg: cfg, snapshot: snap })
+      });
+      const j = await r.json();
+      if (j.success) {
+        $("pgBridgeStatusPill").className = "badge b-ok";
+        $("pgBridgeStatusPill").textContent = "Bridge ONLINE";
+        $("pgStatusBox").innerHTML = `✅ <b>Saved to Local PostgreSQL!</b> Tables: <b>${j.tables}</b> · Rows: <b>${j.rows}</b> · Time: <b>${fmtDateObjDmy(new Date())}</b>`;
+        toast(`✅ PostgreSQL saved: ${j.tables} tables (${j.rows} rows)!`);
+      } else toast("PostgreSQL Save Error: " + (j.error || "Unknown"));
+    } catch (e) {
+      toast("Local PostgreSQL Bridge nahi chal raha. '🐍 Download erp_postgres_bridge.py' run karein ya '.sql' Export use karein.");
+    }
+  };
+
+  window.restoreLiveFromLocalPostgres = async function() {
+    savePgConfig();
+    const cfg = getPgCfg();
+    try {
+      const r = await fetch(`${cfg.bridgeUrl}/restore?school_id=${encodeURIComponent(schoolKey())}`);
+      const j = await r.json();
+      if (!j.success || !j.data) return toast("PostgreSQL Restore Error: " + (j.error || "No backup found"));
+      const tabs = Object.keys(j.data).filter(k => Array.isArray(j.data[k]));
+      if (!tabs.length) return toast("Local PostgreSQL me is school ka koi backup data nahi mila.");
+      const ok = await showCenterConfirm(`Local PostgreSQL se ${tabs.length} tables restore karein?`, "Restore from Local PostgreSQL");
+      if (!ok) return;
+      const res = await apiPost({ action: "restore_backup", school_id: DB.school_id, data: j.data, keep_profile: false });
+      if (res.success) {
+        showCenterMessage({ type: "success", title: "Restored from PostgreSQL!", message: `Restored ${res.restored_tabs} tables (${res.restored_rows} rows).` });
+        await loadAllData();
+      } else toast(res.error);
+    } catch (e) {
+      toast("Local PostgreSQL Bridge reachable nahi hai: " + e.message);
+    }
+  };
+
+  window.downloadPgBridgeScript = function() {
+    const cfg = getPgCfg();
+    const py = [
+      "# Soumya Smart School ERP — Local PC PostgreSQL Bridge Server",
+      "# Run: pip install flask flask-cors psycopg2-binary && python erp_postgres_bridge.py",
+      "import json, os",
+      "from flask import Flask, request, jsonify",
+      "from flask_cors import CORS",
+      "import psycopg2",
+      "",
+      "app = Flask(__name__)",
+      "CORS(app)",
+      "",
+      `DEFAULT_PG = {"host": "${cfg.host || "localhost"}", "port": "${cfg.port || "5432"}", "dbname": "${cfg.dbname || "school_erp"}", "user": "${cfg.user || "postgres"}", "password": os.environ.get("PGPASSWORD", "")}`,
+      "",
+      "def get_conn(pg=None):",
+      "    c = {**DEFAULT_PG, **(pg or {})}",
+      "    return psycopg2.connect(host=c['host'], port=c['port'], dbname=c['dbname'], user=c['user'], password=c.get('password') or os.environ.get('PGPASSWORD', ''))",
+      "",
+      "@app.route('/health')",
+      "def health():",
+      "    try:",
+      "        conn = get_conn(); conn.close()",
+      "        return jsonify(ok=True, host=DEFAULT_PG['host'], port=DEFAULT_PG['port'], database=DEFAULT_PG['dbname'])",
+      "    except Exception as e:",
+      "        return jsonify(ok=False, error=str(e)), 500",
+      "",
+      "@app.route('/save', methods=['POST'])",
+      "def save_snapshot():",
+      "    body = request.get_json(force=True)",
+      "    snap = body.get('snapshot', {})",
+      "    sid = str(snap.get('school_id', 'UNKNOWN')).upper()",
+      "    data = snap.get('data', {})",
+      "    conn = get_conn(body.get('pg'))",
+      "    cur = conn.cursor()",
+      "    cur.execute('''CREATE TABLE IF NOT EXISTS erp_school_snapshots (",
+      "        school_id VARCHAR(64) NOT NULL, tab_name VARCHAR(80) NOT NULL,",
+      "        row_index INTEGER NOT NULL, record_key VARCHAR(160),",
+      "        payload JSONB NOT NULL, synced_at TIMESTAMPTZ DEFAULT NOW(),",
+      "        PRIMARY KEY (school_id, tab_name, row_index))''')",
+      "    total_rows = 0",
+      "    for tab, rows in data.items():",
+      "        cur.execute('DELETE FROM erp_school_snapshots WHERE school_id=%s AND tab_name=%s', (sid, tab))",
+      "        for idx, row in enumerate(rows or []):",
+      "            rkey = str((row or {}).get('Admission No') or (row or {}).get('Receipt No') or (idx + 1))[:155]",
+      "            cur.execute('INSERT INTO erp_school_snapshots (school_id, tab_name, row_index, record_key, payload) VALUES (%s,%s,%s,%s,%s::jsonb)',",
+      "                        (sid, tab, idx + 1, rkey, json.dumps(row)))",
+      "            total_rows += 1",
+      "    conn.commit(); cur.close(); conn.close()",
+      "    return jsonify(success=True, tables=len(data), rows=total_rows)",
+      "",
+      "@app.route('/restore')",
+      "def restore_snapshot():",
+      "    sid = str(request.args.get('school_id', '')).upper()",
+      "    conn = get_conn(); cur = conn.cursor()",
+      "    cur.execute('SELECT tab_name, payload FROM erp_school_snapshots WHERE school_id=%s ORDER BY tab_name, row_index', (sid,))",
+      "    out = {}",
+      "    for tab, payload in cur.fetchall():",
+      "        out.setdefault(tab, []).append(payload)",
+      "    cur.close(); conn.close()",
+      "    return jsonify(success=True, school_id=sid, data=out)",
+      "",
+      "if __name__ == '__main__':",
+      "    print('Soumya School ERP PostgreSQL Bridge running on http://localhost:5055')",
+      "    app.run(host='127.0.0.1', port=5055)"
+    ].join("\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([py], { type: "text/x-python" }));
+    a.download = "erp_postgres_bridge.py";
+    a.click();
+    toast("🐍 Downloaded erp_postgres_bridge.py — set PGPASSWORD & run on local PC!");
+  };
+
+  window.downloadPgRestoreBat = function() {
+    savePgConfig();
+    const c = getPgCfg();
+    const bat = [
+      "@echo off",
+      "echo Soumya Smart School ERP - Restore SQL Dump to Local PostgreSQL",
+      `set PGHOST=${c.host || "localhost"}`,
+      `set PGPORT=${c.port || "5432"}`,
+      `set PGDATABASE=${c.dbname || "school_erp"}`,
+      `set PGUSER=${c.user || "postgres"}`,
+      "set /p SQLFILE=Drag & drop ERP_PostgreSQL_*.sql file here and press Enter: ",
+      "psql -v ON_ERROR_STOP=1 -f %SQLFILE%",
+      "pause"
+    ].join("\r\n");
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([bat], { type: "text/plain" }));
+    a.download = "restore_postgres.bat";
+    a.click();
+    toast("⚙️ Downloaded restore_postgres.bat!");
+  };
+
+  // ==================== GLOBAL DISPLAY DATE NORMALIZER (DD/MM/YYYY) ====================
+  function normalizeTableDatesToDmy() {
+    document.querySelectorAll("table tbody td").forEach(td => {
+      if (td.children.length > 0) return;
+      const raw = (td.textContent || "").trim();
+      if (/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?Z?)?$/.test(raw)) {
+        td.textContent = fmtDmy(raw);
+      } else if (/^\d{2}-\d{2}-\d{4}$/.test(raw)) {
+        td.textContent = raw.replace(/-/g, "/");
+      }
+    });
+  }
+  window.normalizeTableDatesToDmy = normalizeTableDatesToDmy;
+  setInterval(normalizeTableDatesToDmy, 1100);
 })();
 </script>
 </body>
