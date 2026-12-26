@@ -5921,7 +5921,13 @@ body.dark-blue-theme .v3-footer-bar{background:#0f172a!important;color:#94a3b8!i
         <div class="card" id="pgCustomFolderCard" style="border-left:5px solid #0284c7">
           <h3>
             <span>📂 4. Customize PC / OneDrive Folder — Single-File Auto-Sync &amp; Restore</span>
-            <span id="cfStatusPill" class="badge b-warn">No Folder Selected</span>
+            <span style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;cursor:pointer;margin:0">
+                <input type="checkbox" id="cfEnabledChk" checked onchange="toggleCustomFolderEnabled()" style="width:auto">
+                <span id="cfEnabledLbl">Enabled</span>
+              </label>
+              <span id="cfStatusPill" class="badge b-warn">No Folder Selected</span>
+            </span>
           </h3>
           <p style="font-size:12px;color:var(--muted);margin:0 0 10px">
             Apne PC ka custom folder (e.g. <code>D:\SchoolERP_Backups</code>) <b>ya OneDrive synced folder</b> (e.g. <code>OneDrive\SchoolERP_Backups</code>) chunein. System <b>sirf 1 hi live file</b> (<code>ERP_Live_Backup_SCH-....json</code> + <code>.sql</code>) ko in-place update karega — koi duplicate files nahi banegi! Jo bhi data <b>Add / Update / Delete</b> hoga, sirf wahi delta track hoke auto-sync ho jayega.
@@ -5943,7 +5949,9 @@ body.dark-blue-theme .v3-footer-bar{background:#0f172a!important;color:#94a3b8!i
           <div class="row-actions" style="margin-bottom:10px">
             <button type="button" class="btn" onclick="pickCustomBackupFolder()">📁 Choose Custom PC Folder</button>
             <button type="button" class="btn btn-ok" onclick="saveAllToCustomFolder(false)">⚡ Sync Updated Data (Single File)</button>
-            <button type="button" class="btn btn-out" onclick="refreshCustomFolderFiles()">🔄 Refresh Folder Files</button>
+            <button type="button" class="btn btn-out" onclick="refreshCustomFolderFiles()">🔄 Refresh</button>
+            <button type="button" class="btn btn-out" id="btnCfToggleList" onclick="toggleCustomFolderList()">🙈 Hide Files</button>
+            <button type="button" class="btn btn-warn btn-sm" onclick="cleanOldDuplicateBackupFiles()">🧹 Clean Old Duplicates</button>
             <button type="button" class="btn btn-bad btn-sm" onclick="clearCustomBackupFolder()">✕ Forget Folder</button>
             <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-left:auto;cursor:pointer">
               <input type="checkbox" id="cfAutoDaily" checked onchange="saveCustomFolderMeta()" style="width:auto">
@@ -5951,7 +5959,7 @@ body.dark-blue-theme .v3-footer-bar{background:#0f172a!important;color:#94a3b8!i
             </label>
           </div>
           <div id="cfDeltaStatusBox" class="info-box" style="margin:0 0 10px;font-size:12px">Single-File Live Sync Ready — sirf 1 live <code>.json</code> aur 1 <code>.sql</code> file update hogi.</div>
-          <div class="table-wrap">
+          <div class="table-wrap" id="cfFilesWrap">
             <table data-no-excel="true">
               <thead><tr><th>Backup File Name</th><th>Type</th><th>Size</th><th>Date (DD/MM/YYYY)</th><th>Actions</th></tr></thead>
               <tbody id="cfFilesRows"><tr><td colspan="5" style="text-align:center;color:#64748b">Select a custom PC folder above to view saved backup files.</td></tr></tbody>
@@ -6449,7 +6457,8 @@ body.dark-blue-theme .v3-footer-bar{background:#0f172a!important;color:#94a3b8!i
               <input id="mobAdminPortalUrl" readonly style="margin-bottom:8px;font-weight:700">
               <div id="mobAdmQrHost" style="text-align:center;margin:10px 0"></div>
               <div class="row-actions">
-                <button class="btn btn-ok btn-sm" onclick="copyTextVal('mobAdminPortalUrl')">📋 Copy Admin App Link</button>
+                <button class="btn btn-ok btn-sm" onclick="copyTextVal('mobAdminPortalUrl')">📋 Copy Full ERP Link</button>
+                <a class="btn btn-sm" href="./admin-app.html" target="_blank" style="background:#0284c7;color:#fff;text-decoration:none">📱 Open Dedicated Admin Mobile App (Android &amp; iOS)</a>
                 <button class="btn btn-out btn-sm" onclick="printQrPoster('admin')">🖨️ Print Staff QR</button>
                 <button class="btn btn-sm" id="btnInstallAppHub" onclick="triggerPwaInstall()" style="background:#0f172a;color:#fde047;border:1px solid #facc15">📲 Install App Icon Now</button>
               </div>
@@ -7228,12 +7237,15 @@ function applyLicenseUI(){
       "tab-store-pos","tab-store-inventory","tab-store-sales","tab-store-register",
       "tab-trans-vehicles","tab-trans-assign","tab-trans-expenses",
       "tab-msg-whatsapp","tab-msg-fast2sms","tab-msg-msg91","tab-msg-settings",
-      "xc-setup","xc-prepare","xc-marks","xc-reportcard","xc-fillup","xc-expenses"
+      "xc-setup","xc-prepare","xc-marks","xc-reportcard","xc-fillup","xc-expenses",
+      "tab-ps-camera","tab-ps-bulk","tab-ps-gallery",
+      "pgCustomFolderCard","pgLocalDbCard"
     ];
     knownSubtabs.forEach(id=>{
       if(!subs.includes(id)){
         if(id.startsWith("xc-"))hideRules.push(`[data-xview="${id.slice(3)}"]{display:none!important}`);
-        else hideRules.push(`button[onclick*="'${id}'"]{display:none!important}`);
+        else if(id==="pgCustomFolderCard"||id==="pgLocalDbCard")hideRules.push(`#${id}{display:none!important}`);
+        else hideRules.push(`button[onclick*="'${id}'"],#${id}{display:none!important}`);
       }
     });
   }
@@ -16012,9 +16024,80 @@ window.addEventListener("DOMContentLoaded",()=>{
     const meta = {
       ...getCfMeta(),
       pathLabel: $("cfPathLabel")?.value.trim() || "",
-      autoDaily: Boolean($("cfAutoDaily")?.checked)
+      autoDaily: Boolean($("cfAutoDaily")?.checked),
+      enabled: $("cfEnabledChk") ? Boolean($("cfEnabledChk").checked) : true
     };
     localStorage.setItem(cfMetaKey(), JSON.stringify(meta));
+  };
+
+  window.toggleCustomFolderEnabled = function() {
+    const on = Boolean($("cfEnabledChk")?.checked);
+    saveCustomFolderMeta();
+    if ($("cfEnabledLbl")) $("cfEnabledLbl").textContent = on ? "Enabled" : "Disabled";
+    if ($("cfStatusPill")) {
+      if (!activeDirHandle) {
+        $("cfStatusPill").className = "badge b-warn";
+        $("cfStatusPill").textContent = "No Folder Selected";
+      } else if (!on) {
+        $("cfStatusPill").className = "badge b-bad";
+        $("cfStatusPill").textContent = "Paused / Disabled";
+      } else {
+        $("cfStatusPill").className = "badge b-ok";
+        $("cfStatusPill").textContent = "Auto-Sync ON: " + activeDirHandle.name;
+      }
+    }
+    toast(on ? "✅ Custom PC Folder Auto-Sync Enabled!" : "⏸️ Custom PC Folder Auto-Sync Disabled / Paused.");
+  };
+
+  window.toggleCustomFolderList = function(forceHidden) {
+    const wrap = $("cfFilesWrap");
+    const btn = $("btnCfToggleList");
+    if (!wrap) return;
+    const hide = typeof forceHidden === "boolean" ? forceHidden : !wrap.classList.contains("hidden");
+    wrap.classList.toggle("hidden", hide);
+    const meta = { ...getCfMeta(), listHidden: hide };
+    localStorage.setItem(cfMetaKey(), JSON.stringify(meta));
+    if (btn) {
+      const cnt = $("cfFilesRows")?.querySelectorAll("tr[data-cf-file]").length || 0;
+      btn.textContent = hide ? `📂 Show Files (${cnt})` : `🙈 Hide Files (${cnt})`;
+    }
+  };
+
+  window.deleteCustomFolderFile = async function(fileName) {
+    if (!activeDirHandle) return;
+    const ok = await showCenterConfirm(`Folder "${activeDirHandle.name}" se file "${fileName}" permanently delete karein?`, "Delete Backup File");
+    if (!ok) return;
+    try {
+      const perm = await ensureDirPermission(activeDirHandle, "readwrite");
+      if (!perm) return toast("Delete permission allow nahi hui.");
+      await activeDirHandle.removeEntry(fileName);
+      await refreshCustomFolderFiles(true);
+      toast(`🗑 Deleted: ${fileName}`);
+    } catch (e) { toast("Delete Error: " + e.message); }
+  };
+
+  window.cleanOldDuplicateBackupFiles = async function() {
+    if (!activeDirHandle) return toast("Pehle custom folder select karein.");
+    try {
+      const perm = await ensureDirPermission(activeDirHandle, "readwrite");
+      if (!perm) return toast("Write permission allow nahi hui.");
+      const keep = new Set([liveJsonName().toLowerCase(), liveSqlName().toLowerCase()]);
+      const toDel = [];
+      for await (const [name, handle] of activeDirHandle.entries()) {
+        if (handle.kind !== "file") continue;
+        if (/.(json|sql)$/i.test(name) && /^ERP_/i.test(name) && !keep.has(name.toLowerCase())) {
+          toDel.push(name);
+        }
+      }
+      if (!toDel.length) return toast("✅ Koi old duplicate backup file nahi mili! Folder pehle se clean hai.");
+      const ok = await showCenterConfirm(`${toDel.length} old duplicate backup file(s) delete karein?\n\nLive files (${liveJsonName()} & ${liveSqlName()}) safe rahengi.`, "Clean Old Duplicate Files");
+      if (!ok) return;
+      for (const nm of toDel) {
+        try { await activeDirHandle.removeEntry(nm); } catch (_) {}
+      }
+      await refreshCustomFolderFiles(true);
+      showCenterMessage({ type: "success", title: "Folder Cleaned!", message: `Deleted ${toDel.length} old duplicate backup file(s). Live single files safe hain.` });
+    } catch (e) { toast("Clean Error: " + e.message); }
   };
 
   const liveJsonName = () => `ERP_Live_Backup_${schoolKey()}.json`;
@@ -16113,6 +16196,9 @@ window.addEventListener("DOMContentLoaded",()=>{
     if ($("cfPathLabel")) $("cfPathLabel").value = meta.pathLabel || "";
     if ($("cfLastSaved")) $("cfLastSaved").value = meta.lastSaved || "Never";
     if ($("cfAutoDaily")) $("cfAutoDaily").checked = meta.autoDaily !== false;
+    if ($("cfEnabledChk")) $("cfEnabledChk").checked = meta.enabled !== false;
+    if ($("cfEnabledLbl")) $("cfEnabledLbl").textContent = meta.enabled !== false ? "Enabled" : "Disabled";
+    if ($("cfFilesWrap")) $("cfFilesWrap").classList.toggle("hidden", Boolean(meta.listHidden));
     if ($("cfDeltaStatusBox") && meta.lastDeltaSummary) {
       $("cfDeltaStatusBox").innerHTML = meta.lastDeltaSummary;
     }
@@ -16277,7 +16363,7 @@ window.addEventListener("DOMContentLoaded",()=>{
 
   window.scheduleCustomFolderAutoSync = function() {
     const meta = getCfMeta();
-    if (meta.autoDaily === false) return;
+    if (meta.autoDaily === false || meta.enabled === false) return;
     clearTimeout(autoSyncTimer);
     autoSyncTimer = setTimeout(() => {
       window.saveAllToCustomFolder(true);
@@ -16318,17 +16404,24 @@ window.addEventListener("DOMContentLoaded",()=>{
       }
       tbody.innerHTML = files.map(f => {
         const isJson = /\.json$/i.test(f.name);
-        return `<tr>
-          <td><b>${esc(f.name)}</b></td>
+        const isLive = f.name.toLowerCase() === liveJsonName().toLowerCase() || f.name.toLowerCase() === liveSqlName().toLowerCase();
+        const safeName = esc(f.name.replace(/'/g, "\\'"));
+        return `<tr data-cf-file="1">
+          <td><b>${esc(f.name)}</b> ${isLive ? '<span class="badge b-ok" style="font-size:10px">LIVE</span>' : '<span class="badge b-warn" style="font-size:10px">OLD</span>'}</td>
           <td><span class="badge ${isJson ? "b-ok" : "b-blue"}">${isJson ? "JSON Backup" : "PostgreSQL .SQL"}</span></td>
           <td>${fmtBytesHuman(f.size)}</td>
           <td>${fmtDateObjDmy(new Date(f.lastModified))}</td>
           <td class="row-actions">
-            ${isJson ? `<button type="button" class="btn btn-warn btn-sm" onclick="restoreFromCustomFolderFile('${esc(f.name.replace(/'/g, "\\'"))}')">♻️ Restore</button>` : ""}
-            <button type="button" class="btn btn-out btn-sm" onclick="downloadFromCustomFolderFile('${esc(f.name.replace(/'/g, "\\'"))}')">⬇️</button>
+            ${isJson ? `<button type="button" class="btn btn-warn btn-sm" onclick="restoreFromCustomFolderFile('${safeName}')">♻️ Restore</button>` : ""}
+            <button type="button" class="btn btn-out btn-sm" title="Download" onclick="downloadFromCustomFolderFile('${safeName}')">⬇️</button>
+            <button type="button" class="btn btn-bad btn-sm" title="Delete File" onclick="deleteCustomFolderFile('${safeName}')">🗑</button>
           </td>
         </tr>`;
       }).join("");
+      if ($("btnCfToggleList")) {
+        const hiddenNow = $("cfFilesWrap")?.classList.contains("hidden");
+        $("btnCfToggleList").textContent = hiddenNow ? `📂 Show Files (${files.length})` : `🙈 Hide Files (${files.length})`;
+      }
     } catch (e) {
       if (!silent) toast("Folder Read Error: " + e.message);
     }
