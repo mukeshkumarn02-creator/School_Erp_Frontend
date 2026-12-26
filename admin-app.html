@@ -11,100 +11,150 @@
 <link rel="manifest" href="./admin-manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
-<title>School ERP — Admin Mobile App</title>
+<title>School ERP — Teacher &amp; Admin App</title>
 <style>
 :root{
-  --bg:#f1f5f9;--card:#ffffff;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;
-  --navy:#132c47;--blue:#1d4ed8;--ok:#059669;--warn:#d97706;--bad:#dc2626;
-  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
+  --bg:#f1f5f9;--card:#ffffff;--text:#0f172a;--muted:#64748b;--line:#cbd5e1;
+  --pri:#1d4ed8;--pri-dark:#132c47;--ok:#059669;--warn:#d97706;--bad:#dc2626;
+  --safe-top:env(safe-area-inset-top,0px);--safe-bot:env(safe-area-inset-bottom,0px);
 }
 body.dark{
-  --bg:#0b1220;--card:#141e30;--text:#f1f5f9;--muted:#94a3b8;--line:#26344a;
+  --bg:#0b1120;--card:#151f32;--text:#f1f5f9;--muted:#94a3b8;--line:#293952;
+  --pri:#3b82f6;--pri-dark:#0f172a;
 }
-*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
-html,body{margin:0;padding:0;background:var(--bg);color:var(--text);min-height:100vh}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:14px;overscroll-behavior-y:contain}
 .hidden{display:none!important}
-.shell{max-width:520px;margin:0 auto;min-height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative;box-shadow:0 0 40px rgba(0,0,0,.18)}
-
-/* LOGIN VIEW */
-.login-wrap{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:24px 18px;background:radial-gradient(circle at 20% 10%,#1e3a8a,#0f172a 70%)}
-.login-card{background:#fff;color:#0f172a;border-radius:20px;padding:24px 20px;box-shadow:0 24px 50px rgba(0,0,0,.45)}
-.login-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
-.login-head img{width:50px;height:50px;border-radius:12px}
-.login-head h1{margin:0;font-size:19px;color:#132c47}
-.login-head small{color:#64748b;font-weight:600;font-size:12px}
-label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 4px}
-input,select,textarea{width:100%;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--text);font-size:14px;outline:none}
-.login-card input{background:#f8fafc;color:#0f172a;border-color:#cbd5e1}
-input:focus,select:focus,textarea:focus{border-color:#2563eb}
-.btn{border:0;border-radius:11px;padding:11px 14px;font-weight:800;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:.15s}
-.btn:active{transform:scale(.97)}
-.btn-primary{background:linear-gradient(135deg,#132c47,#1e3a8a);color:#fff}
+.shell{max-width:540px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg)}
+input,select,textarea{
+  width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);
+  background:var(--card);color:var(--text);font-size:14px;font-family:inherit;outline:none;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--pri)}
+label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin:8px 0 4px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.btn{
+  border:0;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:800;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;
+}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn-primary{background:linear-gradient(135deg,#1e3a8a,#2563eb);color:#fff}
 .btn-ok{background:#059669;color:#fff}
 .btn-bad{background:#dc2626;color:#fff}
 .btn-warn{background:#d97706;color:#fff}
+.btn-purple{background:#7c3aed;color:#fff}
 .btn-out{background:var(--card);color:var(--text);border:1.5px solid var(--line)}
-.btn-sm{padding:7px 11px;font-size:12px;border-radius:8px}
+.btn-sm{padding:6px 10px;font-size:12px;border-radius:8px}
 
-/* APP HEADER */
-.app-hdr{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;padding:calc(12px + var(--safe-t)) 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 4px 16px rgba(0,0,0,.22)}
-.hdr-left{display:flex;align-items:center;gap:10px;min-width:0}
-.hdr-logo{width:38px;height:38px;border-radius:10px;background:#fff;object-fit:contain;flex-shrink:0;padding:2px}
+/* LOGIN */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#0f172a 0%,#1e3a8a 100%)}
+.login-card{width:100%;max-width:400px;background:var(--card);border-radius:20px;padding:24px 22px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.login-head{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.login-head img{width:52px;height:52px;border-radius:14px}
+.login-head h1{margin:0;font-size:18px;font-weight:900}
+.login-head small{color:var(--muted);font-weight:600;font-size:12px}
+
+/* TOP HEADER */
+.app-hdr{
+  position:sticky;top:0;z-index:50;
+  background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;
+  padding:calc(10px + var(--safe-top)) 12px 10px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  box-shadow:0 4px 14px rgba(2,6,23,.25);
+}
+.hdr-left{display:flex;align-items:center;gap:9px;min-width:0}
+.hdr-logo{width:36px;height:36px;border-radius:10px;background:#fff;padding:2px;object-fit:contain;flex-shrink:0}
 .hdr-title{min-width:0}
-.hdr-title b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hdr-title small{display:block;font-size:11px;color:#bae6fd;font-weight:600}
-.hdr-actions{display:flex;gap:6px;flex-shrink:0}
-.ico-btn{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:9px;width:36px;height:36px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.hdr-title b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-title small{display:block;font-size:10.5px;color:#93c5fd}
+.hdr-actions{display:flex;gap:5px;flex-shrink:0}
+.ico-btn{position:relative;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:9px;padding:6px 9px;font-size:13px;font-weight:700;cursor:pointer}
+.hdr-badge{position:absolute;top:-5px;right:-5px;background:#dc2626;color:#fff;font-size:9.5px;font-weight:900;border-radius:99px;padding:1px 5px;min-width:16px;text-align:center}
 
-/* BODY & CARDS */
-.app-body{flex:1;padding:12px 12px calc(78px + var(--safe-b))}
-.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:11px;box-shadow:0 2px 8px rgba(15,23,42,.05)}
-.card h3{margin:0 0 8px;font-size:14.5px;display:flex;align-items:center;justify-content:space-between;gap:8px}
-.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:11px}
-.kpi{border-radius:14px;padding:12px 13px;color:#fff;display:flex;flex-direction:column;gap:3px;box-shadow:0 4px 12px rgba(0,0,0,.12)}
-.kpi small{font-size:11px;opacity:.9;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
-.kpi strong{font-size:21px;font-weight:800}
-.kpi em{font-style:normal;font-size:11px;opacity:.88}
-.k-blue{background:linear-gradient(135deg,#1d4ed8,#0284c7)}
-.k-green{background:linear-gradient(135deg,#047857,#10b981)}
-.k-amber{background:linear-gradient(135deg,#b45309,#f59e0b)}
-.k-red{background:linear-gradient(135deg,#be123c,#ef4444)}
+/* CONTENT */
+.app-body{flex:1;padding:12px 12px calc(78px + var(--safe-bot))}
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;box-shadow:0 2px 8px rgba(15,23,42,.04)}
+.kpi small{display:block;font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase}
+.kpi strong{display:block;font-size:18.5px;font-weight:900;margin-top:3px}
+.kpi em{display:block;font-style:normal;font-size:10.5px;color:var(--muted);margin-top:2px}
+.kpi.k-blue strong{color:#2563eb}.kpi.k-green strong{color:#059669}.kpi.k-amber strong{color:#d97706}.kpi.k-red strong{color:#dc2626}
 
-.quick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.q-tile{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 6px;text-align:center;color:var(--text);font-size:11.5px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px}
-.q-tile span{font-size:22px}
-
-.list-item{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
-.list-item:last-child{border-bottom:none;padding-bottom:0}
-.stu-av{width:46px;height:56px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:var(--muted)}
-.stu-av img{width:100%;height:100%;object-fit:cover}
-.item-mid{flex:1;min-width:0}
-.item-mid b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item-mid small{display:block;font-size:11.5px;color:var(--muted);line-height:1.35}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:6px}
 .badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:800}
 .b-ok{background:#dcfce7;color:#166534}.b-warn{background:#fef3c7;color:#92400e}.b-bad{background:#fee2e2;color:#991b1b}.b-blue{background:#dbeafe;color:#1e40af}
-.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
 
-.appr-card{border:1px solid var(--line);border-left:4px solid #d97706;border-radius:12px;padding:11px;margin-bottom:9px;background:var(--card)}
-.appr-card b{display:block;font-size:13.5px;margin-bottom:2px}
-.appr-card small{display:block;color:var(--muted);font-size:11.5px;margin-bottom:7px}
+.sub-pills{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;margin-bottom:10px}
+.sub-pill{
+  flex:1;white-space:nowrap;border:1.5px solid var(--line);background:var(--card);color:var(--muted);
+  padding:8px 10px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;text-align:center;
+}
+.sub-pill.active{background:var(--pri);color:#fff;border-color:var(--pri)}
 
-/* BOTTOM NAVIGATION */
-.bot-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:30;width:min(520px,100%);background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(6px + var(--safe-b));box-shadow:0 -4px 18px rgba(0,0,0,.09)}
-.bot-nav button{background:none;border:0;color:var(--muted);font-size:10.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;cursor:pointer;position:relative}
-.bot-nav button .ico{font-size:20px;line-height:1}
-.bot-nav button.active{color:#1d4ed8}
-body.dark .bot-nav button.active{color:#60a5fa}
-.nav-dot{position:absolute;top:0;right:14%;background:#dc2626;color:#fff;font-size:9.5px;font-weight:800;border-radius:99px;padding:1px 5px;min-width:16px}
+.list-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.list-item:last-child{border-bottom:0;padding-bottom:2px}
+.stu-av{width:38px;height:38px;border-radius:50%;background:#dbeafe;color:#1e3a8a;font-weight:900;display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;font-size:13px}
+.stu-av img{width:100%;height:100%;object-fit:cover}
+.item-mid{flex:1;min-width:0}
+.item-mid b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-mid small{display:block;font-size:11px;color:var(--muted);line-height:1.35}
+
+.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.q-tile{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 4px;text-align:center;cursor:pointer;font-size:11px;font-weight:700;color:var(--text)}
+.q-tile span{display:block;font-size:19px;margin-bottom:3px}
+
+.appr-card{border:1px solid var(--line);border-radius:12px;padding:11px;margin-bottom:9px;background:var(--bg)}
+.appr-card b{font-size:13px;display:block}
+.appr-card small{color:var(--muted);font-size:11.5px;display:block;margin:3px 0 8px}
+.row{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+
+/* STUDENT PICKER BOX */
+.pick-results{max-height:190px;overflow-y:auto;border:1px solid var(--line);border-radius:10px;margin-top:6px;background:var(--bg)}
+.pick-row{padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pick-row:last-child{border-bottom:0}
+.pick-row:active,.pick-row.sel{background:#dbeafe;color:#0f172a}
+body.dark .pick-row.sel{background:#1e3a8a;color:#fff}
+.sel-banner{margin-top:8px;padding:9px 11px;border-radius:10px;background:rgba(37,99,235,.1);border:1.5px solid var(--pri);font-size:12px}
+
+/* STORE POS GRID & CART */
+.pos-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-height:250px;overflow-y:auto;margin-top:8px;padding-right:2px}
+.pos-item{border:1.5px solid var(--line);border-radius:11px;padding:9px;background:var(--bg);cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:4px}
+.pos-item:active{border-color:var(--pri);transform:scale(.98)}
+.pos-item.out{opacity:.48}
+.pos-item b{font-size:12.5px;line-height:1.25}
+.pos-meta{display:flex;justify-content:space-between;align-items:center;font-size:11px;margin-top:2px}
+.mode-pills{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}
+.mode-pill{border:1.5px solid var(--line);background:var(--bg);color:var(--text);border-radius:9px;padding:8px 4px;font-size:11px;font-weight:800;text-align:center;cursor:pointer}
+.mode-pill.active{border-color:#059669;background:#dcfce7;color:#065f46}
+body.dark .mode-pill.active{background:#065f46;color:#ecfdf5;border-color:#34d399}
+.qty-btn{width:26px;height:26px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--text);font-weight:900;cursor:pointer}
+
+/* BOTTOM TAB BAR (6 TABS) */
+.bot-nav{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:540px;z-index:60;
+  background:var(--card);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(6,1fr);
+  padding:5px 2px calc(5px + var(--safe-bot));
+  box-shadow:0 -4px 16px rgba(2,6,23,.08);
+}
+.bot-nav button{
+  background:none;border:0;color:var(--muted);font-size:10px;font-weight:700;
+  display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 1px;cursor:pointer;position:relative;
+}
+.bot-nav button .ico{font-size:18px;line-height:1}
+.bot-nav button.active{color:var(--pri);font-weight:800}
 
 /* CENTERED POPUP MODAL */
 dialog.am-dlg{border:0;padding:0;background:transparent;max-width:none;max-height:none;width:100vw;height:100vh}
 dialog.am-dlg::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
 .am-wrap{width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:18px}
-.am-card{background:var(--card);color:var(--text);width:min(360px,94vw);border-radius:16px;padding:18px;box-shadow:0 22px 50px rgba(0,0,0,.4)}
+.am-card{background:var(--card);color:var(--text);width:min(380px,94vw);border-radius:16px;padding:18px;box-shadow:0 22px 50px rgba(0,0,0,.4)}
 .am-card h3{margin:0 0 6px;font-size:16px}
 .am-card p{margin:0 0 14px;font-size:13px;color:var(--muted);white-space:pre-line;line-height:1.45}
-.am-foot{display:flex;justify-content:flex-end;gap:8px}
+.am-foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
 </style>
 </head>
 <body>
@@ -115,17 +165,18 @@ dialog.am-dlg::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
       <div class="login-head">
         <img src="./icon-192.png" alt="ERP Admin">
         <div>
-          <h1>School ERP Admin App</h1>
-          <small>Android &amp; Apple iOS · Principal &amp; Staff</small>
+          <h1>Teacher &amp; Admin App</h1>
+          <small>Android &amp; Apple iOS · Fees, Cash, Canteen &amp; ERP</small>
         </div>
       </div>
+      <div id="qrLinkedBadge" class="hidden" style="margin-bottom:10px;padding:7px 10px;border-radius:8px;background:#dcfce7;color:#166534;font-size:11.5px;font-weight:800;border:1px solid #86efac"></div>
       <label>School ID *</label>
       <input id="lSchoolId" placeholder="e.g. SCH-2026-8843" autocapitalize="characters">
       <label>Username *</label>
       <input id="lUser" value="admin" autocapitalize="none">
       <label>Password *</label>
-      <input id="lPass" type="password" placeholder="Enter password">
-      <button class="btn btn-primary" id="btnLogin" style="width:100%;margin-top:14px;padding:13px" onclick="doAdminLogin()">🔐 LOGIN TO ADMIN APP</button>
+      <input id="lPass" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter')doAdminLogin()">
+      <button class="btn btn-primary" id="btnLogin" style="width:100%;margin-top:14px;padding:13px" onclick="doAdminLogin()">🔐 LOGIN TO MOBILE APP</button>
       <button class="btn btn-out" id="btnInstallLogin" style="width:100%;margin-top:9px" onclick="installAdminApp()">📲 Install App Icon (Android / iPhone)</button>
       <div style="text-align:center;margin-top:12px;font-size:11px;color:#64748b">
         Powered by <b style="color:#dc2626">SoumyaInfotech</b> &amp; <b style="color:#0284c7">stardot</b>
@@ -144,108 +195,478 @@ dialog.am-dlg::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
         </div>
       </div>
       <div class="hdr-actions">
+        <button class="ico-btn" id="hdrApprBtn" onclick="switchTab('approvals')" title="Pending Approvals">🛡️<span id="hdrApprDot" class="hdr-badge hidden">0</span></button>
         <button class="ico-btn" onclick="syncData(true)" title="Sync Now">🔄</button>
         <button class="ico-btn" onclick="toggleTheme()" id="btnTheme" title="Dark/Light">🌙</button>
       </div>
     </header>
 
     <main class="app-body">
-      <!-- TAB 1: DASHBOARD -->
+      <!-- ==================== TAB 1: HOME DASHBOARD ==================== -->
       <section id="tab-home">
         <div class="kpi-grid">
-          <div class="kpi k-blue"><small>Active Students</small><strong id="kStu">0</strong><em id="kStuSub">Session —</em></div>
-          <div class="kpi k-green"><small>Today Fees</small><strong id="kFee">₹0</strong><em id="kFeeSub">Cash &amp; Bank</em></div>
-          <div class="kpi k-amber"><small>Attendance Today</small><strong id="kAtt">—</strong><em id="kAttSub">0 marked</em></div>
-          <div class="kpi k-red"><small>Pending Approvals</small><strong id="kAppr">0</strong><em>Tap Approvals tab</em></div>
+          <div class="kpi k-blue" onclick="switchTab('students')"><small>Active Students</small><strong id="kStu">0</strong><em id="kStuSub">Session —</em></div>
+          <div class="kpi k-green" id="kpiCardFees" onclick="switchTab('fees')"><small>Today Fees</small><strong id="kFee">₹0</strong><em id="kFeeSub">0 receipts</em></div>
+          <div class="kpi k-amber" id="kpiCardCash" onclick="switchTab('cash')"><small>Cash in Hand</small><strong id="kCashHand">₹0</strong><em id="kBankSub">Bank: ₹0</em></div>
+          <div class="kpi k-red" id="kpiCardAppr" onclick="switchTab('approvals')"><small>Pending Approvals</small><strong id="kAppr">0</strong><em id="kAttSub">Att: —</em></div>
         </div>
 
         <div class="card">
-          <h3>⚡ Quick Actions</h3>
+          <h3><span>⚡ Quick Actions</span><span class="badge b-blue" id="todayDateLbl"></span></h3>
           <div class="quick-grid">
-            <button class="q-tile" onclick="switchTab('approvals')"><span>🛡️</span>Approvals</button>
-            <button class="q-tile" onclick="switchTab('students')"><span>🎓</span>Students</button>
-            <button class="q-tile" onclick="switchTab('fees')"><span>💳</span>Fees</button>
-            <button class="q-tile" onclick="openNoticeModal()"><span>📢</span>Send Notice</button>
+            <button class="q-tile" data-role-menu="fees" onclick="switchTab('fees');setFeeSub('collect')"><span>💳</span>Receive Fee</button>
+            <button class="q-tile" data-role-menu="cashbook" onclick="switchTab('cash');setCashSub('add')"><span>💸</span>Add Expense</button>
+            <button class="q-tile" data-role-menu="store" onclick="switchTab('store');setStoreSub('pos')"><span>🛒</span>Canteen POS</button>
+            <button class="q-tile" data-role-menu="store" onclick="switchTab('store');setStoreSub('stock')"><span>📦</span>Store Stock</button>
+            <button class="q-tile" data-role-menu="students" onclick="switchTab('students')"><span>🎓</span>Students</button>
+            <button class="q-tile" data-role-menu="approvals" onclick="switchTab('approvals')"><span>🛡️</span>Approvals</button>
+            <button class="q-tile" id="qTileNotice" onclick="openNoticeModal()"><span>📢</span>Send Notice</button>
             <button class="q-tile" onclick="installAdminApp()"><span>📲</span>Install App</button>
-            <a class="q-tile" href="./index.html" style="text-decoration:none"><span>🖥️</span>Full ERP</a>
           </div>
         </div>
 
-        <div class="card">
-          <h3>🧾 Recent Fee Receipts <small id="todayDateLbl" style="color:var(--muted)"></small></h3>
+        <div class="card" data-role-menu="fees">
+          <h3><span>💳 Latest Fee Collections</span><button class="btn btn-out btn-sm" onclick="switchTab('fees');setFeeSub('ledger')">View All</button></h3>
           <div id="homeRecentFees"></div>
+        </div>
+
+        <div class="card" data-role-menu="store">
+          <h3><span>🛒 Latest Canteen / Store Sales</span><button class="btn btn-out btn-sm" onclick="switchTab('store');setStoreSub('sales')">View All</button></h3>
+          <div id="homeRecentSales"></div>
         </div>
       </section>
 
-      <!-- TAB 2: APPROVALS -->
+      <!-- ==================== TAB 2: FEES RECEIVED & LEDGER ==================== -->
+      <section id="tab-fees" class="hidden">
+        <div class="sub-pills">
+          <button type="button" class="sub-pill active" id="fpill-collect" onclick="setFeeSub('collect')">➕ Receive Fee</button>
+          <button type="button" class="sub-pill" id="fpill-ledger" onclick="setFeeSub('ledger')">📒 Receipts &amp; Summary</button>
+        </div>
+
+        <!-- FEE SUB 1: RECEIVE FEE -->
+        <div id="fsub-collect">
+          <div class="card">
+            <h3><span>1. Find Student for Fee Collection</span></h3>
+            <div class="row2">
+              <div>
+                <label style="margin-top:0">Session</label>
+                <select id="fcSess" onchange="searchFeeStudents()"></select>
+              </div>
+              <div>
+                <label style="margin-top:0">Class</label>
+                <select id="fcCls" onchange="searchFeeStudents()"><option value="">All Classes</option></select>
+              </div>
+            </div>
+            <label>Search Roll No / Student Name / Admission No</label>
+            <input id="fcQuery" placeholder="Type Roll No, Name or Adm No..." oninput="searchFeeStudents()">
+            <div id="fcStuResults" class="pick-results"></div>
+
+            <div id="fcSelectedBox" class="sel-banner hidden">
+              <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">
+                <div>
+                  <b id="fcSelName" style="font-size:13.5px">—</b>
+                  <div id="fcSelMeta" style="font-size:11px;color:var(--muted)">—</div>
+                </div>
+                <button type="button" class="btn btn-out btn-sm" onclick="clearFeeStudent()">Change</button>
+              </div>
+              <div class="row3" style="margin-top:8px;text-align:center">
+                <div style="background:var(--card);padding:6px;border-radius:8px;border:1px solid var(--line)"><small style="font-size:10px;color:var(--muted);display:block">Allocated</small><b id="fcStatAlloc">₹0</b></div>
+                <div style="background:var(--card);padding:6px;border-radius:8px;border:1px solid var(--line)"><small style="font-size:10px;color:var(--muted);display:block">Paid</small><b id="fcStatPaid" style="color:#059669">₹0</b></div>
+                <div style="background:var(--card);padding:6px;border-radius:8px;border:1px solid var(--line)"><small style="font-size:10px;color:var(--muted);display:block">Pending Due</small><b id="fcStatDue" style="color:#dc2626">₹0</b></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" id="fcPaymentCard">
+            <h3><span>2. Fee Payment Entry</span></h3>
+            <div class="row2">
+              <div>
+                <label style="margin-top:0">Fee Head *</label>
+                <select id="fcHead" onchange="onFeeHeadPick()"></select>
+              </div>
+              <div>
+                <label style="margin-top:0">Date *</label>
+                <input type="date" id="fcDate">
+              </div>
+            </div>
+            <div class="row2">
+              <div>
+                <label>Amount Due (₹)</label>
+                <input type="number" id="fcDueAmt" min="0" placeholder="0" oninput="calcFeeNet()">
+              </div>
+              <div>
+                <label>Amount Receiving Now (₹) *</label>
+                <input type="number" id="fcPaidAmt" min="0" placeholder="Enter amount" oninput="calcFeeNet()">
+              </div>
+            </div>
+            <div style="margin-top:8px;display:flex;align-items:center;gap:8px">
+              <input type="checkbox" id="fcDiscChk" style="width:auto" onchange="toggleFeeDisc()">
+              <label for="fcDiscChk" style="margin:0;cursor:pointer;color:var(--text)">Apply Discount / Late Fine</label>
+            </div>
+            <div id="fcDiscRow" class="row2 hidden" style="margin-top:4px">
+              <div>
+                <label>Discount (₹)</label>
+                <input type="number" id="fcDiscAmt" min="0" value="0" oninput="calcFeeNet()">
+              </div>
+              <div>
+                <label>Late Fine (₹)</label>
+                <input type="number" id="fcFineAmt" min="0" value="0" oninput="calcFeeNet()">
+              </div>
+            </div>
+            <label>Payment Mode *</label>
+            <select id="fcMode">
+              <option value="Cash">💵 Cash</option>
+              <option value="PhonePe">🟣 PhonePe</option>
+              <option value="UPI">📲 UPI / QR</option>
+              <option value="Bank">🏦 Bank Transfer / NEFT</option>
+              <option value="Cheque">🧾 Cheque / DD</option>
+            </select>
+            <div id="fcNetHint" style="margin-top:9px;font-size:12px;font-weight:700;color:var(--muted)">Balance After Payment: ₹0</div>
+            <button type="button" class="btn btn-ok" id="btnSaveFee" style="width:100%;margin-top:12px;padding:12px" onclick="submitMobileFee()">✅ Receive &amp; Generate Receipt</button>
+          </div>
+        </div>
+
+        <!-- FEE SUB 2: LEDGER & SUMMARY -->
+        <div id="fsub-ledger" class="hidden">
+          <div class="kpi-grid">
+            <div class="kpi k-green"><small>Session Collected</small><strong id="fTotal">₹0</strong><em>Active receipts</em></div>
+            <div class="kpi k-red"><small>Pending Balance</small><strong id="fDue">₹0</strong><em>Session dues</em></div>
+            <div class="kpi k-blue"><small>Today Cash</small><strong id="fCash">₹0</strong><em>Cash counter</em></div>
+            <div class="kpi k-amber"><small>Today UPI / Bank</small><strong id="fBank">₹0</strong><em>Digital / Bank</em></div>
+          </div>
+          <div class="card">
+            <h3><span>Recent Fee Receipts</span></h3>
+            <div id="feesList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 3: CASH & EXPENDITURE ENTRY ==================== -->
+      <section id="tab-cash" class="hidden">
+        <div class="kpi-grid">
+          <div class="kpi k-green"><small>Closing Cash in Hand</small><strong id="cbCashHand">₹0</strong><em>Live cash</em></div>
+          <div class="kpi k-blue"><small>Closing Bank / UPI</small><strong id="cbCashBank">₹0</strong><em>Live bank</em></div>
+          <div class="kpi k-red"><small>Session Expenses</small><strong id="cbSessExp">₹0</strong><em>Vouchers</em></div>
+          <div class="kpi k-amber"><small>Today Expense</small><strong id="cbTodayExp">₹0</strong><em>Today outflow</em></div>
+        </div>
+
+        <div class="sub-pills">
+          <button type="button" class="sub-pill active" id="cpill-add" onclick="setCashSub('add')">➕ Add Expense</button>
+          <button type="button" class="sub-pill" id="cpill-contra" onclick="setCashSub('contra')">⇄ Contra</button>
+          <button type="button" class="sub-pill" id="cpill-list" onclick="setCashSub('list')">📒 Vouchers</button>
+        </div>
+
+        <!-- CASH SUB 1: ADD EXPENDITURE -->
+        <div id="csub-add" class="card">
+          <h3><span>💸 New Cash / Bank Expenditure Entry</span></h3>
+          <div class="row2">
+            <div>
+              <label style="margin-top:0">Date *</label>
+              <input type="date" id="expDate">
+            </div>
+            <div>
+              <label style="margin-top:0">Category *</label>
+              <select id="expCat">
+                <option>General</option>
+                <option>Stationery &amp; Printing</option>
+                <option>Electricity &amp; Water</option>
+                <option>Exam &amp; Office</option>
+                <option>Repair &amp; Maintenance</option>
+                <option>Refreshment / Tea</option>
+                <option>Canteen / Store</option>
+                <option>Daily Wage / Labour</option>
+                <option>Transport / Fuel</option>
+              </select>
+            </div>
+          </div>
+          <label>Particulars / Expense Title *</label>
+          <input id="expTitle" placeholder="e.g. A4 Paper Rim / Diesel / Plumber Bill">
+          <div class="row2">
+            <div>
+              <label>Amount (₹) *</label>
+              <input type="number" id="expAmt" min="1" placeholder="0">
+            </div>
+            <div>
+              <label>Payment Mode *</label>
+              <select id="expMode">
+                <option value="Cash">💵 Cash</option>
+                <option value="PhonePe">🟣 PhonePe</option>
+                <option value="UPI">📲 UPI</option>
+                <option value="Bank">🏦 Bank / Cheque</option>
+              </select>
+            </div>
+          </div>
+          <div class="row2">
+            <div>
+              <label>Paid To (Vendor / Person)</label>
+              <input id="expPaidTo" placeholder="e.g. Sharma Book Stall">
+            </div>
+            <div>
+              <label>Bill / Ref No</label>
+              <input id="expRef" placeholder="Optional">
+            </div>
+          </div>
+          <label>Remarks</label>
+          <input id="expRem" placeholder="Optional notes">
+          <button type="button" class="btn btn-bad" id="btnSaveExp" style="width:100%;margin-top:12px;padding:12px" onclick="submitMobileExpense()">💾 Save Expenditure Voucher</button>
+        </div>
+
+        <!-- CASH SUB 2: CONTRA -->
+        <div id="csub-contra" class="card hidden">
+          <h3><span>⇄ Contra Entry (Cash ⇄ Bank Deposit / Withdrawal)</span></h3>
+          <div class="row2">
+            <div>
+              <label style="margin-top:0">Date *</label>
+              <input type="date" id="cntDate">
+            </div>
+            <div>
+              <label style="margin-top:0">Contra Type *</label>
+              <select id="cntType">
+                <option value="CASH_TO_BANK">🏦 Cash Deposit to Bank</option>
+                <option value="BANK_TO_CASH">💵 Cash Withdrawal from Bank</option>
+              </select>
+            </div>
+          </div>
+          <div class="row2">
+            <div>
+              <label>Amount (₹) *</label>
+              <input type="number" id="cntAmt" min="1" placeholder="0">
+            </div>
+            <div>
+              <label>Bank Name</label>
+              <input id="cntBank" placeholder="e.g. SBI / UCO Bank">
+            </div>
+          </div>
+          <label>Reference / Slip No</label>
+          <input id="cntRef" placeholder="Optional">
+          <button type="button" class="btn btn-primary" id="btnSaveContra" style="width:100%;margin-top:12px;padding:12px" onclick="submitMobileContra()">💾 Save Contra Entry</button>
+        </div>
+
+        <!-- CASH SUB 3: EXPENSE LIST -->
+        <div id="csub-list" class="card hidden">
+          <h3><span>📒 Recent Expenditure Vouchers</span><span class="badge b-bad" id="expCntBadge">0</span></h3>
+          <div id="expList"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: CANTEEN & STORE (POS + STOCK) ==================== -->
+      <section id="tab-store" class="hidden">
+        <div class="sub-pills">
+          <button type="button" class="sub-pill active" id="spill-pos" onclick="setStoreSub('pos')">🛒 Sell (POS)</button>
+          <button type="button" class="sub-pill" id="spill-stock" onclick="setStoreSub('stock')">📦 Stock</button>
+          <button type="button" class="sub-pill" id="spill-restock" onclick="setStoreSub('restock')">📥 Restock</button>
+          <button type="button" class="sub-pill" id="spill-sales" onclick="setStoreSub('sales')">📒 Sales</button>
+        </div>
+
+        <!-- STORE SUB 1: CANTEEN / STORE SELLING POS -->
+        <div id="ssub-pos">
+          <div class="card">
+            <h3>
+              <span>1. Customer / Student Search</span>
+              <label style="margin:0;display:flex;align-items:center;gap:5px;font-size:11.5px;color:var(--text)">
+                <input type="checkbox" id="posWalkInChk" style="width:auto" onchange="togglePosWalkIn()"> Walk-in
+              </label>
+            </h3>
+            <div id="posStuFinderWrap">
+              <div class="row2">
+                <select id="posSess" onchange="searchPosStudents()"></select>
+                <select id="posCls" onchange="searchPosStudents()"><option value="">All Classes</option></select>
+              </div>
+              <input id="posStuQuery" style="margin-top:7px" placeholder="Search Roll No, Name or Adm No..." oninput="searchPosStudents()">
+              <div id="posStuResults" class="pick-results"></div>
+            </div>
+            <div id="posSelStuBanner" class="sel-banner hidden">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+                <div>
+                  <b id="posSelStuName">—</b>
+                  <div id="posSelStuMeta" style="font-size:11px;color:var(--muted)">—</div>
+                </div>
+                <div style="text-align:right">
+                  <span class="badge b-ok" id="posWalletBadge" style="font-size:11.5px">👛 ₹0</span>
+                  <div style="margin-top:4px"><button type="button" class="btn btn-out btn-sm" style="padding:3px 7px;font-size:10.5px" onclick="clearPosStudent()">✕ Clear</button></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <h3><span>2. Tap Items to Add to Cart</span><span class="badge b-blue" id="posItemsCnt">0 items</span></h3>
+            <input id="posItemSearch" placeholder="🔍 Filter snacks, books, uniform, code..." oninput="renderPosItems()">
+            <div id="posItemsGrid" class="pos-grid"></div>
+          </div>
+
+          <div class="card">
+            <h3>
+              <span>3. Cart &amp; Payment</span>
+              <button type="button" class="btn btn-out btn-sm" onclick="clearPosCart()">🗑️ Clear</button>
+            </h3>
+            <div id="posCartList"></div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1.5px dashed var(--line)">
+              <span style="font-weight:800;font-size:13px">GRAND TOTAL</span>
+              <strong id="posGrandTotal" style="font-size:20px;color:#059669">₹0</strong>
+            </div>
+            <label>Select Payment Mode *</label>
+            <div class="mode-pills" id="posModePills">
+              <div class="mode-pill active" data-mode="Cash" onclick="pickPosMode('Cash')">💵 Cash</div>
+              <div class="mode-pill" data-mode="PhonePe" onclick="pickPosMode('PhonePe')">🟣 PhonePe</div>
+              <div class="mode-pill" data-mode="UPI" onclick="pickPosMode('UPI')">📲 UPI</div>
+              <div class="mode-pill" data-mode="Pocket Money" onclick="pickPosMode('Pocket Money')">👛 Wallet</div>
+            </div>
+            <button type="button" class="btn btn-ok" id="btnCompleteSale" style="width:100%;margin-top:12px;padding:13px" onclick="submitPosSale()">🧾 Complete Sale &amp; Deduct Stock</button>
+          </div>
+        </div>
+
+        <!-- STORE SUB 2: STOCK & ITEM MANAGEMENT -->
+        <div id="ssub-stock" class="hidden">
+          <div class="card">
+            <h3><span id="stItemFormTitle">➕ Add / Update Canteen &amp; Store Item</span><button type="button" class="btn btn-out btn-sm" onclick="resetStoreItemForm()">New</button></h3>
+            <input type="hidden" id="stItemId" value="">
+            <div class="row2">
+              <div>
+                <label style="margin-top:0">Item Name *</label>
+                <input id="stItemName" placeholder="e.g. Samosa / Notebook">
+              </div>
+              <div>
+                <label style="margin-top:0">Item Code</label>
+                <input id="stItemCode" placeholder="e.g. SNK-01">
+              </div>
+            </div>
+            <div class="row3">
+              <div>
+                <label>Category</label>
+                <select id="stItemCat">
+                  <option>Canteen / Snacks</option>
+                  <option>Stationery</option>
+                  <option>Books / Guides</option>
+                  <option>Uniform</option>
+                  <option>General Store</option>
+                </select>
+              </div>
+              <div>
+                <label>Unit Price (₹) *</label>
+                <input type="number" id="stItemPrice" min="0" placeholder="0">
+              </div>
+              <div>
+                <label>Stock Qty *</label>
+                <input type="number" id="stItemQty" min="0" placeholder="0">
+              </div>
+            </div>
+            <button type="button" class="btn btn-primary" id="btnSaveStoreItem" style="width:100%;margin-top:11px" onclick="submitStoreItem()">💾 Save Item &amp; Stock</button>
+          </div>
+
+          <div class="card">
+            <h3><span>📦 Live Stock Inventory</span><span class="badge b-warn" id="lowStockBadge">0 low</span></h3>
+            <input id="stInvSearch" placeholder="Search inventory item..." oninput="renderStoreInventory()" style="margin-bottom:8px">
+            <div id="storeInvList"></div>
+          </div>
+        </div>
+
+        <!-- STORE SUB 3: RESTOCK / PURCHASE ENTRY -->
+        <div id="ssub-restock" class="hidden">
+          <div class="card">
+            <h3><span>📥 Stock Purchase / Restock Entry</span></h3>
+            <label style="margin-top:0">Select Existing Item (or type below)</label>
+            <select id="purItemPick" onchange="onPickPurchaseItem()"><option value="">-- Select Item --</option></select>
+            <div class="row2">
+              <div>
+                <label>Item / Particulars *</label>
+                <input id="purItemName" placeholder="Item name">
+              </div>
+              <div>
+                <label>Date *</label>
+                <input type="date" id="purDate">
+              </div>
+            </div>
+            <div class="row2">
+              <div>
+                <label>Quantity Added *</label>
+                <input type="number" id="purQty" min="1" value="1">
+              </div>
+              <div>
+                <label>Unit Cost (₹) *</label>
+                <input type="number" id="purRate" min="0" placeholder="0">
+              </div>
+            </div>
+            <div class="row2">
+              <div>
+                <label>Supplier / Vendor</label>
+                <input id="purSupplier" placeholder="Vendor name">
+              </div>
+              <div>
+                <label>Payment Mode</label>
+                <select id="purMode"><option>Cash</option><option>PhonePe</option><option>UPI</option><option>Bank</option></select>
+              </div>
+            </div>
+            <label style="display:flex;align-items:center;gap:7px;margin-top:10px;color:var(--text)">
+              <input type="checkbox" id="purAddStockChk" checked style="width:auto"> Automatically add quantity to Live Store Stock
+            </label>
+            <button type="button" class="btn btn-ok" id="btnSavePurchase" style="width:100%;margin-top:12px;padding:12px" onclick="submitStorePurchase()">📥 Save Purchase &amp; Increase Stock</button>
+          </div>
+        </div>
+
+        <!-- STORE SUB 4: SALES REGISTER -->
+        <div id="ssub-sales" class="hidden">
+          <div class="kpi-grid">
+            <div class="kpi k-green"><small>Today Cash/UPI Sale</small><strong id="stTodayCash">₹0</strong><em>Direct inflow</em></div>
+            <div class="kpi k-blue"><small>Today Wallet Sale</small><strong id="stTodayWallet">₹0</strong><em>Pocket money</em></div>
+          </div>
+          <div class="card">
+            <h3><span>📒 Recent Canteen &amp; Store Invoices</span></h3>
+            <div id="storeSalesList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: STUDENTS DIRECTORY ==================== -->
+      <section id="tab-students" class="hidden">
+        <div class="card">
+          <h3><span>🎓 Student Finder</span><span class="badge b-blue" id="stuCntBadge">0</span></h3>
+          <input id="stuSearch" placeholder="Search Name, Adm No, Roll, Mobile..." oninput="renderStudents()" style="margin-bottom:8px">
+          <div class="row2">
+            <select id="stuClsFilter" onchange="renderStudents()"><option value="">All Classes</option></select>
+            <select id="stuSessFilter" onchange="renderStudents()"></select>
+          </div>
+        </div>
+        <div class="card" id="studentsList"></div>
+      </section>
+
+      <!-- ==================== APPROVALS VIEW (FROM TOP ICON / HOME / MORE) ==================== -->
       <section id="tab-approvals" class="hidden">
         <div class="card">
-          <h3>🛡️ Pending Approvals <span class="badge b-warn" id="apprCntBadge">0</span></h3>
+          <h3><span>🛡️ Pending Approvals</span><span class="badge b-warn" id="apprCntBadge">0</span></h3>
           <div id="approvalsList"></div>
         </div>
       </section>
 
-      <!-- TAB 3: STUDENTS -->
-      <section id="tab-students" class="hidden">
-        <div class="card">
-          <input id="stuSearch" placeholder="🔍 Search Name, Roll No, Admission No..." oninput="renderStudents()">
-          <div class="row" style="margin-top:8px">
-            <select id="stuClsFilter" onchange="renderStudents()" style="flex:1"></select>
-            <select id="stuSessFilter" onchange="renderStudents()" style="flex:1"></select>
-          </div>
-        </div>
-        <div class="card">
-          <h3>🎓 Students <span class="badge b-blue" id="stuCntBadge">0</span></h3>
-          <div id="studentsList"></div>
-        </div>
-      </section>
-
-      <!-- TAB 4: FEES & DAILY CASH -->
-      <section id="tab-fees" class="hidden">
-        <div class="kpi-grid">
-          <div class="kpi k-green"><small>Session Collected</small><strong id="fTotal">₹0</strong><em>Non-cancelled</em></div>
-          <div class="kpi k-red"><small>Pending Balance</small><strong id="fDue">₹0</strong><em>Allocated - Paid</em></div>
-        </div>
-        <div class="card">
-          <h3>💳 Today Cash vs Bank</h3>
-          <div class="row" style="justify-content:space-between;font-size:13.5px">
-            <span>💵 Cash: <b id="fCash" style="color:#059669">₹0</b></span>
-            <span>🏦 Bank/UPI: <b id="fBank" style="color:#1d4ed8">₹0</b></span>
-          </div>
-        </div>
-        <div class="card">
-          <h3>📋 Latest Receipts</h3>
-          <div id="feesList"></div>
-        </div>
-      </section>
-
-      <!-- TAB 5: MORE -->
+      <!-- ==================== TAB 6: MORE ==================== -->
       <section id="tab-more" class="hidden">
         <div class="card">
-          <h3>🏫 Active Session &amp; School</h3>
+          <h3>🏫 Active Session &amp; Account</h3>
           <p style="font-size:12.5px;color:var(--muted);margin:0 0 8px" id="moreSchoolInfo">—</p>
-          <label>Academic Session</label>
+          <label>Active Academic Session</label>
           <select id="globalSess" onchange="changeSess()"></select>
         </div>
         <div class="card" style="display:grid;gap:9px">
-          <button class="btn btn-ok" onclick="openNoticeModal()">📢 Broadcast School Notice</button>
-          <button class="btn btn-primary" onclick="installAdminApp()">📲 Install Admin App (Android &amp; iOS)</button>
+          <button class="btn btn-warn" data-role-menu="approvals" onclick="switchTab('approvals')">🛡️ Open Approvals Center</button>
+          <button class="btn btn-ok" id="btnMoreNotice" onclick="openNoticeModal()">📢 Broadcast School Notice</button>
+          <button class="btn btn-primary" onclick="installAdminApp()">📲 Install App Icon (Android &amp; iOS)</button>
           <a class="btn btn-out" href="./index.html" style="text-decoration:none">🖥️ Open Full Desktop ERP</a>
           <button class="btn btn-bad" onclick="doLogout()">🚪 Sign Out</button>
         </div>
         <div class="card" style="font-size:12px;color:var(--muted);line-height:1.5">
           <b style="color:var(--text)">📱 Install Guide:</b><br>
-          • <b>Android (Chrome):</b> Tap "Install Admin App" ya menu (⋮) → Install app.<br>
+          • <b>Android (Chrome):</b> Tap "Install App Icon" ya menu (⋮) → Install app.<br>
           • <b>Apple iPhone / iPad (Safari):</b> Bottom Share icon (⬆️) → Add to Home Screen → Add.
         </div>
       </section>
     </main>
 
     <nav class="bot-nav">
-      <button class="active" data-tab="home" onclick="switchTab('home')"><span class="ico">🏠</span>Home</button>
-      <button data-tab="approvals" onclick="switchTab('approvals')"><span class="ico">🛡️</span>Approvals<span id="navApprDot" class="nav-dot hidden">0</span></button>
-      <button data-tab="students" onclick="switchTab('students')"><span class="ico">🎓</span>Students</button>
-      <button data-tab="fees" onclick="switchTab('fees')"><span class="ico">💳</span>Fees</button>
+      <button data-tab="home" class="active" onclick="switchTab('home')"><span class="ico">🏠</span>Home</button>
+      <button data-tab="fees" data-role-menu="fees" onclick="switchTab('fees')"><span class="ico">💳</span>Fees</button>
+      <button data-tab="cash" data-role-menu="cashbook" onclick="switchTab('cash')"><span class="ico">💸</span>Cash</button>
+      <button data-tab="store" data-role-menu="store" onclick="switchTab('store')"><span class="ico">🛒</span>Canteen</button>
+      <button data-tab="students" data-role-menu="students" onclick="switchTab('students')"><span class="ico">🎓</span>Students</button>
       <button data-tab="more" onclick="switchTab('more')"><span class="ico">☰</span>More</button>
     </nav>
   </div>
@@ -253,14 +674,14 @@ dialog.am-dlg::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
 
 <!-- CENTERED MODAL -->
 <dialog id="amDlg" class="am-dlg">
-  <div class="am-wrap">
+  <div class="am-wrap" onclick="if(event.target===this)$('amDlg').close()">
     <div class="am-card">
       <h3 id="amTitle">Notice</h3>
       <p id="amMsg"></p>
       <div id="amExtra" class="hidden" style="margin-bottom:12px"></div>
       <div class="am-foot">
-        <button class="btn btn-out btn-sm hidden" id="amCancel">Cancel</button>
-        <button class="btn btn-primary btn-sm" id="amOk">OK</button>
+        <button class="btn btn-out hidden" id="amCancel">Cancel</button>
+        <button class="btn btn-primary" id="amOk">OK</button>
       </div>
     </div>
   </div>
@@ -269,40 +690,59 @@ dialog.am-dlg::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
 <script>
 const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbyq64cahrKFX7bt4oq6NhUr42jsk8WwEkAxCROYoR16LN96t71sgA7oEAh81HgKcTGl/exec";
 const $ = id => document.getElementById(id);
-const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const money = n => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
-const todayIso = () => new Date().toISOString().slice(0, 10);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const money = n => "₹" + Number(n || 0).toLocaleString("en-IN");
+const todayIso = () => {
+  const d = new Date(Date.now() + 5.5 * 3600 * 1000);
+  return d.toISOString().slice(0, 10);
+};
 function fmtDmy(v) {
-  const s = String(v || "").trim(); if (!s) return "—";
-  let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
-  if (m) return `${String(m[3]).padStart(2,"0")}/${String(m[2]).padStart(2,"0")}/${m[1]}`;
-  m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
-  if (m) return `${String(m[1]).padStart(2,"0")}/${String(m[2]).padStart(2,"0")}/${m[3]}`;
+  if (!v) return "—";
+  const s = String(v).trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
   return s;
 }
 function normSess(s) {
-  const t = String(s || "").trim();
-  const m = t.match(/^(\d{4})-(\d{4})$/);
-  return m ? m[1] + "-" + m[2].slice(2) : t;
+  const m = String(s || "").trim().match(/^(\d{4})\D+(\d{2,4})$/);
+  if (!m) return String(s || "").trim();
+  return m[1] + "-" + (m[2].length === 4 ? m[2].slice(2) : m[2]);
 }
-const getApiUrl = () => localStorage.getItem("soumya_custom_api_url") || DEFAULT_API_URL;
+function getApiUrl() { return (localStorage.getItem("soumya_custom_api_url") || "").trim() || DEFAULT_API_URL; }
+
 async function apiPost(payload) {
-  const r = await fetch(getApiUrl(), { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+  const bodyObj = { ...(payload || {}) };
+  if (!["get_all_data","login"].includes(bodyObj.action) && !bodyObj.request_id) {
+    bodyObj.request_id = String(bodyObj.action || "req").slice(0, 10) + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+  }
+  const r = await fetch(getApiUrl(), { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(bodyObj) });
   return await r.json();
 }
 
-let DB = { school_id:"", school:{}, user:null, activeSession:"2026-27", sessions:["2026-27"], students:[], fees:[], fee_assignments:[], attendance:[], approvals:[] };
+let DB = {
+  school_id:"", school:{}, license:null, user:null,
+  activeSession:"2026-27", sessions:["2026-27"],
+  students:[], fees:[], fee_heads:[], fee_assignments:[],
+  expenditures:[], contra_entries:[], salaries:[], transport_expenses:[],
+  store_items:[], store_sales:[], store_purchases:[], pocket_money:[],
+  attendance:[], approvals:[]
+};
 let deferredInstall = null;
+let SELECTED_FEE_STU = null;
+let SELECTED_POS_STU = null;
+let POS_CART = [];
+let POS_MODE = "Cash";
 
-function showModal(title, msg, { confirm = false, extraHtml = "" } = {}) {
+function showModal(title, msg, { confirm = false, extraHtml = "", okText = "OK" } = {}) {
   return new Promise(resolve => {
     const d = $("amDlg");
     $("amTitle").textContent = title;
     $("amMsg").textContent = msg;
     const ex = $("amExtra");
     if (extraHtml) { ex.innerHTML = extraHtml; ex.classList.remove("hidden"); } else { ex.innerHTML = ""; ex.classList.add("hidden"); }
+    $("amOk").textContent = okText;
     $("amCancel").classList.toggle("hidden", !confirm);
-    const done = val => { d.close(); resolve(val); };
+    const done = val => { try { d.close(); } catch (_) {} resolve(val); };
     $("amOk").onclick = () => done(true);
     $("amCancel").onclick = () => done(false);
     d.showModal();
@@ -315,12 +755,73 @@ function toggleTheme() {
   localStorage.setItem("soumya_admin_dark", isDark ? "1" : "0");
 }
 
+function isAdminOrPrincipal() {
+  const r = String(DB.user?.role || "ADMIN").trim().toUpperCase();
+  return r === "ADMIN" || r === "PRINCIPAL";
+}
+
+function licAllowsMenu(menuId) {
+  const menus = Array.isArray(DB.license?.allowed_menus) ? DB.license.allowed_menus : ["ALL"];
+  return menus.includes("ALL") || menus.includes(menuId);
+}
+
+function userCanMenu(menuId) {
+  if (!licAllowsMenu(menuId)) return false;
+  if (isAdminOrPrincipal()) return true;
+  const raw = DB.user?.allowed_menus;
+  const list = Array.isArray(raw) ? raw : [];
+  return list.includes("ALL") || list.includes(menuId);
+}
+
+function applyMobileRolePermissions() {
+  ["fees","cashbook","store","students","approvals"].forEach(m => {
+    const ok = m === "approvals" ? (isAdminOrPrincipal() && licAllowsMenu("approvals") || (isAdminOrPrincipal() && !DB.license)) : userCanMenu(m);
+    document.querySelectorAll(`[data-role-menu="${m}"]`).forEach(el => el.classList.toggle("hidden", !ok));
+  });
+  const apprOk = isAdminOrPrincipal();
+  if ($("hdrApprBtn")) $("hdrApprBtn").classList.toggle("hidden", !apprOk);
+  if ($("kpiCardAppr")) $("kpiCardAppr").style.pointerEvents = apprOk ? "auto" : "none";
+  if ($("kpiCardFees")) $("kpiCardFees").style.pointerEvents = userCanMenu("fees") ? "auto" : "none";
+  if ($("kpiCardCash")) $("kpiCardCash").style.pointerEvents = userCanMenu("cashbook") ? "auto" : "none";
+  const canNotice = isAdminOrPrincipal() || userCanMenu("student_app_login") || userCanMenu("messaging");
+  if ($("qTileNotice")) $("qTileNotice").classList.toggle("hidden", !canNotice);
+  if ($("btnMoreNotice")) $("btnMoreNotice").classList.toggle("hidden", !canNotice);
+}
+
 function switchTab(name) {
-  ["home","approvals","students","fees","more"].forEach(t => $("tab-" + t)?.classList.toggle("hidden", t !== name));
+  const tabMenuMap = { fees:"fees", cash:"cashbook", store:"store", students:"students" };
+  if (tabMenuMap[name] && !userCanMenu(tabMenuMap[name])) {
+    return showModal("Access Restricted", "Ye module aapke user role ya current school plan me enabled nahi hai.");
+  }
+  if (name === "approvals" && !isAdminOrPrincipal()) {
+    return showModal("Admin / Principal Only", "Approvals sirf Admin ya Principal open kar sakte hain.");
+  }
+  ["home","fees","cash","store","students","approvals","more"].forEach(t => $("tab-" + t)?.classList.toggle("hidden", t !== name));
   document.querySelectorAll(".bot-nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
   if (name === "approvals") renderApprovals();
   if (name === "students") renderStudents();
-  if (name === "fees") renderFees();
+  if (name === "fees") { searchFeeStudents(); renderFees(); }
+  if (name === "cash") renderCashSection();
+  if (name === "store") { searchPosStudents(); renderPosItems(); renderStoreInventory(); renderStoreSales(); }
+}
+
+function setFeeSub(sub) {
+  ["collect","ledger"].forEach(k => {
+    $("fsub-" + k)?.classList.toggle("hidden", k !== sub);
+    $("fpill-" + k)?.classList.toggle("active", k === sub);
+  });
+}
+function setCashSub(sub) {
+  ["add","contra","list"].forEach(k => {
+    $("csub-" + k)?.classList.toggle("hidden", k !== sub);
+    $("cpill-" + k)?.classList.toggle("active", k === sub);
+  });
+}
+function setStoreSub(sub) {
+  ["pos","stock","restock","sales"].forEach(k => {
+    $("ssub-" + k)?.classList.toggle("hidden", k !== sub);
+    $("spill-" + k)?.classList.toggle("active", k === sub);
+  });
 }
 
 async function doAdminLogin() {
@@ -332,15 +833,16 @@ async function doAdminLogin() {
   try {
     const res = await apiPost({ action: "login", school_id: sid, username, password });
     if (!res.success) return showModal("Login Failed", res.error || "Invalid credentials");
-    DB.school_id = sid; DB.school = res.school || {}; DB.user = res.user || {};
+    DB.school_id = sid; DB.school = res.school || {}; DB.user = res.user || {}; DB.license = res.license || null;
     localStorage.setItem("soumya_erp_sid", sid);
     localStorage.setItem("soumya_erp_school", JSON.stringify(DB.school));
     localStorage.setItem("soumya_erp_user", JSON.stringify(DB.user));
+    if (DB.license) localStorage.setItem("soumya_erp_license", JSON.stringify(DB.license));
     openApp();
   } catch (e) {
     showModal("Network Error", e.message);
   } finally {
-    $("btnLogin").disabled = false; $("btnLogin").textContent = "🔐 LOGIN TO ADMIN APP";
+    $("btnLogin").disabled = false; $("btnLogin").textContent = "🔐 LOGIN TO MOBILE APP";
   }
 }
 
@@ -356,10 +858,13 @@ async function openApp() {
   $("appView").classList.remove("hidden");
   $("hdrSchool").textContent = DB.school?.["School Name"] || "School ERP";
   if (DB.school?.["School Logo Data"]) $("hdrLogo").src = DB.school["School Logo Data"];
-  $("todayDateLbl").textContent = fmtDmy(todayIso());
+  const td = todayIso();
+  ["fcDate","expDate","cntDate","purDate"].forEach(id => { if ($(id)) $(id).value = td; });
+  $("todayDateLbl").textContent = fmtDmy(td);
+  applyMobileRolePermissions();
   await syncData(false);
   const startTab = new URLSearchParams(location.search).get("tab");
-  if (startTab && ["home","approvals","students","fees","more"].includes(startTab)) switchTab(startTab);
+  if (startTab && ["home","fees","cash","store","students","approvals","more"].includes(startTab)) switchTab(startTab);
 }
 
 async function syncData(notify) {
@@ -369,14 +874,26 @@ async function syncData(notify) {
     DB = {
       ...DB,
       school: res.school || DB.school,
+      license: res.license || DB.license,
       sessions: Array.isArray(res.sessions) && res.sessions.length ? res.sessions : ["2026-27"],
       activeSession: localStorage.getItem("soumya_erp_sess") || res.default_session || "2026-27",
       students: res.students || [],
       fees: res.fees || [],
+      fee_heads: res.fee_heads || [],
       fee_assignments: res.fee_assignments || [],
+      expenditures: res.expenditures || [],
+      contra_entries: res.contra_entries || [],
+      salaries: res.salaries || [],
+      transport_expenses: res.transport_expenses || [],
+      store_items: res.store_items || [],
+      store_sales: res.store_sales || [],
+      store_purchases: res.store_purchases || [],
+      pocket_money: res.pocket_money || [],
       attendance: res.attendance || [],
       approvals: res.approvals || []
     };
+    if (res.license) try { localStorage.setItem("soumya_erp_license", JSON.stringify(res.license)); } catch (_) {}
+    applyMobileRolePermissions();
     renderAll();
     if (notify) showModal("Synced!", "Live cloud database updated.");
   } catch (e) {
@@ -390,15 +907,77 @@ function changeSess() {
   renderAll();
 }
 
+function computeCashBankTotals() {
+  let inC = 0, inB = 0, outC = 0, outB = 0;
+  (DB.fees || []).filter(f => f.Status !== "Cancelled").forEach(f => {
+    const p = Number(f["Paid (₹)"] || 0), m = String(f["Payment Mode"] || "Cash");
+    inC += (f["Cash (₹)"] !== undefined && f["Cash (₹)"] !== "") ? Number(f["Cash (₹)"]) : (m.toLowerCase() === "cash" ? p : 0);
+    inB += (f["Bank (₹)"] !== undefined && f["Bank (₹)"] !== "") ? Number(f["Bank (₹)"]) : (m.toLowerCase() !== "cash" ? p : 0);
+  });
+  (DB.store_sales || []).filter(s => s.Status !== "Returned" && String(s["Payment Mode"] || "").trim().toLowerCase() !== "pocket money").forEach(s => {
+    const t = Number(s["Total Amount"] || 0), isC = String(s["Payment Mode"] || "Cash").toLowerCase() === "cash";
+    inC += isC ? t : 0; inB += isC ? 0 : t;
+  });
+  (DB.expenditures || []).forEach(e => {
+    const a = Number(e["Amount (₹)"] || 0), isC = String(e.Mode || "Cash").toLowerCase() === "cash";
+    outC += isC ? a : 0; outB += isC ? 0 : a;
+  });
+  (DB.store_purchases || []).forEach(p => {
+    const a = Number(p["Total Amount"] || 0), isC = String(p["Payment Mode"] || "Cash").toLowerCase() === "cash";
+    outC += isC ? a : 0; outB += isC ? 0 : a;
+  });
+  (DB.salaries || []).filter(s => !["Pending Approval","Rejected"].includes(String(s.Status || "Paid"))).forEach(s => {
+    const a = Number(s["Net Salary (₹)"] || 0), isC = String(s.Mode || "Bank").toLowerCase() === "cash";
+    outC += isC ? a : 0; outB += isC ? 0 : a;
+  });
+  (DB.transport_expenses || []).forEach(t => {
+    const a = Number(t["Amount (₹)"] || 0), isC = String(t.Mode || "Cash").toLowerCase() === "cash";
+    outC += isC ? a : 0; outB += isC ? 0 : a;
+  });
+  (DB.contra_entries || []).forEach(c => {
+    const a = Number(c["Amount (₹)"] || 0);
+    if (c["Contra Type"] === "CASH_TO_BANK") { outC += a; inB += a; }
+    else { outB += a; inC += a; }
+  });
+  return { cashHand: inC - outC, cashBank: inB - outB };
+}
+
+function getStudentWalletBalance(adm) {
+  const key = String(adm || "").trim().toLowerCase();
+  if (!key) return 0;
+  let bal = 0;
+  (DB.pocket_money || []).forEach(r => {
+    if (String(r["Admission No"] || "").trim().toLowerCase() === key) {
+      bal = Number(r["Balance After (₹)"] || 0);
+    }
+  });
+  return bal;
+}
+
 function renderAll() {
   $("hdrSchool").textContent = DB.school?.["School Name"] || "School ERP";
   if (DB.school?.["School Logo Data"]) $("hdrLogo").src = DB.school["School Logo Data"];
   $("hdrSub").textContent = `${DB.user?.name || "Admin"} (${DB.user?.role || "ADMIN"}) · ${DB.activeSession}`;
-  $("moreSchoolInfo").textContent = `${DB.school?.["School Name"] || ""} (${DB.school_id}) · Login: ${DB.user?.name || "Admin"}`;
-  $("globalSess").innerHTML = DB.sessions.map(s => `<option ${s===DB.activeSession?"selected":""}>${esc(s)}</option>`).join("");
+  $("moreSchoolInfo").textContent = `${DB.school?.["School Name"] || ""} (${DB.school_id}) · Login: ${DB.user?.name || "Admin"} (${DB.user?.role || "ADMIN"})`;
+
+  const sessHtml = DB.sessions.map(s => `<option value="${esc(s)}" ${s===DB.activeSession?"selected":""}>${esc(s)}</option>`).join("");
+  $("globalSess").innerHTML = sessHtml;
+  const allSessHtml = '<option value="ALL">All Sessions</option>' + sessHtml;
+  ["stuSessFilter","fcSess","posSess"].forEach(id => {
+    const el = $(id); if (!el) return;
+    const prev = el.value;
+    el.innerHTML = allSessHtml;
+    el.value = (prev && Array.from(el.options).some(o => o.value === prev)) ? prev : DB.activeSession;
+  });
+
   const classes = [...new Set(DB.students.map(s => s.Class).filter(Boolean))].sort();
-  $("stuClsFilter").innerHTML = '<option value="">All Classes</option>' + classes.map(c => `<option>${esc(c)}</option>`).join("");
-  $("stuSessFilter").innerHTML = '<option value="ALL">All Sessions</option>' + DB.sessions.map(s => `<option ${s===DB.activeSession?"selected":""}>${esc(s)}</option>`).join("");
+  const clsHtml = '<option value="">All Classes</option>' + classes.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+  ["stuClsFilter","fcCls","posCls"].forEach(id => {
+    const el = $(id); if (!el) return;
+    const prev = el.value;
+    el.innerHTML = clsHtml;
+    if (prev && classes.includes(prev)) el.value = prev;
+  });
 
   const sessStu = DB.students.filter(s => normSess(s["Academic Session"]) === normSess(DB.activeSession) && String(s.Status || "Active") !== "TC Issued");
   const todayFees = DB.fees.filter(f => f.Status !== "Cancelled" && String(f.Date || "").slice(0,10) === todayIso());
@@ -406,37 +985,633 @@ function renderAll() {
   const todayAtt = DB.attendance.filter(a => String(a.Date || "").slice(0,10) === todayIso());
   const attPct = todayAtt.length ? Math.round((todayAtt.filter(a => a.Status === "P").length / todayAtt.length) * 100) + "%" : "—";
   const pendingAppr = DB.approvals.filter(a => String(a.Status || "") === "Pending");
+  const cb = computeCashBankTotals();
 
   $("kStu").textContent = sessStu.length;
   $("kStuSub").textContent = "Session " + DB.activeSession;
   $("kFee").textContent = money(todayFeeSum);
   $("kFeeSub").textContent = todayFees.length + " receipt(s)";
-  $("kAtt").textContent = attPct;
-  $("kAttSub").textContent = todayAtt.length + " marked";
+  $("kCashHand").textContent = money(cb.cashHand);
+  $("kBankSub").textContent = "Bank: " + money(cb.cashBank);
   $("kAppr").textContent = pendingAppr.length;
+  $("kAttSub").textContent = "Today Att: " + attPct;
   $("apprCntBadge").textContent = pendingAppr.length;
-  const dot = $("navApprDot");
-  dot.textContent = pendingAppr.length;
-  dot.classList.toggle("hidden", pendingAppr.length === 0);
+  const dot = $("hdrApprDot");
+  if (dot) {
+    dot.textContent = pendingAppr.length;
+    dot.classList.toggle("hidden", pendingAppr.length === 0);
+  }
 
-  $("homeRecentFees").innerHTML = DB.fees.filter(f => f.Status !== "Cancelled").slice(-5).reverse().map(f => `
+  $("homeRecentFees").innerHTML = DB.fees.filter(f => f.Status !== "Cancelled").slice(-4).reverse().map(f => `
     <div class="list-item">
       <div class="item-mid"><b>${esc(f["Student Name"])}</b><small>${esc(f["Receipt No"])} · ${esc(fmtDmy(f.Date))} · ${esc(f["Payment Mode"])}</small></div>
       <b style="color:#059669">${money(f["Paid (₹)"])}</b>
     </div>
-  `).join("") || '<small style="color:var(--muted)">No receipts yet.</small>';
+  `).join("") || '<small style="color:var(--muted)">No fee receipts yet.</small>';
 
+  $("homeRecentSales").innerHTML = DB.store_sales.filter(s => s.Status !== "Returned").slice(-4).reverse().map(s => `
+    <div class="list-item">
+      <div class="item-mid"><b>${esc(s["Item Name"])} × ${esc(s.Quantity)}</b><small>${esc(s["Student Name"]||"Walk-in")} · ${esc(fmtDmy(s.Date))} · ${esc(s["Payment Mode"])}</small></div>
+      <b style="color:#2563eb">${money(s["Total Amount"])}</b>
+    </div>
+  `).join("") || '<small style="color:var(--muted)">No canteen/store sales yet.</small>';
+
+  searchFeeStudents();
+  populateFeeHeadDropdown();
+  renderFees();
+  renderCashSection();
+  searchPosStudents();
+  renderPosItems();
+  renderPosCart();
+  renderStoreInventory();
+  renderStoreSales();
   renderApprovals();
   renderStudents();
-  renderFees();
 }
 
+// ==================== 1. FEE COLLECTION (RECEIVE FEE) ====================
+function searchFeeStudents() {
+  const host = $("fcStuResults"); if (!host) return;
+  if (SELECTED_FEE_STU) { host.classList.add("hidden"); return; }
+  host.classList.remove("hidden");
+  const sess = $("fcSess")?.value || "ALL";
+  const cls = $("fcCls")?.value || "";
+  const q = ($("fcQuery")?.value || "").trim().toLowerCase();
+  const list = DB.students.filter(s => {
+    if (String(s.Status || "Active") === "TC Issued") return false;
+    if (sess !== "ALL" && normSess(s["Academic Session"]) !== normSess(sess)) return false;
+    if (cls && s.Class !== cls) return false;
+    if (q && ![s["Roll No"], s["Student Name"], s["Admission No"], s["Mobile No"]].some(v => String(v || "").toLowerCase().includes(q))) return false;
+    return true;
+  }).slice(0, 25);
+  host.innerHTML = list.map(s => `
+    <div class="pick-row" onclick="selectFeeStudent('${esc(s["Admission No"])}','${esc(normSess(s["Academic Session"]))}')">
+      <div><b>${esc(s["Student Name"])}</b><small style="color:var(--muted)">Roll: ${esc(s["Roll No"]||"—")} · ${esc(s.Class)} (${esc(s.Stream||"Gen")}) · ${esc(s["Admission No"])}</small></div>
+      <span class="badge b-blue">Select</span>
+    </div>
+  `).join("") || '<div style="padding:10px;font-size:12px;color:var(--muted)">No matching student found.</div>';
+}
+
+function selectFeeStudent(adm, sess) {
+  const s = DB.students.find(x => String(x["Admission No"]) === String(adm) && (!sess || normSess(x["Academic Session"]) === normSess(sess)))
+    || DB.students.find(x => String(x["Admission No"]) === String(adm));
+  if (!s) return;
+  SELECTED_FEE_STU = s;
+  $("fcStuResults").classList.add("hidden");
+  $("fcSelectedBox").classList.remove("hidden");
+  $("fcSelName").textContent = `${s["Student Name"]} (Roll: ${s["Roll No"] || "—"})`;
+  $("fcSelMeta").textContent = `Adm: ${s["Admission No"]} · Class ${s.Class}-${s.Section || "A"} (${s.Stream || "General"}) · Session ${normSess(s["Academic Session"])}`;
+
+  const sSess = normSess(s["Academic Session"]);
+  const allocs = DB.fee_assignments.filter(a => String(a["Admission No"]) === String(adm) && normSess(a["Academic Session"]) === sSess);
+  const stuFees = DB.fees.filter(f => f.Status !== "Cancelled" && String(f["Admission No"]) === String(adm) && normSess(f["Academic Session"]) === sSess);
+  const totAlloc = allocs.reduce((x, y) => x + Number(y.Amount || 0), 0);
+  const totPaid = stuFees.reduce((x, y) => x + Number(y["Paid (₹)"] || 0) + Number(y["Discount (₹)"] || 0), 0);
+  const due = Math.max(0, totAlloc - totPaid);
+  $("fcStatAlloc").textContent = money(totAlloc);
+  $("fcStatPaid").textContent = money(totPaid);
+  $("fcStatDue").textContent = money(due);
+  populateFeeHeadDropdown(allocs, stuFees, due);
+}
+
+function clearFeeStudent() {
+  SELECTED_FEE_STU = null;
+  $("fcSelectedBox").classList.add("hidden");
+  searchFeeStudents();
+}
+
+function populateFeeHeadDropdown(allocs = [], stuFees = [], totalDue = 0) {
+  const sel = $("fcHead"); if (!sel) return;
+  const paidByHead = {};
+  stuFees.forEach(f => {
+    const h = String(f["Fee Head"] || "");
+    paidByHead[h] = (paidByHead[h] || 0) + Number(f["Paid (₹)"] || 0) + Number(f["Discount (₹)"] || 0);
+  });
+  const opts = [];
+  const seen = new Set();
+  allocs.forEach(a => {
+    const h = a["Fee Head"]; if (!h || seen.has(h)) return;
+    seen.add(h);
+    const rem = Math.max(0, Number(a.Amount || 0) - (paidByHead[h] || 0));
+    opts.push(`<option value="${esc(h)}" data-due="${rem}">${esc(h)} (Due: ₹${rem})</option>`);
+  });
+  (DB.fee_heads || []).forEach(fh => {
+    const h = fh["Head Name"]; if (!h || seen.has(h)) return;
+    seen.add(h);
+    opts.push(`<option value="${esc(h)}" data-due="${Number(fh["Default Amount"]||0)}">${esc(h)} (₹${Number(fh["Default Amount"]||0)})</option>`);
+  });
+  ["Tuition Fee","Admission Fee","Exam Fee","Annual / Development Fee","Hostel / Bus Fee"].forEach(h => {
+    if (!seen.has(h)) opts.push(`<option value="${esc(h)}" data-due="${totalDue||0}">${esc(h)}</option>`);
+  });
+  sel.innerHTML = opts.join("");
+  onFeeHeadPick();
+}
+
+function onFeeHeadPick() {
+  const opt = $("fcHead")?.selectedOptions?.[0];
+  if (!opt) return;
+  const d = Number(opt.dataset.due || 0);
+  $("fcDueAmt").value = d > 0 ? d : "";
+  $("fcPaidAmt").value = d > 0 ? d : "";
+  calcFeeNet();
+}
+
+function toggleFeeDisc() {
+  const on = $("fcDiscChk").checked;
+  $("fcDiscRow").classList.toggle("hidden", !on);
+  if (!on) { $("fcDiscAmt").value = 0; $("fcFineAmt").value = 0; }
+  calcFeeNet();
+}
+
+function calcFeeNet() {
+  const due = Number($("fcDueAmt").value || 0);
+  const paid = Number($("fcPaidAmt").value || 0);
+  const disc = $("fcDiscChk").checked ? Number($("fcDiscAmt").value || 0) : 0;
+  const fine = $("fcDiscChk").checked ? Number($("fcFineAmt").value || 0) : 0;
+  const bal = Math.max(0, (due + fine - disc) - paid);
+  $("fcNetHint").textContent = `Net Payable: ${money(Math.max(0, due + fine - disc))} · Balance After Payment: ${money(bal)}`;
+}
+
+async function submitMobileFee() {
+  if (!SELECTED_FEE_STU) return showModal("Select Student", "Pehle upar list se Student select karein.");
+  const paid = Number($("fcPaidAmt").value || 0);
+  const disc = $("fcDiscChk").checked ? Number($("fcDiscAmt").value || 0) : 0;
+  const fine = $("fcDiscChk").checked ? Number($("fcFineAmt").value || 0) : 0;
+  const due = Number($("fcDueAmt").value || paid);
+  if (paid <= 0 && disc <= 0) return showModal("Amount Required", "Amount Receiving Now (₹) daalein.");
+  const s = SELECTED_FEE_STU;
+  const sess = normSess(s["Academic Session"]) || DB.activeSession;
+  const head = $("fcHead").value || "Tuition Fee";
+  const mode = $("fcMode").value || "Cash";
+  const dt = $("fcDate").value || todayIso();
+  const needApproval = disc > 0 && !isAdminOrPrincipal();
+
+  $("btnSaveFee").disabled = true; $("btnSaveFee").textContent = "⏳ Saving Receipt...";
+  try {
+    const feeObj = {
+      date: dt,
+      academic_session: sess,
+      admission_no: s["Admission No"],
+      student_name: s["Student Name"],
+      class_name: s.Class || "",
+      fee_head: head,
+      amount_due: due,
+      discount: disc,
+      fine: fine,
+      amount_paid: paid,
+      payment_mode: mode,
+      collected_by: DB.user?.name || DB.user?.username || "Mobile App",
+      request_approval_only: needApproval
+    };
+    const res = await apiPost({ action: "collect_fee", school_id: DB.school_id, fee: feeObj });
+    if (!res.success) return showModal("Fee Save Failed", res.error || "Unable to save fee");
+    if (res.pending_approval) {
+      await syncData(false);
+      clearFeeStudent();
+      return showModal("Sent for Approval ⏳", `Discount ₹${disc} ke saath fee request Admin/Principal ke paas approval ke liye bhej di gayi hai.`);
+    }
+    const recNo = res.receipt_no || "REC";
+    const mob = String(s["Mobile No"] || "").replace(/\D/g, "").slice(-10);
+    await syncData(false);
+    clearFeeStudent();
+    $("fcPaidAmt").value = ""; $("fcDiscChk").checked = false; toggleFeeDisc();
+    const waChoice = mob ? await showModal(
+      "Payment Received ✅",
+      `Receipt No: ${recNo}\nStudent: ${s["Student Name"]}\nPaid: ${money(paid)} (${mode})\nDate: ${fmtDmy(dt)}\n\nParent ke WhatsApp par receipt bhejein?`,
+      { confirm: true, okText: "💬 Send WhatsApp" }
+    ) : (await showModal("Payment Received ✅", `Receipt No: ${recNo}\nStudent: ${s["Student Name"]}\nPaid: ${money(paid)} (${mode})\nDate: ${fmtDmy(dt)}`), false);
+    if (waChoice && mob) {
+      const msg = `✅ *FEE RECEIPT — ${DB.school?.["School Name"] || "School ERP"}*\nReceipt No: *${recNo}*\nDate: ${fmtDmy(dt)}\nStudent: *${s["Student Name"]}* (${s.Class})\nAdm No: ${s["Admission No"]}\nFee Head: ${head}\nAmount Paid: *₹${paid}* (${mode})\nBalance Due: ₹${res.balance ?? 0}\nThank you!`;
+      window.open(`https://wa.me/91${mob}?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+  } catch (e) {
+    showModal("Network Error", e.message);
+  } finally {
+    $("btnSaveFee").disabled = false; $("btnSaveFee").textContent = "✅ Receive & Generate Receipt";
+  }
+}
+
+function renderFees() {
+  const valid = DB.fees.filter(f => f.Status !== "Cancelled" && normSess(f["Academic Session"]) === normSess(DB.activeSession));
+  const alloc = DB.fee_assignments.filter(a => normSess(a["Academic Session"]) === normSess(DB.activeSession)).reduce((x, y) => x + Number(y.Amount || 0), 0);
+  const paid = valid.reduce((x, y) => x + Number(y["Paid (₹)"] || 0), 0);
+  const disc = valid.reduce((x, y) => x + Number(y["Discount (₹)"] || 0), 0);
+  const todayList = valid.filter(f => String(f.Date || "").slice(0,10) === todayIso());
+  const cash = todayList.reduce((x, y) => x + Number(y["Cash (₹)"] || (String(y["Payment Mode"]).toLowerCase()==="cash"?y["Paid (₹)"]:0)), 0);
+  const bank = todayList.reduce((x, y) => x + Number(y["Bank (₹)"] || (String(y["Payment Mode"]).toLowerCase()!=="cash"?y["Paid (₹)"]:0)), 0);
+  $("fTotal").textContent = money(paid);
+  $("fDue").textContent = money(Math.max(0, alloc - paid - disc));
+  $("fCash").textContent = money(cash);
+  $("fBank").textContent = money(bank);
+  $("feesList").innerHTML = valid.slice(-30).reverse().map(f => `
+    <div class="list-item">
+      <div class="item-mid"><b>${esc(f["Student Name"])}</b><small>${esc(f["Receipt No"])} · ${esc(fmtDmy(f.Date))} · ${esc(f["Fee Head"]||"Fee")} (${esc(f["Payment Mode"])})</small></div>
+      <b style="color:#059669">${money(f["Paid (₹)"])}</b>
+    </div>
+  `).join("") || '<small style="color:var(--muted)">No receipts in this session.</small>';
+}
+
+// ==================== 2. CASH & EXPENDITURE ENTRY ====================
+function renderCashSection() {
+  const cb = computeCashBankTotals();
+  const sessExps = (DB.expenditures || []).filter(e => normSess(e["Academic Session"]) === normSess(DB.activeSession));
+  const todayExps = (DB.expenditures || []).filter(e => String(e.Date || "").slice(0,10) === todayIso());
+  $("cbCashHand").textContent = money(cb.cashHand);
+  $("cbCashBank").textContent = money(cb.cashBank);
+  $("cbSessExp").textContent = money(sessExps.reduce((a, b) => a + Number(b["Amount (₹)"] || 0), 0));
+  $("cbTodayExp").textContent = money(todayExps.reduce((a, b) => a + Number(b["Amount (₹)"] || 0), 0));
+  $("expCntBadge").textContent = sessExps.length;
+  $("expList").innerHTML = sessExps.slice(-30).reverse().map(e => `
+    <div class="list-item">
+      <div class="item-mid">
+        <b>${esc(e.Title || e.Category)}</b>
+        <small>${esc(e["Voucher No"])} · ${esc(fmtDmy(e.Date))} · ${esc(e.Category)} · ${esc(e.Mode || "Cash")}${e["Paid To"] ? " · To: " + esc(e["Paid To"]) : ""}</small>
+      </div>
+      <b style="color:#dc2626">−${money(e["Amount (₹)"])}</b>
+    </div>
+  `).join("") || '<small style="color:var(--muted)">No expenditure vouchers in this session.</small>';
+}
+
+async function submitMobileExpense() {
+  const title = $("expTitle").value.trim();
+  const amount = Number($("expAmt").value || 0);
+  if (!title || amount <= 0) return showModal("Required", "Particulars/Title aur valid Amount (₹) daalein.");
+  $("btnSaveExp").disabled = true; $("btnSaveExp").textContent = "⏳ Saving Voucher...";
+  try {
+    const res = await apiPost({
+      action: "save_expenditure",
+      school_id: DB.school_id,
+      exp: {
+        date: $("expDate").value || todayIso(),
+        academic_session: DB.activeSession,
+        category: $("expCat").value,
+        title,
+        amount,
+        paid_to: $("expPaidTo").value.trim(),
+        payment_mode: $("expMode").value,
+        reference_no: $("expRef").value.trim(),
+        remarks: $("expRem").value.trim()
+      }
+    });
+    if (!res.success) return showModal("Failed", res.error || "Could not save expenditure");
+    $("expTitle").value = ""; $("expAmt").value = ""; $("expPaidTo").value = ""; $("expRef").value = ""; $("expRem").value = "";
+    await syncData(false);
+    showModal("Expenditure Saved ✅", `Voucher No: ${res.voucher_no}\nTitle: ${title}\nAmount: ${money(amount)}`);
+  } catch (e) {
+    showModal("Error", e.message);
+  } finally {
+    $("btnSaveExp").disabled = false; $("btnSaveExp").textContent = "💾 Save Expenditure Voucher";
+  }
+}
+
+async function submitMobileContra() {
+  const amount = Number($("cntAmt").value || 0);
+  if (amount <= 0) return showModal("Required", "Valid Contra Amount (₹) daalein.");
+  $("btnSaveContra").disabled = true; $("btnSaveContra").textContent = "⏳ Saving...";
+  try {
+    const res = await apiPost({
+      action: "save_contra",
+      school_id: DB.school_id,
+      contra: {
+        date: $("cntDate").value || todayIso(),
+        contra_type: $("cntType").value,
+        amount,
+        bank_name: $("cntBank").value.trim(),
+        reference_no: $("cntRef").value.trim(),
+        remarks: "Via Mobile App"
+      }
+    });
+    if (!res.success) return showModal("Failed", res.error || "Could not save contra");
+    $("cntAmt").value = ""; $("cntRef").value = "";
+    await syncData(false);
+    showModal("Contra Saved ✅", `Voucher No: ${res.voucher_no}\nAmount: ${money(amount)}`);
+  } catch (e) {
+    showModal("Error", e.message);
+  } finally {
+    $("btnSaveContra").disabled = false; $("btnSaveContra").textContent = "💾 Save Contra Entry";
+  }
+}
+
+// ==================== 3. CANTEEN & STORE (SELLING POS + STOCK + RESTOCK) ====================
+function togglePosWalkIn() {
+  const walk = $("posWalkInChk").checked;
+  $("posStuFinderWrap").classList.toggle("hidden", walk);
+  if (walk) {
+    SELECTED_POS_STU = null;
+    $("posSelStuBanner").classList.add("hidden");
+    if (POS_MODE === "Pocket Money") pickPosMode("Cash");
+  } else {
+    searchPosStudents();
+  }
+}
+
+function searchPosStudents() {
+  const host = $("posStuResults"); if (!host) return;
+  if ($("posWalkInChk")?.checked || SELECTED_POS_STU) { host.classList.add("hidden"); return; }
+  host.classList.remove("hidden");
+  const sess = $("posSess")?.value || "ALL";
+  const cls = $("posCls")?.value || "";
+  const q = ($("posStuQuery")?.value || "").trim().toLowerCase();
+  const list = DB.students.filter(s => {
+    if (String(s.Status || "Active") === "TC Issued") return false;
+    if (sess !== "ALL" && normSess(s["Academic Session"]) !== normSess(sess)) return false;
+    if (cls && s.Class !== cls) return false;
+    if (q && ![s["Roll No"], s["Student Name"], s["Admission No"], s["Mobile No"]].some(v => String(v || "").toLowerCase().includes(q))) return false;
+    return true;
+  }).slice(0, 20);
+  host.innerHTML = list.map(s => {
+    const wBal = getStudentWalletBalance(s["Admission No"]);
+    return `<div class="pick-row" onclick="selectPosStudent('${esc(s["Admission No"])}','${esc(normSess(s["Academic Session"]))}')">
+      <div><b>${esc(s["Student Name"])}</b><small style="color:var(--muted)">Roll: ${esc(s["Roll No"]||"—")} · ${esc(s.Class)} · ${esc(s["Admission No"])}</small></div>
+      <span class="badge ${wBal>0?"b-ok":"b-blue"}">👛 ₹${wBal}</span>
+    </div>`;
+  }).join("") || '<div style="padding:9px;font-size:12px;color:var(--muted)">No matching student.</div>';
+}
+
+function selectPosStudent(adm, sess) {
+  const s = DB.students.find(x => String(x["Admission No"]) === String(adm) && (!sess || normSess(x["Academic Session"]) === normSess(sess)))
+    || DB.students.find(x => String(x["Admission No"]) === String(adm));
+  if (!s) return;
+  SELECTED_POS_STU = s;
+  $("posStuResults").classList.add("hidden");
+  $("posSelStuBanner").classList.remove("hidden");
+  const wBal = getStudentWalletBalance(s["Admission No"]);
+  $("posSelStuName").textContent = `${s["Student Name"]} (Roll: ${s["Roll No"] || "—"})`;
+  $("posSelStuMeta").textContent = `${s.Class}-${s.Section || "A"} · Adm: ${s["Admission No"]}`;
+  $("posWalletBadge").textContent = `👛 Wallet: ${money(wBal)}`;
+}
+
+function clearPosStudent() {
+  SELECTED_POS_STU = null;
+  $("posSelStuBanner").classList.add("hidden");
+  searchPosStudents();
+}
+
+function renderPosItems() {
+  const grid = $("posItemsGrid"); if (!grid) return;
+  const q = ($("posItemSearch")?.value || "").trim().toLowerCase();
+  const items = (DB.store_items || []).filter(i => String(i.Active || "Yes").toLowerCase() !== "no" && (!q || [i["Item Name"], i["Item Code"], i.Category].some(v => String(v || "").toLowerCase().includes(q))));
+  $("posItemsCnt").textContent = items.length + " items";
+  grid.innerHTML = items.map(it => {
+    const stk = Number(it["Stock Quantity"] || 0);
+    const price = Number(it["Unit Price"] || 0);
+    return `<div class="pos-item ${stk<=0?"out":""}" onclick="addToPosCart('${esc(it["Item ID"]||it["Item Name"])}')">
+      <b>${esc(it["Item Name"])}</b>
+      <div class="pos-meta">
+        <span style="font-weight:900;color:#059669">${money(price)}</span>
+        <span class="badge ${stk<=0?"b-bad":stk<=5?"b-warn":"b-ok"}">${stk<=0?"Out":("Stk: "+stk)}</span>
+      </div>
+    </div>`;
+  }).join("") || '<small style="color:var(--muted);grid-column:span 2">Abhi Store me koi item nahi hai. Stock tab se item add karein.</small>';
+}
+
+function addToPosCart(idOrName) {
+  const it = (DB.store_items || []).find(x => (x["Item ID"] && x["Item ID"] === idOrName) || x["Item Name"] === idOrName);
+  if (!it) return;
+  const stk = Number(it["Stock Quantity"] || 0);
+  const existing = POS_CART.find(c => c.item_name === it["Item Name"]);
+  const nextQty = (existing ? existing.quantity : 0) + 1;
+  if (stk <= 0 || nextQty > stk) return showModal("Insufficient Stock", `${it["Item Name"]} ka available stock sirf ${stk} hai.`);
+  if (existing) existing.quantity = nextQty;
+  else POS_CART.push({ item_id: it["Item ID"] || "", item_name: it["Item Name"], unit_price: Number(it["Unit Price"] || 0), quantity: 1, max_stock: stk });
+  renderPosCart();
+}
+
+function changeCartQty(idx, delta) {
+  const c = POS_CART[idx]; if (!c) return;
+  const next = c.quantity + delta;
+  if (next <= 0) POS_CART.splice(idx, 1);
+  else if (next > c.max_stock) return showModal("Stock Limit", `Max available stock: ${c.max_stock}`);
+  else c.quantity = next;
+  renderPosCart();
+}
+
+function clearPosCart() { POS_CART = []; renderPosCart(); }
+
+function renderPosCart() {
+  const box = $("posCartList"); if (!box) return;
+  const grand = POS_CART.reduce((a, b) => a + b.quantity * b.unit_price, 0);
+  $("posGrandTotal").textContent = money(grand);
+  box.innerHTML = POS_CART.map((c, idx) => `
+    <div class="list-item" style="padding:7px 0">
+      <div class="item-mid"><b>${esc(c.item_name)}</b><small>${money(c.unit_price)} × ${c.quantity} = <b>${money(c.unit_price * c.quantity)}</b></small></div>
+      <div class="row" style="gap:5px">
+        <button type="button" class="qty-btn" onclick="changeCartQty(${idx},-1)">−</button>
+        <b style="min-width:18px;text-align:center">${c.quantity}</b>
+        <button type="button" class="qty-btn" onclick="changeCartQty(${idx},1)">+</button>
+      </div>
+    </div>
+  `).join("") || '<small style="color:var(--muted)">Cart khali hai — upar items par tap karke add karein.</small>';
+}
+
+function pickPosMode(m) {
+  if (m === "Pocket Money" && $("posWalkInChk")?.checked) {
+    return showModal("Student Required", "Pocket Money Wallet se payment ke liye Walk-in untick karke Student select karein.");
+  }
+  POS_MODE = m;
+  document.querySelectorAll("#posModePills .mode-pill").forEach(el => el.classList.toggle("active", el.dataset.mode === m));
+}
+
+async function submitPosSale() {
+  if (!POS_CART.length) return showModal("Cart Empty", "Pehle kam se kam 1 item cart me add karein.");
+  const walkIn = $("posWalkInChk").checked;
+  if (!walkIn && !SELECTED_POS_STU) return showModal("Select Student", "Student select karein ya 'Walk-in' tick karein.");
+  const grand = POS_CART.reduce((a, b) => a + b.quantity * b.unit_price, 0);
+  const s = SELECTED_POS_STU;
+  if (POS_MODE === "Pocket Money") {
+    if (!s) return showModal("Student Required", "Pocket Money payment ke liye Student select karein.");
+    const wBal = getStudentWalletBalance(s["Admission No"]);
+    if (wBal < grand) return showModal("Insufficient Wallet Balance", `${s["Student Name"]} ke Pocket Money Wallet me ${money(wBal)} hai, jabki bill ${money(grand)} ka hai.`);
+  }
+  const summaryTxt = POS_CART.map(c => `${c.item_name} x${c.quantity}`).join(", ");
+  $("btnCompleteSale").disabled = true; $("btnCompleteSale").textContent = "⏳ Processing Sale...";
+  try {
+    const res = await apiPost({
+      action: "save_store_sale_cart",
+      school_id: DB.school_id,
+      date: todayIso(),
+      academic_session: s ? (normSess(s["Academic Session"]) || DB.activeSession) : DB.activeSession,
+      admission_no: s ? s["Admission No"] : "",
+      student_name: s ? s["Student Name"] : "Walk-in",
+      class_name: s ? (s.Class || "") : "",
+      payment_mode: POS_MODE,
+      items: POS_CART.map(c => ({ item_name: c.item_name, quantity: c.quantity, unit_price: c.unit_price }))
+    });
+    if (!res.success) return showModal("Sale Failed", res.error || "Unable to save sale");
+    POS_CART = [];
+    renderPosCart();
+    await syncData(false);
+    if (s) selectPosStudent(s["Admission No"], normSess(s["Academic Session"]));
+
+    const mob = s ? String(s["Mobile No"] || "").replace(/\D/g, "").slice(-10) : "";
+    if (POS_MODE === "Pocket Money" && s && mob) {
+      const balAfter = res.wallet_balance_after ?? getStudentWalletBalance(s["Admission No"]);
+      const sendWa = await showModal(
+        "Canteen Sale & Wallet Deducted ✅",
+        `Invoice: ${res.invoice_no}\nStudent: ${s["Student Name"]}\nSpent: ${money(grand)} (Pocket Money)\nRemaining Wallet Balance: ${money(balAfter)}\n\nParent ke WhatsApp par Wallet Balance message bhejein?`,
+        { confirm: true, okText: "💬 Send Parent WhatsApp" }
+      );
+      if (sendWa) {
+        const msg = `🛍️ *CAMPUS CANTEEN / STORE ALERT*\n*${DB.school?.["School Name"] || "School ERP"}*\n\nDear Parent,\nStudent: *${s["Student Name"]}* (${s.Class})\nItems: ${summaryTxt}\nAmount Deducted: *₹${grand}* (Pocket Money Wallet)\nDate: ${fmtDmy(todayIso())} · Inv: ${res.invoice_no}\n\n👛 *Available Wallet Balance: ₹${balAfter}*`;
+        window.open(`https://wa.me/91${mob}?text=${encodeURIComponent(msg)}`, "_blank");
+      }
+    } else {
+      showModal("Sale Completed ✅", `Invoice No: ${res.invoice_no}\nCustomer: ${s ? s["Student Name"] : "Walk-in"}\nTotal: ${money(grand)} (${POS_MODE})`);
+    }
+  } catch (e) {
+    showModal("Error", e.message);
+  } finally {
+    $("btnCompleteSale").disabled = false; $("btnCompleteSale").textContent = "🧾 Complete Sale & Deduct Stock";
+  }
+}
+
+function renderStoreInventory() {
+  const host = $("storeInvList"); if (!host) return;
+  const q = ($("stInvSearch")?.value || "").trim().toLowerCase();
+  const all = DB.store_items || [];
+  const lowCnt = all.filter(i => Number(i["Stock Quantity"] || 0) <= 5).length;
+  if ($("lowStockBadge")) $("lowStockBadge").textContent = lowCnt + " low";
+
+  const purSel = $("purItemPick");
+  if (purSel) {
+    const prev = purSel.value;
+    purSel.innerHTML = '<option value="">-- Select Existing Item --</option>' + all.map((i, idx) => `<option value="${idx}">${esc(i["Item Name"])} (Stk: ${Number(i["Stock Quantity"]||0)} · ₹${Number(i["Unit Price"]||0)})</option>`).join("");
+    if (prev) purSel.value = prev;
+  }
+
+  const list = all.filter(i => !q || [i["Item Name"], i["Item Code"], i.Category].some(v => String(v || "").toLowerCase().includes(q)));
+  host.innerHTML = list.map(i => {
+    const stk = Number(i["Stock Quantity"] || 0);
+    return `<div class="list-item">
+      <div class="item-mid">
+        <b>${esc(i["Item Name"])} ${i["Item Code"] ? `<small style="display:inline;color:var(--muted)">(${esc(i["Item Code"])})</small>` : ""}</b>
+        <small>${esc(i.Category || "Store")} · Price: <b>${money(i["Unit Price"])}</b></small>
+      </div>
+      <div class="row" style="gap:6px">
+        <span class="badge ${stk<=0?"b-bad":stk<=5?"b-warn":"b-ok"}">Stk: ${stk}</span>
+        <button type="button" class="btn btn-out btn-sm" onclick="editStoreItemMobile('${esc(i["Item ID"]||i["Item Name"])}')">✏️</button>
+      </div>
+    </div>`;
+  }).join("") || '<small style="color:var(--muted)">No items in inventory.</small>';
+}
+
+function editStoreItemMobile(idOrName) {
+  const it = (DB.store_items || []).find(x => (x["Item ID"] && x["Item ID"] === idOrName) || x["Item Name"] === idOrName);
+  if (!it) return;
+  $("stItemId").value = it["Item ID"] || "";
+  $("stItemName").value = it["Item Name"] || "";
+  $("stItemCode").value = it["Item Code"] || "";
+  $("stItemPrice").value = Number(it["Unit Price"] || 0);
+  $("stItemQty").value = Number(it["Stock Quantity"] || 0);
+  if (Array.from($("stItemCat").options).some(o => o.value === it.Category)) $("stItemCat").value = it.Category;
+  $("stItemFormTitle").textContent = "✏️ Edit Item: " + it["Item Name"];
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function resetStoreItemForm() {
+  $("stItemId").value = ""; $("stItemName").value = ""; $("stItemCode").value = "";
+  $("stItemPrice").value = ""; $("stItemQty").value = "";
+  $("stItemFormTitle").textContent = "➕ Add / Update Canteen & Store Item";
+}
+
+async function submitStoreItem() {
+  const name = $("stItemName").value.trim();
+  if (!name) return showModal("Required", "Item Name zaroori hai.");
+  $("btnSaveStoreItem").disabled = true; $("btnSaveStoreItem").textContent = "⏳ Saving...";
+  try {
+    const res = await apiPost({
+      action: "save_store_item",
+      school_id: DB.school_id,
+      item: {
+        item_id: $("stItemId").value.trim(),
+        item_code: $("stItemCode").value.trim(),
+        item_name: name,
+        category: $("stItemCat").value,
+        size: "Standard",
+        unit_price: Number($("stItemPrice").value || 0),
+        stock_quantity: Number($("stItemQty").value || 0)
+      }
+    });
+    if (!res.success) return showModal("Failed", res.error || "Unable to save item");
+    resetStoreItemForm();
+    await syncData(false);
+    showModal("Stock Updated ✅", `${name} inventory me save ho gaya hai.`);
+  } catch (e) {
+    showModal("Error", e.message);
+  } finally {
+    $("btnSaveStoreItem").disabled = false; $("btnSaveStoreItem").textContent = "💾 Save Item & Stock";
+  }
+}
+
+function onPickPurchaseItem() {
+  const idx = $("purItemPick").value;
+  if (idx === "") return;
+  const it = (DB.store_items || [])[Number(idx)];
+  if (!it) return;
+  $("purItemName").value = it["Item Name"] || "";
+  $("purRate").value = Number(it["Unit Price"] || 0);
+}
+
+async function submitStorePurchase() {
+  const itemNm = $("purItemName").value.trim();
+  const qty = Number($("purQty").value || 0);
+  const rate = Number($("purRate").value || 0);
+  if (!itemNm || qty <= 0) return showModal("Required", "Item Name aur valid Quantity daalein.");
+  $("btnSavePurchase").disabled = true; $("btnSavePurchase").textContent = "⏳ Saving Restock...";
+  try {
+    const res = await apiPost({
+      action: "save_store_purchase",
+      school_id: DB.school_id,
+      purchase: {
+        date: $("purDate").value || todayIso(),
+        academic_session: DB.activeSession,
+        supplier: $("purSupplier").value.trim(),
+        item_name: itemNm,
+        quantity: qty,
+        unit_price: rate,
+        total_amount: qty * rate,
+        payment_mode: $("purMode").value,
+        remarks: "Restock via Mobile App",
+        add_stock: $("purAddStockChk").checked
+      }
+    });
+    if (!res.success) return showModal("Failed", res.error || "Could not save purchase");
+    $("purItemName").value = ""; $("purQty").value = 1; $("purRate").value = ""; $("purSupplier").value = ""; $("purItemPick").value = "";
+    await syncData(false);
+    showModal("Stock Restocked ✅", `${itemNm} (+${qty} qty) purchase & stock register me add ho gaya!`);
+  } catch (e) {
+    showModal("Error", e.message);
+  } finally {
+    $("btnSavePurchase").disabled = false; $("btnSavePurchase").textContent = "📥 Save Purchase & Increase Stock";
+  }
+}
+
+function renderStoreSales() {
+  const valid = (DB.store_sales || []).filter(s => s.Status !== "Returned");
+  const todaySales = valid.filter(s => String(s.Date || "").slice(0,10) === todayIso());
+  const cashUpi = todaySales.filter(s => String(s["Payment Mode"] || "").toLowerCase() !== "pocket money").reduce((a, b) => a + Number(b["Total Amount"] || 0), 0);
+  const wallet = todaySales.filter(s => String(s["Payment Mode"] || "").toLowerCase() === "pocket money").reduce((a, b) => a + Number(b["Total Amount"] || 0), 0);
+  if ($("stTodayCash")) $("stTodayCash").textContent = money(cashUpi);
+  if ($("stTodayWallet")) $("stTodayWallet").textContent = money(wallet);
+  const host = $("storeSalesList"); if (!host) return;
+  host.innerHTML = valid.slice(-30).reverse().map(s => `
+    <div class="list-item">
+      <div class="item-mid">
+        <b>${esc(s["Item Name"])} × ${esc(s.Quantity)}</b>
+        <small>${esc(s["Invoice No"])} · ${esc(fmtDmy(s.Date))} · ${esc(s["Student Name"]||"Walk-in")} (${esc(s["Payment Mode"])})</small>
+      </div>
+      <b style="color:#059669">${money(s["Total Amount"])}</b>
+    </div>
+  `).join("") || '<small style="color:var(--muted)">No sales recorded yet.</small>';
+}
+
+// ==================== 4. APPROVALS & STUDENTS ====================
 function renderApprovals() {
   const pend = DB.approvals.filter(a => String(a.Status || "") === "Pending");
   $("approvalsList").innerHTML = pend.map(a => `
     <div class="appr-card">
       <b>${esc(a.Title || a.Category)}</b>
-      <small>${esc(a.Category)} · Ref: ${esc(a["Ref ID"] || "—")} · By: ${esc(a["Requested By"] || "Staff")}<br>Date: ${esc(fmtDmy(a.Date))} ${Number(a["Amount (₹)"]) ? "· " + money(a["Amount (₹)"]) : ""}</small>
+      <small>${esc(a.Category)} · Ref: ${esc(a["Ref ID"] || "—")} · By: ${esc(a["Requested By"] || "Staff")}<br>Date: ${esc(fmtDmy(a["Created At"] || a.Date))} ${Number(a["Amount (₹)"]) ? "· " + money(a["Amount (₹)"]) : ""}</small>
       <div class="row">
         <button class="btn btn-ok btn-sm" onclick="decideAppr('${esc(a["Approval ID"])}','Approved')">✅ Approve</button>
         <button class="btn btn-bad btn-sm" onclick="decideAppr('${esc(a["Approval ID"])}','Rejected')">❌ Reject</button>
@@ -445,14 +1620,13 @@ function renderApprovals() {
   `).join("") || '<small style="color:var(--muted)">🎉 Koi pending approval nahi hai!</small>';
 }
 
-async function decideAppr(id, status) {
-  const role = String(DB.user?.role || "").toUpperCase();
-  if (role !== "ADMIN" && role !== "PRINCIPAL") return showModal("Permission Denied", "Sirf Admin ya Principal approve/reject kar sakte hain.");
-  const ok = await showModal(status + " Request?", `Approval ${id} ko ${status} mark karein?`, { confirm: true });
+async function decideAppr(id, decision) {
+  if (!isAdminOrPrincipal()) return showModal("Permission Denied", "Sirf Admin ya Principal approve/reject kar sakte hain.");
+  const ok = await showModal(decision + " Request?", `Approval ${id} ko ${decision} mark karein?`, { confirm: true });
   if (!ok) return;
   try {
-    const res = await apiPost({ action: "action_approval", school_id: DB.school_id, approval_id: id, status, decided_by: DB.user?.name || "Admin", remarks: status + " via Admin Mobile App" });
-    if (res.success) { await syncData(false); showModal("Updated!", `Approval ${id} → ${status}`); }
+    const res = await apiPost({ action: "action_approval", school_id: DB.school_id, approval_id: id, decision, status: decision, action_by: DB.user?.name || "Admin", decided_by: DB.user?.name || "Admin", remarks: decision + " via Mobile App" });
+    if (res.success) { await syncData(false); showModal("Updated!", `Approval ${id} → ${decision}`); }
     else showModal("Failed", res.error || "Unable to update");
   } catch (e) { showModal("Error", e.message); }
 }
@@ -461,6 +1635,7 @@ function renderStudents() {
   const q = ($("stuSearch").value || "").trim().toLowerCase();
   const cls = $("stuClsFilter").value || "";
   const sess = $("stuSessFilter").value || "ALL";
+  const canFee = userCanMenu("fees");
   const list = DB.students.filter(s => {
     if (sess !== "ALL" && normSess(s["Academic Session"]) !== normSess(sess)) return false;
     if (cls && s.Class !== cls) return false;
@@ -477,36 +1652,16 @@ function renderStudents() {
         <b>${esc(s["Student Name"])}</b>
         <small>Roll: ${esc(s["Roll No"]||"—")} · ${esc(s.Class)} (${esc(s.Stream||"General")})<br>Adm: ${esc(s["Admission No"])} · DOB: ${esc(fmtDmy(s.DOB))}</small>
       </div>
-      ${mob ? `<div class="row" style="flex-direction:column;gap:4px">
-        <a class="btn btn-out btn-sm" href="tel:${mob}" style="text-decoration:none;padding:4px 8px">📞</a>
-        <a class="btn btn-ok btn-sm" href="https://wa.me/91${mob}" target="_blank" style="text-decoration:none;padding:4px 8px">💬</a>
-      </div>` : ""}
+      <div class="row" style="gap:4px">
+        ${canFee ? `<button type="button" class="btn btn-primary btn-sm" style="padding:5px 8px" onclick="switchTab('fees');setFeeSub('collect');selectFeeStudent('${esc(s["Admission No"])}','${esc(normSess(s["Academic Session"]))}')" title="Collect Fee">💳</button>` : ""}
+        ${mob ? `<a class="btn btn-out btn-sm" href="tel:${mob}" style="text-decoration:none;padding:5px 8px">📞</a><a class="btn btn-ok btn-sm" href="https://wa.me/91${mob}" target="_blank" style="text-decoration:none;padding:5px 8px">💬</a>` : ""}
+      </div>
     </div>`;
   }).join("") || '<small style="color:var(--muted)">No students matched.</small>';
 }
 
-function renderFees() {
-  const valid = DB.fees.filter(f => f.Status !== "Cancelled" && normSess(f["Academic Session"]) === normSess(DB.activeSession));
-  const alloc = DB.fee_assignments.filter(a => normSess(a["Academic Session"]) === normSess(DB.activeSession)).reduce((x, y) => x + Number(y.Amount || 0), 0);
-  const paid = valid.reduce((x, y) => x + Number(y["Paid (₹)"] || 0), 0);
-  const disc = valid.reduce((x, y) => x + Number(y["Discount (₹)"] || 0), 0);
-  const todayList = valid.filter(f => String(f.Date || "").slice(0,10) === todayIso());
-  const cash = todayList.reduce((x, y) => x + Number(y["Cash (₹)"] || (String(y["Payment Mode"]).toLowerCase()==="cash"?y["Paid (₹)"]:0)), 0);
-  const bank = todayList.reduce((x, y) => x + Number(y["Bank (₹)"] || (String(y["Payment Mode"]).toLowerCase()!=="cash"?y["Paid (₹)"]:0)), 0);
-  $("fTotal").textContent = money(paid);
-  $("fDue").textContent = money(Math.max(0, alloc - paid - disc));
-  $("fCash").textContent = money(cash);
-  $("fBank").textContent = money(bank);
-  $("feesList").innerHTML = valid.slice(-25).reverse().map(f => `
-    <div class="list-item">
-      <div class="item-mid"><b>${esc(f["Student Name"])}</b><small>${esc(f["Receipt No"])} · ${esc(fmtDmy(f.Date))} · ${esc(f["Fee Head"]||"Fee")} (${esc(f["Payment Mode"])})</small></div>
-      <b style="color:#059669">${money(f["Paid (₹)"])}</b>
-    </div>
-  `).join("") || '<small style="color:var(--muted)">No receipts in this session.</small>';
-}
-
 async function openNoticeModal() {
-  const ok = await showModal("Broadcast Notice", "Sabhi students ya selected class ko notice bhejein:", {
+  const ok = await showModal("Broadcast Notice", "Sabhi students ko school notice bhejein:", {
     confirm: true,
     extraHtml: '<input id="nTitle" placeholder="Notice Title" style="margin-bottom:8px"><textarea id="nMsg" rows="3" placeholder="Message..."></textarea>'
   });
@@ -524,12 +1679,12 @@ async function openNoticeModal() {
 window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; });
 async function installAdminApp() {
   const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
-  if (isStandalone) return showModal("Installed!", "ERP Admin App pehle se installed hai.");
+  if (isStandalone) return showModal("Installed!", "Mobile App pehle se installed hai.");
   if (deferredInstall) {
     deferredInstall.prompt();
     const ch = await deferredInstall.userChoice;
     deferredInstall = null;
-    if (ch?.outcome === "accepted") showModal("Installed!", "ERP Admin App aapke Home Screen par add ho gaya hai!");
+    if (ch?.outcome === "accepted") showModal("Installed!", "Teacher & Admin App aapke Home Screen par add ho gaya hai!");
     return;
   }
   const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
@@ -544,11 +1699,31 @@ window.addEventListener("DOMContentLoaded", () => {
   if ("serviceWorker" in navigator && /^https?:$/i.test(location.protocol)) {
     navigator.serviceWorker.register("./admin-sw.js").catch(() => {});
   }
-  const sid = localStorage.getItem("soumya_erp_sid");
-  if (sid) {
-    DB.school_id = sid;
+  const qp = new URLSearchParams(location.search);
+  const qrSid = (qp.get("school_id") || qp.get("sid") || "").trim().toUpperCase();
+  const qrUser = (qp.get("user") || qp.get("username") || "").trim();
+  if (qrSid) $("lSchoolId").value = qrSid;
+  if (qrUser) $("lUser").value = qrUser;
+  if (qrSid || qrUser) {
+    const b = $("qrLinkedBadge");
+    if (b) {
+      b.textContent = "✅ QR Scanned: " + (qrSid || "School") + (qrUser ? " · User: @" + qrUser : "");
+      b.classList.remove("hidden");
+    }
+    setTimeout(() => { try { ($("lSchoolId").value && $("lUser").value ? $("lPass") : $("lUser")).focus(); } catch (_) {} }, 80);
+  }
+
+  const savedSid = (localStorage.getItem("soumya_erp_sid") || "").trim().toUpperCase();
+  let savedUser = null;
+  try { savedUser = JSON.parse(localStorage.getItem("soumya_erp_user") || "null"); } catch (_) {}
+  try { DB.license = JSON.parse(localStorage.getItem("soumya_erp_license") || "null"); } catch (_) {}
+  const sameSid = !qrSid || qrSid === savedSid;
+  const sameUsr = !qrUser || (savedUser && String(savedUser.username || "").trim().toLowerCase() === qrUser.toLowerCase());
+
+  if (savedSid && savedUser && sameSid && sameUsr) {
+    DB.school_id = savedSid;
     try { DB.school = JSON.parse(localStorage.getItem("soumya_erp_school") || "{}"); } catch (_) {}
-    try { DB.user = JSON.parse(localStorage.getItem("soumya_erp_user") || "null"); } catch (_) {}
+    DB.user = savedUser;
     openApp();
   }
 });
