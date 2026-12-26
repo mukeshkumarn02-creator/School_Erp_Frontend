@@ -2982,9 +2982,41 @@ window.createBoardExamWorkspace=function(api){
  <dialog id="bcBulkDialog" style="width:min(650px,94vw);max-height:85vh;overflow:auto;border:1px solid #b9cddd;border-radius:12px;padding:18px;background:var(--card,#fff);color:var(--text,#172b42)">
  <h3>Review bulk form fill-up</h3><div id="bcBulkReview"></div><p id="bcBulkMessage" role="status"></p>
  <div class="board-actions"><button class="btn btn-ok" id="bcBulkConfirm">Submit eligible forms</button><button class="btn btn-out" id="bcBulkClose">Cancel</button></div></dialog>
- <section class="board-panel"><h3>Saved forms & admit cards</h3>
- <div class="board-actions"><button class="btn btn-ok" id="bcGenerate">Generate admit numbers for selected</button><button class="btn btn-out" id="bcPrint">Print selected admit cards</button><button class="btn btn-bad" id="bcRemoveSelected">🗑 Remove selected forms</button></div>
- <div class="board-table"><table><thead><tr><th>Select</th><th>Roll</th><th>Type</th><th>Student</th><th>Registration</th><th>Admit no.</th><th>Actions</th></tr></thead><tbody id="bcRows"></tbody></table></div></section>
+ <section class="board-panel"><h3>Saved forms &amp; admit cards (Customize Sequence &amp; Assign Admit Roll No)</h3>
+ <p style="margin:0 0 10px;font-size:12.5px;color:#334155">Pehle <b>Session-wise</b>, <b>Roll No-wise</b>, <b>Student Name (A to Z)</b> ya <b>↑ / ↓</b> buttons se list ka order set karein — uske baad jab chahein <b>Assign / Re-assign Admit Roll Nos</b> karein.</p>
+ <div class="board-grid" style="margin-bottom:8px;background:#f8fafc;padding:10px;border:1px solid #cbd5e1;border-radius:8px">
+   <label>Filter by Admission Session
+     <select id="bcSavedSessFilter"><option value="">All Sessions</option></select>
+   </label>
+   <label>Customize Sequence / Sort Order
+     <select id="bcSavedSort">
+       <option value="sess_roll_asc">1. Session (Old → New) + Roll No (1 → 9)</option>
+       <option value="sess_name_asc">2. Session (Old → New) + Name (A → Z)</option>
+       <option value="sess_desc_roll">3. Session (New → Old) + Roll No (1 → 9)</option>
+       <option value="name_asc">4. Student Name (A → Z — All Sessions)</option>
+       <option value="name_desc">5. Student Name (Z → A)</option>
+       <option value="roll_asc">6. Student Roll No (Ascending)</option>
+       <option value="reg_asc">7. Registration No (Ascending)</option>
+       <option value="admit_asc">8. Admit Card No (Ascending)</option>
+       <option value="custom">9. Custom Manual Order (↑ / ↓ Move)</option>
+     </select>
+   </label>
+   <label>Admit Roll Series Prefix
+     <input id="bcCustomSeries" placeholder="Auto (e.g. 611NC / 311NC)">
+   </label>
+   <label>Starting Serial No.
+     <input id="bcStartSerial" type="number" min="1" max="9999" value="1">
+   </label>
+ </div>
+ <div class="board-actions" style="margin-bottom:8px">
+   <button class="btn btn-ok" type="button" id="bcGenerate">⚡ Assign Admit Nos (Blank Selected)</button>
+   <button class="btn" type="button" id="bcReassignOrder" style="background:#0284c7;color:#fff">🔄 Re-assign / Overwrite Admit Nos (In Displayed Order)</button>
+   <button class="btn btn-out" type="button" id="bcClearAdmit">🧹 Clear Admit Nos (Assign Later)</button>
+   <button class="btn btn-out" type="button" id="bcPrint">🖨️ Print selected admit cards</button>
+   <button class="btn btn-bad" type="button" id="bcRemoveSelected">🗑 Remove selected forms</button>
+ </div>
+ <p id="bcSavedSummary" style="margin:4px 0 8px;font-size:12px;font-weight:700;color:#1e3a8a"></p>
+ <div class="board-table"><table><thead><tr><th style="width:42px"><input type="checkbox" id="bcSelectAllSaved" aria-label="Select all displayed saved forms"></th><th style="width:42px">Sl.</th><th>Session</th><th>Roll</th><th>Type</th><th>Student (A–Z)</th><th>Registration</th><th>Admit no.</th><th>Order &amp; Actions</th></tr></thead><tbody id="bcRows"></tbody></table></div></section>
  <section class="board-panel"><h3>Exam setup & subject schedules</h3><p>Select a saved schedule to open room planning, Roll Chart and Proforma III.</p>
  <div class="board-table"><table><thead><tr><th>Date</th><th>Stream</th><th>Subject</th><th>Time</th><th>Prepare</th></tr></thead><tbody id="bcPapers"></tbody></table></div>
  <button class="btn btn-out" id="bcSchedule">Open exam schedule editor</button></section>`;
@@ -3079,9 +3111,134 @@ window.createBoardExamWorkspace=function(api){
    el("bcClass").value=api.exam()?.["Target Class"]==="All Classes"?"":api.exam()?.["Target Class"]||"";
    el("bcYear").value=String(api.exam()?.["Academic Session"]||"").slice(2,4);message("");
  }
+ let customFormOrder = [];
+ let seriesContextKey = "";
+
+ function detectFormAdmissionSession(f) {
+   const adm = key(f["Admission No"]);
+   const stu = adm ? (DB.students || []).find(s => key(s["Admission No"]) === adm) : null;
+   if (stu && stuSess(stu)) return normSess(stuSess(stu));
+   const roll = String(f["Roll No"] || "").trim();
+   const mr = roll.match(/(?:IA|IS|IV|IC)(\d{2})-/i) || roll.match(/\b20(\d{2})[-/]/);
+   if (mr) {
+     const yy = Number(mr[1]);
+     if (yy >= 10 && yy <= 40) return `20${String(yy).padStart(2,"0")}-${String(yy+1).padStart(2,"0")}`;
+   }
+   const rg = String(f["Registration No"] || "").trim();
+   const mg = rg.match(/[A-Z](\d{2})\d{3}$/i);
+   if (mg) {
+     const yy = Number(mg[1]);
+     if (yy >= 10 && yy <= 40) return `20${String(yy).padStart(2,"0")}-${String(yy+1).padStart(2,"0")}`;
+   }
+   return normSess(f["Academic Session"] || "");
+ }
+
+ function defaultAdmitSeriesPrefix() {
+   const stream = v("bcStream"), typ = v("bcType"), c = cfg();
+   const centre = (v("bcPrefix") || c.prefix || "NC").toUpperCase();
+   if (stream === "General") return (v("bcHscSeries") || c.hsc || centre).toUpperCase();
+   const codeMap = {
+     Arts: typ === "Regular" ? "111" : "411",
+     Science: typ === "Regular" ? "311" : "611",
+     Vocational: "901"
+   };
+   return (codeMap[stream] || "111") + centre;
+ }
+
+ function syncDefaultSeriesInputs() {
+   const ctxKey = [api.exam()?.["Exam ID"] || "", v("bcStream"), v("bcType"), v("bcPrefix"), v("bcHscSeries")].join("|");
+   if (ctxKey !== seriesContextKey) {
+     seriesContextKey = ctxKey;
+     if (el("bcCustomSeries")) el("bcCustomSeries").value = defaultAdmitSeriesPrefix();
+     if (el("bcStartSerial")) el("bcStartSerial").value = (v("bcStream") === "Vocational" && v("bcType") === "Ex-Regular") ? 801 : 1;
+   }
+ }
+
+ function cmpNat(a, b) {
+   return String(a || "").localeCompare(String(b || ""), undefined, { numeric: true, sensitivity: "base" });
+ }
+
+ function getOrderedSavedForms() {
+   const all = forms();
+   const sessFilter = el("bcSavedSessFilter") ? v("bcSavedSessFilter") : "";
+   const filtered = sessFilter ? all.filter(f => detectFormAdmissionSession(f) === sessFilter) : all.slice();
+   const modeSort = el("bcSavedSort") ? v("bcSavedSort") : "sess_roll_asc";
+
+   if (modeSort === "custom" && customFormOrder.length) {
+     const pos = new Map(customFormOrder.map((fn, idx) => [fn, idx]));
+     return filtered.sort((a, b) => (pos.get(a["Form No"]) ?? 999999) - (pos.get(b["Form No"]) ?? 999999));
+   }
+
+   return filtered.sort((a, b) => {
+     const sa = detectFormAdmissionSession(a), sb = detectFormAdmissionSession(b);
+     if (modeSort === "sess_roll_asc") return cmpNat(sa, sb) || cmpNat(a["Roll No"], b["Roll No"]) || cmpNat(a["Student Name"], b["Student Name"]);
+     if (modeSort === "sess_name_asc") return cmpNat(sa, sb) || cmpNat(a["Student Name"], b["Student Name"]) || cmpNat(a["Roll No"], b["Roll No"]);
+     if (modeSort === "sess_desc_roll") return cmpNat(sb, sa) || cmpNat(a["Roll No"], b["Roll No"]) || cmpNat(a["Student Name"], b["Student Name"]);
+     if (modeSort === "name_asc") return cmpNat(a["Student Name"], b["Student Name"]) || cmpNat(sa, sb) || cmpNat(a["Roll No"], b["Roll No"]);
+     if (modeSort === "name_desc") return cmpNat(b["Student Name"], a["Student Name"]) || cmpNat(sa, sb) || cmpNat(a["Roll No"], b["Roll No"]);
+     if (modeSort === "reg_asc") return cmpNat(a["Registration No"], b["Registration No"]) || cmpNat(a["Roll No"], b["Roll No"]);
+     if (modeSort === "admit_asc") {
+       const aa = String(a["Admit Card No"] || ""), ab = String(b["Admit Card No"] || "");
+       if (!aa && ab) return 1;
+       if (aa && !ab) return -1;
+       return cmpNat(aa, ab) || cmpNat(sa, sb) || cmpNat(a["Roll No"], b["Roll No"]);
+     }
+     return cmpNat(a["Roll No"], b["Roll No"]) || cmpNat(sa, sb);
+   });
+ }
+
  function draw(){
-   const list=forms().sort((a,b)=>String(a["Roll No"]).localeCompare(String(b["Roll No"]),undefined,{numeric:true}));
-   el("bcRows").innerHTML=list.map(f=>`<tr><td><input type="checkbox" data-bc-select="${e(f["Form No"])}" ${selected.has(f["Form No"])?"checked":""}></td><td>${e(f["Roll No"])}</td><td><span class="badge ${f["Student Type"]==="Ex-Regular"?"b-warn":"b-ok"}">${e(f["Student Type"]||"Regular")}</span></td><td>${e(f["Student Name"])}</td><td>${e(f["Registration No"]||"—")}</td><td>${e(f["Admit Card No"]||"—")}</td><td class="row-actions"><button class="btn btn-sm" data-bc-edit="${e(f["Form No"])}">Edit</button> <button class="btn btn-out btn-sm" data-bc-manual="${e(f["Form No"])}">Assign no.</button> <button class="btn btn-out btn-sm" data-bc-print="${e(f["Form No"])}" ${f["Admit Card No"]?"":"disabled"}>Print</button> <button class="btn btn-bad btn-sm" data-bc-del="${e(f["Form No"])}">🗑 Remove</button></td></tr>`).join("")||'<tr><td colspan="7">No saved forms for this stream and type.</td></tr>';
+   syncDefaultSeriesInputs();
+   const allStreamForms = forms();
+   if (el("bcSavedSessFilter")) {
+     const prevS = v("bcSavedSessFilter");
+     const sessSet = [...new Set(allStreamForms.map(detectFormAdmissionSession).filter(Boolean))].sort(cmpNat);
+     el("bcSavedSessFilter").innerHTML = '<option value="">All Sessions (' + allStreamForms.length + ')</option>' +
+       sessSet.map(s => {
+         const cnt = allStreamForms.filter(f => detectFormAdmissionSession(f) === s).length;
+         return `<option value="${e(s)}">${e(s)} (${cnt})</option>`;
+       }).join("");
+     if (sessSet.includes(prevS)) el("bcSavedSessFilter").value = prevS;
+   }
+
+   const list = getOrderedSavedForms();
+   customFormOrder = list.map(f => f["Form No"]);
+   const visNos = list.map(f => f["Form No"]);
+   const selVisCount = visNos.filter(fn => selected.has(fn)).length;
+   const assignedCount = list.filter(f => Boolean(String(f["Admit Card No"] || "").trim())).length;
+
+   if (el("bcSelectAllSaved")) {
+     el("bcSelectAllSaved").checked = list.length > 0 && selVisCount === list.length;
+     el("bcSelectAllSaved").disabled = list.length === 0;
+   }
+   if (el("bcSavedSummary")) {
+     const pfx = (el("bcCustomSeries") && v("bcCustomSeries")) ? v("bcCustomSeries").toUpperCase() : defaultAdmitSeriesPrefix();
+     const stNo = Math.max(1, Number(el("bcStartSerial")?.value) || 1);
+     el("bcSavedSummary").textContent = `Showing ${list.length} saved form(s) · Selected: ${selVisCount} · Admit No Assigned: ${assignedCount}/${list.length} · Next Series Preview: ${pfx}${String(stNo).padStart(3,"0")}`;
+   }
+
+   el("bcRows").innerHTML=list.map((f, idx)=>{
+     const sess = detectFormAdmissionSession(f) || "—";
+     const hasAdmit = Boolean(String(f["Admit Card No"]||"").trim());
+     return `<tr>
+       <td><input type="checkbox" data-bc-select="${e(f["Form No"])}" ${selected.has(f["Form No"])?"checked":""}></td>
+       <td><b>${idx + 1}</b></td>
+       <td><span class="badge" style="background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe">${e(sess)}</span></td>
+       <td><b>${e(f["Roll No"])}</b></td>
+       <td><span class="badge ${f["Student Type"]==="Ex-Regular"?"b-warn":"b-ok"}">${e(f["Student Type"]||"Regular")}</span></td>
+       <td><b>${e(f["Student Name"])}</b></td>
+       <td>${e(f["Registration No"]||"—")}</td>
+       <td>${hasAdmit ? `<b style="color:#047857">${e(f["Admit Card No"])}</b>` : '<span style="color:#94a3b8">Pending</span>'}</td>
+       <td class="row-actions">
+         <button type="button" class="btn btn-out btn-sm" title="Move Up" data-bc-move="${e(f["Form No"])}" data-dir="-1" ${idx===0?"disabled":""} style="padding:3px 7px">↑</button>
+         <button type="button" class="btn btn-out btn-sm" title="Move Down" data-bc-move="${e(f["Form No"])}" data-dir="1" ${idx===list.length-1?"disabled":""} style="padding:3px 7px">↓</button>
+         <button type="button" class="btn btn-sm" data-bc-edit="${e(f["Form No"])}">Edit</button>
+         <button type="button" class="btn btn-out btn-sm" data-bc-manual="${e(f["Form No"])}">Assign no.</button>
+         <button type="button" class="btn btn-out btn-sm" data-bc-print="${e(f["Form No"])}" ${hasAdmit?"":"disabled"}>Print</button>
+         <button type="button" class="btn btn-bad btn-sm" data-bc-del="${e(f["Form No"])}">🗑 Remove</button>
+       </td>
+     </tr>`;
+   }).join("")||'<tr><td colspan="9">No saved forms for this stream, type and session filter.</td></tr>';
    const x=api.exam();el("bcPapers").innerHTML=(DB.exam_schedules||[]).filter(p=>p["Exam ID"]===x?.["Exam ID"]&&p.Stream===v("bcStream")).map(p=>`<tr><td>${e(p["Exam Date"])}</td><td>${e(p.Stream)}</td><td>${e(p["Subject Name"])}</td><td>${e(p["Shift/Time"])}</td><td><button class="btn btn-sm" data-bc-paper="${e(p["Schedule ID"])}">Prepare exam</button></td></tr>`).join("")||'<tr><td colspan="5">No schedules saved for this stream.</td></tr>';
  }
  function refresh(){
@@ -3220,13 +3377,185 @@ window.createBoardExamWorkspace=function(api){
      await api.refreshData();message(r.added+" forms submitted, "+r.skipped+" already saved.");}
    catch(err){el("bcBulkMessage").textContent="";window.showCenterMessage({type:"error",title:"Bulk Save Failed",message:err.message});b.disabled=false;}
  };
- el("bcRows").onchange=ev=>{const n=ev.target.dataset.bcSelect;if(n){if(ev.target.checked)selected.add(n);else selected.delete(n);}};
- async function assign(nos,manual=""){
-   if(!nos.length)return message("Select saved forms first.");
-   try{const r=await api.post("assign_board_admit",{exam_id:api.exam()["Exam ID"],stream:v("bcStream"),student_type:v("bcType"),centre_prefix:v("bcPrefix"),series_prefix:v("bcHscSeries"),form_nos:nos,manual_no:manual});
-     selected.clear();await api.refreshData();message(r.assigned+" admit number(s) assigned.");}catch(err){message(err.message);}
+ if(el("bcSavedSessFilter"))el("bcSavedSessFilter").onchange=()=>draw();
+ if(el("bcSavedSort"))el("bcSavedSort").onchange=()=>draw();
+ if(el("bcCustomSeries"))el("bcCustomSeries").oninput=()=>draw();
+ if(el("bcStartSerial"))el("bcStartSerial").oninput=()=>draw();
+ ["bcPrefix","bcHscSeries"].forEach(id=>{if(el(id))el(id).addEventListener("input",()=>{seriesContextKey="";syncDefaultSeriesInputs();draw();});});
+ if(el("bcSelectAllSaved"))el("bcSelectAllSaved").onchange=ev=>{
+   const vis=getOrderedSavedForms().map(f=>f["Form No"]);
+   if(ev.target.checked)vis.forEach(fn=>selected.add(fn));
+   else vis.forEach(fn=>selected.delete(fn));
+   draw();
+ };
+ el("bcRows").onchange=ev=>{
+   const n=ev.target.dataset.bcSelect;
+   if(n){if(ev.target.checked)selected.add(n);else selected.delete(n);draw();}
+ };
+
+ function formToSavePayloadWithAdmit(f, newAdmitNo) {
+   return {
+     form_no: f["Form No"],
+     exam_id: f["Exam ID"],
+     exam_category: f["Exam Category"],
+     exam_name: f["Exam Name"],
+     academic_session: f["Academic Session"],
+     student_type: f["Student Type"] || "Regular",
+     stream: f.Stream || v("bcStream"),
+     admission_no: f["Admission No"],
+     student_name: f["Student Name"],
+     roll_no: f["Roll No"],
+     registration_no: f["Registration No"] || "",
+     admit_card_no: newAdmitNo,
+     father_name: f["Father Name"] || "",
+     mother_name: f["Mother Name"] || "",
+     dob: dateInput(f.DOB),
+     class_name: f.Class || "",
+     section: f.Section || "A",
+     pen_no: f["PEN No"] || "",
+     apaar_id: f["APAAR ID"] || "",
+     attendance_pct: f["Attendance %"] ?? "",
+     mobile_no: f["Mobile No"] || "",
+     subjects: parseSubs(f),
+     gender: f.Gender || "",
+     category: f.Category || "General",
+     base_fee: Number(f["Base Fee"] || 0),
+     practical_fee: Number(f["Practical Fee"] || 0),
+     late_fine: Number(f["Late Fine"] || 0),
+     payment_status: f["Payment Status"] || "Pending",
+     eligibility_status: f["Eligibility Status"] || "Eligible",
+     eligibility_remarks: f["Eligibility Remarks"] || ""
+   };
  }
- el("bcGenerate").onclick=()=>assign([...selected]);
+
+ async function assignOrderedAdmitNumbers({ overwrite = false, manual = "", singleFormNo = "" } = {}) {
+   const x = api.exam();
+   if (!x) return message("Select an examination first.");
+
+   // 1. Single manual assignment
+   if (manual && singleFormNo) {
+     const cleanManual = manual.trim().toUpperCase();
+     if (!/^[A-Z0-9/-]+$/.test(cleanManual)) return message("Enter a valid admit number (letters/digits).");
+     const dup = (DB.exam_forms || []).find(f => f["Exam ID"] === x["Exam ID"] && f["Form No"] !== singleFormNo && String(f["Admit Card No"] || "").trim().toUpperCase() === cleanManual);
+     if (dup) return message(`Admit number ${cleanManual} pehle se ${dup["Student Name"]} (${dup["Roll No"]}) ko assigned hai.`);
+     try {
+       const r = await api.post("assign_board_admit", {
+         exam_id: x["Exam ID"], stream: v("bcStream"), student_type: v("bcType"),
+         centre_prefix: v("bcPrefix") || cfg().prefix, series_prefix: v("bcHscSeries"),
+         custom_assignments: [{ form_no: singleFormNo, admit_no: cleanManual }],
+         form_nos: [singleFormNo], manual_no: cleanManual
+       });
+       if (!r.custom_applied) {
+         const fObj = (DB.exam_forms || []).find(f => f["Form No"] === singleFormNo);
+         if (fObj && String(fObj["Admit Card No"] || "").trim().toUpperCase() !== cleanManual) {
+           await api.post("save_exam_form", { form: formToSavePayloadWithAdmit(fObj, cleanManual) });
+         }
+       }
+       await api.refreshData();
+       message(`Admit Card Roll No "${cleanManual}" assigned.`);
+     } catch (err) { message(err.message); }
+     return;
+   }
+
+   // 2. Ordered batch assignment strictly in currently displayed table sequence!
+   const orderedVisible = getOrderedSavedForms().filter(f => selected.has(f["Form No"]));
+   if (!orderedVisible.length) return message("Pehle table se students tick (select) karein.");
+
+   const targets = overwrite
+     ? orderedVisible
+     : orderedVisible.filter(f => !String(f["Admit Card No"] || "").trim());
+
+   if (!targets.length) {
+     return message("Selected sabhi students ko Admit No pehle se mila hua hai. Naye order me badalne ke liye '🔄 Re-assign / Overwrite Admit Nos' button dabayein.");
+   }
+
+   const rawSeries = (el("bcCustomSeries") && v("bcCustomSeries") ? v("bcCustomSeries") : defaultAdmitSeriesPrefix()).toUpperCase().replace(/\s+/g, "");
+   if (!/^[A-Z0-9/-]+$/.test(rawSeries)) return message("Valid Admit Roll Series Prefix daalein (e.g. 611NC ya 311NC).");
+   let seq = Math.max(1, Math.floor(Number(el("bcStartSerial")?.value) || 1));
+
+   const targetSet = new Set(targets.map(f => f["Form No"]));
+   const used = new Set(
+     (DB.exam_forms || [])
+       .filter(f => f["Exam ID"] === x["Exam ID"] && !targetSet.has(f["Form No"]))
+       .map(f => String(f["Admit Card No"] || "").trim().toUpperCase())
+       .filter(Boolean)
+   );
+
+   const plan = targets.map(f => {
+     let nextNo = "";
+     do {
+       nextNo = rawSeries + String(seq++).padStart(3, "0");
+     } while (used.has(nextNo));
+     used.add(nextNo);
+     return { form: f, form_no: f["Form No"], admit_no: nextNo, sess: detectFormAdmissionSession(f) };
+   });
+
+   const previewLines = plan.slice(0, 6).map((p, idx) => `${idx + 1}. [${p.sess || "—"}] ${p.form["Roll No"]} · ${p.form["Student Name"]} → ${p.admit_no}`).join("\n") +
+     (plan.length > 6 ? `\n... aur ${plan.length - 6} students (up to ${plan[plan.length - 1].admit_no})` : "");
+
+   const confirmTitle = overwrite ? "Re-assign Admit Roll Nos in Custom Order" : "Assign Admit Roll Nos in Displayed Order";
+   const ok = await showCenterConfirm(
+     `${plan.length} student(s) ko is exact displayed sequence me Admit Card Roll No assign karein?\n\n${previewLines}`,
+     confirmTitle
+   );
+   if (!ok) return;
+
+   try {
+     const r = await api.post("assign_board_admit", {
+       exam_id: x["Exam ID"],
+       stream: v("bcStream"),
+       student_type: v("bcType"),
+       centre_prefix: v("bcPrefix") || cfg().prefix,
+       series_prefix: v("bcHscSeries"),
+       full_prefix: rawSeries,
+       start_serial: Math.max(1, Math.floor(Number(el("bcStartSerial")?.value) || 1)),
+       respect_order: true,
+       overwrite,
+       form_nos: plan.map(p => p.form_no),
+       custom_assignments: plan.map(p => ({ form_no: p.form_no, admit_no: p.admit_no }))
+     });
+     // Live fallback if deployed Code.gs hasn't been updated to new version yet
+     if (!r.custom_applied) {
+       for (const p of plan) {
+         if (String(p.form["Admit Card No"] || "").trim().toUpperCase() !== p.admit_no) {
+           await api.post("save_exam_form", { form: formToSavePayloadWithAdmit(p.form, p.admit_no) });
+         }
+       }
+     }
+     selected.clear();
+     await api.refreshData();
+     message(`${plan.length} student(s) ko customized sequence me Admit Card Roll No (${plan[0].admit_no} – ${plan[plan.length - 1].admit_no}) assign ho gaya!`);
+   } catch (err) {
+     message(err.message);
+   }
+ }
+
+ el("bcGenerate").onclick = () => assignOrderedAdmitNumbers({ overwrite: false });
+ if (el("bcReassignOrder")) el("bcReassignOrder").onclick = () => assignOrderedAdmitNumbers({ overwrite: true });
+ if (el("bcClearAdmit")) el("bcClearAdmit").onclick = async () => {
+   const x = api.exam();
+   if (!x) return;
+   const chosenForms = getOrderedSavedForms().filter(f => selected.has(f["Form No"]) && String(f["Admit Card No"] || "").trim());
+   if (!chosenForms.length) return message("Clear karne ke liye assigned Admit No wale students select karein.");
+   if (!(await showCenterConfirm(`Clear Admit Card Roll Nos for ${chosenForms.length} selected student(s)?\nForms saved rahenge — aap baad me customize karke Admit Roll No assign kar sakte hain.`, "Clear Admit Numbers"))) return;
+   try {
+     const r = await api.post("assign_board_admit", {
+       exam_id: x["Exam ID"],
+       clear_admit: true,
+       form_nos: chosenForms.map(f => f["Form No"])
+     });
+     if (!r.custom_applied) {
+       for (const f of chosenForms) {
+         await api.post("save_exam_form", { form: formToSavePayloadWithAdmit(f, "") });
+       }
+     }
+     selected.clear();
+     await api.refreshData();
+     message(`${chosenForms.length} student(s) ka Admit Card Roll No clear ho gaya. Ab aap jab chahein customize karke assign kar sakte hain.`);
+   } catch (err) {
+     message(err.message);
+   }
+ };
  el("bcRemoveSelected").onclick=async()=>{
    const nos=[...selected];
    if(!nos.length)return message("Pehle remove karne ke liye saved forms select karein.");
@@ -3239,10 +3568,36 @@ window.createBoardExamWorkspace=function(api){
  };
  el("bcRows").onclick=async ev=>{
    const b=ev.target.closest("button");if(!b)return;
+   if(b.dataset.bcMove){
+     const fn=b.dataset.bcMove, dir=Number(b.dataset.dir)||0;
+     const curList=getOrderedSavedForms().map(x=>x["Form No"]);
+     const idx=curList.indexOf(fn), nextIdx=idx+dir;
+     if(idx>=0 && nextIdx>=0 && nextIdx<curList.length){
+       [curList[idx],curList[nextIdx]]=[curList[nextIdx],curList[idx]];
+       customFormOrder=curList;
+       if(el("bcSavedSort"))el("bcSavedSort").value="custom";
+       draw();
+     }
+     return;
+   }
    if(b.dataset.bcDel)return removeFormByNo(b.dataset.bcDel);
    const f=(DB.exam_forms||[]).find(a=>a["Form No"]===(b.dataset.bcEdit||b.dataset.bcManual||b.dataset.bcPrint));if(!f)return;
    if(b.dataset.bcPrint)return printAdmitCardByNo(f["Form No"]);
-   if(b.dataset.bcManual){const n=await showCenterPrompt("Enter admit card number",f["Admit Card No"]||"","Assign Admit Card No");if(n)assign([f["Form No"]],n);return;}
+   if(b.dataset.bcManual){
+     const n=await showCenterPrompt("Enter admit card number (leave blank to clear)",f["Admit Card No"]||"","Assign Admit Card No");
+     if(n===null)return;
+     if(!n.trim()){
+       selected.add(f["Form No"]);
+       try{
+         const r=await api.post("assign_board_admit",{exam_id:api.exam()["Exam ID"],clear_admit:true,form_nos:[f["Form No"]]});
+         if(!r.custom_applied)await api.post("save_exam_form",{form:formToSavePayloadWithAdmit(f,"")});
+         selected.delete(f["Form No"]);await api.refreshData();message("Admit number cleared.");
+       }catch(err){message(err.message);}
+       return;
+     }
+     assignOrderedAdmitNumbers({manual:n,singleFormNo:f["Form No"]});
+     return;
+   }
    openStudent({"Admission No":f["Admission No"]});
  };
  function loadSaved(f){
