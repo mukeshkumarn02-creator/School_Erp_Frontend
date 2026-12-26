@@ -3256,7 +3256,7 @@ window.createBoardExamWorkspace=function(api){
        </td>
      </tr>`;
    }).join("")||'<tr><td colspan="9">No saved forms for this stream, type and session filter.</td></tr>';
-   const x=api.exam();el("bcPapers").innerHTML=(DB.exam_schedules||[]).filter(p=>p["Exam ID"]===x?.["Exam ID"]&&p.Stream===v("bcStream")).map(p=>`<tr><td>${e(p["Exam Date"])}</td><td>${e(p.Stream)}</td><td>${e(p["Subject Name"])}</td><td>${e(p["Shift/Time"])}</td><td><button class="btn btn-sm" data-bc-paper="${e(p["Schedule ID"])}">Prepare exam</button></td></tr>`).join("")||'<tr><td colspan="5">No schedules saved for this stream.</td></tr>';
+   const x=api.exam();el("bcPapers").innerHTML=(DB.exam_schedules||[]).filter(p=>p["Exam ID"]===x?.["Exam ID"]&&p.Stream===v("bcStream")).map(p=>`<tr><td>${e(fmtDmy(p["Exam Date"]))}</td><td>${e(p.Stream)}</td><td>${e(p["Subject Name"])}</td><td>${e(p["Shift/Time"])}</td><td><button class="btn btn-sm" data-bc-paper="${e(p["Schedule ID"])}">Prepare exam</button></td></tr>`).join("")||'<tr><td colspan="5">No schedules saved for this stream.</td></tr>';
  }
  function refresh(){
    const x=api.exam();if(!x)return;
@@ -5900,11 +5900,12 @@ body.dark-blue-theme .v3-footer-bar{background:#0f172a!important;color:#94a3b8!i
               <button class="btn btn-ok" onclick="downloadJsonBackup()">⬇️ Download Full JSON Backup</button>
             </div>
             <div class="info-box" style="margin-top:0">
-              <h4 style="margin:0 0 6px;color:#059669">2. Google Drive Automatic Cloud Backup</h4>
-              <p style="font-size:12px;color:var(--muted)">Saves full database backup directly inside your Google Drive (<code>ERP_Backups_SCH-...</code> folder).</p>
+              <h4 style="margin:0 0 6px;color:#059669">2. Google Drive Cloud Backup &amp; Restore</h4>
+              <p style="font-size:12px;color:var(--muted)">Saves &amp; updates <b>1 live backup file</b> (<code>ERP_Live_Backup_SCH-....json</code>) in Google Drive — PC problem hone par seedha Drive se restore karein. <i>(OneDrive ke liye Section 4 me local OneDrive folder chunein.)</i></p>
+              <input id="drvFolderId" placeholder="Google Drive Folder ID or full URL (Optional)" style="margin-bottom:8px" oninput="localStorage.setItem('soumya_drv_fid_'+(DB.school_id||''),this.value.trim())">
               <div class="row-actions">
-                <input id="drvFolderId" placeholder="Optional Drive Folder ID" style="max-width:190px">
-                <button class="btn" onclick="backupToDrive()">☁️ Backup to Drive</button>
+                <button class="btn btn-ok" onclick="backupToDrive()">☁️ Backup / Sync Drive</button>
+                <button class="btn btn-warn" onclick="restoreFromDriveBackup()">♻️ Restore from Drive</button>
               </div>
             </div>
             <div class="info-box" style="margin-top:0">
@@ -5919,11 +5920,11 @@ body.dark-blue-theme .v3-footer-bar{background:#0f172a!important;color:#94a3b8!i
         <!-- 4. CUSTOMIZE PC FOLDER PATH SAVE & RESTORE -->
         <div class="card" id="pgCustomFolderCard" style="border-left:5px solid #0284c7">
           <h3>
-            <span>📂 4. Customize PC Folder Path — Direct Save &amp; Restore</span>
+            <span>📂 4. Customize PC / OneDrive Folder — Single-File Auto-Sync &amp; Restore</span>
             <span id="cfStatusPill" class="badge b-warn">No Folder Selected</span>
           </h3>
           <p style="font-size:12px;color:var(--muted);margin:0 0 10px">
-            Apne PC me koi bhi custom folder (jaise <code>D:\SchoolERP_Backups\SCH-...</code>, <code>E:\MySchoolData\</code>, ya USB Drive) chunein. Ek baar folder choose karne ke baad aap 1-click me <b>JSON + PostgreSQL (.sql)</b> dono us folder me directly save aur wapas restore kar sakte hain. <i>(Chrome / Edge Desktop me direct folder write supported hai.)</i>
+            Apne PC ka custom folder (e.g. <code>D:\SchoolERP_Backups</code>) <b>ya OneDrive synced folder</b> (e.g. <code>OneDrive\SchoolERP_Backups</code>) chunein. System <b>sirf 1 hi live file</b> (<code>ERP_Live_Backup_SCH-....json</code> + <code>.sql</code>) ko in-place update karega — koi duplicate files nahi banegi! Jo bhi data <b>Add / Update / Delete</b> hoga, sirf wahi delta track hoke auto-sync ho jayega.
           </p>
           <div class="form-grid" style="margin-bottom:10px">
             <div>
@@ -5941,14 +5942,15 @@ body.dark-blue-theme .v3-footer-bar{background:#0f172a!important;color:#94a3b8!i
           </div>
           <div class="row-actions" style="margin-bottom:10px">
             <button type="button" class="btn" onclick="pickCustomBackupFolder()">📁 Choose Custom PC Folder</button>
-            <button type="button" class="btn btn-ok" onclick="saveAllToCustomFolder()">💾 Save JSON + PostgreSQL (.sql) to Folder</button>
+            <button type="button" class="btn btn-ok" onclick="saveAllToCustomFolder(false)">⚡ Sync Updated Data (Single File)</button>
             <button type="button" class="btn btn-out" onclick="refreshCustomFolderFiles()">🔄 Refresh Folder Files</button>
             <button type="button" class="btn btn-bad btn-sm" onclick="clearCustomBackupFolder()">✕ Forget Folder</button>
             <label style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;margin-left:auto;cursor:pointer">
-              <input type="checkbox" id="cfAutoDaily" onchange="saveCustomFolderMeta()" style="width:auto">
-              ⚡ Auto-Save Daily Snapshot on Login/Sync
+              <input type="checkbox" id="cfAutoDaily" checked onchange="saveCustomFolderMeta()" style="width:auto">
+              ⚡ Auto-Sync Single File on Every Add / Update / Delete
             </label>
           </div>
+          <div id="cfDeltaStatusBox" class="info-box" style="margin:0 0 10px;font-size:12px">Single-File Live Sync Ready — sirf 1 live <code>.json</code> aur 1 <code>.sql</code> file update hogi.</div>
           <div class="table-wrap">
             <table data-no-excel="true">
               <thead><tr><th>Backup File Name</th><th>Type</th><th>Size</th><th>Date (DD/MM/YYYY)</th><th>Actions</th></tr></thead>
@@ -7080,13 +7082,13 @@ function renderReadOnlyStudentPortal(sid,data){
           <div><small>Admission No / Roll</small><br><b>${esc(s["Admission No"])} / ${esc(s["Roll No"]||"-")}</b></div>
           <div><small>Session / Class / Stream</small><br><b>${esc(s["Academic Session"])} • ${esc(s["Class"])}-${esc(s["Section"])} (${esc(stuStream(s))})</b></div>
           <div><small>Father / Mother</small><br><b>${esc(s["Father Name"])} / ${esc(s["Mother Name"])}</b></div>
-          <div><small>DOB / Category</small><br><b>${esc(s["DOB"])} / ${esc(s["Category"])}</b></div>
+          <div><small>DOB / Category</small><br><b>${esc(fmtDmy(s["DOB"]))} / ${esc(s["Category"])}</b></div>
           <div><small>PEN / APAAR</small><br><b>${esc(s["PEN No"]||"-")} / ${esc(s["APAAR ID"]||"-")}</b></div>
         </div>
       </div>
     </div>
     <div class="card"><h3>📚 Assigned Subjects</h3><div class="chip-bar">${subs.map(x=>`<span class="badge b-blue" style="font-size:12px;padding:5px 10px">${esc(x["Subject Name"])} ${x["Subject Code"]?"("+esc(x["Subject Code"])+")":""}</span>`).join("")||"No subjects assigned yet."}</div></div>
-    <div class="card"><h3>💳 Fee Payment Receipts</h3><table><thead><tr><th>Receipt</th><th>Date</th><th>Head</th><th>Paid</th><th>Balance</th><th>Mode</th></tr></thead><tbody>${fees.map(f=>`<tr><td>${esc(f["Receipt No"])}</td><td>${esc(f["Date"])}</td><td>${esc(f["Fee Head"])}</td><td><b>₹${esc(f["Paid (₹)"])}</b></td><td>₹${esc(f["Balance (₹)"])}</td><td>${esc(f["Payment Mode"])}</td></tr>`).join("")||`<tr><td colspan="6">No fee receipts found.</td></tr>`}</tbody></table></div>
+    <div class="card"><h3>💳 Fee Payment Receipts</h3><table><thead><tr><th>Receipt</th><th>Date</th><th>Head</th><th>Paid</th><th>Balance</th><th>Mode</th></tr></thead><tbody>${fees.map(f=>`<tr><td>${esc(f["Receipt No"])}</td><td>${esc(fmtDmy(f["Date"]))}</td><td>${esc(f["Fee Head"])}</td><td><b>₹${esc(f["Paid (₹)"])}</b></td><td>₹${esc(f["Balance (₹)"])}</td><td>${esc(f["Payment Mode"])}</td></tr>`).join("")||`<tr><td colspan="6">No fee receipts found.</td></tr>`}</tbody></table></div>
     <div class="card"><h3>🏆 Exam Marks &amp; Results</h3><table><thead><tr><th>Exam</th><th>Subject</th><th>Max</th><th>Obtained</th><th>Grade</th><th>Result</th></tr></thead><tbody>${exams.map(m=>`<tr><td>${esc(m["Exam Name"])}</td><td>${esc(m["Subject"])}</td><td>${esc(m["Max Marks"])}</td><td><b>${esc(m["Marks Obtained"])}</b></td><td>${esc(m["Grade"])}</td><td>${esc(m["Result"])}</td></tr>`).join("")||`<tr><td colspan="6">No exam marks published yet.</td></tr>`}</tbody></table></div>
     <div class="card"><h3>🔔 School Notices &amp; Broadcasts</h3>${notices.slice().reverse().map(n=>`<div class="info-box" style="margin-top:6px"><b>${esc(n["Title"])}</b> <small style="color:#64748b">(${esc(String(n["Created At"]||"").slice(0,10))})</small><div>${esc(n["Message"])}</div></div>`).join("")||"<small>No notices yet.</small>"}</div>
   `;
@@ -7192,7 +7194,7 @@ function applyLicenseUI(){
   const isLimited=st==="trial"||st==="limited"||!(Array.isArray(lic.allowed_menus)&&lic.allowed_menus.includes("ALL"));
   if(utilLeft&&isLimited){
     if(!pill){pill=document.createElement("span");pill.id="licPlanPill";pill.style.cssText="background:#fef3c7;color:#92400e;border:1px solid #f59e0b;padding:2px 9px;border-radius:99px;font-weight:800;font-size:10.5px;margin-left:6px;cursor:pointer";pill.onclick=()=>showCenterMessage({type:"info",title:"Plan & License Info",message:lic.lock_message||`Current Plan: ${lic.plan_name}\nValid Until: ${lic.valid_until||"N/A"}\nFull features unlock karne ke liye developer se contact karein.`});utilLeft.appendChild(pill);}
-    pill.textContent=`🔒 ${lic.plan_name||lic.status}${lic.valid_until?" · Till "+lic.valid_until:""}`;
+    pill.textContent=`🔒 ${lic.plan_name||lic.status}${lic.valid_until?" · Till "+fmtDmy(lic.valid_until):""}`;
   }else if(pill){pill.remove();}
 
   // Dynamic CSS enforcement for subtabs, buttons, print, export & custom selectors
@@ -7761,7 +7763,7 @@ function renderStudents(){
     <td><b>${esc(s["Admission No"])}</b></td><td><b>${esc(stuSess(s))}</b></td><td>${esc(s["Roll No"])}</td>
     <td><div style="display:flex;align-items:center;gap:6px">${s["Student Photo"]?`<img src="${esc(s["Student Photo"])}" style="width:26px;height:32px;object-fit:cover;border-radius:3px;border:1px solid #94a3b8;cursor:pointer" onclick="triggerQuickStuPhoto('${esc(s["Admission No"])}','${esc(stuSess(s))}')" title="Click to change photo">`:`<button type="button" class="btn btn-out btn-sm" style="padding:1px 5px;font-size:10px" onclick="triggerQuickStuPhoto('${esc(s["Admission No"])}','${esc(stuSess(s))}')" title="Upload Student Photo">📷</button>`}<b>${esc(s["Student Name"])}</b></div></td><td>${esc(s["Class"])}-${esc(s["Section"])}</td>
     <td><span class="badge b-blue">${esc(stuStream(s))}</span></td>
-    <td>${esc(s["Gender"])} / ${esc(s["Category"])}</td><td>${esc(s["DOB"])}</td>
+    <td>${esc(s["Gender"])} / ${esc(s["Category"])}</td><td>${esc(fmtDmy(s["DOB"]))}</td>
     <td>${esc(s["Father Name"])}</td><td>${esc(s["Mobile No"])}</td><td>${esc(s["PEN No"])}</td>
     <td><span class="badge ${st==="Active"?"b-ok":st==="TC Issued"?"b-bad":"b-warn"}">${esc(st)}</span></td>
     <td class="act-col"><div class="row-actions" style="flex-wrap:nowrap">
@@ -7783,11 +7785,11 @@ function renderStudents(){
       <td><input type="checkbox" class="adm-reg-row-chk" value="${idx}" checked></td>
       <td><b>${idx+1}</b></td>
       <td>${phThumb}</td>
-      <td><b>${esc(s["Admission No"])}</b><br><small>${esc(s["Date of Admission"]||"-")}</small></td>
+      <td><b>${esc(s["Admission No"])}</b><br><small>${esc(fmtDmy(s["Date of Admission"]))}</small></td>
       <td>${esc(stuSess(s))} • ${esc(s["Class"])}-${esc(s["Section"])} (${esc(stuStream(s))})<br><small>Roll: ${esc(s["Roll No"]||"-")}</small></td>
       <td><b>${esc(s["Student Name"])}</b></td>
       <td>${esc(s["Gender"])} / ${esc(s["Category"])}</td>
-      <td>${esc(s["DOB"]||"-")}</td>
+      <td>${esc(fmtDmy(s["DOB"]))}</td>
       <td>F: ${esc(s["Father Name"]||"-")}<br>M: ${esc(s["Mother Name"]||"-")}</td>
       <td>PEN: ${esc(s["PEN No"]||"-")}<br>APAAR: ${esc(s["APAAR ID"]||"-")}</td>
       <td>${esc(addr||s["Address"]||"-")}<br>Mob: ${esc(s["Mobile No"]||"-")}</td>
@@ -7835,7 +7837,7 @@ function show360ModalForStudentObj(s){
       ${stuPhotoBox}
       <div class="form-grid" style="flex:1;min-width:260px">
         <div><small>Class / Section / Stream / Roll</small><br><b>${esc(s["Class"])}-${esc(s["Section"])} (${esc(stuStream(s))}) • Roll ${esc(s["Roll No"]||"-")}</b></div>
-        <div><small>DOB / Gender / Category</small><br><b>${esc(s["DOB"]||"-")} • ${esc(s["Gender"])} • ${esc(s["Category"])}</b></div>
+        <div><small>DOB / Gender / Category</small><br><b>${esc(fmtDmy(s["DOB"]))} • ${esc(s["Gender"])} • ${esc(s["Category"])}</b></div>
         <div><small>Father / Mother</small><br><b>${esc(s["Father Name"]||"-")} / ${esc(s["Mother Name"]||"-")}</b></div>
         <div><small>Mobile / Alt Mobile</small><br><b>${esc(s["Mobile No"]||"-")} / ${esc(s["Alternate Mobile"]||"-")}</b></div>
         <div><small>PEN / APAAR / Aadhaar</small><br><b>${esc(s["PEN No"]||"-")} / ${esc(s["APAAR ID"]||"-")} / ${esc(s["Aadhaar No"]||"-")}</b></div>
@@ -7845,7 +7847,7 @@ function show360ModalForStudentObj(s){
       </div>
     </div>
     <div style="margin-bottom:10px"><b>📚 Assigned Subjects (${subs.length}):</b> ${subs.map(x=>`<span class="badge b-blue" style="margin:2px">${esc(x["Subject Name"])}</span>`).join("")||"None"}</div>
-    <div style="margin-bottom:10px"><b>📄 TC Records:</b> ${tcs.map(t=>`<span class="badge ${t["Status"]==="Surrendered"?"b-bad":"b-ok"}">${esc(t["TC No"])} - ${esc(t["Status"])} (${esc(t["Issue Date"])})</span>`).join(" ")||"No TC Issued"}</div>
+    <div style="margin-bottom:10px"><b>📄 TC Records:</b> ${tcs.map(t=>`<span class="badge ${t["Status"]==="Surrendered"?"b-bad":"b-ok"}">${esc(t["TC No"])} - ${esc(t["Status"])} (${esc(fmtDmy(t["Issue Date"]))})</span>`).join(" ")||"No TC Issued"}</div>
     <div class="row-actions">
       <button class="btn btn-purple btn-sm" onclick="printFolioSheetsForList([DB.students.find(x=>x['Admission No']==='${esc(adm)}')])">📖 Print Admission Register Folio</button>
       <button class="btn btn-ok btn-sm" onclick="$('modal360Student').classList.add('hidden');go('fees');$('feeSessFilter').value='${esc(stuSess(s))}';populateFeeStudentDropdown();$('feeStuSel').value='${esc(adm)}';onFeeStudentSelect()">💳 Collect Fee</button>
@@ -7877,7 +7879,7 @@ function sigHtml(){return DB.school["Principal Signature"]?`<img src="${esc(DB.s
 function printFilteredStudentList(){
   if(!CURRENT_STU_LIST.length)return toast("Current filter me print karne ke liye koi student nahi hai.");
   const f=getStuFilterSummary(),w=window.open("","_blank","width=1050,height=800");
-  const rowsHtml=CURRENT_STU_LIST.map((s,i)=>`<tr><td style="text-align:center">${i+1}</td><td><b>${esc(s["Admission No"])}</b></td><td>${esc(stuSess(s))}</td><td>${esc(s["Roll No"])}</td><td><b>${esc(s["Student Name"])}</b></td><td>${esc(s["Gender"])}</td><td>${esc(s["Category"])}</td><td>${esc(s["DOB"])}</td><td>${esc(s["Father Name"])}</td><td>${esc(s["Mobile No"])}</td><td>${esc(s["Class"])}-${esc(s["Section"])}</td><td>${esc(stuStream(s))}</td><td>${esc(stuStatus(s))}</td></tr>`).join("");
+  const rowsHtml=CURRENT_STU_LIST.map((s,i)=>`<tr><td style="text-align:center">${i+1}</td><td><b>${esc(s["Admission No"])}</b></td><td>${esc(stuSess(s))}</td><td>${esc(s["Roll No"])}</td><td><b>${esc(s["Student Name"])}</b></td><td>${esc(s["Gender"])}</td><td>${esc(s["Category"])}</td><td>${esc(fmtDmy(s["DOB"]))}</td><td>${esc(s["Father Name"])}</td><td>${esc(s["Mobile No"])}</td><td>${esc(s["Class"])}-${esc(s["Section"])}</td><td>${esc(stuStream(s))}</td><td>${esc(stuStatus(s))}</td></tr>`).join("");
   w.document.write(`<!DOCTYPE html><html><head><title>Student List — ${esc(f.sess)}</title><style>@page{size:A4 portrait;margin:10mm}body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;padding:12px;font-size:11px}.no-print{display:flex;gap:8px;justify-content:flex-end;margin-bottom:10px}.meta{background:#f8fafc;border:1px solid #94a3b8;padding:7px 10px;border-radius:5px;margin:6px 0;display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{page-break-inside:avoid}th,td{border:1px solid #334155;padding:4.5px 6px}th{background:#e2e8f0}@media print{.no-print{display:none!important}body{padding:0}}</style></head><body><div class="no-print"><button onclick="window.print()">🖨️ Print / Save PDF</button><button onclick="window.close()">✖ Close</button></div>${brandHdrHtml()}<h3 style="text-align:center;margin:8px 0 4px;color:#132c47;text-decoration:underline">STUDENT LIST (FILTER-WISE REPORT)</h3><div class="meta"><span><b>Session:</b> ${esc(f.sess)} | <b>Class:</b> ${esc(f.cls)} | <b>Stream:</b> ${esc(f.strm)} | <b>Section:</b> ${esc(f.sec)} | <b>Status:</b> ${esc(f.st)}</span><span><b>Printed:</b> ${esc(fmtDmy(todayIso()))}</span></div><div class="meta"><span><b>Total:</b> ${f.total} | <b>Boys:</b> ${f.boys} | <b>Girls:</b> ${f.girls}</span><span><b>Category:</b> Gen: ${f.cats.General} | OBC: ${f.cats.OBC} | SEBC: ${f.cats.SEBC} | SC: ${f.cats.SC} | ST: ${f.cats.ST}</span></div><table><thead><tr><th>Sl</th><th>Adm No</th><th>Session</th><th>Roll</th><th>Student Name</th><th>Gender</th><th>Cat</th><th>DOB</th><th>Father's Name</th><th>Mobile</th><th>Class</th><th>Stream</th><th>Status</th></tr></thead><tbody>${rowsHtml}</tbody></table><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:38px;font-weight:700"><span>Class Teacher</span><span>Verified By</span><span style="text-align:center">${sigHtml()}Principal Signature &amp; Seal</span></div><script>setTimeout(()=>window.print(),300);<\/script></body></html>`);
   w.document.close();
 }
@@ -7998,7 +8000,7 @@ function buildFolioCardInnerHtml(s,slNo,totalPages,pageIdx,nowStr,tcMap,forScree
                 </tr>
                 <tr>
                   <th>DOB / Gender</th>
-                  <td>${esc(dobStr)} / ${esc(gShort)}</td>
+                  <td>${esc(fmtDmy(dobStr))} / ${esc(gShort)}</td>
                   <th>Blood Group</th>
                   <td>${esc(s["Blood Group"]||"Unknown")}</td>
                 </tr>
@@ -8132,12 +8134,12 @@ function printTabularAdmissionRegister(){
     const tc=tcMap[String(s["Admission No"]||"").trim().toLowerCase()],st=stuStatus(s);
     let tcInfo=esc(st);
     if(tc){
-      if(String(tc["Status"]||"Issued")==="Issued")tcInfo=`<b>TC Issued</b><br>No: ${esc(tc["TC No"])}<br>Dt: ${esc(tc["Issue Date"])}`;
+      if(String(tc["Status"]||"Issued")==="Issued")tcInfo=`<b>TC Issued</b><br>No: ${esc(tc["TC No"])}<br>Dt: ${esc(fmtDmy(tc["Issue Date"]))}`;
       else if(String(tc["Status"])==="Surrendered")tcInfo=`<b>${esc(st)}</b><br><small>(TC ${esc(tc["TC No"])} Surrendered)</small>`;
     }
     const uniqAddr=[...new Set([s["Address"],s["Village/City"],s["District"],s["State"],s["PIN"]].map(x=>String(x||"").trim()).filter(Boolean))].join(", ");
     const ids=[s["PEN No"]?`PEN: ${esc(s["PEN No"])}`:"",s["APAAR ID"]?`APAAR: ${esc(s["APAAR ID"])}`:"",s["Aadhaar No"]?`UID: ${esc(s["Aadhaar No"])}`:""].filter(Boolean).join("<br>");
-    return`<tr><td style="text-align:center">${i+1}</td><td><b>${esc(s["Admission No"])}</b><br><small>DOA: ${esc(s["Date of Admission"]||"-")}</small></td><td><b>${esc(stuSess(s))}</b><br>${esc(s["Class"])}-${esc(s["Section"])} (${esc(stuStream(s))})<br><small>Roll: ${esc(s["Roll No"]||"-")}</small></td><td><b>${esc(s["Student Name"])}</b>${s["Religion"]?`<br><small>${esc(s["Religion"])}</small>`:""}</td><td>${esc(s["Gender"])}<br><b>${esc(s["Category"])}</b></td><td>${esc(s["DOB"]||"-")}</td><td><b>F:</b> ${esc(s["Father Name"]||"-")}<br><b>M:</b> ${esc(s["Mother Name"]||"-")}</td><td>${ids||"-"}</td><td>${esc(uniqAddr||"-")}<br><b>Mob:</b> ${esc(s["Mobile No"]||"-")}</td><td>${esc(s["Previous School"]||"-")}</td><td>${tcInfo}</td></tr>`;
+    return`<tr><td style="text-align:center">${i+1}</td><td><b>${esc(s["Admission No"])}</b><br><small>DOA: ${esc(fmtDmy(s["Date of Admission"]))}</small></td><td><b>${esc(stuSess(s))}</b><br>${esc(s["Class"])}-${esc(s["Section"])} (${esc(stuStream(s))})<br><small>Roll: ${esc(s["Roll No"]||"-")}</small></td><td><b>${esc(s["Student Name"])}</b>${s["Religion"]?`<br><small>${esc(s["Religion"])}</small>`:""}</td><td>${esc(s["Gender"])}<br><b>${esc(s["Category"])}</b></td><td>${esc(fmtDmy(s["DOB"]))}</td><td><b>F:</b> ${esc(s["Father Name"]||"-")}<br><b>M:</b> ${esc(s["Mother Name"]||"-")}</td><td>${ids||"-"}</td><td>${esc(uniqAddr||"-")}<br><b>Mob:</b> ${esc(s["Mobile No"]||"-")}</td><td>${esc(s["Previous School"]||"-")}</td><td>${tcInfo}</td></tr>`;
   }).join("");
   w.document.write(`<!DOCTYPE html><html><head><title>Tabular Admission Register — ${esc(f.sess)}</title><style>@page{size:A4 landscape;margin:8mm}body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;padding:10px;font-size:10px}.no-print{display:flex;gap:8px;justify-content:flex-end;margin-bottom:8px}.meta{background:#f8fafc;border:1px solid #94a3b8;padding:6px 10px;border-radius:5px;margin:5px 0;display:flex;justify-content:space-between;flex-wrap:wrap}table{width:100%;border-collapse:collapse}thead{display:table-header-group}tr{page-break-inside:avoid}th,td{border:1px solid #334155;padding:4px 5px;vertical-align:top}th{background:#dbeafe}@media print{.no-print{display:none!important}body{padding:0}}</style></head><body><div class="no-print"><button onclick="window.print()">🖨️ Print Tabular Admission Register</button><button onclick="window.close()">✖ Close</button></div>${brandHdrHtml()}<h3 style="text-align:center;margin:6px 0 4px;color:#132c47;text-decoration:underline">TABULAR ADMISSION REGISTER SUMMARY (SESSION &amp; FILTER WISE)</h3><div class="meta"><span><b>Session:</b> ${esc(f.sess)} | <b>Class:</b> ${esc(f.cls)} | <b>Stream:</b> ${esc(f.strm)} | <b>Section:</b> ${esc(f.sec)} | <b>Status:</b> ${esc(f.st)}</span><span><b>Printed:</b> ${esc(fmtDmy(todayIso()))}</span></div><div class="meta"><span><b>Total Admissions:</b> ${f.total} | <b>Boys:</b> ${f.boys} | <b>Girls:</b> ${f.girls}</span><span><b>Category:</b> Gen: ${f.cats.General} | OBC: ${f.cats.OBC} | SEBC: ${f.cats.SEBC} | SC: ${f.cats.SC} | ST: ${f.cats.ST}</span></div><table><thead><tr><th>Sl</th><th>Adm No &amp; DOA</th><th>Session / Class / Roll</th><th>Student's Full Name</th><th>Sex / Cat</th><th>DOB</th><th>Father's &amp; Mother's Name</th><th>PEN / APAAR / UID</th><th>Permanent Address &amp; Mobile</th><th>Previous School</th><th>Status / TC Info</th></tr></thead><tbody>${rowsHtml}</tbody></table><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:34px;font-weight:700;font-size:11.5px"><span>Admission In-Charge</span><span>Checked By</span><span style="text-align:center">${sigHtml()}Principal Signature &amp; Seal</span></div><script>setTimeout(()=>window.print(),300);<\/script></body></html>`);
   w.document.close();
@@ -8338,7 +8340,7 @@ function buildSingleIdCardHtml(item,typ,orient,color,validTxt,showDob,showBack){
   const code=isEmp?esc(item["Emp Code"]):esc(item["Admission No"]);
   const line1=isEmp?`Designation: <b>${esc(item["Designation"])}</b>`:`Class: <b>${esc(item["Class"])}-${esc(item["Section"])} (${esc(stuStream(item))})</b>`;
   const line2=isEmp?`Dept: <b>${esc(item["Department"]||"-")}</b>`:`Roll: <b>${esc(item["Roll No"]||"-")}</b> | Father: <b>${esc(item["Father Name"]||"-")}</b>`;
-  const line3=showDob&&!isEmp?`DOB: ${esc(item["DOB"]||"-")} | Blood: ${esc(item["Blood Group"]||"-")}`:`Join: ${esc(item["Join Date"]||"-")}`;
+  const line3=showDob&&!isEmp?`DOB: ${esc(fmtDmy(item["DOB"]))} | Blood: ${esc(item["Blood Group"]||"-")}`:`Join: ${esc(fmtDmy(item["Join Date"]))}`;
   const mob=esc(item["Mobile No"]||"-");
   const rawPhoto=isEmp?(item["Photo Data"]||""):(item["Student Photo"]||"");
   const pBoxPortrait=rawPhoto
@@ -8414,7 +8416,7 @@ async function submitPromotion(){
   try{const res=await apiPost({action:"promote_students",school_id:DB.school_id,from_session:$("prFromSess").value,to_session:$("prToSess").value,to_class:$("prToCls").value,to_stream:$("prToStream").value,to_section:$("prToSec").value,items});if(res.success){toast(res.count+" students promoted!");loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
 }
 function renderPromoHistory(){
-  $("tblPromoHist").innerHTML=(DB.promotions||[]).slice().reverse().slice(0,100).map(p=>`<tr><td>${esc(p["Date"])}</td><td>${esc(p["Admission No"])}</td><td><b>${esc(p["Student Name"])}</b></td><td>${esc(p["From Class"])} (${esc(p["From Session"])})</td><td>${esc(p["To Class"])} (${esc(p["To Session"])})</td><td>${esc(p["New Roll No"])}</td><td>${esc(p["Action"])}</td></tr>`).join("")||`<tr><td colspan="7">No promotion history yet.</td></tr>`;
+  $("tblPromoHist").innerHTML=(DB.promotions||[]).slice().reverse().slice(0,100).map(p=>`<tr><td>${esc(fmtDmy(p["Date"]))}</td><td>${esc(p["Admission No"])}</td><td><b>${esc(p["Student Name"])}</b></td><td>${esc(p["From Class"])} (${esc(p["From Session"])})</td><td>${esc(p["To Class"])} (${esc(p["To Session"])})</td><td>${esc(p["New Roll No"])}</td><td>${esc(p["Action"])}</td></tr>`).join("")||`<tr><td colspan="7">No promotion history yet.</td></tr>`;
 }
 
 function populateTcStudentDropdown(){
@@ -8426,7 +8428,7 @@ function populateTcStudentDropdown(){
 }
 function fillTcPreview(){
   const s=DB.students.find(x=>x["Admission No"]===$("tcStuSel").value);
-  $("tcPreviewBox").innerHTML=s?`<b>${esc(s["Student Name"])}</b> | Session: <b>${esc(stuSess(s))}</b> | Adm No: <b>${esc(s["Admission No"])}</b> | Father: ${esc(s["Father Name"])} | Class: ${esc(s["Class"])} (${esc(stuStream(s))}) | DOB: ${esc(s["DOB"])}`:"Student select karein.";
+  $("tcPreviewBox").innerHTML=s?`<b>${esc(s["Student Name"])}</b> | Session: <b>${esc(stuSess(s))}</b> | Adm No: <b>${esc(s["Admission No"])}</b> | Father: ${esc(s["Father Name"])} | Class: ${esc(s["Class"])} (${esc(stuStream(s))}) | DOB: ${esc(fmtDmy(s["DOB"]))}`:"Student select karein.";
 }
 async function issueTc(){
   const s=DB.students.find(x=>x["Admission No"]===$("tcStuSel").value);if(!s)return toast("Student select karein.");
@@ -8451,7 +8453,7 @@ function renderTcs(){
   $("tblTcs").innerHTML=CURRENT_TC_LIST.map(tc=>{
     const st=String(tc["Status"]||"Issued").trim()||"Issued",isSurr=st.toLowerCase()==="surrendered";
     return`<tr>
-      <td><b>${esc(tc["TC No"])}</b></td><td>${esc(tc["Issue Date"])}</td><td>${esc(normSess(tc["Academic Session"]))}</td>
+      <td><b>${esc(tc["TC No"])}</b></td><td>${esc(fmtDmy(tc["Issue Date"]))}</td><td>${esc(normSess(tc["Academic Session"]))}</td>
       <td>${esc(tc["Admission No"])}</td><td><b>${esc(tc["Student Name"])}</b></td><td>${esc(tc["Class Last Studied"])}</td>
       <td>${isSurr?`<span class="badge b-bad">Surrendered</span><br><small>${esc(tc["Surrender Date"]||"")}</small>`:`<span class="badge b-ok">Issued</span>`}</td>
       <td><div class="row-actions" style="flex-wrap:nowrap">
@@ -8480,25 +8482,25 @@ function printTc(tc){
   const isSurr=String(tc["Status"]||"Issued").toLowerCase()==="surrendered";
   const banner=isSurr?`<div style="background:#fee2e2;color:#991b1b;border:2px dashed #dc2626;padding:8px;text-align:center;font-weight:800;margin:8px 0">⚠️ SURRENDERED / CANCELLED TC — Date: ${esc(tc["Surrender Date"]||"-")} (${esc(tc["Surrender Remarks"]||"Restored")})</div>`:"";
   const w=window.open("","_blank","width=800,height=900");
-  w.document.write(`<html><body style="font-family:'Segoe UI',serif;padding:26px"><div style="border:2px solid #0f172a;padding:22px">${brandHdrHtml()}<h3 style="text-align:center;text-decoration:underline;margin:12px 0">TRANSFER CERTIFICATE / SCHOOL LEAVING CERTIFICATE</h3>${banner}<p style="display:flex;justify-content:space-between"><span><b>TC No:</b> ${esc(tc["TC No"])}</span><span><b>Status:</b> ${esc(tc["Status"]||"Issued")}</span><span><b>Issue Date:</b> ${esc(tc["Issue Date"])}</span></p><table style="width:100%;border-collapse:collapse" border="1" cellpadding="7"><tr><td>1. Name of Student</td><td><b>${esc(tc["Student Name"])}</b></td></tr><tr><td>2. Admission No</td><td>${esc(tc["Admission No"])}</td></tr><tr><td>3. Father's / Mother's Name</td><td>${esc(tc["Father Name"])} / ${esc(tc["Mother Name"])}</td></tr><tr><td>4. Date of Birth &amp; Adm Date</td><td>${esc(tc["DOB"])} / ${esc(tc["Date of Admission"])}</td></tr><tr><td>5. Class &amp; Academic Session</td><td>${esc(tc["Class Last Studied"])} (${esc(tc["Academic Session"])})</td></tr><tr><td>6. General Conduct &amp; Fee Status</td><td>${esc(tc["Conduct"])} / ${esc(tc["Fee Status"])}</td></tr><tr><td>7. Reason for Leaving</td><td>${esc(tc["Reason"])}</td></tr></table><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:55px;font-weight:bold"><span>Prepared By</span><span style="text-align:center">${sigHtml()}Principal Signature &amp; Seal</span></div></div><script>window.print();<\/script></body></html>`);
+  w.document.write(`<html><body style="font-family:'Segoe UI',serif;padding:26px"><div style="border:2px solid #0f172a;padding:22px">${brandHdrHtml()}<h3 style="text-align:center;text-decoration:underline;margin:12px 0">TRANSFER CERTIFICATE / SCHOOL LEAVING CERTIFICATE</h3>${banner}<p style="display:flex;justify-content:space-between"><span><b>TC No:</b> ${esc(tc["TC No"])}</span><span><b>Status:</b> ${esc(tc["Status"]||"Issued")}</span><span><b>Issue Date:</b> ${esc(fmtDmy(tc["Issue Date"]))}</span></p><table style="width:100%;border-collapse:collapse" border="1" cellpadding="7"><tr><td>1. Name of Student</td><td><b>${esc(tc["Student Name"])}</b></td></tr><tr><td>2. Admission No</td><td>${esc(tc["Admission No"])}</td></tr><tr><td>3. Father's / Mother's Name</td><td>${esc(tc["Father Name"])} / ${esc(tc["Mother Name"])}</td></tr><tr><td>4. Date of Birth &amp; Adm Date</td><td>${esc(fmtDmy(tc["DOB"]))} / ${esc(fmtDmy(tc["Date of Admission"]))}</td></tr><tr><td>5. Class &amp; Academic Session</td><td>${esc(tc["Class Last Studied"])} (${esc(tc["Academic Session"])})</td></tr><tr><td>6. General Conduct &amp; Fee Status</td><td>${esc(tc["Conduct"])} / ${esc(tc["Fee Status"])}</td></tr><tr><td>7. Reason for Leaving</td><td>${esc(tc["Reason"])}</td></tr></table><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:55px;font-weight:bold"><span>Prepared By</span><span style="text-align:center">${sigHtml()}Principal Signature &amp; Seal</span></div></div><script>window.print();<\/script></body></html>`);
   w.document.close();
 }
 function printStudyBonafideCert(){
   const s=DB.students.find(x=>x["Admission No"]===$("tcStuSel").value);if(!s)return toast("Pehle Student select karein.");
   const w=window.open("","_blank","width=800,height=680");
-  w.document.write(`<html><body style="font-family:'Segoe UI',serif;padding:30px"><div style="border:3px double #132c47;padding:28px;line-height:1.8">${brandHdrHtml()}<h3 style="text-align:center;text-decoration:underline;color:#132c47;margin:18px 0">BONAFIDE / STUDY CERTIFICATE</h3><p style="display:flex;justify-content:space-between"><span><b>Ref:</b> BON/${esc(s["Admission No"])}</span><span><b>Date:</b> ${esc($("tcDate").value||todayIso())}</span></p><p style="font-size:14.5px;text-align:justify">This is to certify that <b>${esc(s["Student Name"])}</b>, Son/Daughter of Sri <b>${esc(s["Father Name"]||"—")}</b> and Smt. <b>${esc(s["Mother Name"]||"—")}</b>, bearing Admission No. <b>${esc(s["Admission No"])}</b> and Roll No. <b>${esc(s["Roll No"]||"—")}</b>, is a bonafide student of this institution studying in Class <b>${esc(s["Class"])} (${esc(stuStream(s))})</b> during Academic Session <b>${esc(stuSess(s))}</b>.<br><br>As per our Admission Register, his/her Date of Birth is <b>${esc(s["DOB"]||"—")}</b> and moral character / conduct is <b>${esc($("tcConduct").value||"Good")}</b>.</p><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:60px;font-weight:700"><span>Office Seal</span><span style="text-align:center">${sigHtml()}Principal / Head of Institution</span></div></div><script>window.print();<\/script></body></html>`);
+  w.document.write(`<html><body style="font-family:'Segoe UI',serif;padding:30px"><div style="border:3px double #132c47;padding:28px;line-height:1.8">${brandHdrHtml()}<h3 style="text-align:center;text-decoration:underline;color:#132c47;margin:18px 0">BONAFIDE / STUDY CERTIFICATE</h3><p style="display:flex;justify-content:space-between"><span><b>Ref:</b> BON/${esc(s["Admission No"])}</span><span><b>Date:</b> ${esc(fmtDmy($("tcDate").value||todayIso()))}</span></p><p style="font-size:14.5px;text-align:justify">This is to certify that <b>${esc(s["Student Name"])}</b>, Son/Daughter of Sri <b>${esc(s["Father Name"]||"—")}</b> and Smt. <b>${esc(s["Mother Name"]||"—")}</b>, bearing Admission No. <b>${esc(s["Admission No"])}</b> and Roll No. <b>${esc(s["Roll No"]||"—")}</b>, is a bonafide student of this institution studying in Class <b>${esc(s["Class"])} (${esc(stuStream(s))})</b> during Academic Session <b>${esc(stuSess(s))}</b>.<br><br>As per our Admission Register, his/her Date of Birth is <b>${esc(fmtDmy(s["DOB"]))}</b> and moral character / conduct is <b>${esc($("tcConduct").value||"Good")}</b>.</p><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:60px;font-weight:700"><span>Office Seal</span><span style="text-align:center">${sigHtml()}Principal / Head of Institution</span></div></div><script>window.print();<\/script></body></html>`);
   w.document.close();
 }
 function printCharacterCert(){
   const s=DB.students.find(x=>x["Admission No"]===$("tcStuSel").value);if(!s)return toast("Pehle Student select karein.");
   const w=window.open("","_blank","width=800,height=650");
-  w.document.write(`<html><body style="font-family:'Segoe UI',serif;padding:30px"><div style="border:3px double #15803d;padding:28px;line-height:1.8">${brandHdrHtml()}<h3 style="text-align:center;text-decoration:underline;color:#15803d;margin:18px 0">CHARACTER &amp; CONDUCT CERTIFICATE</h3><p style="display:flex;justify-content:space-between"><span><b>Adm No:</b> ${esc(s["Admission No"])}</span><span><b>Date:</b> ${esc($("tcDate").value||todayIso())}</span></p><p style="font-size:14.5px;text-align:justify">Certified that <b>${esc(s["Student Name"])}</b>, Son/Daughter of <b>${esc(s["Father Name"]||"—")}</b>, studied in Class <b>${esc(s["Class"])} (${esc(stuStream(s))})</b> in Academic Session <b>${esc(stuSess(s))}</b> at this institution. During his/her period of study, his/her character, discipline, and general conduct have been <b>${esc($("tcConduct").value||"Good")}</b>. He/She bears a good moral character. We wish him/her success in future endeavors.</p><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:60px;font-weight:700"><span>Institution Seal</span><span style="text-align:center">${sigHtml()}Principal Signature</span></div></div><script>window.print();<\/script></body></html>`);
+  w.document.write(`<html><body style="font-family:'Segoe UI',serif;padding:30px"><div style="border:3px double #15803d;padding:28px;line-height:1.8">${brandHdrHtml()}<h3 style="text-align:center;text-decoration:underline;color:#15803d;margin:18px 0">CHARACTER &amp; CONDUCT CERTIFICATE</h3><p style="display:flex;justify-content:space-between"><span><b>Adm No:</b> ${esc(s["Admission No"])}</span><span><b>Date:</b> ${esc(fmtDmy($("tcDate").value||todayIso()))}</span></p><p style="font-size:14.5px;text-align:justify">Certified that <b>${esc(s["Student Name"])}</b>, Son/Daughter of <b>${esc(s["Father Name"]||"—")}</b>, studied in Class <b>${esc(s["Class"])} (${esc(stuStream(s))})</b> in Academic Session <b>${esc(stuSess(s))}</b> at this institution. During his/her period of study, his/her character, discipline, and general conduct have been <b>${esc($("tcConduct").value||"Good")}</b>. He/She bears a good moral character. We wish him/her success in future endeavors.</p><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:60px;font-weight:700"><span>Institution Seal</span><span style="text-align:center">${sigHtml()}Principal Signature</span></div></div><script>window.print();<\/script></body></html>`);
   w.document.close();
 }
 function printTcRegisterList(){
   if(!CURRENT_TC_LIST.length)return toast("TC Register me koi record nahi hai.");
   const w=window.open("","_blank","width=1020,height=750");
-  w.document.write(`<!DOCTYPE html><html><head><title>TC Register</title><style>@page{size:A4 landscape;margin:10mm}body{font-family:'Segoe UI',sans-serif;padding:12px;font-size:11.5px}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #334155;padding:5px}th{background:#e2e8f0}</style></head><body>${brandHdrHtml()}<h3 style="text-align:center;color:#132c47">TRANSFER CERTIFICATE REGISTER (Total: ${CURRENT_TC_LIST.length})</h3><table><thead><tr><th>Sl</th><th>TC No</th><th>Issue Date</th><th>Session</th><th>Adm No</th><th>Student</th><th>Father</th><th>Class</th><th>Status / Surrender Info</th></tr></thead><tbody>${CURRENT_TC_LIST.map((t,i)=>`<tr><td>${i+1}</td><td><b>${esc(t["TC No"])}</b></td><td>${esc(t["Issue Date"])}</td><td>${esc(t["Academic Session"])}</td><td>${esc(t["Admission No"])}</td><td><b>${esc(t["Student Name"])}</b></td><td>${esc(t["Father Name"])}</td><td>${esc(t["Class Last Studied"])}</td><td><b>${esc(t["Status"]||"Issued")}</b>${t["Surrender Date"]?" ("+esc(t["Surrender Date"])+")":""}</td></tr>`).join("")}</tbody></table><script>setTimeout(()=>window.print(),300);<\/script></body></html>`);
+  w.document.write(`<!DOCTYPE html><html><head><title>TC Register</title><style>@page{size:A4 landscape;margin:10mm}body{font-family:'Segoe UI',sans-serif;padding:12px;font-size:11.5px}table{width:100%;border-collapse:collapse;margin-top:10px}th,td{border:1px solid #334155;padding:5px}th{background:#e2e8f0}</style></head><body>${brandHdrHtml()}<h3 style="text-align:center;color:#132c47">TRANSFER CERTIFICATE REGISTER (Total: ${CURRENT_TC_LIST.length})</h3><table><thead><tr><th>Sl</th><th>TC No</th><th>Issue Date</th><th>Session</th><th>Adm No</th><th>Student</th><th>Father</th><th>Class</th><th>Status / Surrender Info</th></tr></thead><tbody>${CURRENT_TC_LIST.map((t,i)=>`<tr><td>${i+1}</td><td><b>${esc(t["TC No"])}</b></td><td>${esc(fmtDmy(t["Issue Date"]))}</td><td>${esc(t["Academic Session"])}</td><td>${esc(t["Admission No"])}</td><td><b>${esc(t["Student Name"])}</b></td><td>${esc(t["Father Name"])}</td><td>${esc(t["Class Last Studied"])}</td><td><b>${esc(t["Status"]||"Issued")}</b>${t["Surrender Date"]?" ("+esc(t["Surrender Date"])+")":""}</td></tr>`).join("")}</tbody></table><script>setTimeout(()=>window.print(),300);<\/script></body></html>`);
   w.document.close();
 }
 
@@ -8530,14 +8532,14 @@ async function saveExamScheduleRow(){
 function renderExamSchedules(){
   const exId=$("schExamSel")?$("schExamSel").value:"";
   const list=(DB.exam_schedules||[]).filter(s=>!exId||s["Exam ID"]===exId);
-  $("tblExamSchedules").innerHTML=list.map(s=>`<tr><td><b>${esc(s["Exam Name"])}</b></td><td>${esc(s["Class"])} (${esc(s["Stream"])})</td><td><b>${esc(s["Exam Date"])}</b></td><td>${esc(s["Shift/Time"])}</td><td><b>${esc(s["Subject Name"])}</b></td><td>${esc(s["Max Theory"])} + ${esc(s["Max Practical"])}</td><td>${esc(s["Pass Marks"])}</td><td><button class="btn btn-bad btn-sm" onclick="delRecord('Exam_Schedules','Schedule ID','${esc(s["Schedule ID"])}')">X</button></td></tr>`).join("")||`<tr><td colspan="8">Is exam ke liye abhi datesheet add nahi hui hai.</td></tr>`;
+  $("tblExamSchedules").innerHTML=list.map(s=>`<tr><td><b>${esc(s["Exam Name"])}</b></td><td>${esc(s["Class"])} (${esc(s["Stream"])})</td><td><b>${esc(fmtDmy(s["Exam Date"]))}</b></td><td>${esc(s["Shift/Time"])}</td><td><b>${esc(s["Subject Name"])}</b></td><td>${esc(s["Max Theory"])} + ${esc(s["Max Practical"])}</td><td>${esc(s["Pass Marks"])}</td><td><button class="btn btn-bad btn-sm" onclick="delRecord('Exam_Schedules','Schedule ID','${esc(s["Schedule ID"])}')">X</button></td></tr>`).join("")||`<tr><td colspan="8">Is exam ke liye abhi datesheet add nahi hui hai.</td></tr>`;
 }
 function printExamDatesheet(){
   const exId=$("schExamSel").value,ex=DB.exam_setups.find(x=>x["Exam ID"]===exId)||{};
   const list=(DB.exam_schedules||[]).filter(s=>!exId||s["Exam ID"]===exId);
   if(!list.length)return toast("Datesheet me koi subject nahi hai.");
   const w=window.open("","_blank","width=850,height=650");
-  w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:24px">${brandHdrHtml()}<h3 style="text-align:center;color:#132c47;text-decoration:underline">EXAMINATION SCHEDULE / DATESHEET — ${esc(ex["Exam Name"]||"")} (${esc(ex["Academic Session"]||"")})</h3><table style="width:100%;border-collapse:collapse;margin-top:12px" border="1" cellpadding="7"><tr><th>Date</th><th>Shift / Time</th><th>Class / Stream</th><th>Subject</th><th>Theory / Prac Max</th><th>Pass Marks</th></tr>${list.map(s=>`<tr><td><b>${esc(s["Exam Date"])}</b></td><td>${esc(s["Shift/Time"])}</td><td>${esc(s["Class"])} (${esc(s["Stream"])})</td><td><b>${esc(s["Subject Name"])}</b></td><td>${esc(s["Max Theory"])} + ${esc(s["Max Practical"])}</td><td>${esc(s["Pass Marks"])}</td></tr>`).join("")}</table><div style="display:flex;justify-content:space-between;margin-top:50px;font-weight:700"><span>Exam In-Charge</span><span>${sigHtml()}Principal</span></div><script>window.print();<\/script></body></html>`);
+  w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:24px">${brandHdrHtml()}<h3 style="text-align:center;color:#132c47;text-decoration:underline">EXAMINATION SCHEDULE / DATESHEET — ${esc(ex["Exam Name"]||"")} (${esc(ex["Academic Session"]||"")})</h3><table style="width:100%;border-collapse:collapse;margin-top:12px" border="1" cellpadding="7"><tr><th>Date</th><th>Shift / Time</th><th>Class / Stream</th><th>Subject</th><th>Theory / Prac Max</th><th>Pass Marks</th></tr>${list.map(s=>`<tr><td><b>${esc(fmtDmy(s["Exam Date"]))}</b></td><td>${esc(s["Shift/Time"])}</td><td>${esc(s["Class"])} (${esc(s["Stream"])})</td><td><b>${esc(s["Subject Name"])}</b></td><td>${esc(s["Max Theory"])} + ${esc(s["Max Practical"])}</td><td>${esc(s["Pass Marks"])}</td></tr>`).join("")}</table><div style="display:flex;justify-content:space-between;margin-top:50px;font-weight:700"><span>Exam In-Charge</span><span>${sigHtml()}Principal</span></div><script>window.print();<\/script></body></html>`);
   w.document.close();
 }
 function onEfExamChange(){
@@ -8604,7 +8606,7 @@ function buildAdmitCardBlockHtml(f){
   let subs=[];try{subs=JSON.parse(f["Subjects JSON"]||"[]");}catch(_){}
   const ex=DB.exam_setups.find(x=>x["Exam ID"]===f["Exam ID"])||{};
   const schedMap={};(DB.exam_schedules||[]).filter(s=>s["Exam ID"]===f["Exam ID"]&&(!s.Stream||["all","all streams",String(f.Stream||"").toLowerCase()].includes(String(s.Stream).toLowerCase()))).forEach(s=>schedMap[String(s["Subject Name"]||"").toLowerCase()]=s);
-  return`<div style="border:2px solid #0f172a;padding:16px;margin-bottom:18px;page-break-inside:avoid">${brandHdrHtml()}<p style="text-align:center;margin:6px 0"><b>ADMIT CARD — ${esc(f["Exam Name"])} (${esc(f["Academic Session"])})</b> | Center: ${esc(ex["Center/Board Code"]||"-")}</p><div style="display:flex;justify-content:space-between;gap:10px"><div style="font-size:12px;line-height:1.5"><b>Admit No:</b> ${esc(f["Admit Card No"]||"Not assigned")} | <b>Registration:</b> ${esc(f["Registration No"]||"—")}<br><b>Form No:</b> ${esc(f["Form No"])} | <b>Roll No:</b> ${esc(f["Roll No"])} | <b>Type:</b> ${esc(f["Student Type"])}<br><b>Candidate Name:</b> ${esc(f["Student Name"])} | <b>Adm No:</b> ${esc(f["Admission No"])}<br><b>Father's Name:</b> ${esc(f["Father Name"])} | <b>Class / Stream:</b> ${esc(f["Class"])} (${esc(f["Stream"])})</div><div style="width:82px;height:98px;border:1px solid #334155;display:flex;align-items:center;justify-content:center;font-size:10.5px">Photo</div></div><table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px" border="1" cellpadding="4"><tr><th>#</th><th>Subject</th><th>Code</th><th>Exam Date &amp; Shift</th></tr>${subs.map((s,i)=>{const sc=schedMap[String(s.subject_name||"").toLowerCase()];return`<tr><td>${i+1}</td><td>${esc(s.subject_name)}</td><td>${esc(s.subject_code||"-")}</td><td>${sc?`${esc(sc["Exam Date"])} (${esc(sc["Shift/Time"])})`:""}</td></tr>`;}).join("")}</table><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:34px;font-weight:bold;font-size:11.5px"><span>Candidate Signature</span><span>Exam Controller</span><span style="text-align:center">${sigHtml()}Principal &amp; Seal</span></div></div>`;
+  return`<div style="border:2px solid #0f172a;padding:16px;margin-bottom:18px;page-break-inside:avoid">${brandHdrHtml()}<p style="text-align:center;margin:6px 0"><b>ADMIT CARD — ${esc(f["Exam Name"])} (${esc(f["Academic Session"])})</b> | Center: ${esc(ex["Center/Board Code"]||"-")}</p><div style="display:flex;justify-content:space-between;gap:10px"><div style="font-size:12px;line-height:1.5"><b>Admit No:</b> ${esc(f["Admit Card No"]||"Not assigned")} | <b>Registration:</b> ${esc(f["Registration No"]||"—")}<br><b>Form No:</b> ${esc(f["Form No"])} | <b>Roll No:</b> ${esc(f["Roll No"])} | <b>Type:</b> ${esc(f["Student Type"])}<br><b>Candidate Name:</b> ${esc(f["Student Name"])} | <b>Adm No:</b> ${esc(f["Admission No"])}<br><b>Father's Name:</b> ${esc(f["Father Name"])} | <b>Class / Stream:</b> ${esc(f["Class"])} (${esc(f["Stream"])})</div><div style="width:82px;height:98px;border:1px solid #334155;display:flex;align-items:center;justify-content:center;font-size:10.5px">Photo</div></div><table style="width:100%;border-collapse:collapse;font-size:11.5px;margin-top:8px" border="1" cellpadding="4"><tr><th>#</th><th>Subject</th><th>Code</th><th>Exam Date &amp; Shift</th></tr>${subs.map((s,i)=>{const sc=schedMap[String(s.subject_name||"").toLowerCase()];return`<tr><td>${i+1}</td><td>${esc(s.subject_name)}</td><td>${esc(s.subject_code||"-")}</td><td>${sc?`${esc(fmtDmy(sc["Exam Date"]))} (${esc(sc["Shift/Time"])})`:""}</td></tr>`;}).join("")}</table><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:34px;font-weight:bold;font-size:11.5px"><span>Candidate Signature</span><span>Exam Controller</span><span style="text-align:center">${sigHtml()}Principal &amp; Seal</span></div></div>`;
 }
 function printAdmitCardByNo(no){const f=DB.exam_forms.find(x=>String(x["Form No"])===String(no));if(!f)return;const w=window.open("","_blank","width=850,height=650");w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:18px">${buildAdmitCardBlockHtml(f)}<script>window.print();<\/script></body></html>`);w.document.close();}
 function bulkPrintAdmitCards(){const list=getFilteredExamForms();if(!list.length)return toast("No exam forms in filter.");const w=window.open("","_blank","width=900,height=850");w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:14px">${list.map(buildAdmitCardBlockHtml).join("")}<script>setTimeout(()=>window.print(),300);<\/script></body></html>`);w.document.close();}
@@ -8612,7 +8614,7 @@ function printExamFormByNo(no){
   const f=DB.exam_forms.find(x=>String(x["Form No"])===String(no));if(!f)return;
   let subs=[];try{subs=JSON.parse(f["Subjects JSON"]||"[]");}catch(_){}
   const ex=DB.exam_setups.find(x=>x["Exam ID"]===f["Exam ID"])||{},w=window.open("","_blank","width=850,height=950");
-  w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:24px"><div style="border:2px solid #1e3a8a;padding:18px"><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1e3a8a;padding-bottom:8px"><div>${brandHdrHtml()}<div style="margin-top:4px;text-align:center">Board Code: <b>${esc(ex["Center/Board Code"]||"-")}</b> | <b>${esc(f["Exam Category"])} — ${esc(f["Exam Name"])} (${esc(f["Academic Session"])})</b></div></div><div style="width:92px;height:110px;border:1px solid #334155;display:flex;align-items:center;justify-content:center;font-size:11px">Photo</div></div><p><b>Form No:</b> ${esc(f["Form No"])} | <b>Type:</b> ${esc(f["Student Type"])} | <b>Eligibility:</b> ${esc(f["Eligibility Status"])}</p><table style="width:100%;border-collapse:collapse;font-size:12px" border="1" cellpadding="6"><tr><td><b>Adm No</b></td><td>${esc(f["Admission No"])}</td><td><b>Roll No</b></td><td>${esc(f["Roll No"])}</td></tr><tr><td><b>Name</b></td><td><b>${esc(f["Student Name"])}</b></td><td><b>Gender / Cat</b></td><td>${esc(f["Gender"])} / ${esc(f["Category"])}</td></tr><tr><td><b>Father</b></td><td>${esc(f["Father Name"])}</td><td><b>Mother</b></td><td>${esc(f["Mother Name"])}</td></tr><tr><td><b>DOB</b></td><td>${esc(f["DOB"])}</td><td><b>Mobile</b></td><td>${esc(f["Mobile No"])}</td></tr><tr><td><b>Class / Stream</b></td><td>${esc(f["Class"])} (${esc(f["Stream"])})</td><td><b>PEN / APAAR</b></td><td>${esc(f["PEN No"])} / ${esc(f["APAAR ID"])}</td></tr></table><h4>Subjects</h4><table style="width:100%;border-collapse:collapse;font-size:12px" border="1" cellpadding="5"><tr><th>#</th><th>Subject</th><th>Code</th></tr>${subs.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.subject_name)}</td><td>${esc(s.subject_code||"-")}</td></tr>`).join("")}</table><p><b>Fee:</b> Base ₹${esc(f["Base Fee"])} + Practical ₹${esc(f["Practical Fee"])} + Late ₹${esc(f["Late Fine"])} = <b>₹${esc(f["Total Fee"])}</b> (${esc(f["Payment Status"])})</p><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:50px;font-weight:bold;font-size:12px"><span>Student Signature</span><span>Parent Signature</span><span style="text-align:center">${sigHtml()}Principal Signature &amp; Seal</span></div></div><script>window.print();<\/script></body></html>`);
+  w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:24px"><div style="border:2px solid #1e3a8a;padding:18px"><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1e3a8a;padding-bottom:8px"><div>${brandHdrHtml()}<div style="margin-top:4px;text-align:center">Board Code: <b>${esc(ex["Center/Board Code"]||"-")}</b> | <b>${esc(f["Exam Category"])} — ${esc(f["Exam Name"])} (${esc(f["Academic Session"])})</b></div></div><div style="width:92px;height:110px;border:1px solid #334155;display:flex;align-items:center;justify-content:center;font-size:11px">Photo</div></div><p><b>Form No:</b> ${esc(f["Form No"])} | <b>Type:</b> ${esc(f["Student Type"])} | <b>Eligibility:</b> ${esc(f["Eligibility Status"])}</p><table style="width:100%;border-collapse:collapse;font-size:12px" border="1" cellpadding="6"><tr><td><b>Adm No</b></td><td>${esc(f["Admission No"])}</td><td><b>Roll No</b></td><td>${esc(f["Roll No"])}</td></tr><tr><td><b>Name</b></td><td><b>${esc(f["Student Name"])}</b></td><td><b>Gender / Cat</b></td><td>${esc(f["Gender"])} / ${esc(f["Category"])}</td></tr><tr><td><b>Father</b></td><td>${esc(f["Father Name"])}</td><td><b>Mother</b></td><td>${esc(f["Mother Name"])}</td></tr><tr><td><b>DOB</b></td><td>${esc(fmtDmy(f["DOB"]))}</td><td><b>Mobile</b></td><td>${esc(f["Mobile No"])}</td></tr><tr><td><b>Class / Stream</b></td><td>${esc(f["Class"])} (${esc(f["Stream"])})</td><td><b>PEN / APAAR</b></td><td>${esc(f["PEN No"])} / ${esc(f["APAAR ID"])}</td></tr></table><h4>Subjects</h4><table style="width:100%;border-collapse:collapse;font-size:12px" border="1" cellpadding="5"><tr><th>#</th><th>Subject</th><th>Code</th></tr>${subs.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.subject_name)}</td><td>${esc(s.subject_code||"-")}</td></tr>`).join("")}</table><p><b>Fee:</b> Base ₹${esc(f["Base Fee"])} + Practical ₹${esc(f["Practical Fee"])} + Late ₹${esc(f["Late Fine"])} = <b>₹${esc(f["Total Fee"])}</b> (${esc(f["Payment Status"])})</p><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:50px;font-weight:bold;font-size:12px"><span>Student Signature</span><span>Parent Signature</span><span style="text-align:center">${sigHtml()}Principal Signature &amp; Seal</span></div></div><script>window.print();<\/script></body></html>`);
   w.document.close();
 }
 function printNominalRoll(){
@@ -9055,7 +9057,7 @@ function renderFees(){
   $("tblFees").innerHTML=txList.map(f=>{
     const isCanc=String(f["Status"]||"")==="Cancelled";
     return`<tr style="${isCanc?"opacity:.55;text-decoration:line-through":""}">
-      <td><b>${esc(f["Receipt No"])}</b></td><td>${esc(f["Date"])}</td><td>${esc(f["Academic Session"])}</td>
+      <td><b>${esc(f["Receipt No"])}</b></td><td>${esc(fmtDmy(f["Date"]))}</td><td>${esc(f["Academic Session"])}</td>
       <td>${esc(f["Admission No"])}</td><td><b>${esc(f["Student Name"])}</b></td><td>${esc(f["Class"])}</td>
       <td>${esc(f["Fee Head"])}</td><td><b>₹${esc(f["Paid (₹)"])}</b></td>
       <td><small>C:₹${esc(f["Cash (₹)"]||0)} / B:₹${esc(f["Bank (₹)"]||0)}</small></td>
@@ -9611,32 +9613,32 @@ function buildAllCashBankEntries(){
     const paid=Number(f["Paid (₹)"]||0),mode=String(f["Payment Mode"]||"Cash");
     const c=f["Cash (₹)"]!==undefined&&f["Cash (₹)"]!==""?Number(f["Cash (₹)"]):(mode==="Cash"?paid:0);
     const b=f["Bank (₹)"]!==undefined&&f["Bank (₹)"]!==""?Number(f["Bank (₹)"]):(mode!=="Cash"?paid:0);
-    inflows.push({date:String(f["Date"]||""),ref:f["Receipt No"],part:`Fee: ${f["Student Name"]} (${f["Fee Head"]})`,cash:c,bank:b});
+    inflows.push({date:fmtDmy(f["Date"]||""),ref:f["Receipt No"],part:`Fee: ${f["Student Name"]} (${f["Fee Head"]})`,cash:c,bank:b});
   });
   (DB.store_sales||[]).filter(s=>s["Status"]!=="Returned"&&String(s["Payment Mode"]||"").trim().toLowerCase()!=="pocket money").forEach(s=>{
     const tot=Number(s["Total Amount"]||0),isC=String(s["Payment Mode"]||"Cash").toLowerCase()==="cash";
-    inflows.push({date:String(s["Date"]||""),ref:s["Invoice No"],part:`Store: ${s["Item Name"]} (${s["Student Name"]||"Walk-in"})`,cash:isC?tot:0,bank:isC?0:tot});
+    inflows.push({date:fmtDmy(s["Date"]||""),ref:s["Invoice No"],part:`Store: ${s["Item Name"]} (${s["Student Name"]||"Walk-in"})`,cash:isC?tot:0,bank:isC?0:tot});
   });
   (DB.expenditures||[]).forEach(e=>{
     const amt=Number(e["Amount (₹)"]||0),isC=String(e["Mode"]||"Cash").toLowerCase()==="cash";
-    outflows.push({date:String(e["Date"]||""),ref:e["Voucher No"],part:`${e["Category"]}: ${e["Title"]} (${e["Paid To"]||"-"})`,cash:isC?amt:0,bank:isC?0:amt});
+    outflows.push({date:fmtDmy(e["Date"]||""),ref:e["Voucher No"],part:`${e["Category"]}: ${e["Title"]} (${e["Paid To"]||"-"})`,cash:isC?amt:0,bank:isC?0:amt});
   });
   (DB.salaries||[]).filter(s=>s["Status"]==="Paid").forEach(s=>{
     const amt=Number(s["Net Salary (₹)"]||0),isC=String(s["Mode"]||"Bank").toLowerCase()==="cash";
-    outflows.push({date:String(s["Paid Date"]||""),ref:s["Voucher No"],part:`Salary (${s["Month"]}): ${s["Staff Name"]}`,cash:isC?amt:0,bank:isC?0:amt});
+    outflows.push({date:fmtDmy(s["Paid Date"]||""),ref:s["Voucher No"],part:`Salary (${s["Month"]}): ${s["Staff Name"]}`,cash:isC?amt:0,bank:isC?0:amt});
   });
   (DB.transport_expenses||[]).forEach(t=>{
     const amt=Number(t["Amount (₹)"]||0),isC=String(t["Mode"]||"Cash").toLowerCase()==="cash";
-    outflows.push({date:String(t["Date"]||""),ref:t["Voucher No"],part:`Transport (${t["Vehicle No"]}): ${t["Expense Type"]}`,cash:isC?amt:0,bank:isC?0:amt});
+    outflows.push({date:fmtDmy(t["Date"]||""),ref:t["Voucher No"],part:`Transport (${t["Vehicle No"]}): ${t["Expense Type"]}`,cash:isC?amt:0,bank:isC?0:amt});
   });
   (DB.contra_entries||[]).forEach(c=>{
     const amt=Number(c["Amount (₹)"]||0),tp=String(c["Contra Type"]||"CASH_TO_BANK");
     if(tp==="CASH_TO_BANK"){
-      outflows.push({date:String(c["Date"]||""),ref:c["Voucher No"],part:`Contra (C): Cash Deposited to ${c["Bank Name"]||"Bank"}`,cash:amt,bank:0});
-      inflows.push({date:String(c["Date"]||""),ref:c["Voucher No"],part:`Contra (C): Cash Deposited to ${c["Bank Name"]||"Bank"}`,cash:0,bank:amt});
+      outflows.push({date:fmtDmy(c["Date"]||""),ref:c["Voucher No"],part:`Contra (C): Cash Deposited to ${c["Bank Name"]||"Bank"}`,cash:amt,bank:0});
+      inflows.push({date:fmtDmy(c["Date"]||""),ref:c["Voucher No"],part:`Contra (C): Cash Deposited to ${c["Bank Name"]||"Bank"}`,cash:0,bank:amt});
     }else{
-      outflows.push({date:String(c["Date"]||""),ref:c["Voucher No"],part:`Contra (C): Withdrawn from ${c["Bank Name"]||"Bank"}`,cash:0,bank:amt});
-      inflows.push({date:String(c["Date"]||""),ref:c["Voucher No"],part:`Contra (C): Withdrawn from ${c["Bank Name"]||"Bank"}`,cash:amt,bank:0});
+      outflows.push({date:fmtDmy(c["Date"]||""),ref:c["Voucher No"],part:`Contra (C): Withdrawn from ${c["Bank Name"]||"Bank"}`,cash:0,bank:amt});
+      inflows.push({date:fmtDmy(c["Date"]||""),ref:c["Voucher No"],part:`Contra (C): Withdrawn from ${c["Bank Name"]||"Bank"}`,cash:amt,bank:0});
     }
   });
   return{inflows,outflows};
@@ -9675,8 +9677,8 @@ function renderDoubleColumnCashBook(){
   $("dcbOutflowLbl").textContent=`₹${outC.toLocaleString("en-IN")} / ₹${outB.toLocaleString("en-IN")}`;
   $("dcbClosingLbl").textContent=`₹${clC.toLocaleString("en-IN")} / ₹${clB.toLocaleString("en-IN")}`;
 
-  $("dcrInflowTableBody").innerHTML=pIn.map(x=>`<tr><td>${esc(x.date)}</td><td><b>${esc(x.ref)}</b></td><td>${esc(x.part)}</td><td><b>₹${x.cash}</b></td><td><b>₹${x.bank}</b></td></tr>`).join("")||`<tr><td colspan="5">No receipts in selected period.</td></tr>`;
-  $("dcrOutflowTableBody").innerHTML=pOut.map(x=>`<tr><td>${esc(x.date)}</td><td><b>${esc(x.ref)}</b></td><td>${esc(x.part)}</td><td><b>₹${x.cash}</b></td><td><b>₹${x.bank}</b></td></tr>`).join("")||`<tr><td colspan="5">No payments in selected period.</td></tr>`;
+  $("dcrInflowTableBody").innerHTML=pIn.map(x=>`<tr><td>${esc(fmtDmy(x.date))}</td><td><b>${esc(x.ref)}</b></td><td>${esc(x.part)}</td><td><b>₹${x.cash}</b></td><td><b>₹${x.bank}</b></td></tr>`).join("")||`<tr><td colspan="5">No receipts in selected period.</td></tr>`;
+  $("dcrOutflowTableBody").innerHTML=pOut.map(x=>`<tr><td>${esc(fmtDmy(x.date))}</td><td><b>${esc(x.ref)}</b></td><td>${esc(x.part)}</td><td><b>₹${x.cash}</b></td><td><b>₹${x.bank}</b></td></tr>`).join("")||`<tr><td colspan="5">No payments in selected period.</td></tr>`;
 }
 function printDoubleColumnCashBook(){
   const w=window.open("","_blank","width=1150,height=800");
@@ -9690,7 +9692,7 @@ function renderDcrFeeReport(){
   const headTotals={};
   list.forEach(f=>{const h=f["Fee Head"]||"Other";headTotals[h]=(headTotals[h]||0)+Number(f["Paid (₹)"]||0);});
   $("dcrHeadSummaryBox").innerHTML=Object.entries(headTotals).map(([h,amt])=>`<span class="cs-chip active">${esc(h)}: ₹${amt.toLocaleString("en-IN")}</span>`).join("");
-  $("dcrRepBody").innerHTML=list.map(f=>`<tr><td><b>${esc(f["Receipt No"])}</b></td><td>${esc(f["Date"])}</td><td>${esc(f["Admission No"])}</td><td><b>${esc(f["Student Name"])}</b></td><td>${esc(f["Class"])}</td><td>${esc(f["Fee Head"])}</td><td>₹${esc(f["Cash (₹)"]||0)}</td><td>₹${esc(f["Bank (₹)"]||0)}</td><td><b>₹${esc(f["Paid (₹)"])}</b></td></tr>`).join("")||`<tr><td colspan="9">No fee receipts in selected date range.</td></tr>`;
+  $("dcrRepBody").innerHTML=list.map(f=>`<tr><td><b>${esc(f["Receipt No"])}</b></td><td>${esc(fmtDmy(f["Date"]))}</td><td>${esc(f["Admission No"])}</td><td><b>${esc(f["Student Name"])}</b></td><td>${esc(f["Class"])}</td><td>${esc(f["Fee Head"])}</td><td>₹${esc(f["Cash (₹)"]||0)}</td><td>₹${esc(f["Bank (₹)"]||0)}</td><td><b>₹${esc(f["Paid (₹)"])}</b></td></tr>`).join("")||`<tr><td colspan="9">No fee receipts in selected date range.</td></tr>`;
 }
 function printDcrFeeReport(){
   const w=window.open("","_blank","width=1000,height=750");
@@ -9701,8 +9703,8 @@ function printDcrFeeReport(){
 function renderCashbook(){
   const q=($("expSearchInput")?.value||"").toLowerCase().trim(),cat=$("expCatFilter")?.value||"";
   const exps=(DB.expenditures||[]).slice().reverse().filter(e=>(!cat||e["Category"]===cat)&&(!q||[e["Voucher No"],e["Title"],e["Paid To"]].some(v=>String(v||"").toLowerCase().includes(q))));
-  $("tblExp").innerHTML=exps.map(e=>`<tr><td><b>${esc(e["Voucher No"])}</b></td><td>${esc(e["Date"])}</td><td>${esc(e["Academic Session"])}</td><td>${esc(e["Category"])}</td><td><b>${esc(e["Title"])}</b></td><td>${esc(e["Paid To"])}</td><td><b>₹${esc(e["Amount (₹)"])}</b></td><td>${esc(e["Mode"])}</td><td class="row-actions" style="flex-wrap:nowrap"><button class="btn btn-out btn-sm" onclick="printExpVoucherByNo('${esc(e["Voucher No"])}')">🖨️</button><button class="btn btn-sm" onclick="editExpByVoucher('${esc(e["Voucher No"])}')">✏️</button><button class="btn btn-bad btn-sm" onclick="delRecord('Expenditures','Voucher No','${esc(e["Voucher No"])}')">🗑️</button></td></tr>`).join("")||`<tr><td colspan="9">No expenditure records.</td></tr>`;
-  $("tblContra").innerHTML=(DB.contra_entries||[]).slice().reverse().map(c=>`<tr><td><b>${esc(c["Voucher No"])}</b></td><td>${esc(c["Date"])}</td><td><span class="badge b-blue">${esc(c["Contra Type"])}</span></td><td><b>₹${esc(c["Amount (₹)"])}</b></td><td>${esc(c["Bank Name"])}</td><td>${esc(c["Reference No"])}</td><td>${esc(c["Remarks"])}</td><td><button class="btn btn-bad btn-sm" onclick="delRecord('Contra_Entries','Voucher No','${esc(c["Voucher No"])}')">X</button></td></tr>`).join("")||`<tr><td colspan="8">No contra entries yet.</td></tr>`;
+  $("tblExp").innerHTML=exps.map(e=>`<tr><td><b>${esc(e["Voucher No"])}</b></td><td>${esc(fmtDmy(e["Date"]))}</td><td>${esc(e["Academic Session"])}</td><td>${esc(e["Category"])}</td><td><b>${esc(e["Title"])}</b></td><td>${esc(e["Paid To"])}</td><td><b>₹${esc(e["Amount (₹)"])}</b></td><td>${esc(e["Mode"])}</td><td class="row-actions" style="flex-wrap:nowrap"><button class="btn btn-out btn-sm" onclick="printExpVoucherByNo('${esc(e["Voucher No"])}')">🖨️</button><button class="btn btn-sm" onclick="editExpByVoucher('${esc(e["Voucher No"])}')">✏️</button><button class="btn btn-bad btn-sm" onclick="delRecord('Expenditures','Voucher No','${esc(e["Voucher No"])}')">🗑️</button></td></tr>`).join("")||`<tr><td colspan="9">No expenditure records.</td></tr>`;
+  $("tblContra").innerHTML=(DB.contra_entries||[]).slice().reverse().map(c=>`<tr><td><b>${esc(c["Voucher No"])}</b></td><td>${esc(fmtDmy(c["Date"]))}</td><td><span class="badge b-blue">${esc(c["Contra Type"])}</span></td><td><b>₹${esc(c["Amount (₹)"])}</b></td><td>${esc(c["Bank Name"])}</td><td>${esc(c["Reference No"])}</td><td>${esc(c["Remarks"])}</td><td><button class="btn btn-bad btn-sm" onclick="delRecord('Contra_Entries','Voucher No','${esc(c["Voucher No"])}')">X</button></td></tr>`).join("")||`<tr><td colspan="8">No contra entries yet.</td></tr>`;
 }
 function addMusterWorkerRow(w={name:"",role:"Labour",days:1,rate:400}){
   const tr=document.createElement("tr");
@@ -9743,7 +9745,7 @@ function printExpVoucherByNo(vNo){
   let muster=[];try{if(e["Muster Roll JSON"])muster=JSON.parse(e["Muster Roll JSON"]);}catch(_){}
   const mHtml=Array.isArray(muster)&&muster.length?`<h4>Daily Wage Muster Roll</h4><table style="width:100%;border-collapse:collapse;font-size:11.5px" border="1" cellpadding="5"><tr><th>#</th><th>Worker Name</th><th>Work</th><th>Days</th><th>Rate</th><th>Amount</th><th>Worker Sign/Thumb</th></tr>${muster.map((m,i)=>`<tr><td>${i+1}</td><td>${esc(m.name)}</td><td>${esc(m.role)}</td><td>${m.days}</td><td>₹${m.rate}</td><td>₹${m.days*m.rate}</td><td></td></tr>`).join("")}</table>`:"";
   const w=window.open("","_blank","width=820,height=650");
-  w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:22px"><div style="border:2px solid #132c47;padding:18px">${brandHdrHtml()}<h3 style="text-align:center;text-decoration:underline">PAYMENT VOUCHER / EXPENSE MONEY RECEIPT</h3><p style="display:flex;justify-content:space-between"><span><b>Voucher No:</b> ${esc(e["Voucher No"])}</span><span><b>Date:</b> ${esc(e["Date"])}</span></p><table style="width:100%;border-collapse:collapse;font-size:12.5px" border="1" cellpadding="6"><tr><td><b>Paid To</b></td><td>${esc(e["Paid To"]||"-")}</td><td><b>Category</b></td><td>${esc(e["Category"])}</td></tr><tr><td><b>Particulars</b></td><td colspan="3"><b>${esc(e["Title"])}</b></td></tr><tr><td><b>Amount Paid</b></td><td><b>₹${esc(e["Amount (₹)"])}</b></td><td><b>Mode / Ref</b></td><td>${esc(e["Mode"])} ${e["Reference No"]?"("+esc(e["Reference No"])+")":""}</td></tr><tr><td><b>Remarks</b></td><td colspan="3">${esc(e["Remarks"]||"-")}</td></tr></table>${mHtml}<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:48px;font-weight:700"><span>Receiver's Signature</span><span>Accountant</span><span>${sigHtml()}Principal</span></div></div><script>window.print();<\/script></body></html>`);
+  w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:22px"><div style="border:2px solid #132c47;padding:18px">${brandHdrHtml()}<h3 style="text-align:center;text-decoration:underline">PAYMENT VOUCHER / EXPENSE MONEY RECEIPT</h3><p style="display:flex;justify-content:space-between"><span><b>Voucher No:</b> ${esc(e["Voucher No"])}</span><span><b>Date:</b> ${esc(fmtDmy(e["Date"]))}</span></p><table style="width:100%;border-collapse:collapse;font-size:12.5px" border="1" cellpadding="6"><tr><td><b>Paid To</b></td><td>${esc(e["Paid To"]||"-")}</td><td><b>Category</b></td><td>${esc(e["Category"])}</td></tr><tr><td><b>Particulars</b></td><td colspan="3"><b>${esc(e["Title"])}</b></td></tr><tr><td><b>Amount Paid</b></td><td><b>₹${esc(e["Amount (₹)"])}</b></td><td><b>Mode / Ref</b></td><td>${esc(e["Mode"])} ${e["Reference No"]?"("+esc(e["Reference No"])+")":""}</td></tr><tr><td><b>Remarks</b></td><td colspan="3">${esc(e["Remarks"]||"-")}</td></tr></table>${mHtml}<div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:48px;font-weight:700"><span>Receiver's Signature</span><span>Accountant</span><span>${sigHtml()}Principal</span></div></div><script>window.print();<\/script></body></html>`);
   w.document.close();
 }
 async function saveContra(){
@@ -10149,9 +10151,72 @@ async function downloadJsonBackup(){
   toast("Preparing full database JSON backup...");
   try{const res=await apiPost({action:"export_backup",school_id:DB.school_id});if(!res.success)return toast(res.error);const blob=new Blob([JSON.stringify(res,null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`ERP_Full_Backup_${DB.school_id}_${todayIso()}.json`;a.click();toast("Full Backup Downloaded!");}catch(e){toast("Error: "+e.message);}
 }
+function extractDriveFolderIdClient(raw){
+  const s=String(raw||"").trim();
+  if(!s)return "";
+  const m1=s.match(/\/folders\/([a-zA-Z0-9_-]{10,})/);if(m1)return m1[1];
+  const m2=s.match(/[?&]id=([a-zA-Z0-9_-]{10,})/);if(m2)return m2[1];
+  return s;
+}
+function isOneDriveUrlClient(raw){
+  const s=String(raw||"").toLowerCase();
+  return s.includes("onedrive")||s.includes("1drv.ms")||s.includes("sharepoint.com");
+}
+function showDriveAuthHelpModal(rawErr){
+  showCenterMessage({
+    type:"warning",
+    title:"Google Drive Permission Needed (1-Time Setup)",
+    message:"Google Apps Script ko Google Drive write permission deni hogi:\n\n1. Apps Script editor kholein (Extensions → Apps Script)\n2. Top dropdown me 'setupMasterAndAuthorize' chunein aur ▶️ Run dabayein\n3. 'Review Permissions' → apna Gmail account → Allow dabayein\n4. Top-right Deploy → Manage deployments → ✏️ Edit → Version: New version → Deploy\n\nUske baad yahan '☁️ Backup / Sync Drive' 100% kaam karega!"+(rawErr?"\n\nDetails: "+rawErr:"")
+  });
+}
 async function backupToDrive(){
-  toast("Saving backup to Google Drive...");
-  try{const res=await apiPost({action:"backup_to_drive",school_id:DB.school_id,folder_id:$("drvFolderId").value.trim()});if(res.success)toast("Drive Backup Saved: "+res.filename);else toast(res.error);}catch(e){toast("Error: "+e.message);}
+  const rawInput=$("drvFolderId").value.trim();
+  if(isOneDriveUrlClient(rawInput)){
+    return showCenterMessage({
+      type:"info",
+      title:"Microsoft OneDrive Auto-Sync Guide",
+      message:"Google Apps Script seedha Microsoft OneDrive web link par write nahi kar sakta.\n\nOneDrive me automatic save/sync ke liye:\n1. Neeche '4. Customize PC / OneDrive Folder' section me jayein\n2. '📁 Choose Custom PC Folder' par click karein\n3. Apne PC me OneDrive ke andar wala folder chunein (jaise OneDrive\\SchoolERP_Backups)\n\nAb har update automatic 1 live file me save hoke OneDrive cloud par sync ho jayega!"
+    });
+  }
+  const cleanId=extractDriveFolderIdClient(rawInput);
+  toast("Syncing live backup to Google Drive...");
+  try{
+    const res=await apiPost({action:"backup_to_drive",school_id:DB.school_id,folder_id:cleanId,single_file:true});
+    if(res.success){
+      showCenterMessage({type:"success",title:"Google Drive Live Backup Saved!",message:`File: ${res.filename}${res.folder_name?"\nFolder: "+res.folder_name:""}\n\nYe file har backup par in-place update hogi.`});
+    } else if(res.needs_drive_auth || /DriveApp.getFoldersByName|permission to call DriveApp/i.test(String(res.error||""))){
+      showDriveAuthHelpModal(res.raw_error||res.error);
+    } else {
+      toast(res.error);
+    }
+  }catch(e){
+    if(/DriveApp.getFoldersByName|permission to call DriveApp/i.test(String(e.message||"")))showDriveAuthHelpModal(e.message);
+    else toast("Error: "+e.message);
+  }
+}
+async function restoreFromDriveBackup(){
+  const rawInput=$("drvFolderId").value.trim();
+  if(isOneDriveUrlClient(rawInput)){
+    return toast("OneDrive backup restore karne ke liye Section 4 me apna local OneDrive folder chunein.");
+  }
+  const cleanId=extractDriveFolderIdClient(rawInput);
+  const ok=await showCenterConfirm("Google Drive ke latest live backup se poora school database restore karein?\n(PC crash ya data loss hone par use karein)","Restore from Google Drive");
+  if(!ok)return;
+  toast("Restoring full backup from Google Drive...");
+  try{
+    const res=await apiPost({action:"restore_from_drive",school_id:DB.school_id,folder_id:cleanId});
+    if(res.success){
+      showCenterMessage({type:"success",title:"Restored from Google Drive!",message:`✅ Restored ${res.restored_tabs} tables (${res.restored_rows} rows)!`});
+      await loadAllData();
+    } else if(res.needs_drive_auth || /DriveApp|permission/i.test(String(res.error||""))){
+      showDriveAuthHelpModal(res.raw_error||res.error);
+    } else {
+      toast(res.error);
+    }
+  }catch(e){
+    if(/DriveApp|permission/i.test(String(e.message||"")))showDriveAuthHelpModal(e.message);
+    else toast("Restore Error: "+e.message);
+  }
 }
 async function restoreFromJsonFile(){
   const f=$("restoreJsonFile").files[0];if(!f)return toast("Pehle .json backup file chunein.");
@@ -10264,7 +10329,7 @@ function openParentWalletWhatsApp({stu,adm,stuName,clsName,invoiceNo,itemsText,a
     `Dear Parent,\n`+
     `Student: *${stuName||s?.["Student Name"]||""}*\n`+
     `Class: ${clsName||s?.["Class"]||"-"} | Adm No: ${adm||s?.["Admission No"]||"-"}\n`+
-    `Date: ${date||todayIso()}\n`+
+    `Date: ${fmtDmy(date||todayIso())}\n`+
     (invoiceNo?`Ref / Invoice: ${invoiceNo}\n`:"")+
     (itemsText?`Particulars: ${itemsText}\n`:"")+
     `${isDebit?"Amount Deducted":"Amount Credited"}: *₹${Number(amount||0).toLocaleString("en-IN")}*\n`+
@@ -10377,7 +10442,7 @@ function renderStore(){
     const ret=s["Status"]==="Returned";
     const isPm=String(s["Payment Mode"]||"").toLowerCase()==="pocket money";
     const waBtn=isPm&&s["Admission No"]?`<button class="btn btn-ok btn-sm" title="Send WhatsApp Wallet Alert" onclick="sendStoreSaleWaAlert('${esc(s["Invoice No"])}')">💬 WA</button>`:"";
-    return`<tr style="${ret?"opacity:.55":""}"><td><b>${esc(s["Invoice No"])}</b></td><td>${esc(s["Date"])}</td><td>${esc(s["Academic Session"])}</td><td>${esc(s["Student Name"]||"Walk-in")}</td><td><b>${esc(s["Item Name"])}</b></td><td>${esc(s["Quantity"])}</td><td>₹${esc(s["Unit Price"])}</td><td><b>₹${esc(s["Total Amount"])}</b></td><td><span class="badge ${isPm?"b-warn":"b-blue"}">${esc(s["Payment Mode"])}</span></td><td><span class="badge ${ret?"b-bad":"b-ok"}">${esc(s["Status"])}</span></td><td class="row-actions"><button class="btn btn-out btn-sm" onclick="printStoreInvoiceByNo('${esc(s["Invoice No"])}')">🖨️</button>${waBtn}${!ret?`<button class="btn btn-warn btn-sm" onclick="returnStoreSale('${esc(s["Invoice No"])}','${esc(s["Item Name"])}')">↩️ Return</button>`:""}</td></tr>`;
+    return`<tr style="${ret?"opacity:.55":""}"><td><b>${esc(s["Invoice No"])}</b></td><td>${esc(fmtDmy(s["Date"]))}</td><td>${esc(s["Academic Session"])}</td><td>${esc(s["Student Name"]||"Walk-in")}</td><td><b>${esc(s["Item Name"])}</b></td><td>${esc(s["Quantity"])}</td><td>₹${esc(s["Unit Price"])}</td><td><b>₹${esc(s["Total Amount"])}</b></td><td><span class="badge ${isPm?"b-warn":"b-blue"}">${esc(s["Payment Mode"])}</span></td><td><span class="badge ${ret?"b-bad":"b-ok"}">${esc(s["Status"])}</span></td><td class="row-actions"><button class="btn btn-out btn-sm" onclick="printStoreInvoiceByNo('${esc(s["Invoice No"])}')">🖨️</button>${waBtn}${!ret?`<button class="btn btn-warn btn-sm" onclick="returnStoreSale('${esc(s["Invoice No"])}','${esc(s["Item Name"])}')">↩️ Return</button>`:""}</td></tr>`;
   }).join("")||`<tr><td colspan="11">No store sales yet.</td></tr>`;
   if($("tblSrSales"))renderStoreRegister();
 }
@@ -10549,9 +10614,9 @@ function renderStoreRegister(){
   $("tblSrSales").innerHTML=sales.slice().reverse().map(s=>{
     const isPm=String(s["Payment Mode"]||"").toLowerCase()==="pocket money";
     const ret=s["Status"]==="Returned";
-    return `<tr style="${ret?"opacity:.55":""}"><td><b>${esc(s["Invoice No"])}</b></td><td>${esc(s["Date"])}</td><td>${esc(s["Student Name"]||"Walk-in")}</td><td>${esc(s["Item Name"])}</td><td>${esc(s["Quantity"])}</td><td><b>₹${esc(s["Total Amount"])}</b></td><td><span class="badge ${isPm?"b-warn":"b-blue"}">${esc(s["Payment Mode"])}</span></td><td><span class="badge ${ret?"b-bad":"b-ok"}">${esc(s["Status"])}</span></td><td class="row-actions"><button class="btn btn-out btn-sm" onclick="printStoreInvoiceByNo('${esc(s["Invoice No"])}')">🖨️</button>${isPm&&s["Admission No"]?`<button class="btn btn-ok btn-sm" onclick="sendStoreSaleWaAlert('${esc(s["Invoice No"])}')">💬</button>`:""}</td></tr>`;
+    return `<tr style="${ret?"opacity:.55":""}"><td><b>${esc(s["Invoice No"])}</b></td><td>${esc(fmtDmy(s["Date"]))}</td><td>${esc(s["Student Name"]||"Walk-in")}</td><td>${esc(s["Item Name"])}</td><td>${esc(s["Quantity"])}</td><td><b>₹${esc(s["Total Amount"])}</b></td><td><span class="badge ${isPm?"b-warn":"b-blue"}">${esc(s["Payment Mode"])}</span></td><td><span class="badge ${ret?"b-bad":"b-ok"}">${esc(s["Status"])}</span></td><td class="row-actions"><button class="btn btn-out btn-sm" onclick="printStoreInvoiceByNo('${esc(s["Invoice No"])}')">🖨️</button>${isPm&&s["Admission No"]?`<button class="btn btn-ok btn-sm" onclick="sendStoreSaleWaAlert('${esc(s["Invoice No"])}')">💬</button>`:""}</td></tr>`;
   }).join("")||`<tr><td colspan="9">No sales matching filter.</td></tr>`;
-  $("tblSrPurchases").innerHTML=purchases.slice().reverse().map(p=>`<tr><td><b>${esc(p["Purchase ID"])}</b></td><td>${esc(p["Date"])}</td><td>${esc(p["Supplier / Vendor"]||"—")}</td><td><b>${esc(p["Item / Particulars"])}</b></td><td>${esc(p["Quantity"])}</td><td>₹${esc(p["Unit Price"])}</td><td><b>₹${esc(p["Total Amount"])}</b></td><td>${esc(p["Payment Mode"])}</td><td>${esc(p["Remarks"]||"")}</td><td><button class="btn btn-bad btn-sm" onclick="delRecord('Store_Purchases','Purchase ID','${esc(p["Purchase ID"])}')">🗑️</button></td></tr>`).join("")||`<tr><td colspan="10">No store purchases recorded yet.</td></tr>`;
+  $("tblSrPurchases").innerHTML=purchases.slice().reverse().map(p=>`<tr><td><b>${esc(p["Purchase ID"])}</b></td><td>${esc(fmtDmy(p["Date"]))}</td><td>${esc(p["Supplier / Vendor"]||"—")}</td><td><b>${esc(p["Item / Particulars"])}</b></td><td>${esc(p["Quantity"])}</td><td>₹${esc(p["Unit Price"])}</td><td><b>₹${esc(p["Total Amount"])}</b></td><td>${esc(p["Payment Mode"])}</td><td>${esc(p["Remarks"]||"")}</td><td><button class="btn btn-bad btn-sm" onclick="delRecord('Store_Purchases','Purchase ID','${esc(p["Purchase ID"])}')">🗑️</button></td></tr>`).join("")||`<tr><td colspan="10">No store purchases recorded yet.</td></tr>`;
 }
 function printStoreRegisterReport(){
   const {sales,purchases}=getStoreRegisterFiltered();
@@ -10563,18 +10628,18 @@ function printStoreRegisterReport(){
   const totP=purchases.reduce((a,b)=>a+Number(b["Total Amount"]||0),0);
   const cashP=purchases.filter(p=>String(p["Payment Mode"]||"").toLowerCase()==="cash").reduce((a,b)=>a+Number(b["Total Amount"]||0),0);
   const w=window.open("","_blank","width=980,height=740");
-  w.document.write(`<!doctype html><html><head><style>@page{size:A4 portrait;margin:6mm 8mm}body{font-family:'Segoe UI',sans-serif;font-size:11.5px;margin:0}table{width:100%;border-collapse:collapse;margin-bottom:14px}th,td{border:1px solid #333;padding:4px 6px;text-align:left}.sum td{font-weight:bold;background:#f1f5f9}</style></head><body>${brandHdrHtml()}<h3 style="text-align:center;margin:6px 0">STORE &amp; CANTEEN CASH, SELLING &amp; PURCHASING REGISTER</h3><table class="sum"><tr><td>Total Sales: ₹${totS}</td><td>Cash Sales: ₹${cashS}</td><td>PhonePe/UPI/Bank: ₹${digS}</td><td>Pocket Money: ₹${pmS}</td></tr><tr><td>Total Purchases: ₹${totP}</td><td>Cash Purchases: ₹${cashP}</td><td>Store Net Cash: ₹${cashS-cashP}</td><td>Gross Diff: ₹${totS-totP}</td></tr></table><h4>Selling Register</h4><table><tr><th>Invoice</th><th>Date</th><th>Student</th><th>Item</th><th>Qty</th><th>Total</th><th>Mode</th><th>Status</th></tr>${sales.map(s=>`<tr><td>${esc(s["Invoice No"])}</td><td>${esc(s["Date"])}</td><td>${esc(s["Student Name"])}</td><td>${esc(s["Item Name"])}</td><td>${esc(s["Quantity"])}</td><td>₹${esc(s["Total Amount"])}</td><td>${esc(s["Payment Mode"])}</td><td>${esc(s["Status"])}</td></tr>`).join("")}</table><h4>Purchasing Register</h4><table><tr><th>ID</th><th>Date</th><th>Vendor</th><th>Item</th><th>Qty</th><th>Total</th><th>Mode</th><th>Remarks</th></tr>${purchases.map(p=>`<tr><td>${esc(p["Purchase ID"])}</td><td>${esc(p["Date"])}</td><td>${esc(p["Supplier / Vendor"])}</td><td>${esc(p["Item / Particulars"])}</td><td>${esc(p["Quantity"])}</td><td>₹${esc(p["Total Amount"])}</td><td>${esc(p["Payment Mode"])}</td><td>${esc(p["Remarks"]||"")}</td></tr>`).join("")}</table><script>window.print();<\/script></body></html>`);
+  w.document.write(`<!doctype html><html><head><style>@page{size:A4 portrait;margin:6mm 8mm}body{font-family:'Segoe UI',sans-serif;font-size:11.5px;margin:0}table{width:100%;border-collapse:collapse;margin-bottom:14px}th,td{border:1px solid #333;padding:4px 6px;text-align:left}.sum td{font-weight:bold;background:#f1f5f9}</style></head><body>${brandHdrHtml()}<h3 style="text-align:center;margin:6px 0">STORE &amp; CANTEEN CASH, SELLING &amp; PURCHASING REGISTER</h3><table class="sum"><tr><td>Total Sales: ₹${totS}</td><td>Cash Sales: ₹${cashS}</td><td>PhonePe/UPI/Bank: ₹${digS}</td><td>Pocket Money: ₹${pmS}</td></tr><tr><td>Total Purchases: ₹${totP}</td><td>Cash Purchases: ₹${cashP}</td><td>Store Net Cash: ₹${cashS-cashP}</td><td>Gross Diff: ₹${totS-totP}</td></tr></table><h4>Selling Register</h4><table><tr><th>Invoice</th><th>Date</th><th>Student</th><th>Item</th><th>Qty</th><th>Total</th><th>Mode</th><th>Status</th></tr>${sales.map(s=>`<tr><td>${esc(s["Invoice No"])}</td><td>${esc(fmtDmy(s["Date"]))}</td><td>${esc(s["Student Name"])}</td><td>${esc(s["Item Name"])}</td><td>${esc(s["Quantity"])}</td><td>₹${esc(s["Total Amount"])}</td><td>${esc(s["Payment Mode"])}</td><td>${esc(s["Status"])}</td></tr>`).join("")}</table><h4>Purchasing Register</h4><table><tr><th>ID</th><th>Date</th><th>Vendor</th><th>Item</th><th>Qty</th><th>Total</th><th>Mode</th><th>Remarks</th></tr>${purchases.map(p=>`<tr><td>${esc(p["Purchase ID"])}</td><td>${esc(fmtDmy(p["Date"]))}</td><td>${esc(p["Supplier / Vendor"])}</td><td>${esc(p["Item / Particulars"])}</td><td>${esc(p["Quantity"])}</td><td>₹${esc(p["Total Amount"])}</td><td>${esc(p["Payment Mode"])}</td><td>${esc(p["Remarks"]||"")}</td></tr>`).join("")}</table><script>window.print();<\/script></body></html>`);
   w.document.close();
 }
 function printStoreInvoiceByNo(inv){
   const items=(DB.store_sales||[]).filter(s=>s["Invoice No"]===inv);if(!items.length)return;
   const f=items[0],tot=items.reduce((a,b)=>a+Number(b["Total Amount"]||0),0),w=window.open("","_blank","width=780,height=620");
-  w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:20px"><div style="border:2px solid #132c47;padding:16px">${brandHdrHtml()}<h3 style="text-align:center">STORE / CANTEEN INVOICE</h3><p><b>Invoice:</b> ${esc(inv)} | <b>Date:</b> ${esc(f["Date"])} | <b>Customer:</b> ${esc(f["Student Name"]||"Walk-in")} ${f["Class"]?"("+esc(f["Class"])+")":""}</p><table style="width:100%;border-collapse:collapse" border="1" cellpadding="5"><tr><th>#</th><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th></tr>${items.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x["Item Name"])}</td><td>${esc(x["Quantity"])}</td><td>₹${esc(x["Unit Price"])}</td><td>₹${esc(x["Total Amount"])}</td></tr>`).join("")}<tr><th colspan="4">Grand Total (${esc(f["Payment Mode"])})</th><th>₹${tot}</th></tr></table></div><script>window.print();<\/script></body></html>`);
+  w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:20px"><div style="border:2px solid #132c47;padding:16px">${brandHdrHtml()}<h3 style="text-align:center">STORE / CANTEEN INVOICE</h3><p><b>Invoice:</b> ${esc(inv)} | <b>Date:</b> ${esc(fmtDmy(f["Date"]))} | <b>Customer:</b> ${esc(f["Student Name"]||"Walk-in")} ${f["Class"]?"("+esc(f["Class"])+")":""}</p><table style="width:100%;border-collapse:collapse" border="1" cellpadding="5"><tr><th>#</th><th>Item</th><th>Qty</th><th>Rate</th><th>Total</th></tr>${items.map((x,i)=>`<tr><td>${i+1}</td><td>${esc(x["Item Name"])}</td><td>${esc(x["Quantity"])}</td><td>₹${esc(x["Unit Price"])}</td><td>₹${esc(x["Total Amount"])}</td></tr>`).join("")}<tr><th colspan="4">Grand Total (${esc(f["Payment Mode"])})</th><th>₹${tot}</th></tr></table></div><script>window.print();<\/script></body></html>`);
   w.document.close();
 }
 function printStoreSalesLedger(){
   const w=window.open("","_blank","width=960,height=700");
-  w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:18px">${brandHdrHtml()}<h3 style="text-align:center">STORE &amp; CANTEEN SALES LEDGER</h3><table style="width:100%;border-collapse:collapse;font-size:11.5px" border="1" cellpadding="5"><thead><tr><th>Invoice</th><th>Date</th><th>Student</th><th>Item</th><th>Qty</th><th>Total</th><th>Status</th></tr></thead><tbody>${(DB.store_sales||[]).map(s=>`<tr><td>${esc(s["Invoice No"])}</td><td>${esc(s["Date"])}</td><td>${esc(s["Student Name"])}</td><td>${esc(s["Item Name"])}</td><td>${esc(s["Quantity"])}</td><td>₹${esc(s["Total Amount"])}</td><td>${esc(s["Status"])}</td></tr>`).join("")}</tbody></table><script>window.print();<\/script></body></html>`);
+  w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:18px">${brandHdrHtml()}<h3 style="text-align:center">STORE &amp; CANTEEN SALES LEDGER</h3><table style="width:100%;border-collapse:collapse;font-size:11.5px" border="1" cellpadding="5"><thead><tr><th>Invoice</th><th>Date</th><th>Student</th><th>Item</th><th>Qty</th><th>Total</th><th>Status</th></tr></thead><tbody>${(DB.store_sales||[]).map(s=>`<tr><td>${esc(s["Invoice No"])}</td><td>${esc(fmtDmy(s["Date"]))}</td><td>${esc(s["Student Name"])}</td><td>${esc(s["Item Name"])}</td><td>${esc(s["Quantity"])}</td><td>₹${esc(s["Total Amount"])}</td><td>${esc(s["Status"])}</td></tr>`).join("")}</tbody></table><script>window.print();<\/script></body></html>`);
   w.document.close();
 }
 
@@ -10588,7 +10653,7 @@ function renderOps(){
   const stuRows=(DB.pocket_money||[]).filter(p=>p["Admission No"]===adm);
   const curBal=stuRows.length?Number(stuRows[stuRows.length-1]["Balance After (₹)"]||0):0;
   if($("pmCurBalBanner"))$("pmCurBalBanner").textContent=`Selected Student Wallet Balance: ₹${curBal.toLocaleString("en-IN")}`;
-  $("tblPm").innerHTML=(DB.pocket_money||[]).slice().reverse().map(p=>`<tr><td>${esc(p["TX ID"])}</td><td>${esc(p["Date"])}</td><td>${esc(p["Admission No"])}</td><td><b>${esc(p["Student Name"])}</b></td><td>${esc(p["Class"])}</td><td><span class="badge ${p["Type"]==="CREDIT"?"b-ok":"b-bad"}">${esc(p["Type"])}</span></td><td>₹${esc(p["Amount (₹)"])}</td><td><b>₹${esc(p["Balance After (₹)"])}</b></td><td class="row-actions">${esc(p["Item"])} ${p["Notes"]?"• "+esc(p["Notes"]):""} <button class="btn btn-ok btn-sm" title="Send WhatsApp Balance Alert" onclick="openParentWalletWhatsApp({adm:'${esc(p["Admission No"])}',stuName:'${esc(p["Student Name"])}',clsName:'${esc(p["Class"])}',itemsText:'${esc(p["Item"]||"Wallet Entry")}',amount:${Number(p["Amount (₹)"]||0)},balanceAfter:${Number(p["Balance After (₹)"]||0)},txType:'${esc(p["Type"])}',date:'${esc(p["Date"])}'})">💬 WA</button></td></tr>`).join("")||`<tr><td colspan="9">No pocket money transactions yet.</td></tr>`;
+  $("tblPm").innerHTML=(DB.pocket_money||[]).slice().reverse().map(p=>`<tr><td>${esc(p["TX ID"])}</td><td>${esc(fmtDmy(p["Date"]))}</td><td>${esc(p["Admission No"])}</td><td><b>${esc(p["Student Name"])}</b></td><td>${esc(p["Class"])}</td><td><span class="badge ${p["Type"]==="CREDIT"?"b-ok":"b-bad"}">${esc(p["Type"])}</span></td><td>₹${esc(p["Amount (₹)"])}</td><td><b>₹${esc(p["Balance After (₹)"])}</b></td><td class="row-actions">${esc(p["Item"])} ${p["Notes"]?"• "+esc(p["Notes"]):""} <button class="btn btn-ok btn-sm" title="Send WhatsApp Balance Alert" onclick="openParentWalletWhatsApp({adm:'${esc(p["Admission No"])}',stuName:'${esc(p["Student Name"])}',clsName:'${esc(p["Class"])}',itemsText:'${esc(p["Item"]||"Wallet Entry")}',amount:${Number(p["Amount (₹)"]||0)},balanceAfter:${Number(p["Balance After (₹)"]||0)},txType:'${esc(p["Type"])}',date:'${esc(fmtDmy(p["Date"]))}'})">💬 WA</button></td></tr>`).join("")||`<tr><td colspan="9">No pocket money transactions yet.</td></tr>`;
 }
 let _PM_SAVING_=false;
 async function savePocketMoney(){
@@ -10609,7 +10674,7 @@ function printStudentPocketPassbook(){
   const rows=(DB.pocket_money||[]).filter(p=>p["Admission No"]===adm);
   if(!stu||!rows.length)return toast("Selected student ka koi pocket money record nahi hai.");
   const w=window.open("","_blank","width=820,height=650");
-  w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:20px">${brandHdrHtml()}<h3 style="text-align:center">HOSTEL STUDENT POCKET MONEY PASSBOOK</h3><p><b>Student:</b> ${esc(stu["Student Name"])} (${esc(adm)}) | <b>Class:</b> ${esc(stu["Class"])}</p><table style="width:100%;border-collapse:collapse;font-size:12px" border="1" cellpadding="5"><tr><th>TX ID</th><th>Date</th><th>Type</th><th>Amount</th><th>Balance After</th><th>Particulars</th></tr>${rows.map(p=>`<tr><td>${esc(p["TX ID"])}</td><td>${esc(p["Date"])}</td><td>${esc(p["Type"])}</td><td>₹${esc(p["Amount (₹)"])}</td><td><b>₹${esc(p["Balance After (₹)"])}</b></td><td>${esc(p["Item"])} ${esc(p["Notes"]||"")}</td></tr>`).join("")}</table><script>window.print();<\/script></body></html>`);
+  w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:20px">${brandHdrHtml()}<h3 style="text-align:center">HOSTEL STUDENT POCKET MONEY PASSBOOK</h3><p><b>Student:</b> ${esc(stu["Student Name"])} (${esc(adm)}) | <b>Class:</b> ${esc(stu["Class"])}</p><table style="width:100%;border-collapse:collapse;font-size:12px" border="1" cellpadding="5"><tr><th>TX ID</th><th>Date</th><th>Type</th><th>Amount</th><th>Balance After</th><th>Particulars</th></tr>${rows.map(p=>`<tr><td>${esc(p["TX ID"])}</td><td>${esc(fmtDmy(p["Date"]))}</td><td>${esc(p["Type"])}</td><td>₹${esc(p["Amount (₹)"])}</td><td><b>₹${esc(p["Balance After (₹)"])}</b></td><td>${esc(p["Item"])} ${esc(p["Notes"]||"")}</td></tr>`).join("")}</table><script>window.print();<\/script></body></html>`);
   w.document.close();
 }
 
@@ -10623,7 +10688,7 @@ function renderTransport(){
   fillSelectKeep("trAssVeh",(DB.vehicles||[]).map(v=>`<option value="${esc(v["Vehicle No"])} — ${esc(v["Route Name"])}" data-fare="${esc(v["Monthly Fare (₹)"]||0)}">${esc(v["Vehicle No"])} (${esc(v["Route Name"])})</option>`).join("")||`<option value="School Bus">Default School Bus</option>`);
   onTransVehSelect();
   $("tblBusStudents").innerHTML=DB.students.filter(s=>String(s["Bus (Yes/No)"]||"").toLowerCase()==="yes").map(s=>`<tr><td><b>${esc(s["Admission No"])}</b></td><td>${esc(stuSess(s))}</td><td><b>${esc(s["Student Name"])}</b></td><td>${esc(s["Class"])} (${esc(stuStream(s))})</td><td>${esc(s["Mobile No"])}</td><td><span class="badge b-blue">${esc(s["Bus Stop / Route"]||"Allocated")}</span></td></tr>`).join("")||`<tr><td colspan="6">No bus students allocated yet.</td></tr>`;
-  $("tblTrans").innerHTML=(DB.transport_expenses||[]).slice().reverse().map(t=>`<tr><td><b>${esc(t["Voucher No"])}</b></td><td>${esc(t["Date"])}</td><td><b>${esc(t["Vehicle No"])}</b></td><td>${esc(t["Route"])}</td><td>${esc(t["Expense Type"])}</td><td><b>₹${esc(t["Amount (₹)"])}</b></td><td>${esc(t["Mode"])}</td><td><button class="btn btn-bad btn-sm" onclick="delRecord('Transport_Expenses','Voucher No','${esc(t["Voucher No"])}')">X</button></td></tr>`).join("")||`<tr><td colspan="8">No transport expenses yet.</td></tr>`;
+  $("tblTrans").innerHTML=(DB.transport_expenses||[]).slice().reverse().map(t=>`<tr><td><b>${esc(t["Voucher No"])}</b></td><td>${esc(fmtDmy(t["Date"]))}</td><td><b>${esc(t["Vehicle No"])}</b></td><td>${esc(t["Route"])}</td><td>${esc(t["Expense Type"])}</td><td><b>₹${esc(t["Amount (₹)"])}</b></td><td>${esc(t["Mode"])}</td><td><button class="btn btn-bad btn-sm" onclick="delRecord('Transport_Expenses','Voucher No','${esc(t["Voucher No"])}')">X</button></td></tr>`).join("")||`<tr><td colspan="8">No transport expenses yet.</td></tr>`;
 }
 function editVehicleByIdx(idx){
   const v=DB.vehicles[idx];if(!v)return;
@@ -11032,7 +11097,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   }
   function renderSetups() {
     const list = exams().filter(e=>e["Exam Category"]===mode);
-    el("xcSetupRows").innerHTML = list.map(e=>`<tr><td><b>${esc(e["Exam Name"])}</b></td><td>${esc(e["Academic Session"])}</td><td>${esc(e["Target Class"])}</td><td>${esc(e["Form Start Date"])} – ${esc(e["Form End Date"])}</td><td>${esc(meta(e["Exam ID"]).max || 100)}</td><td><button class="btn btn-sm" data-xedit="${esc(e["Exam ID"])}">Edit</button> <button class="btn btn-sm btn-out" data-xprepare="${esc(e["Exam ID"])}">Prepare Exam →</button></td></tr>`).join("") || '<tr><td colspan="6">No examinations saved.</td></tr>';
+    el("xcSetupRows").innerHTML = list.map(e=>`<tr><td><b>${esc(e["Exam Name"])}</b></td><td>${esc(e["Academic Session"])}</td><td>${esc(e["Target Class"])}</td><td>${esc(e["Form Start Date"]?fmtDmy(e["Form Start Date"]):"—")} – ${esc(e["Form End Date"]?fmtDmy(e["Form End Date"]):"—")}</td><td>${esc(meta(e["Exam ID"]).max || 100)}</td><td><button class="btn btn-sm" data-xedit="${esc(e["Exam ID"])}">Edit</button> <button class="btn btn-sm btn-out" data-xprepare="${esc(e["Exam ID"])}">Prepare Exam →</button></td></tr>`).join("") || '<tr><td colspan="6">No examinations saved.</td></tr>';
   }
   function clearSetup() {
     editingSetup = ""; el("xcSetupForm").reset(); el("xcSetupSession").value = DB.activeSession; el("xcDefaultMax").value = 100;
@@ -11066,19 +11131,19 @@ window.addEventListener("DOMContentLoaded",()=>{
     paperExamId=id;
     if(changed){el("xcSchedulePreview").hidden=true;el("xcPreviewSchedule").textContent="Preview schedule";}
     const list=x?schedules(x["Exam ID"]):[];
-    el("xcPaper").innerHTML='<option value="general">General room planning</option>'+options(list,"Schedule ID",s=>`${s["Exam Date"]} · ${s["Subject Name"]} · ${s["Shift/Time"]}`,old);
+    el("xcPaper").innerHTML='<option value="general">General room planning</option>'+options(list,"Schedule ID",s=>`${fmtDmy(s["Exam Date"])} · ${s["Subject Name"]} · ${s["Shift/Time"]}`,old);
     if (!old && list.length) el("xcPaper").value=list[0]["Schedule ID"];
     const chartOld=changed?"":val("xcChartPaper");
-    el("xcChartPaper").innerHTML='<option value="general">General room planning</option>'+options(list,"Schedule ID",s=>s["Exam Date"]+" · "+s["Subject Name"],chartOld);
+    el("xcChartPaper").innerHTML='<option value="general">General room planning</option>'+options(list,"Schedule ID",s=>fmtDmy(s["Exam Date"])+" · "+s["Subject Name"],chartOld);
     if (!chartOld && list.length) el("xcChartPaper").value=list[0]["Schedule ID"];
     if (el("xcDayPaper")) {
       const dayOld=changed?"":val("xcDayPaper");
-      el("xcDayPaper").innerHTML='<option value="general">General room planning</option>'+options(list,"Schedule ID",s=>`${s["Exam Date"]} · ${s.Stream||"All"} · ${s["Subject Name"]} · ${s["Shift/Time"]||""}`,dayOld);
+      el("xcDayPaper").innerHTML='<option value="general">General room planning</option>'+options(list,"Schedule ID",s=>`${fmtDmy(s["Exam Date"])} · ${s.Stream||"All"} · ${s["Subject Name"]} · ${s["Shift/Time"]||""}`,dayOld);
       if (!dayOld && list.length) el("xcDayPaper").value=list[0]["Schedule ID"];
     }
     el("xcImportSchedule").hidden=mode!=="CHSE Exam";
     renderChartRows();updatePaperSubjects();updatePaperCounts();
-    el("xcScheduleRows").innerHTML=list.map(s=>{const c=paperCounts(s);return `<tr><td>${esc(s["Exam Date"])}</td><td>${esc(s["Subject Name"])}</td><td>${esc(s.Stream)}</td><td>${c[0]}</td><td>${c[1]}</td><td>${c[0]+c[1]}</td><td><button type="button" class="btn btn-sm" data-paper-edit="${esc(s["Schedule ID"])}">Edit</button> <button type="button" class="btn btn-sm" data-paper-del="${esc(s["Schedule ID"])}">Delete</button></td></tr>`;}).join("") || '<tr><td colspan="7">No papers scheduled.</td></tr>';
+    el("xcScheduleRows").innerHTML=list.map(s=>{const c=paperCounts(s);return `<tr><td>${esc(fmtDmy(s["Exam Date"]))}</td><td>${esc(s["Subject Name"])}</td><td>${esc(s.Stream)}</td><td>${c[0]}</td><td>${c[1]}</td><td>${c[0]+c[1]}</td><td><button type="button" class="btn btn-sm" data-paper-edit="${esc(s["Schedule ID"])}">Edit</button> <button type="button" class="btn btn-sm" data-paper-del="${esc(s["Schedule ID"])}">Delete</button></td></tr>`;}).join("") || '<tr><td colspan="7">No papers scheduled.</td></tr>';
     drawSchedulePreview();
     renderRoomTable();
   }
@@ -11188,8 +11253,8 @@ window.addEventListener("DOMContentLoaded",()=>{
         ? '<header class="pro-head"><div class="exam-label">Examination (C)</div><b>'+esc(name.toUpperCase())+'</b><div>'+esc(district?"DISTRICT: "+district.toUpperCase():school["Address"]||"")+'</div><h2>PROFORMA – III<br><small>ATTENDANCE CUM ANSWER BOOK DISTRIBUTION FORM</small></h2></header>'
         : '<header class="roll-head"><aside><span>College / Centre<br>Code</span><b>'+esc(code||"")+'</b></aside><b>'+esc(name.toUpperCase())+'</b><div>'+esc(district?"DISTRICT: "+district.toUpperCase():school["Address"]||"")+'</div><h2>ROOM-WISE ROLL CHART</h2></header>';
       const info=chartType==="pro"
-        ? '<section class="info pro-info"><div>Name of the Centre: <b>'+esc(name)+'</b></div><div>Date: <b>'+esc(p["Exam Date"]||"")+'</b> &nbsp; Subject: <b>'+esc(p["Subject Name"]||"")+'</b> &nbsp; Sitting: <b>'+esc(p["Shift/Time"]||"")+'</b></div><div>Name of the Examination: <b>'+esc(x["Exam Name"])+'</b></div></section>'
-        : '<section class="info roll-info"><div class="centre-line"><b>Centre: '+esc(name.toUpperCase())+' &nbsp; '+esc(district?"District: "+district.toUpperCase():"")+'</b></div><div>Examination: '+esc(x["Exam Name"])+' &nbsp; Date: '+esc(p["Exam Date"]||"—")+' &nbsp; Sitting: '+esc(p["Shift/Time"]||"—")+'</div><div>Stream: '+esc(p.Stream||x.Stream||"All")+' &nbsp; Subject &amp; Paper: '+esc(p["Subject Name"]||"—")+' &nbsp; Time: '+esc(p["Shift/Time"]||"—")+'</div><div class="room-line"><b>Room: '+esc(r.room)+' &nbsp; Capacity: '+cap+' &nbsp; Candidates: '+students.length+'</b></div><div class="room-line"><b>Layout: '+esc("(4×"+(cap===56?3:cap===24?1:2)+")+2 · Row-"+rows+" · Capacity "+cap)+'</b></div></section>';
+        ? '<section class="info pro-info"><div>Name of the Centre: <b>'+esc(name)+'</b></div><div>Date: <b>'+esc(p["Exam Date"]?fmtDmy(p["Exam Date"]):"")+'</b> &nbsp; Subject: <b>'+esc(p["Subject Name"]||"")+'</b> &nbsp; Sitting: <b>'+esc(p["Shift/Time"]||"")+'</b></div><div>Name of the Examination: <b>'+esc(x["Exam Name"])+'</b></div></section>'
+        : '<section class="info roll-info"><div class="centre-line"><b>Centre: '+esc(name.toUpperCase())+' &nbsp; '+esc(district?"District: "+district.toUpperCase():"")+'</b></div><div>Examination: '+esc(x["Exam Name"])+' &nbsp; Date: '+esc(p["Exam Date"]?fmtDmy(p["Exam Date"]):"—")+' &nbsp; Sitting: '+esc(p["Shift/Time"]||"—")+'</div><div>Stream: '+esc(p.Stream||x.Stream||"All")+' &nbsp; Subject &amp; Paper: '+esc(p["Subject Name"]||"—")+' &nbsp; Time: '+esc(p["Shift/Time"]||"—")+'</div><div class="room-line"><b>Room: '+esc(r.room)+' &nbsp; Capacity: '+cap+' &nbsp; Candidates: '+students.length+'</b></div><div class="room-line"><b>Layout: '+esc("(4×"+(cap===56?3:cap===24?1:2)+")+2 · Row-"+rows+" · Capacity "+cap)+'</b></div></section>';
       const chunks=chartType==="pro"?Array.from({length:Math.max(1,Math.ceil(students.length/24))*2},(_,i)=>students.slice(i*12,(i+1)*12)):[students];
       return chunks.map((chunk,part)=>{
       if(chartType==="pro"){
@@ -11235,7 +11300,7 @@ window.addEventListener("DOMContentLoaded",()=>{
       }
       const signatures=inv&&chartType!=="pro"?'<div class="sign roll-duty-sign">'+["inv1","inv2","rel"].map((k,i)=>'<div class="roll-duty-row"><span>'+["Invigilator 1","Invigilator 2","Reliever"][i]+': <b>'+esc(r[k]?staffName(r[k]):"________________")+'</b></span><span>Signature: ________________________</span></div>').join("")+'</div>':"";
       const closing=chartType==="pro"
-        ? '<div class="pro-sign"><span>Date: '+esc(p["Exam Date"]||"")+'</span><b>Signature of the<br>Centre Superintendent</b></div>'
+        ? '<div class="pro-sign"><span>Date: '+esc(p["Exam Date"]?fmtDmy(p["Exam Date"]):"")+'</span><b>Signature of the<br>Centre Superintendent</b></div>'
         : '<div class="roll-sign">'+signatures+'<footer>Full Signature of Centre Superintendent<br>with Official Seal</footer></div>';
       return '<article class="sheet '+(chartType==="pro"?"pro-sheet":"roll-sheet")+'">'+header+info+table+closing+'<div class="page-no">Room '+esc(r.room)+' · Page '+(part+1)+'</div></article>';
       });
@@ -11599,7 +11664,7 @@ window.addEventListener("DOMContentLoaded",()=>{
     const old=val("xcDutyEmp");
     el("xcDutyEmp").innerHTML=staffOptions();el("xcDutyEmp").value=old;
     calculateDuty();
-    el("xcExpenseRows").innerHTML=list.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.head)}</td><td>${esc(r.payee)}</td><td>${esc(r.mode)}</td><td>₹${Number(r.amount).toFixed(2)}</td><td><button class="btn btn-sm" data-exp-edit="${esc(r.id)}">Edit</button> <button class="btn btn-sm" data-exp-del="${esc(r.id)}">Delete</button></td></tr>`).join("") || '<tr><td colspan="6">No expenses recorded.</td></tr>';
+    el("xcExpenseRows").innerHTML=list.map(r=>`<tr><td>${esc(fmtDmy(r.date))}</td><td>${esc(r.head)}</td><td>${esc(r.payee)}</td><td>${esc(r.mode)}</td><td>₹${Number(r.amount).toFixed(2)}</td><td><button class="btn btn-sm" data-exp-edit="${esc(r.id)}">Edit</button> <button class="btn btn-sm" data-exp-del="${esc(r.id)}">Delete</button></td></tr>`).join("") || '<tr><td colspan="6">No expenses recorded.</td></tr>';
     el("xcExpenseTotal").textContent="Total ₹"+list.reduce((n,r)=>n+Number(r.amount),0).toFixed(2);
   }
   function calculateDuty() {
@@ -11640,7 +11705,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   el("xcPrintExpenses").onclick=()=>{
     const x=exam();if (!x) return toast("Select an examination.");
     const list=records("expense").filter(r=>r.examId===x["Exam ID"]);
-    printDoc("Exam Expenses",`<h3>EXAM EXPENSES</h3><p>${esc(x["Exam Name"])} · ${esc(x["Academic Session"])}</p><table><tr><th>Date</th><th>Head</th><th>Payee</th><th>Mode</th><th>Amount</th></tr>${list.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.head)}</td><td>${esc(r.payee)}</td><td>${esc(r.mode)}</td><td>${Number(r.amount).toFixed(2)}</td></tr>`).join("")}</table><p>${esc(el("xcExpenseTotal").textContent)}</p>`);
+    printDoc("Exam Expenses",`<h3>EXAM EXPENSES</h3><p>${esc(x["Exam Name"])} · ${esc(x["Academic Session"])}</p><table><tr><th>Date</th><th>Head</th><th>Payee</th><th>Mode</th><th>Amount</th></tr>${list.map(r=>`<tr><td>${esc(fmtDmy(r.date))}</td><td>${esc(r.head)}</td><td>${esc(r.payee)}</td><td>${esc(r.mode)}</td><td>${Number(r.amount).toFixed(2)}</td></tr>`).join("")}</table><p>${esc(el("xcExpenseTotal").textContent)}</p>`);
   };
   // ============================================================================
   // PROFORMA-III EXAM DAY ATTENDANCE, KHATA, ABSENTEE STATEMENT & DUAL MEMO FORM-6
@@ -11881,7 +11946,7 @@ window.addEventListener("DOMContentLoaded",()=>{
     const x = exam();
     const list = x ? schedules(x["Exam ID"]) : [];
     if (el("xcDayPaper") && !el("xcDayPaper").options.length) {
-      el("xcDayPaper").innerHTML = '<option value="general">General room planning</option>' + options(list, "Schedule ID", s => `${s["Exam Date"]} · ${s.Stream || "All"} · ${s["Subject Name"]} · ${s["Shift/Time"] || ""}`, "");
+      el("xcDayPaper").innerHTML = '<option value="general">General room planning</option>' + options(list, "Schedule ID", s => `${fmtDmy(s["Exam Date"])} · ${s.Stream || "All"} · ${s["Subject Name"]} · ${s["Shift/Time"] || ""}`, "");
       if (list.length) el("xcDayPaper").value = list[0]["Schedule ID"];
     }
     loadExamDayContextIfChanged(forceReload);
@@ -11996,7 +12061,7 @@ window.addEventListener("DOMContentLoaded",()=>{
         </div>
         <div class="abs-meta">
           <div><b>Centre:</b> ${esc(schoolName)} &nbsp;&nbsp;&nbsp;&nbsp; <b>District:</b> ${esc((district || "—").toUpperCase())}</div>
-          <div><b>Examination:</b> ${esc(examName)} &nbsp;&nbsp;&nbsp;&nbsp; <b>Date:</b> ${esc(examDate || "—")} &nbsp;&nbsp;&nbsp;&nbsp; <b>Sitting:</b> ${esc(sittingLabel)}</div>
+          <div><b>Examination:</b> ${esc(examName)} &nbsp;&nbsp;&nbsp;&nbsp; <b>Date:</b> ${esc(examDate ? fmtDmy(examDate) : "—")} &nbsp;&nbsp;&nbsp;&nbsp; <b>Sitting:</b> ${esc(sittingLabel)}</div>
           <div><b>Stream:</b> ${esc(streamLabel)} &nbsp;&nbsp;&nbsp;&nbsp; <b>Subject &amp; Paper:</b> ${esc(subjectLabel)} &nbsp;&nbsp;&nbsp;&nbsp; <b>Time:</b> ${esc(timingLabel)}</div>
         </div>
         <table class="abs-tbl">
@@ -13599,7 +13664,7 @@ window.addEventListener("DOMContentLoaded",()=>{
        }
        const w=window.open("","_blank","width=860,height=700");
        if(!w)return window.showCenterMessage({type:"warning",title:"Popup Blocked",message:"Browser me print popup allow karein."});
-       w.document.write(`<!doctype html><html><head><title>Campus Wallet Statement — ${esc(adm)}</title><style>@page{size:A4 portrait;margin:10mm}body{font-family:'Segoe UI',Arial,sans-serif;padding:14px;color:#0f172a}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}th,td{border:1px solid #94a3b8;padding:6px 8px;text-align:left}th{background:#e2e8f0}.sum{display:flex;gap:14px;margin:10px 0;font-size:12.5px}.sum div{border:1px solid #cbd5e1;padding:7px 12px;border-radius:6px;background:#f8fafc}</style></head><body>${brandHdrHtml()}<h3 style="text-align:center;color:#0f172a;text-decoration:underline;margin:8px 0">CAMPUS WALLET — POCKET MONEY STATEMENT</h3><p style="font-size:12.5px"><b>Student:</b> ${esc(s["Student Name"])} (${esc(adm)}) &nbsp;|&nbsp; <b>Class:</b> ${esc(s.Class)} (${esc(stuStream(s))}) &nbsp;|&nbsp; <b>Session:</b> ${esc(stuSess(s))}</p><div class="sum"><div>Total Added (Credit): <b style="color:#15803d">${money2(sum.added)}</b></div><div>Total Spent (Debit): <b style="color:#b91c1c">${money2(sum.spent)}</b></div><div>Available Balance: <b style="color:#1e3a8a">${money2(sum.bal)}</b></div></div><table><thead><tr><th>TX ID</th><th>Date</th><th>Type</th><th>Amount (₹)</th><th>Balance After (₹)</th><th>Notes / Particulars</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r["TX ID"])}</b></td><td>${esc(r.Date)}</td><td><b>${esc(r.Type)}</b></td><td>${money2(r["Amount (₹)"])}</td><td><b>${money2(r["Balance After (₹)"])}</b></td><td>${esc([r.Category,r.Item,r.Notes].filter(Boolean).join(" · ")||"—")}</td></tr>`).join("")}</tbody></table><script>window.print();<\/script></body></html>`);
+       w.document.write(`<!doctype html><html><head><title>Campus Wallet Statement — ${esc(adm)}</title><style>@page{size:A4 portrait;margin:10mm}body{font-family:'Segoe UI',Arial,sans-serif;padding:14px;color:#0f172a}table{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}th,td{border:1px solid #94a3b8;padding:6px 8px;text-align:left}th{background:#e2e8f0}.sum{display:flex;gap:14px;margin:10px 0;font-size:12.5px}.sum div{border:1px solid #cbd5e1;padding:7px 12px;border-radius:6px;background:#f8fafc}</style></head><body>${brandHdrHtml()}<h3 style="text-align:center;color:#0f172a;text-decoration:underline;margin:8px 0">CAMPUS WALLET — POCKET MONEY STATEMENT</h3><p style="font-size:12.5px"><b>Student:</b> ${esc(s["Student Name"])} (${esc(adm)}) &nbsp;|&nbsp; <b>Class:</b> ${esc(s.Class)} (${esc(stuStream(s))}) &nbsp;|&nbsp; <b>Session:</b> ${esc(stuSess(s))}</p><div class="sum"><div>Total Added (Credit): <b style="color:#15803d">${money2(sum.added)}</b></div><div>Total Spent (Debit): <b style="color:#b91c1c">${money2(sum.spent)}</b></div><div>Available Balance: <b style="color:#1e3a8a">${money2(sum.bal)}</b></div></div><table><thead><tr><th>TX ID</th><th>Date</th><th>Type</th><th>Amount (₹)</th><th>Balance After (₹)</th><th>Notes / Particulars</th></tr></thead><tbody>${rows.map(r=>`<tr><td><b>${esc(r["TX ID"])}</b></td><td>${esc(fmtDmy(r.Date))}</td><td><b>${esc(r.Type)}</b></td><td>${money2(r["Amount (₹)"])}</td><td><b>${money2(r["Balance After (₹)"])}</b></td><td>${esc([r.Category,r.Item,r.Notes].filter(Boolean).join(" · ")||"—")}</td></tr>`).join("")}</tbody></table><script>window.print();<\/script></body></html>`);
        w.document.close();
      }
    });
@@ -13872,7 +13937,7 @@ window.addEventListener("DOMContentLoaded",()=>{
      const text=type.startsWith("Bonafide")
        ?`This is to certify that <b>${value(s["Student Name"])}</b>, child of <b>${value(s["Father Name"])}</b> and <b>${value(s["Mother Name"])}</b>, Admission No. <b>${value(s["Admission No"])}</b>, is a bonafide student of this institution in Class <b>${value(s.Class)}</b> during Academic Session <b>${value(stuSess(s))}</b>. The date of birth recorded in the admission register is <b>${value(s.DOB)}</b>.`
        :`Certified that <b>${value(s["Student Name"])}</b>, child of <b>${value(s["Father Name"])}</b>, studied in Class <b>${value(s.Class)}</b> during Academic Session <b>${value(stuSess(s))}</b>. The student's general conduct and character are recorded as <b>${value(conduct)}</b>.`;
-     printDocument(`<div style="border:3px double #25446a;padding:30px;line-height:1.8">${brandHdrHtml()}<h2 style="text-align:center;text-decoration:underline">${esc(type.toUpperCase())}</h2><p>Issue date: ${value(date)} · Admission No: ${value(s["Admission No"])}</p><p style="font-size:16px;text-align:justify">${text}</p><div style="margin-top:60px;text-align:right">${sigHtml()}Principal / Head of Institution</div></div>`,type);
+     printDocument(`<div style="border:3px double #25446a;padding:30px;line-height:1.8">${brandHdrHtml()}<h2 style="text-align:center;text-decoration:underline">${esc(type.toUpperCase())}</h2><p>Issue date: ${esc(fmtDmy(date))} · Admission No: ${value(s["Admission No"])}</p><p style="font-size:16px;text-align:justify">${text}</p><div style="margin-top:60px;text-align:right">${sigHtml()}Principal / Head of Institution</div></div>`,type);
    };
  }
  show360ModalForStudentObj=function(s){if(!s)return;current=s;view="bio";render();modal.classList.remove("hidden");};
@@ -13992,14 +14057,14 @@ window.addEventListener("DOMContentLoaded",()=>{
       :`<div style="width:54px;height:66px;border-radius:9px;border:2px dashed ${t.border};background:#fff;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:800;color:#64748b">PHOTO</div>`;
     const clsTxt=isEmp?esc(item["Designation"]||"-"):`${esc(item["Class"]||"-")}-${esc(item["Section"]||"A")} (${esc(stuStream(item))})`;
     const fatherTxt=isEmp?esc(item["Department"]||"-"):esc(item["Father Name"]||"-");
-    const dobTxt=esc(item["DOB"]||"-"),bgTxt=esc(item["Blood Group"]||"-"),rollTxt=esc(item["Roll No"]||"-"),mobTxt=esc(item["Mobile No"]||"-");
+    const dobTxt=esc(fmtDmy(item["DOB"])),bgTxt=esc(item["Blood Group"]||"-"),rollTxt=esc(item["Roll No"]||"-"),mobTxt=esc(item["Mobile No"]||"-");
     const watermark=t.mode==="emeraldGold"
       ?`<svg viewBox="0 0 80 80" style="position:absolute;right:6px;bottom:34px;width:72px;height:72px;opacity:.065;pointer-events:none"><circle cx="40" cy="40" r="36" fill="none" stroke="${t.pri}" stroke-width="4"/><circle cx="40" cy="40" r="26" fill="none" stroke="${t.acc}" stroke-width="3"/><text x="40" y="45" text-anchor="middle" font-size="11" font-weight="900" fill="${t.pri}">SEAL</text></svg>`:"";
     const innerBorder=t.mode==="emeraldGold"?`box-shadow:inset 0 0 0 2px ${t.acc},inset 0 0 0 3.5px #fff;`:"";
     const rows=isEmp
       ?`<tr><td style="color:${t.pri};font-weight:700;padding:1.5px 3px;width:36%">Designation</td><td style="padding:1.5px 3px;font-weight:700">${clsTxt}</td></tr>
         <tr><td style="color:${t.pri};font-weight:700;padding:1.5px 3px">Dept.</td><td style="padding:1.5px 3px">${fatherTxt}</td></tr>
-        <tr><td style="color:${t.pri};font-weight:700;padding:1.5px 3px">Join Date</td><td style="padding:1.5px 3px">${esc(item["Join Date"]||"-")}</td></tr>
+        <tr><td style="color:${t.pri};font-weight:700;padding:1.5px 3px">Join Date</td><td style="padding:1.5px 3px">${esc(fmtDmy(item["Join Date"]))}</td></tr>
         <tr><td style="color:${t.pri};font-weight:700;padding:1.5px 3px">Mobile</td><td style="padding:1.5px 3px;font-weight:700">${mobTxt}</td></tr>`
       :`<tr><td style="color:${t.pri};font-weight:700;padding:1.3px 3px;width:34%">${t.mode==="tealOrange"?"🎓 ":""}Class</td><td style="padding:1.3px 3px;font-weight:700">${clsTxt}</td></tr>
         <tr><td style="color:${t.pri};font-weight:700;padding:1.3px 3px">${t.mode==="tealOrange"?"# ":""}Roll No</td><td style="padding:1.3px 3px;font-weight:700">${rollTxt}</td></tr>
@@ -15952,9 +16017,90 @@ window.addEventListener("DOMContentLoaded",()=>{
     localStorage.setItem(cfMetaKey(), JSON.stringify(meta));
   };
 
+  const liveJsonName = () => `ERP_Live_Backup_${schoolKey()}.json`;
+  const liveSqlName = () => `ERP_Live_PostgreSQL_${schoolKey()}.sql`;
+  let prevTabRowHashes = {}; // tab -> Map(rowKey -> hash)
+  let autoSyncTimer = null;
+  let syncInProgress = false;
+
+  function rowIdentityKey(tab, row, idx) {
+    return String(
+      row?.["Admission No"] || row?.["Receipt No"] || row?.["TC No"] ||
+      row?.["Exam ID"] || row?.["Schedule ID"] || row?.["Form No"] ||
+      row?.["Emp Code"] || row?.["Voucher No"] || row?.["Invoice No"] ||
+      row?.["Purchase ID"] || row?.["TX ID"] || row?.["Record ID"] ||
+      row?.["Approval ID"] || row?.["User ID"] || row?.["Username"] ||
+      row?.["Class ID"] || row?.["Subject ID"] || row?.["Head ID"] ||
+      row?.["Assign ID"] || row?.["Book No"] || row?.["School ID"] ||
+      row?.["Promo ID"] || row?.["ID"] || ("ROW_" + idx)
+    );
+  }
+
+  function simpleHash(str) {
+    let h = 2166136261;
+    for (let i = 0; i < str.length; i++) {
+      h ^= str.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0).toString(36);
+  }
+
+  function computeSnapshotDelta(data) {
+    const nextHashes = {};
+    const added = [], updated = [], deleted = [];
+    const hasBaseline = Object.keys(prevTabRowHashes).length > 0;
+    Object.keys(data || {}).forEach(tab => {
+      const rows = Array.isArray(data[tab]) ? data[tab] : [];
+      const curMap = {};
+      rows.forEach((row, idx) => {
+        const rk = rowIdentityKey(tab, row, idx) + (tab === "Students" && row?.["Academic Session"] ? "|" + normSess(row["Academic Session"]) : "");
+        const h = simpleHash(JSON.stringify(row || {}));
+        curMap[rk] = h;
+        if (hasBaseline) {
+          const oldMap = prevTabRowHashes[tab] || {};
+          if (oldMap[rk] === undefined) added.push(`${tab}:${rk}`);
+          else if (oldMap[rk] !== h) updated.push(`${tab}:${rk}`);
+        }
+      });
+      if (hasBaseline) {
+        const oldMap = prevTabRowHashes[tab] || {};
+        Object.keys(oldMap).forEach(oldKey => {
+          if (curMap[oldKey] === undefined) deleted.push(`${tab}:${oldKey}`);
+        });
+      }
+      nextHashes[tab] = curMap;
+    });
+    return {
+      hasBaseline,
+      added,
+      updated,
+      deleted,
+      totalChanges: added.length + updated.length + deleted.length,
+      nextHashes
+    };
+  }
+
+  function seedBaselineFromSnap(snap) {
+    const data = snap?.data || {};
+    const next = {};
+    Object.keys(data).forEach(tab => {
+      const rows = Array.isArray(data[tab]) ? data[tab] : [];
+      const map = {};
+      rows.forEach((row, idx) => {
+        const rk = rowIdentityKey(tab, row, idx) + (tab === "Students" && row?.["Academic Session"] ? "|" + normSess(row["Academic Session"]) : "");
+        map[rk] = simpleHash(JSON.stringify(row || {}));
+      });
+      next[tab] = map;
+    });
+    prevTabRowHashes = next;
+  }
+
   window.initBackupToolsPage = async function() {
     if ($("bkpSchoolBadge")) {
       $("bkpSchoolBadge").textContent = `${DB.school?.["School Name"] || "School"} (${DB.school_id || "—"})`;
+    }
+    if ($("drvFolderId")) {
+      $("drvFolderId").value = localStorage.getItem("soumya_drv_fid_" + (DB.school_id || "")) || "";
     }
     const pg = getPgCfg();
     if ($("pgHost")) $("pgHost").value = pg.host || "localhost";
@@ -15966,7 +16112,10 @@ window.addEventListener("DOMContentLoaded",()=>{
     const meta = getCfMeta();
     if ($("cfPathLabel")) $("cfPathLabel").value = meta.pathLabel || "";
     if ($("cfLastSaved")) $("cfLastSaved").value = meta.lastSaved || "Never";
-    if ($("cfAutoDaily")) $("cfAutoDaily").checked = Boolean(meta.autoDaily);
+    if ($("cfAutoDaily")) $("cfAutoDaily").checked = meta.autoDaily !== false;
+    if ($("cfDeltaStatusBox") && meta.lastDeltaSummary) {
+      $("cfDeltaStatusBox").innerHTML = meta.lastDeltaSummary;
+    }
 
     try {
       const stored = await idbGet("dir_" + schoolKey());
@@ -15978,7 +16127,16 @@ window.addEventListener("DOMContentLoaded",()=>{
           $("cfStatusPill").className = "badge " + (perm === "granted" ? "b-ok" : "b-blue");
           $("cfStatusPill").textContent = perm === "granted" ? ("Connected: " + stored.name) : ("Click Refresh to Allow: " + stored.name);
         }
-        if (perm === "granted") await refreshCustomFolderFiles(true);
+        if (perm === "granted") {
+          // Load existing live file baseline if present so only future changes are reported as delta
+          try {
+            const fh = await stored.getFileHandle(liveJsonName());
+            const prevFile = await fh.getFile();
+            const parsed = JSON.parse(await prevFile.text());
+            if (parsed && parsed.data && !Object.keys(prevTabRowHashes).length) seedBaselineFromSnap(parsed);
+          } catch (_) {}
+          await refreshCustomFolderFiles(true);
+        }
       } else {
         activeDirHandle = null;
         if ($("cfFolderName")) $("cfFolderName").value = "Not selected yet";
@@ -15987,7 +16145,7 @@ window.addEventListener("DOMContentLoaded",()=>{
     } catch (_) {}
   };
 
-  // ==================== CUSTOM PC FOLDER SAVE & RESTORE ====================
+  // ==================== CUSTOM PC / ONEDRIVE FOLDER SINGLE-FILE SAVE & RESTORE ====================
   window.pickCustomBackupFolder = async function() {
     if (!window.showDirectoryPicker) {
       return showCenterMessage({
@@ -16003,8 +16161,10 @@ window.addEventListener("DOMContentLoaded",()=>{
       $("cfFolderName").value = handle.name;
       $("cfStatusPill").className = "badge b-ok";
       $("cfStatusPill").textContent = "Connected: " + handle.name;
+      prevTabRowHashes = {};
+      await saveAllToCustomFolder(true);
       await refreshCustomFolderFiles(true);
-      toast(`📁 Custom backup folder set: "${handle.name}"`);
+      toast(`📁 Single-file Auto-Sync connected to "${handle.name}"!`);
     } catch (e) {
       if (e && e.name !== "AbortError") toast("Folder Error: " + e.message);
     }
@@ -16013,6 +16173,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   window.clearCustomBackupFolder = async function() {
     if (!(await showCenterConfirm("Is school ke liye saved custom folder reference hatayein? (Files delete nahi hongi)", "Forget Backup Folder"))) return;
     activeDirHandle = null;
+    prevTabRowHashes = {};
     try { await idbDel("dir_" + schoolKey()); } catch (_) {}
     $("cfFolderName").value = "Not selected yet";
     $("cfStatusPill").className = "badge b-warn";
@@ -16028,42 +16189,110 @@ window.addEventListener("DOMContentLoaded",()=>{
   }
 
   window.saveAllToCustomFolder = async function(silent = false) {
-    if (!DB.school_id) return;
+    if (!DB.school_id || syncInProgress) return;
+    if (!activeDirHandle) {
+      try {
+        const stored = await idbGet("dir_" + schoolKey());
+        if (stored) activeDirHandle = stored;
+      } catch (_) {}
+    }
     if (!activeDirHandle) {
       if (!silent) return toast("Pehle '📁 Choose Custom PC Folder' button se apna backup folder select karein.");
       return;
     }
+    syncInProgress = true;
     try {
-      const ok = await ensureDirPermission(activeDirHandle, "readwrite");
-      if (!ok) { if (!silent) toast("Folder write permission allow nahi hui."); return; }
+      // In silent auto-sync mode, only write if permission is already granted (no popup interruption!)
+      const perm = silent ? await activeDirHandle.queryPermission({ mode: "readwrite" }) : ((await ensureDirPermission(activeDirHandle, "readwrite")) ? "granted" : "denied");
+      if (perm !== "granted") {
+        if (!silent) toast("Folder write permission allow nahi hui.");
+        return;
+      }
+
+      const jsonName = liveJsonName();
+      const sqlName = liveSqlName();
+
+      // Load existing delta history from the single live file if baseline isn't loaded yet
+      let oldHistory = [];
+      try {
+        const efh = await activeDirHandle.getFileHandle(jsonName);
+        const ef = await efh.getFile();
+        const prevParsed = JSON.parse(await ef.text());
+        if (Array.isArray(prevParsed?.delta_log)) oldHistory = prevParsed.delta_log.slice(0, 29);
+        if (!Object.keys(prevTabRowHashes).length && prevParsed?.data) seedBaselineFromSnap(prevParsed);
+      } catch (_) {}
 
       const snap = collectLocalSnapshot();
-      const sql = buildPostgresSqlDump(snap);
-      const stamp = stampForFile();
-      const jsonName = `ERP_Backup_${schoolKey()}_${stamp}.json`;
-      const sqlName = `ERP_PostgreSQL_${schoolKey()}_${stamp}.sql`;
+      const delta = computeSnapshotDelta(snap.data);
 
+      // If silent auto-sync and zero changes after baseline already exists, skip disk rewrite!
+      if (silent && delta.hasBaseline && delta.totalChanges === 0) {
+        return;
+      }
+
+      const savedStr = fmtDateObjDmy(new Date());
+      const changeEntry = {
+        at: savedStr,
+        added: delta.added.length,
+        updated: delta.updated.length,
+        deleted: delta.deleted.length,
+        sample_added: delta.added.slice(0, 8),
+        sample_updated: delta.updated.slice(0, 8),
+        sample_deleted: delta.deleted.slice(0, 8)
+      };
+      snap.mode = "SINGLE_LIVE_INCREMENTAL";
+      snap.last_synced_dmy = savedStr;
+      snap.delta_log = delta.hasBaseline ? [changeEntry, ...oldHistory].slice(0, 30) : oldHistory;
+
+      const sql = buildPostgresSqlDump(snap);
       await writeTextFileToDir(activeDirHandle, jsonName, JSON.stringify(snap, null, 2));
       await writeTextFileToDir(activeDirHandle, sqlName, sql);
 
-      const savedStr = fmtDateObjDmy(new Date());
-      const meta = { ...getCfMeta(), lastSaved: savedStr, lastDailyIso: todayIso() };
+      prevTabRowHashes = delta.nextHashes;
+
+      const summaryHtml = delta.hasBaseline
+        ? `✅ <b>Single Live File Updated:</b> ${savedStr} &nbsp;|&nbsp; <span style="color:#059669"><b>+${delta.added.length} Added</b></span> · <span style="color:#0284c7"><b>~${delta.updated.length} Updated</b></span> · <span style="color:#dc2626"><b>-${delta.deleted.length} Deleted</b></span> &nbsp;(File: <code>${esc(jsonName)}</code>)`
+        : `✅ <b>Single Live File Created/Synced:</b> ${savedStr} &nbsp;(File: <code>${esc(jsonName)}</code> + <code>${esc(sqlName)}</code>)`;
+
+      const meta = { ...getCfMeta(), lastSaved: savedStr, lastDailyIso: todayIso(), lastDeltaSummary: summaryHtml };
       localStorage.setItem(cfMetaKey(), JSON.stringify(meta));
       if ($("cfLastSaved")) $("cfLastSaved").value = savedStr;
-      if ($("cfStatusPill")) { $("cfStatusPill").className = "badge b-ok"; $("cfStatusPill").textContent = "Connected: " + activeDirHandle.name; }
+      if ($("cfDeltaStatusBox")) $("cfDeltaStatusBox").innerHTML = summaryHtml;
+      if ($("cfStatusPill")) { $("cfStatusPill").className = "badge b-ok"; $("cfStatusPill").textContent = "Auto-Sync ON: " + activeDirHandle.name; }
 
       await refreshCustomFolderFiles(true);
       if (!silent) {
         showCenterMessage({
           type: "success",
-          title: "Saved to Custom PC Folder!",
-          message: `Folder: ${activeDirHandle.name}\n• ${jsonName}\n• ${sqlName}\n\nDate: ${savedStr}`
+          title: "Single Live File Updated!",
+          message: `Folder: ${activeDirHandle.name}\n• ${jsonName}\n• ${sqlName}\n\nDate: ${savedStr}${delta.hasBaseline ? `\nChanges: +${delta.added.length} Added, ~${delta.updated.length} Updated, -${delta.deleted.length} Deleted` : ""}`
         });
       }
     } catch (e) {
       if (!silent) toast("Save to Folder Error: " + e.message);
+    } finally {
+      syncInProgress = false;
     }
   };
+
+  window.scheduleCustomFolderAutoSync = function() {
+    const meta = getCfMeta();
+    if (meta.autoDaily === false) return;
+    clearTimeout(autoSyncTimer);
+    autoSyncTimer = setTimeout(() => {
+      window.saveAllToCustomFolder(true);
+    }, 2400);
+  };
+
+  // Auto-hook into renderEverything() so every Cloud Sync / Add / Update / Delete updates the single live PC/OneDrive file!
+  const _origRenderForAutoBackup = window.renderEverything;
+  if (typeof _origRenderForAutoBackup === "function") {
+    window.renderEverything = function() {
+      const r = _origRenderForAutoBackup.apply(this, arguments);
+      if (DB && DB.school_id) window.scheduleCustomFolderAutoSync();
+      return r;
+    };
+  }
 
   window.refreshCustomFolderFiles = async function(silent = false) {
     const tbody = $("cfFilesRows");
@@ -16316,14 +16545,19 @@ window.addEventListener("DOMContentLoaded",()=>{
   };
 
   // ==================== GLOBAL DISPLAY DATE NORMALIZER (DD/MM/YYYY) ====================
+  function replaceAnyIsoDates(txt) {
+    return String(txt || "")
+      .replace(/\b(\d{4})-(\d{2})-(\d{2})(?:T\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?Z?)?\b/g, "$3/$2/$1")
+      .replace(/\b(\d{2})-(\d{2})-(\d{4})\b/g, "$1/$2/$3");
+  }
   function normalizeTableDatesToDmy() {
-    document.querySelectorAll("table tbody td").forEach(td => {
-      if (td.children.length > 0) return;
-      const raw = (td.textContent || "").trim();
-      if (/^\d{4}-\d{2}-\d{2}(?:[T ]\d{2}:\d{2}(?::\d{2})?(?:\.\d+)?Z?)?$/.test(raw)) {
-        td.textContent = fmtDmy(raw);
-      } else if (/^\d{2}-\d{2}-\d{4}$/.test(raw)) {
-        td.textContent = raw.replace(/-/g, "/");
+    document.querySelectorAll("table tbody td, table tbody td small, table tbody td b, .sp-field b, .info-box b, option").forEach(el => {
+      if (el.children.length > 0) return;
+      const raw = el.textContent || "";
+      if (!raw) return;
+      if (/\b\d{4}-\d{2}-\d{2}\b/.test(raw) || /\b\d{2}-\d{2}-\d{4}\b/.test(raw)) {
+        const next = replaceAnyIsoDates(raw);
+        if (next !== raw) el.textContent = next;
       }
     });
   }
