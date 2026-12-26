@@ -3931,7 +3931,7 @@ window.createBoardExamWorkspace=function(api){
         <button type="button" class="btn btn-out btn-sm" id="xcInvPreset">Invigilator Official Copy</button>
         <small id="xcPrintTip" style="width:100%;color:#334155">Tip: Browser Print Dialog me bhi same <b>Paper Size</b> &amp; <b>Orientation</b> aur Margins: <b>None/Minimum</b> rakhein. Print hamesha <b>Top Side</b> se start hoga.</small></div>
         <div class="xc-code-field"><label>CHSE / Centre code (manual)<input id="xcChseCode" placeholder="Enter code"></label><button type="button" class="btn btn-out" id="xcSaveCode">Save code</button></div>
-        <div class="xc-print-view"><div class="xc-preview-tools"><button type="button" id="xcZoomOut" aria-label="Zoom out">−</button><b id="xcZoomValue">100%</b><button type="button" id="xcZoomIn" aria-label="Zoom in">+</button><button type="button" id="xcZoomReset">Reset</button></div><iframe id="xcPrintFrame" title="Examination print preview"></iframe></div>
+        <div class="xc-print-view"><div class="xc-preview-tools"><button type="button" id="xcZoomOut" aria-label="Zoom out">−</button><b id="xcZoomValue">100%</b><button type="button" id="xcZoomIn" aria-label="Zoom in">+</button><button type="button" id="xcZoomReset">Reset</button><button type="button" id="xcToolbarPrint" style="background:#059669;border-color:#047857;color:#fff;font-weight:700">🖨️ Print</button></div><iframe id="xcPrintFrame" title="Examination print preview"></iframe></div>
         <div class="table-wrap"><table><thead><tr><th>Room</th><th>Students</th><th>Preview</th></tr></thead><tbody id="xcChartRows"></tbody></table></div>
       </div>
       <div class="xc-panel hidden" id="xcExamdayPanel">
@@ -4029,6 +4029,7 @@ window.createBoardExamWorkspace=function(api){
             <b id="xcDayZoomValue">100%</b>
             <button type="button" id="xcDayZoomIn" aria-label="Zoom in">+</button>
             <button type="button" id="xcDayZoomReset">Reset</button>
+            <button type="button" id="xcDayToolbarPrint" style="background:#059669;border-color:#047857;color:#fff;font-weight:700">🖨️ Print</button>
             <span id="xcDayDocHint" style="margin-left:10px;font-size:12px;font-weight:700;color:#1e3a8a"></span>
           </div>
           <iframe id="xcDayPrintFrame" title="CHSE Absentee Statement and Memo Form-6 Preview"></iframe>
@@ -10370,6 +10371,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   el("xcDoorPreset").onclick=()=>{el("xcPrintInv").checked=false;el("xcPrintSets").checked=false;renderPrintPreview();};
   el("xcInvPreset").onclick=()=>{el("xcPrintInv").checked=true;el("xcPrintSets").checked=true;renderPrintPreview();};
   el("xcPrintPreview").onclick=()=>{const w=el("xcPrintFrame").contentWindow;if(w){w.focus();w.print();}};
+  if(el("xcToolbarPrint"))el("xcToolbarPrint").onclick=()=>el("xcPrintPreview").click();
   el("xcChartRows").onclick=e=>{
     const b=e.target.closest("button"),x=exam();if(!b||!x)return;
     const r=rooms(x["Exam ID"]).find(t=>t.id===(b.dataset.chartRoll||b.dataset.chartPro));
@@ -11672,10 +11674,12 @@ window.addEventListener("DOMContentLoaded",()=>{
   if (el("xcBtnDocAbsentee")) el("xcBtnDocAbsentee").onclick = () => { dayDocMode = "absentee"; renderExamDayDocPreview(); };
   if (el("xcBtnDocNormalMemo")) el("xcBtnDocNormalMemo").onclick = () => { dayDocMode = "memo_normal"; renderExamDayDocPreview(); };
   if (el("xcBtnDocMpMemo")) el("xcBtnDocMpMemo").onclick = () => { dayDocMode = "memo_mp"; renderExamDayDocPreview(); };
-  if (el("xcBtnPrintDayDoc")) el("xcBtnPrintDayDoc").onclick = () => {
+  const triggerDayDocPrint = () => {
     const w = el("xcDayPrintFrame")?.contentWindow;
     if (w) { w.focus(); w.print(); }
   };
+  if (el("xcBtnPrintDayDoc")) el("xcBtnPrintDayDoc").onclick = triggerDayDocPrint;
+  if (el("xcDayToolbarPrint")) el("xcDayToolbarPrint").onclick = triggerDayDocPrint;
 
   if (el("xcSaveExamDay")) el("xcSaveExamDay").onclick = async () => {
     const x = exam(), paperId = val("xcDayPaper");
