@@ -7175,6 +7175,29 @@ function licHasFeature(flag){
   if(lic.features[flag]===undefined)return true;
   return Boolean(lic.features[flag]);
 }
+function licHasSubtab(tabId){
+  const lic=getActiveLicense();
+  const subs=Array.isArray(lic.allowed_subtabs)?lic.allowed_subtabs:["ALL"];
+  return subs.includes("ALL")||subs.includes(tabId);
+}
+function licSelectorMatches(token){
+  const lic=getActiveLicense();
+  if(!Array.isArray(lic.disabled_selectors))return false;
+  const low=String(token||"").toLowerCase();
+  return lic.disabled_selectors.some(s=>String(s||"").toLowerCase().includes(low));
+}
+function licCanEditStudents(){
+  if(!licHasFeature("allow_edit"))return false;
+  if(!licHasSubtab("tab-admission-form"))return false;
+  if(licSelectorMatches("editstudentbyidx")||licSelectorMatches("data-sp-edit"))return false;
+  return true;
+}
+function licCanAddStudents(){
+  if(!licHasFeature("allow_add"))return false;
+  if(!licHasSubtab("tab-admission-form"))return false;
+  if(licSelectorMatches("tab-admission-form"))return false;
+  return true;
+}
 function licCanAccessPage(page){
   const lic=getActiveLicense();
   const menus=Array.isArray(lic.allowed_menus)?lic.allowed_menus:["ALL"];
@@ -7211,11 +7234,16 @@ function applyLicenseUI(){
   if(!dynStyle){dynStyle=document.createElement("style");dynStyle.id="devLicenseLockCss";document.head.appendChild(dynStyle);}
   const hideRules=[];
   const f=lic.features||{};
-  if(f.allow_print===false)hideRules.push('button[onclick*="print" i],button[onclick*="Print" i],#xcPrintPreview,#xcPrintSchedule,#xcPrintExpenses,#bcPrint{display:none!important}');
+  if(f.allow_edit===false)hideRules.push('button[onclick*="editStudentByIdx"],[data-sp-edit],[data-sp-photo],button[onclick*="triggerQuickStuPhoto"],button[onclick*="editClassByIdx"],button[onclick*="editSubjectByIdx"],button[onclick*="loadSingleStudentForAssign"],button[onclick*="editFeeHeadByIdx"],button[onclick*="editExpByVoucher"],button[onclick*="editEmpByIdx"],button[onclick*="editUserByIdx"],button[onclick*="editStoreItemByIdx"],button[onclick*="editVehicleByIdx"],[data-xedit],[data-edit-receipt],.sp-table button[onclick*="openOfficeFeeCollection"]{display:none!important;pointer-events:none!important}');
+  if(f.allow_add===false)hideRules.push('#tab-student-register button[onclick*="tab-admission-form"]{display:none!important;pointer-events:none!important}');
+  if(f.allow_add===false&&f.allow_edit===false)hideRules.push('[data-stab="tab-admission-form"],#tab-admission-form{display:none!important}');
+  if(f.allow_print===false)hideRules.push('button[onclick*="print" i],button[onclick*="Print" i],[data-sp-print],[data-sp-idcard],[data-print-receipt],#xcPrintPreview,#xcPrintSchedule,#xcPrintExpenses,#xcToolbarPrint,#xcDayToolbarPrint,#bcPrint{display:none!important}');
   if(f.allow_excel_export===false)hideRules.push('button[onclick*="export" i],button[onclick*="Export" i],button[onclick*="Excel" i],.excel-btn{display:none!important}');
-  if(f.allow_delete===false)hideRules.push('button[onclick*="delRecord"],button[onclick*="delete" i],#bcRemoveSelected{display:none!important}');
+  if(f.allow_delete===false)hideRules.push('button[onclick*="delRecord"],button[onclick*="delete" i],button[onclick*="clearSelectedClassStudents"],#bcRemoveSelected{display:none!important}');
   if(f.allow_bulk_import===false)hideRules.push('[data-page="import"]{display:none!important}');
-  if(f.allow_id_cards===false)hideRules.push('[data-page="id_cards"],button[onclick*="go(\'id_cards\')"]{display:none!important}');
+  if(f.allow_id_cards===false)hideRules.push('[data-page="id_cards"],button[onclick*="go(\'id_cards\')"],[data-sp-idcard]{display:none!important}');
+  if(f.allow_pocket_money===false)hideRules.push('[data-page="pocket_money"],[data-sp-tab="pocket"]{display:none!important}');
+  if(f.allow_qr_portal===false)hideRules.push('[data-page="student_app_login"]{display:none!important}');
   if(!licCanAccessPage("photo_studio"))hideRules.push('[data-page="photo_studio"],button[onclick*="go(\'photo_studio\')"]{display:none!important}');
   if(!licCanAccessPage("approvals"))hideRules.push('button[onclick*="openChangeRequestModal"]{display:none!important}');
   if(f.allow_board_exams===false)hideRules.push('#xcBoardMode,[data-xview="fillup"]{display:none!important}');
@@ -7223,7 +7251,7 @@ function applyLicenseUI(){
   if(f.allow_layout_switch===false)hideRules.push('#btnLayoutSwitch{display:none!important}');
   if(f.allow_user_management===false)hideRules.push('[data-page="users"]{display:none!important}');
   if(f.allow_backup_restore===false)hideRules.push('[data-page="backup"]{display:none!important}');
-  if(f.allow_whatsapp_sms===false)hideRules.push('[data-page="messaging"],button[onclick*="WhatsApp" i],button[onclick*="WaAlert" i]{display:none!important}');
+  if(f.allow_whatsapp_sms===false)hideRules.push('[data-page="messaging"],button[onclick*="WhatsApp" i],button[onclick*="WaAlert" i],[data-sp-sms]{display:none!important}');
 
   // Sub-tab / sub-menu restrictions
   const subs=Array.isArray(lic.allowed_subtabs)?lic.allowed_subtabs:["ALL"];
@@ -7245,6 +7273,7 @@ function applyLicenseUI(){
       if(!subs.includes(id)){
         if(id.startsWith("xc-"))hideRules.push(`[data-xview="${id.slice(3)}"]{display:none!important}`);
         else if(id==="pgCustomFolderCard"||id==="pgLocalDbCard")hideRules.push(`#${id}{display:none!important}`);
+        else if(id==="tab-admission-form")hideRules.push(`button[onclick*="'${id}'"],#${id},button[onclick*="editStudentByIdx"],[data-sp-edit]{display:none!important;pointer-events:none!important}`);
         else hideRules.push(`button[onclick*="'${id}'"],#${id}{display:none!important}`);
       }
     });
@@ -7253,7 +7282,7 @@ function applyLicenseUI(){
   if(Array.isArray(lic.disabled_selectors)){
     lic.disabled_selectors.forEach(sel=>{
       const clean=String(sel||"").trim();
-      if(clean&&clean.length<120&&!/[{}<>]/.test(clean))hideRules.push(`${clean}{display:none!important;pointer-events:none!important}`);
+      if(clean&&clean.length<320&&!/[{}<>]/.test(clean))hideRules.push(`${clean}{display:none!important;pointer-events:none!important}`);
     });
   }
   dynStyle.textContent=hideRules.join("\n");
@@ -7411,6 +7440,10 @@ function switchSubTab(pageElId,paneId,btn){
   }
 }
 function switchStudentMainTab(tabId,btn){
+  if(tabId==="tab-admission-form"){
+    if(EDITING_OLD_ADM&&!licCanEditStudents())return toast("🔒 Student Edit aapke current plan me disabled hai. Unlock karne ke liye developer se sampark karein.");
+    if(!EDITING_OLD_ADM&&!licCanAddStudents()&&!licCanEditStudents())return toast("🔒 Student Admission / Edit Form aapke current plan me disabled hai.");
+  }
   ["tab-student-register","tab-admission-form","tab-admission-register"].forEach(id=>$(id).classList.toggle("hidden",id!==tabId));
   $("stuSharedFilterCard").classList.toggle("hidden",tabId==="tab-admission-form");
   document.querySelectorAll("#page-students .tabs-nav button[data-stab]").forEach(b=>b.classList.toggle("active",b.dataset.stab===tabId));
@@ -8239,6 +8272,7 @@ function clearStudentForm(){
   showStuTab("sTabBasic",document.querySelector("#stuFormCard .subtabs button"));
 }
 function editStudentByIdx(idx){
+  if(!licCanEditStudents())return toast("🔒 Student Edit aapke current plan me disabled hai. Unlock karne ke liye developer se sampark karein.");
   const s=CURRENT_STU_LIST[idx];if(!s)return;
   EDITING_OLD_ADM=String(s["Admission No"]||"").trim();EDITING_OLD_SESS=stuSess(s);
   switchStudentMainTab("tab-admission-form");
@@ -8278,6 +8312,8 @@ async function clearSelectedClassStudents(){
   try{const res=await apiPost({action:"clear_students_by_class",school_id:DB.school_id,academic_session:sess,class_name:cls,stream:strm,section:sec});if(res.success){toast(res.deleted+" students deleted.");await loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
 }
 async function saveStudentForm(){
+  if(EDITING_OLD_ADM&&!licCanEditStudents())return toast("🔒 Student Edit aapke current plan me disabled hai.");
+  if(!EDITING_OLD_ADM&&!licCanAddStudents())return toast("🔒 New Student Add aapke current plan me disabled hai.");
   const name=$("f_name").value.trim();if(!name)return toast("Student Name zaroori hai.");
   $("btnSaveStu").disabled=true;
   const student={
@@ -10082,6 +10118,7 @@ function clearEmpFormPhoto(){
   TMP_EMP_PHOTO="";$("empPhotoInp").value="";$("prevEmpPhoto").classList.add("hidden");$("btnClearEmpPhoto").classList.add("hidden");
 }
 function triggerQuickStuPhoto(admNo,sess){
+  if(!licHasFeature("allow_edit")||licSelectorMatches("triggerquickstuphoto"))return toast("🔒 Student Photo Edit aapke current plan me disabled hai.");
   QUICK_PHOTO_TARGET={adm:String(admNo||"").trim(),sess:String(sess||"").trim()};
   $("quickStuPhotoInp").value="";$("quickStuPhotoInp").click();
 }
@@ -14360,6 +14397,7 @@ window.addEventListener("DOMContentLoaded",()=>{
  }
  function apply(res){
    Object.keys(res).forEach(k=>{if(k in DB && !["user","school_id"].includes(k))DB[k]=res[k];});
+   if(res.license)try{localStorage.setItem("soumya_erp_license",JSON.stringify(res.license));}catch(_){}
    const stuSessions=(DB.students||[]).map(s=>stuSess(s)).filter(Boolean);
    const tcSessions=(DB.tcs||[]).map(t=>normSess(t["Academic Session"])).filter(Boolean);
    const saved=normSess(localStorage.getItem("soumya_erp_sess")||"");
