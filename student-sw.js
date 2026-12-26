@@ -1,5 +1,5 @@
 /* Soumya Smart School ERP — Student & Parent Mobile App Service Worker (v1) */
-const STU_CACHE = "soumya-student-app-v1";
+const STU_CACHE = "soumya-student-app-v2";
 const SHELL = [
   "./student-app.html",
   "./student-manifest.json",

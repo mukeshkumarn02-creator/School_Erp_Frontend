@@ -1173,10 +1173,40 @@ window.addEventListener("DOMContentLoaded", () => {
     openApp(true);
   }
 
-  // Live poll every 15s for instant Push Notifications, Marks, Fees, Canteen & Admin Disable/Reset!
+  // Ultra-fast 5s Push Notification check (reads ONLY Student_Notifications tab!)
+  let ntfCheckBusy = false;
+  async function pollNewNoticesFast() {
+    if (!CRED || ntfCheckBusy || syncBusy || document.visibilityState !== "visible") return;
+    ntfCheckBusy = true;
+    try {
+      const res = await apiPost({
+        action: "student_check_notices",
+        school_id: CRED.school_id,
+        admission_no: DATA.student?.["Admission No"] || "",
+        class_name: DATA.student?.Class || ""
+      }, 4500);
+      if (!res.success) {
+        if (res.app_disabled) forceLogoutWithMessage(res.error || "Student App access disabled.");
+        return;
+      }
+      if (Array.isArray(res.notices)) {
+        const prevIds = new Set((DATA.notices || []).map(n => String(n.ID || "")));
+        const nextIds = new Set(res.notices.map(n => String(n.ID || "")));
+        if (prevIds.size !== nextIds.size || res.notices.some(n => !prevIds.has(String(n.ID || "")))) {
+          DATA.notices = res.notices;
+          detectNewNotices(prevIds, DATA.notices);
+          saveDataSnap();
+          updateNoticeBadges();
+          renderNotices();
+        }
+      }
+    } catch (_) {} finally { ntfCheckBusy = false; }
+  }
+  setInterval(pollNewNoticesFast, 5000);
+  // Full student data sync every 30s (marks, fees, wallet, canteen, admin disable/reset)
   setInterval(() => {
     if (CRED && document.visibilityState === "visible") syncStudentData(false);
-  }, 15000);
+  }, 30000);
   document.addEventListener("visibilitychange", () => {
     if (CRED && document.visibilityState === "visible") syncStudentData(false);
   });

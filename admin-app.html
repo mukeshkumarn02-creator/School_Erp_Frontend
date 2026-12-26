@@ -1878,16 +1878,20 @@ function renderStudents() {
 }
 
 async function openNoticeModal() {
-  const ok = await showModal("Broadcast Notice", "Sabhi students ko school notice bhejein:", {
+  const classes = [...new Set((DB.students || []).map(s => s.Class).filter(Boolean))].sort();
+  const clsOpts = '<option value="ALL">🏫 All Students</option>' + classes.map(c => `<option value="${esc(c)}">📚 Class ${esc(c)}</option>`).join("");
+  const ok = await showModal("📢 Push Notification to Student App", "Target chunein aur message bhejein (turant Student App ke upar dikhega):", {
     confirm: true,
-    extraHtml: '<input id="nTitle" placeholder="Notice Title" style="margin-bottom:8px"><textarea id="nMsg" rows="3" placeholder="Message..."></textarea>'
+    okText: "🚀 Send Push",
+    extraHtml: `<div class="row2" style="margin-bottom:8px"><select id="nTarget">${clsOpts}</select><select id="nPrio"><option value="normal">🔔 Normal</option><option value="urgent">🚨 Urgent Alert</option></select></div><input id="nTitle" placeholder="Notice Title" style="margin-bottom:8px"><textarea id="nMsg" rows="3" placeholder="Message..."></textarea>`
   });
   if (!ok) return;
   const title = $("nTitle")?.value.trim(), message = $("nMsg")?.value.trim();
+  const target_class = $("nTarget")?.value || "ALL", priority = $("nPrio")?.value || "normal";
   if (!title || !message) return showModal("Required", "Title aur Message dono daalein.");
   try {
-    const res = await apiPost({ action: "save_notice", school_id: DB.school_id, notice: { target_class: "ALL", title, message, sender: DB.user?.name || "Principal", priority: "high" } });
-    if (res.success) showModal("Notice Sent!", "School notice cloud par publish ho gaya hai.");
+    const res = await apiPost({ action: "save_notice", school_id: DB.school_id, notice: { target_class, title, message, sender: DB.user?.name || "Principal", priority } });
+    if (res.success) showModal("Push Sent ✅", "Notification Student App par ~5 sec ke andar dikh jayega!");
     else showModal("Failed", res.error);
   } catch (e) { showModal("Error", e.message); }
 }

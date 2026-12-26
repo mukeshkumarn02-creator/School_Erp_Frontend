@@ -1,5 +1,5 @@
-/* Soumya Smart School ERP — Lightweight Network-First Service Worker */
-const CACHE_NAME = "soumya-erp-pwa-v2";
+/* Soumya Smart School ERP — Always-Fresh Network-First Service Worker */
+const CACHE_NAME = "soumya-erp-pwa-v5";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -29,15 +29,13 @@ self.addEventListener("activate", (event) => {
 
 self.addEventListener("fetch", (event) => {
   const req = event.request;
-  // Never intercept non-GET requests or Google Apps Script API calls
   if (req.method !== "GET") return;
   const url = req.url || "";
   if (url.includes("script.google.com") || url.includes("script.googleusercontent.com")) return;
 
-  // Same-origin app shell & icons: Network-first so updates appear immediately, fallback to cache if offline
   if (new URL(url).origin === self.location.origin) {
     event.respondWith(
-      fetch(req)
+      fetch(req, { cache: "no-cache" })
         .then((res) => {
           if (res && res.status === 200) {
             const copy = res.clone();

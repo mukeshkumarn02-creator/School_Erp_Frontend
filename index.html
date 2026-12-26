@@ -3891,7 +3891,8 @@ body.dark-blue-theme .xc-preview-tools{background:#172133!important;border-botto
 body.dark-blue-theme .xc-preview-tools button{background:#0f172a!important;color:#e2e8f0!important;border-color:#475569!important}
 body.dark-blue-theme dialog{background:#151d2a!important;color:#e2e8f0!important;border-color:#334155!important}
 body.dark-blue-theme .v3-footer-bar{background:#0f172a!important;color:#94a3b8!important;border-top-color:#233554!important}
-body.dark-blue-theme #modalAdminAppQr .modal-card{background:#151d2a!important;color:#e2e8f0!important;border:1px solid #334155!important}
+body.dark-blue-theme #modalAdminAppQr .modal-card,body.dark-blue-theme #modalQuickPush .modal-box{background:#151d2a!important;color:#e2e8f0!important;border:1px solid #334155!important}
+body.dark-blue-theme #modalQuickPush input,body.dark-blue-theme #modalQuickPush select,body.dark-blue-theme #modalQuickPush textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#3b4d68!important}
 body.dark-blue-theme #modalAdminAppQr input,body.dark-blue-theme #modalAdminAppQr select{background:#0f172a!important;color:#f1f5f9!important;border-color:#3b4d68!important}
 body.dark-blue-theme .qr-white-box,body.dark-blue-theme #stuPortalQrBox,body.dark-blue-theme #mobStuQrHost,body.dark-blue-theme #multiPcQrBox{background:#ffffff!important;color:#0f172a!important;border-color:#94a3b8!important}
 body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,body.dark-blue-theme #mobStuQrHost div,body.dark-blue-theme #multiPcQrBox div{color:#0f172a!important}
@@ -4030,6 +4031,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
       <button type="button" class="util-btn dark" id="btnThemeSwitch" onclick="toggleErpTheme()">🌙 Dark Blue</button>
       <button type="button" class="util-btn primary" id="btnTopSyncAll" onclick="manualSyncAllNow()">🔄 Sync All Data</button>
       <button type="button" class="util-btn green" onclick="openChangeRequestModal()">📩 Request Change</button>
+      <button type="button" class="util-btn" id="btnTopSendPush" onclick="openQuickPushModal()" style="background:#0f2544;color:#fef08a;border-color:#facc15;font-weight:800" title="Send Instant Push Notification directly to Student App">📢 Push Notice</button>
       <button type="button" class="util-btn" onclick="go('student_app_login')" title="Notices &amp; Push Alerts">🔔 <span id="topNoticeCount">0</span></button>
       <button type="button" class="util-btn" style="color:#dc2626;border-color:#fca5a5" onclick="logout()">Sign out ↗</button>
     </div>
@@ -5105,7 +5107,15 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
               <div><label>Notice Title *</label><input id="ntTitle" placeholder="e.g. Exam Schedule Published"></div>
             </div>
             <div style="margin-top:8px"><label>Broadcast Message *</label><textarea id="ntMsg" placeholder="Enter message for students &amp; parents..."></textarea></div>
-            <button class="btn btn-ok" style="margin-top:10px" onclick="saveNotice()">🚀 Send Push to Student App</button>
+            <div class="row-actions" style="margin-top:8px;flex-wrap:wrap">
+              <small style="font-weight:700;color:var(--muted)">Quick Templates:</small>
+              <button type="button" class="btn btn-out btn-sm" onclick="fillNoticeTpl('nt','HOLIDAY')">🏖 Holiday</button>
+              <button type="button" class="btn btn-out btn-sm" onclick="fillNoticeTpl('nt','EXAM')">📝 Exam Alert</button>
+              <button type="button" class="btn btn-out btn-sm" onclick="fillNoticeTpl('nt','FEE')">💳 Fee Reminder</button>
+              <button type="button" class="btn btn-out btn-sm" onclick="fillNoticeTpl('nt','RESULT')">📄 Result Out</button>
+              <button type="button" class="btn btn-out btn-sm" onclick="fillNoticeTpl('nt','PTM')">👪 PTM</button>
+            </div>
+            <button class="btn btn-ok" id="btnSendPagePush" style="margin-top:10px" onclick="saveNotice()">🚀 Send Push to Student App</button>
             <div class="table-wrap" style="margin-top:10px">
               <table data-excel-title="Push Notifications Log"><thead><tr><th>Date</th><th>Target</th><th>Priority</th><th>Title</th><th>Message</th><th>Del</th></tr></thead><tbody id="tblNotices"></tbody></table>
             </div>
@@ -6650,6 +6660,65 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
   </div>
 </div>
 
+<div id="modalQuickPush" class="modal-backdrop hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="modal-box" style="max-width:540px">
+    <div class="modal-head" style="background:linear-gradient(110deg,#0f2544,#1d4ed8)">
+      <h3>📢 Send Instant Push Notification to Student App</h3>
+      <button type="button" class="btn btn-bad btn-sm" onclick="$('modalQuickPush').classList.add('hidden')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div>
+          <label>Send To *</label>
+          <select id="qpScope" onchange="onQuickPushScopeChange()">
+            <option value="ALL">🏫 All Students (School-wide)</option>
+            <option value="CLASS">📚 Specific Class</option>
+            <option value="STUDENT">🎓 Single Student</option>
+          </select>
+        </div>
+        <div>
+          <label>Priority *</label>
+          <select id="qpPrio">
+            <option value="normal">🔔 Normal Notice</option>
+            <option value="urgent">🚨 Urgent Alert (Red Banner + Sound)</option>
+          </select>
+        </div>
+      </div>
+      <div id="qpClassWrap" class="hidden" style="margin-top:8px">
+        <label>Select Class</label>
+        <input id="qpCls" list="dlClasses" placeholder="e.g. XI or Class 10">
+      </div>
+      <div id="qpStudentWrap" class="hidden" style="margin-top:8px">
+        <label>Admission No (Student)</label>
+        <input id="qpAdm" placeholder="Admission No">
+        <small id="qpStuNameLbl" style="color:var(--pri);font-weight:700"></small>
+      </div>
+      <div class="row-actions" style="margin-top:10px;flex-wrap:wrap">
+        <small style="font-weight:700;color:var(--muted)">Templates:</small>
+        <button type="button" class="btn btn-out btn-sm" onclick="fillNoticeTpl('qp','HOLIDAY')">🏖 Holiday</button>
+        <button type="button" class="btn btn-out btn-sm" onclick="fillNoticeTpl('qp','EXAM')">📝 Exam</button>
+        <button type="button" class="btn btn-out btn-sm" onclick="fillNoticeTpl('qp','FEE')">💳 Fee Due</button>
+        <button type="button" class="btn btn-out btn-sm" onclick="fillNoticeTpl('qp','RESULT')">📄 Result</button>
+        <button type="button" class="btn btn-out btn-sm" onclick="fillNoticeTpl('qp','ABSENT')">⚠ Absent</button>
+        <button type="button" class="btn btn-out btn-sm" onclick="fillNoticeTpl('qp','PTM')">👪 PTM</button>
+      </div>
+      <div style="margin-top:8px">
+        <label>Notification Title *</label>
+        <input id="qpTitle" placeholder="e.g. Tomorrow School Holiday / Marksheet Published">
+      </div>
+      <div style="margin-top:8px">
+        <label>Message *</label>
+        <textarea id="qpMsg" rows="3" placeholder="Type message that will pop up directly on student mobile app..."></textarea>
+      </div>
+      <div class="row-actions" style="margin-top:12px;justify-content:flex-end">
+        <button type="button" class="btn btn-out" onclick="$('modalQuickPush').classList.add('hidden')">Cancel</button>
+        <button type="button" class="btn btn-ok" id="btnQuickPushSend" onclick="sendQuickPushNotice()">🚀 Send Push Now (Instant)</button>
+      </div>
+      <small style="display:block;margin-top:8px;color:var(--muted);font-size:11px">⚡ Message save hote hi open Student App par <b>~5 second</b> ke andar upar floating notification + sound ke saath aa jayega.</small>
+    </div>
+  </div>
+</div>
+
 <datalist id="dlClasses"></datalist>
 <datalist id="dlSubjects"></datalist>
 <datalist id="dlFeeHeads"></datalist>
@@ -7381,6 +7450,7 @@ function applyLicenseUI(){
   if(f.allow_qr_portal===false)hideRules.push('[data-page="student_app_login"]{display:none!important}');
   if(!licCanAccessPage("photo_studio"))hideRules.push('[data-page="photo_studio"],button[onclick*="go(\'photo_studio\')"]{display:none!important}');
   if(!licCanAccessPage("approvals"))hideRules.push('button[onclick*="openChangeRequestModal"]{display:none!important}');
+  if(!licCanAccessPage("student_app_login"))hideRules.push('#btnTopSendPush{display:none!important}');
   if(f.allow_board_exams===false)hideRules.push('#xcBoardMode,[data-xview="fillup"]{display:none!important}');
   if(f.allow_dark_theme===false)hideRules.push('#btnThemeSwitch{display:none!important}');
   if(f.allow_layout_switch===false)hideRules.push('#btnLayoutSwitch{display:none!important}');
@@ -11028,6 +11098,7 @@ function renderStudentAppAccounts(){
         <button class="btn btn-warn btn-sm" onclick="saveSingleStuAppCred('${esc(adm)}',${i},${!ena})">${ena?"⏸ Disable":"▶ Enable"}</button>
         <button class="btn btn-bad btn-sm" onclick="resetStuAppPwd('${esc(adm)}')" title="Password = last 6 digits of mobile">🔑 Reset</button>
         <button class="btn btn-purple btn-sm" onclick="openStudentAppQr('${esc(adm)}')">📱 QR</button>
+        <button class="btn btn-sm" style="background:#0f2544;color:#fef08a" onclick="openQuickPushModal({adm:'${esc(adm)}',name:'${esc(s["Student Name"])}',cls:'${esc(s["Class"])}'})" title="Send Instant Push Notification to this student">🔔 Push</button>
       </td></tr>`;
   }).join("")||`<tr><td colspan="8">No students in selected filter.</td></tr>`;
 }
@@ -11084,11 +11155,91 @@ function printStudentAppCredentialsList(){
   w.document.close();
 }
 function renderNotices(){
-  $("tblNotices").innerHTML=(DB.notices||[]).slice().reverse().map(n=>`<tr><td>${esc(String(n["Created At"]||"").slice(0,10))}</td><td>${esc(n["Target Class"])} ${n["Target Admission No"]?"("+esc(n["Target Admission No"])+")":""}</td><td><span class="badge ${n["Priority"]==="urgent"?"b-bad":"b-blue"}">${esc(n["Priority"]||"normal")}</span></td><td><b>${esc(n["Title"])}</b></td><td>${esc(n["Message"])}</td><td><button class="btn btn-bad btn-sm" onclick="delRecord('Student_Notifications','ID','${esc(n["ID"])}')">X</button></td></tr>`).join("")||`<tr><td colspan="6">No push notices sent yet.</td></tr>`;
+  if(!$("tblNotices"))return;
+  $("tblNotices").innerHTML=(DB.notices||[]).slice().reverse().map(n=>`<tr><td>${esc(fmtDmy(String(n["Created At"]||"").slice(0,10)))}</td><td>${esc(n["Target Class"])} ${n["Target Admission No"]?"("+esc(n["Target Admission No"])+")":""}</td><td><span class="badge ${n["Priority"]==="urgent"?"b-bad":"b-blue"}">${esc(n["Priority"]||"normal")}</span></td><td><b>${esc(n["Title"])}</b></td><td>${esc(n["Message"])}</td><td><button class="btn btn-bad btn-sm" onclick="delRecord('Student_Notifications','ID','${esc(n["ID"])}')">X</button></td></tr>`).join("")||`<tr><td colspan="6">No push notices sent yet.</td></tr>`;
+  if($("topNoticeCount"))$("topNoticeCount").textContent=(DB.notices||[]).length;
+}
+function fillNoticeTpl(prefix,kind){
+  const sch=DB.school?.["School Name"]||"School";
+  const tpls={
+    HOLIDAY:["School Holiday Notice",`Dear Students & Parents, ${sch} will remain closed tomorrow on account of holiday. Classes will resume as per schedule.`,"normal"],
+    EXAM:["Exam Schedule Alert",`Dear Students, upcoming examination schedule has been released. Kindly check your timetable and prepare well. — ${sch}`,"urgent"],
+    FEE:["Fee Payment Reminder",`Dear Parent, kindly clear pending school fees at the earliest to avoid late fine. Ignore if already paid. — ${sch}`,"normal"],
+    RESULT:["Marksheet Published! 🎉",`Dear Student, your exam result / marksheet is now published in the Student App. Open Marks tab to view & print!`,"urgent"],
+    ABSENT:["Absent Alert Today",`Dear Parent, your ward was marked ABSENT today at ${sch}. Please ensure regular attendance.`,"urgent"],
+    PTM:["Parent-Teacher Meeting (PTM)",`Dear Parent, you are invited to attend PTM at ${sch}. Please bring Student ID / diary.`,"normal"]
+  };
+  const item=tpls[kind];if(!item)return;
+  if($(prefix+"Title"))$(prefix+"Title").value=item[0];
+  if($(prefix+"Msg"))$(prefix+"Msg").value=item[1];
+  if($(prefix+"Prio"))$(prefix+"Prio").value=item[2];
+}
+function onQuickPushScopeChange(){
+  const sc=$("qpScope")?.value||"ALL";
+  $("qpClassWrap")?.classList.toggle("hidden",sc!=="CLASS");
+  $("qpStudentWrap")?.classList.toggle("hidden",sc!=="STUDENT");
+}
+function openQuickPushModal(target){
+  if(!$("modalQuickPush"))return;
+  $("qpTitle").value="";$("qpMsg").value="";$("qpPrio").value="normal";
+  if(target&&target.adm){
+    $("qpScope").value="STUDENT";
+    $("qpAdm").value=target.adm;
+    $("qpCls").value=target.cls||"";
+    $("qpStuNameLbl").textContent="Selected: "+(target.name||target.adm)+(target.cls?" ("+target.cls+")":"");
+  }else if(target&&target.cls){
+    $("qpScope").value="CLASS";
+    $("qpCls").value=target.cls;
+    $("qpAdm").value="";
+    $("qpStuNameLbl").textContent="";
+  }else{
+    $("qpScope").value="ALL";
+    $("qpAdm").value="";
+    $("qpStuNameLbl").textContent="";
+  }
+  onQuickPushScopeChange();
+  $("modalQuickPush").classList.remove("hidden");
+  setTimeout(()=>{try{$("qpTitle").focus();}catch(_){}},60);
+}
+async function sendQuickPushNotice(){
+  const title=$("qpTitle").value.trim(),message=$("qpMsg").value.trim(),priority=$("qpPrio").value||"normal";
+  const sc=$("qpScope").value;
+  const target_class=sc==="CLASS"?($("qpCls").value.trim()||"ALL"):"ALL";
+  const target_admission_no=sc==="STUDENT"?$("qpAdm").value.trim():"";
+  if(!title||!message)return toast("Notification Title aur Message dono daalein.");
+  if(sc==="STUDENT"&&!target_admission_no)return toast("Target Admission No enter karein.");
+  const btn=$("btnQuickPushSend");const t0=performance.now();
+  btn.disabled=true;btn.textContent="⚡ Sending...";
+  try{
+    const res=await apiPost({action:"save_notice",school_id:DB.school_id,notice:{target_class,target_admission_no,title,message,priority,sender:DB.user?.name||"Principal"}});
+    if(!res.success)return toast(res.error||"Failed to send push.");
+    const row=res.notice||{ID:res.id,"Created At":new Date().toISOString(),"Target Class":target_class,"Target Admission No":target_admission_no,Title:title,Message:message,Sender:DB.user?.name||"Principal",Priority:priority};
+    if(!Array.isArray(DB.notices))DB.notices=[];
+    DB.notices.push(row);
+    renderNotices();
+    $("modalQuickPush").classList.add("hidden");
+    const sec=((performance.now()-t0)/1000).toFixed(1);
+    toast("✅ Push Notification Sent ("+sec+"s)! Student App par ~5 sec me top banner + alert dikhega.");
+  }catch(e){toast("Error: "+e.message);}finally{btn.disabled=false;btn.textContent="🚀 Send Push Now (Instant)";}
 }
 async function saveNotice(){
-  if(!$("ntTitle").value.trim()||!$("ntMsg").value.trim())return toast("Title aur Message zaroori hai.");
-  try{const res=await apiPost({action:"save_notice",school_id:DB.school_id,notice:{target_class:$("ntCls").value.trim()||"ALL",target_admission_no:$("ntAdm").value.trim(),title:$("ntTitle").value.trim(),message:$("ntMsg").value.trim(),priority:$("ntPrio").value}});if(res.success){toast("Push Broadcast Sent!");$("ntTitle").value="";$("ntMsg").value="";loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
+  const title=$("ntTitle").value.trim(),message=$("ntMsg").value.trim();
+  if(!title||!message)return toast("Title aur Message zaroori hai.");
+  const btn=$("btnSendPagePush");const t0=performance.now();
+  if(btn){btn.disabled=true;btn.textContent="⚡ Sending Push...";}
+  try{
+    const target_class=$("ntCls").value.trim()||"ALL",target_admission_no=$("ntAdm").value.trim(),priority=$("ntPrio").value;
+    const res=await apiPost({action:"save_notice",school_id:DB.school_id,notice:{target_class,target_admission_no,title,message,priority,sender:DB.user?.name||"Principal"}});
+    if(res.success){
+      const row=res.notice||{ID:res.id,"Created At":new Date().toISOString(),"Target Class":target_class,"Target Admission No":target_admission_no,Title:title,Message:message,Sender:DB.user?.name||"Principal",Priority:priority};
+      if(!Array.isArray(DB.notices))DB.notices=[];
+      DB.notices.push(row);
+      renderNotices();
+      $("ntTitle").value="";$("ntMsg").value="";
+      const sec=((performance.now()-t0)/1000).toFixed(1);
+      toast("✅ Push Notification Sent ("+sec+"s)! Student App par ~5 sec me dikh jayega.");
+    }else toast(res.error);
+  }catch(e){toast("Error: "+e.message);}finally{if(btn){btn.disabled=false;btn.textContent="🚀 Send Push to Student App";}}
 }
 
 // Messaging Hub (WhatsApp Queue + Fast2SMS + MSG91)
@@ -14139,6 +14290,7 @@ window.addEventListener("DOMContentLoaded",()=>{
            <button type="button" class="sp-side-btn sb-photo" data-sp-photo>📷 Change Photo</button>
            <button type="button" class="sp-side-btn sb-id" data-sp-idcard>🪪 Print ID Card</button>
            <button type="button" class="sp-side-btn sb-sms" data-sp-sms>💬 Send SMS</button>
+           <button type="button" class="sp-side-btn" style="background:#0f2544;color:#fef08a" data-sp-push>🔔 Push to App</button>
            <button type="button" class="sp-side-btn sb-ledger" data-sp-ledger>📒 View Ledger</button>
          </div>
        </aside>
@@ -14162,6 +14314,7 @@ window.addEventListener("DOMContentLoaded",()=>{
      content.querySelector("[data-sp-photo]").onclick=()=>triggerQuickStuPhoto(adm,stuSess(s));
      content.querySelector("[data-sp-idcard]").onclick=()=>printSingleStudentIdCard(s);
      content.querySelector("[data-sp-sms]").onclick=()=>sendStudentQuickSms(s);
+     content.querySelector("[data-sp-push]").onclick=()=>openQuickPushModal({adm,name:s["Student Name"],cls:s.Class});
      content.querySelector("[data-sp-ledger]").onclick=()=>{view="fees";render();};
      content.querySelector("[data-sp-edit]").onclick=()=>{modal.classList.add("hidden");go("students");const old=CURRENT_STU_LIST;try{CURRENT_STU_LIST=[s];editStudentByIdx(0);}finally{CURRENT_STU_LIST=old;}};
      content.querySelector("[data-sp-pay]").onclick=pay;
