@@ -7168,7 +7168,6 @@ function licCanAccessPage(page){
   const lic=getActiveLicense();
   const menus=Array.isArray(lic.allowed_menus)?lic.allowed_menus:["ALL"];
   if(menus.includes("ALL"))return true;
-  if(page==="photo_studio"&&(menus.includes("photo_studio")||menus.includes("students")||menus.includes("id_cards")))return true;
   return page==="dashboard"||menus.includes(page);
 }
 function userCanAccessPage(page){
@@ -7205,7 +7204,9 @@ function applyLicenseUI(){
   if(f.allow_excel_export===false)hideRules.push('button[onclick*="export" i],button[onclick*="Export" i],button[onclick*="Excel" i],.excel-btn{display:none!important}');
   if(f.allow_delete===false)hideRules.push('button[onclick*="delRecord"],button[onclick*="delete" i],#bcRemoveSelected{display:none!important}');
   if(f.allow_bulk_import===false)hideRules.push('[data-page="import"]{display:none!important}');
-  if(f.allow_id_cards===false)hideRules.push('[data-page="id_cards"],button[onclick*="go(\'id_cards\'"]{display:none!important}');
+  if(f.allow_id_cards===false)hideRules.push('[data-page="id_cards"],button[onclick*="go(\'id_cards\')"]{display:none!important}');
+  if(!licCanAccessPage("photo_studio"))hideRules.push('[data-page="photo_studio"],button[onclick*="go(\'photo_studio\')"]{display:none!important}');
+  if(!licCanAccessPage("approvals"))hideRules.push('button[onclick*="openChangeRequestModal"]{display:none!important}');
   if(f.allow_board_exams===false)hideRules.push('#xcBoardMode,[data-xview="fillup"]{display:none!important}');
   if(f.allow_dark_theme===false)hideRules.push('#btnThemeSwitch{display:none!important}');
   if(f.allow_layout_switch===false)hideRules.push('#btnLayoutSwitch{display:none!important}');
@@ -13390,16 +13391,20 @@ window.addEventListener("DOMContentLoaded",()=>{
   ["Approvals Center","shield","#df365c","approvals"],["Users & Roles","users","#07866e","users"],
   ["Backup & Restore","save","#65931c","backup"]
  ];
- el("md-quick-actions").innerHTML=actions.map(([label,icon,tone,page],i)=>`<button type="button" data-md-action="${i}"><span class="md-quick-icon" style="--tone:${tone}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[icon]}"/></svg></span>${label}</button>`).join("");
- root.querySelectorAll("[data-md-action]").forEach(b=>b.onclick=()=>{
+ function renderQuickActions(){
+  el("md-quick-actions").innerHTML=actions.map(([label,icon,tone,page],i)=>userCanAccessPage(page)?`<button type="button" data-md-action="${i}"><span class="md-quick-icon" style="--tone:${tone}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[icon]}"/></svg></span>${label}</button>`:"").join("");
+  root.querySelectorAll("[data-md-action]").forEach(b=>b.onclick=()=>{
   const i=Number(b.dataset.mdAction),page=actions[i][3];
   if(i===0){window.openStudent360Search();return;}
   go(page);
   if(page==="fees"&&window.openOfficeFeeCollection)window.openOfficeFeeCollection();
   if(i===1&&window.switchStudentMainTab)window.switchStudentMainTab("tab-admission-form");
- });
+  });
+ }
+ renderQuickActions();
  const money=n=>"₹"+Number(n||0).toLocaleString("en-IN");
  function renderMainDashboard(){
+  if(typeof renderQuickActions==="function")renderQuickActions();
   const sess=normSess(DB.activeSession),students=(DB.students||[]).filter(s=>stuSess(s)===sess&&stuStatus(s)==="Active");
   const att=(DB.attendance||[]).filter(a=>String(a.Date).slice(0,10)===todayIso()&&normSess(a["Academic Session"])===sess);
   const present=att.filter(a=>a.Status==="P").length,absent=att.filter(a=>a.Status==="A").length,other=att.length-present-absent;
