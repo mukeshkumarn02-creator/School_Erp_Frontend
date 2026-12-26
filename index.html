@@ -2784,6 +2784,39 @@ if(typeof window!=="undefined"&&!window.qrcode){
 .xc-seat-btn span{display:flex;width:100%;justify-content:space-between;gap:2px}.xc-seat-btn small{font-size:9px}.xc-seat-btn em{font-size:9px;font-style:normal;color:#b42318;font-weight:700}
 .xc-seat-btn b{font-size:12px;overflow-wrap:anywhere}.xc-seat-btn.filled{background:#e5efff}
 .xc-manual-panel{margin-top:8px;border:1px solid #91a8bc77;border-radius:8px;padding:8px}.xc-manual-panel select{width:100%;margin:5px 0}
+.xc-day-flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;background:linear-gradient(90deg,#eff6ff,#f0fdf4);border:1px solid #bfdbfe;border-radius:10px;padding:9px 12px;margin-bottom:12px;font-size:12px;color:#1e3a8a;font-weight:600}
+.xc-day-flow span.step-pill{background:#fff;border:1px solid #93c5fd;border-radius:999px;padding:3px 10px;color:#0f172a}
+.xc-day-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(148px,1fr));gap:10px;margin:10px 0 14px}
+.xc-day-kpi{border-radius:10px;padding:10px 13px;border:1px solid #cbd5e1;background:#f8fafc}
+.xc-day-kpi small{display:block;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;opacity:.85}
+.xc-day-kpi strong{display:block;font-size:21px;font-weight:800;margin-top:2px}
+.xc-day-kpi em{display:block;font-style:normal;font-size:11px;opacity:.8;margin-top:1px}
+.xc-day-kpi.k-total{background:#eff6ff;border-color:#93c5fd;color:#1e3a8a}
+.xc-day-kpi.k-pres{background:#ecfdf5;border-color:#6ee7b7;color:#065f46}
+.xc-day-kpi.k-abs{background:#fffbeb;border-color:#fcd34d;color:#92400e}
+.xc-day-kpi.k-mp{background:#fff1f2;border-color:#fda4af;color:#9f1239}
+.xc-day-kpi.k-khata{background:#f5f3ff;border-color:#c4b5fd;color:#4c1d95}
+.xc-day-subcard{border:1px solid #cbd5e1;border-radius:10px;background:#f8fafc;padding:12px;margin:10px 0}
+.xc-day-subcard h4{margin:0 0 8px;font-size:13.5px;color:#0f172a;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.xc-day-table-wrap{max-height:420px;overflow:auto;border:1px solid #cbd5e1;border-radius:8px;background:#fff}
+.xc-day-table{width:100%;border-collapse:collapse;font-size:12.5px}
+.xc-day-table th{position:sticky;top:0;z-index:2;background:#1e293b;color:#fff;padding:8px 7px;text-align:left;font-size:11.5px;white-space:nowrap}
+.xc-day-table td{border-bottom:1px solid #e2e8f0;padding:6px 7px;vertical-align:middle}
+.xc-day-table tr.is-absent{background:#fffbeb}
+.xc-day-table tr.is-mp{background:#fff1f2}
+.xc-day-table input[type="text"]{padding:4px 7px;font-size:12px;border:1px solid #94a3b8;border-radius:5px;width:100%;min-width:86px;font-weight:600}
+.xc-day-table select{padding:3px 6px;font-size:11.5px;border-radius:5px;border:1px solid #cbd5e1;width:auto}
+.xc-chk-pill{display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;font-weight:700;font-size:11.5px;cursor:pointer;border:1px solid transparent;user-select:none}
+.xc-chk-pill input{width:auto;margin:0;cursor:pointer}
+.xc-chk-pill.abs-pill{background:#fef3c7;color:#92400e;border-color:#fcd34d}
+.xc-chk-pill.mp-pill{background:#ffe4e6;color:#be123c;border-color:#fda4af}
+.xc-doc-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;background:#0f172a;border-radius:10px;margin:12px 0 8px}
+.xc-doc-bar .btn-doc{border:1px solid #334155;border-radius:7px;padding:8px 13px;font-size:12.5px;font-weight:700;cursor:pointer;color:#e2e8f0;background:#1e293b;transition:.15s}
+.xc-doc-bar .btn-doc:hover{background:#334155}
+.xc-doc-bar .btn-doc.active.doc-abs{background:#0284c7;border-color:#38bdf8;color:#fff}
+.xc-doc-bar .btn-doc.active.doc-norm{background:#059669;border-color:#34d399;color:#fff}
+.xc-doc-bar .btn-doc.active.doc-mp{background:#e11d48;border-color:#fb7185;color:#fff}
+.xc-doc-bar .btn-doc-print{margin-left:auto;background:#d97706;border:1px solid #fbbf24;color:#fff;border-radius:7px;padding:8px 15px;font-size:12.5px;font-weight:800;cursor:pointer}
 </style>
 <!-- OFFICE SYNC STYLE -->
 <style>
@@ -3818,7 +3851,7 @@ window.createBoardExamWorkspace=function(api){
   <div class="xc-title">Examination Menu</div>
   <div class="xc-tiles">
     <button class="xc-tile active" type="button" data-xview="setup"><b>⚙️ Exam Setup</b><small>Names, sessions and classes</small></button>
-    <button class="xc-tile" type="button" data-xview="prepare"><b>🗓️ Prepare Exam</b><small>Schedule, seating and duty</small></button>
+    <button class="xc-tile" type="button" data-xview="prepare"><b>🗓️ Prepare Exam</b><small>Schedule, seating, Proforma-III, absentee &amp; memo</small></button>
     <button class="xc-tile" type="button" data-xview="marks"><b>✍️ Mark Entry</b><small>Subject-wise marks</small></button>
     <button class="xc-tile" type="button" data-xview="reportcard"><b>🖨️ Marksheet Print</b><small>Individual and bulk report cards</small></button>
     <button class="xc-tile" type="button" data-xview="fillup"><b>🎫 Form Fill-up</b><small>Regular / Ex-Regular and admit cards</small></button>
@@ -3851,6 +3884,7 @@ window.createBoardExamWorkspace=function(api){
       <div class="row-actions">
         <button class="btn" type="button" data-xprep="room">Room Planning &amp; Seating</button>
         <button class="btn btn-out" type="button" data-xprep="chart">Roll Chart &amp; Proforma III</button>
+        <button class="btn btn-out" type="button" data-xprep="examday">Absentee &amp; Memo Form (Form-6)</button>
         <button class="btn btn-out" type="button" data-xprep="schedule">Exam Schedule</button>
       </div>
       <div class="xc-panel" id="xcSchedulePanel"><h3>Exam Schedule &amp; Routine Papers</h3>
@@ -3879,10 +3913,12 @@ window.createBoardExamWorkspace=function(api){
         <div><label>Room<select id="xcChartRoom"></select></label></div></div>
         <div class="row-actions"><button type="button" class="btn" id="xcPreviewRoll">Preview Roll Chart</button>
         <button type="button" class="btn" id="xcPreviewPro">Preview Proforma III</button>
-        <button type="button" class="btn btn-ok" id="xcPrintPreview">Print displayed chart</button></div>
+        <button type="button" class="btn btn-ok" id="xcPrintPreview">Print displayed chart</button>
+        <button type="button" class="btn btn-out" id="xcOpenExamDayFromChart">📝 Mark Absentee / MP &amp; Print Memo (Form-6) →</button></div>
         <div class="xc-print-options"><b>Print &amp; display options</b>
         <label><input type="checkbox" id="xcPrintInv" checked> Include Invigilator / Staff signatures</label>
         <label><input type="checkbox" id="xcPrintSets" checked> Include Question Paper Set</label>
+        <label><input type="checkbox" id="xcPrintKhata" checked> Fill saved Khata Sl. No. &amp; Absent/MP on Proforma III</label>
         <label>Paper Size <select id="xcPaperSize" style="width:auto"><option value="A4">A4 (210×297mm)</option><option value="Legal">Legal (216×356mm)</option><option value="Letter">Letter (216×279mm)</option><option value="A3">A3 (297×420mm)</option></select></label>
         <label>Orientation <select id="xcOrientation" style="width:auto"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
         <label>Alignment <select id="xcPrintAlign" style="width:auto"><option value="top-center">Top-Center (Top First)</option><option value="top-left">Top-Left (Top First)</option><option value="top-right">Top-Right (Top First)</option><option value="center">Center</option></select></label>
@@ -3896,6 +3932,106 @@ window.createBoardExamWorkspace=function(api){
         <div class="xc-code-field"><label>CHSE / Centre code (manual)<input id="xcChseCode" placeholder="Enter code"></label><button type="button" class="btn btn-out" id="xcSaveCode">Save code</button></div>
         <div class="xc-print-view"><div class="xc-preview-tools"><button type="button" id="xcZoomOut" aria-label="Zoom out">−</button><b id="xcZoomValue">100%</b><button type="button" id="xcZoomIn" aria-label="Zoom in">+</button><button type="button" id="xcZoomReset">Reset</button></div><iframe id="xcPrintFrame" title="Examination print preview"></iframe></div>
         <div class="table-wrap"><table><thead><tr><th>Room</th><th>Students</th><th>Preview</th></tr></thead><tbody id="xcChartRows"></tbody></table></div>
+      </div>
+      <div class="xc-panel hidden" id="xcExamdayPanel">
+        <h3>📝 Proforma-III Attendance, Absentee Statement &amp; Dual CHSE Memo Form (Form No. 6)</h3>
+        <div class="xc-day-flow">
+          <span>Workflow:</span>
+          <span class="step-pill">1. Room Seating &amp; Proforma-III</span><span>→</span>
+          <span class="step-pill">2. Allocate Khata &amp; Mark Absent / MP</span><span>→</span>
+          <span class="step-pill">3. Absentee Statement</span><span>→</span>
+          <span class="step-pill">4. Packet Memo (with Absentee) &amp; Malpractice (MP) Memo</span>
+        </div>
+        <div class="form-grid">
+          <div><label>Select Exam Paper *</label><select id="xcDayPaper"></select></div>
+          <div><label>Room Filter (Proforma-III)</label><select id="xcDayRoom"></select></div>
+          <div><label>CHSE / College Centre Code</label><input id="xcDayCentreCode" placeholder="e.g. 1105 / NC11"></div>
+          <div><label>District</label><input id="xcDayDistrict" placeholder="e.g. JHARSUGUDA"></div>
+        </div>
+        <div class="xc-day-kpis" id="xcDayKpis"></div>
+
+        <div class="xc-day-subcard">
+          <h4><span>📘 Step 1 — Main Answer Book (Khata Sl. No.) Room-wise / Range Allocation</span><small style="color:#475569;font-weight:600">Select room or candidate range &amp; enter starting Answer Book serial</small></h4>
+          <div class="form-grid">
+            <div><label>Room / Candidate Range Preset</label><select id="xcKhataRoomPick"></select></div>
+            <div><label>Candidate Sl. FROM</label><input type="number" id="xcKhataFromSl" min="1" value="1"></div>
+            <div><label>Candidate Sl. TO</label><input type="number" id="xcKhataToSl" min="1" value="1"></div>
+            <div><label>Answer Book (Khata) Serial FROM</label><input type="text" id="xcKhataBookFrom" placeholder="e.g. 540101 or 001"></div>
+            <div><label>Answer Book (Khata) Serial TO (Auto)</label><input type="text" id="xcKhataBookTo" readonly placeholder="Auto-calculated"></div>
+          </div>
+          <div class="row-actions" style="margin-top:8px">
+            <button type="button" class="btn" id="xcApplyKhataRange">⚡ Apply Khata Serials to Range</button>
+            <button type="button" class="btn btn-out" id="xcClearKhataRange">🧹 Clear Khata in Range</button>
+          </div>
+        </div>
+
+        <div class="xc-day-subcard">
+          <h4>
+            <span>📋 Step 2 — Proforma-III Attendance: Mark Absent Students &amp; Malpractice (MP) Cases</span>
+            <div class="row-actions" style="margin:0">
+              <input type="text" id="xcDaySearch" placeholder="🔍 Search Roll / Name / Khata..." style="width:210px;padding:5px 9px;font-size:12px">
+              <select id="xcDayStatusFilter" style="width:auto;padding:5px 8px;font-size:12px">
+                <option value="all">All Seated Candidates</option>
+                <option value="present">Present (In Packet)</option>
+                <option value="absent">Absent Only (Absentee Statement)</option>
+                <option value="mp">Malpractice (MP) Only</option>
+              </select>
+              <button type="button" class="btn btn-out btn-sm" id="xcMarkAllPresent">✓ Reset All Present</button>
+              <button type="button" class="btn btn-ok" id="xcSaveExamDay">💾 Save Proforma-III Attendance &amp; Khata</button>
+            </div>
+          </h4>
+          <div class="xc-day-table-wrap">
+            <table class="xc-day-table" data-no-excel="true">
+              <thead>
+                <tr>
+                  <th style="width:46px">Sl.</th>
+                  <th style="width:105px">Room · Seat</th>
+                  <th style="width:130px">Exam / Admit Roll</th>
+                  <th>Candidate Name</th>
+                  <th style="width:112px">Category</th>
+                  <th style="width:128px">Main Khata Sl. No.</th>
+                  <th style="width:92px">Addl. Sheet</th>
+                  <th style="width:118px">Not Appeared</th>
+                  <th style="width:132px">Unfair Means (MP)</th>
+                </tr>
+              </thead>
+              <tbody id="xcDayRows"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="xc-day-subcard">
+          <h4><span>📦 Step 3 — Official CHSE Dispatch Details (Form No. 6 Metadata)</span><small style="color:#475569;font-weight:600">Auto-synced from Proforma-III Absentee &amp; MP entries above</small></h4>
+          <div class="form-grid">
+            <div><label>Packet Memo Destination (Valuation Zone / Hub)</label><input type="text" id="xcDayDest" value="HUB / VALUATION ZONE" placeholder="HUB / VALUATION ZONE"></div>
+            <div><label>MP Memo Destination (Controller by Name)</label><input type="text" id="xcDayMpDest" value="CONTROLLER OF EXAMINATIONS, CHSE, ODISHA" placeholder="CONTROLLER OF EXAMINATIONS, CHSE, ODISHA"></div>
+            <div><label>Date of Despatch of Answer Books</label><input type="date" id="xcDayDespatch"></div>
+            <div><label>Section B — Centre Change Roll Nos (if any)</label><input type="text" id="xcDayCentreChange" placeholder="Leave blank for NIL, or comma-separated rolls"></div>
+          </div>
+          <div style="margin-top:8px;display:flex;gap:16px;flex-wrap:wrap;align-items:center">
+            <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#0f172a;cursor:pointer">
+              <input type="checkbox" id="xcAttachAbsenteeInMemo" checked style="width:auto">
+              Attach Absentee Statement sheet with Regular Packet Memo (Memo 1 + Absentee Report together)
+            </label>
+          </div>
+        </div>
+
+        <div class="xc-doc-bar">
+          <button type="button" class="btn-doc doc-abs" id="xcBtnDocAbsentee">📋 Absentee Statement</button>
+          <button type="button" class="btn-doc doc-norm active" id="xcBtnDocNormalMemo">📦 Memo 1: Packet Memo + Absentee Report (Form-6)</button>
+          <button type="button" class="btn-doc doc-mp" id="xcBtnDocMpMemo">⚠️ Memo 2: Malpractice (MP) Memo (Form-6)</button>
+          <button type="button" class="btn-doc-print" id="xcBtnPrintDayDoc">🖨️ Print Displayed Form / Memo</button>
+        </div>
+        <div class="xc-print-view">
+          <div class="xc-preview-tools">
+            <button type="button" id="xcDayZoomOut" aria-label="Zoom out">−</button>
+            <b id="xcDayZoomValue">100%</b>
+            <button type="button" id="xcDayZoomIn" aria-label="Zoom in">+</button>
+            <button type="button" id="xcDayZoomReset">Reset</button>
+            <span id="xcDayDocHint" style="margin-left:10px;font-size:12px;font-weight:700;color:#1e3a8a"></span>
+          </div>
+          <iframe id="xcDayPrintFrame" title="CHSE Absentee Statement and Memo Form-6 Preview"></iframe>
+        </div>
       </div>
       <div class="xc-panel" id="xcRoomPanel"><h3>Room Planning &amp; Seating</h3>
         <form id="xcRoomForm">
@@ -10009,7 +10145,7 @@ window.addEventListener("DOMContentLoaded",()=>{
       const result = await post("save_exam_setup",{exam:{exam_id:editingSetup,exam_category:mode,exam_name:val("xcName"),
         academic_session:val("xcSetupSession"),target_class:val("xcClass") || "All Classes",stream:val("xcStream"),
         board_code:val("xcBoard"),form_start_date:val("xcStart"),form_end_date:val("xcEnd"),status:"Open"}});
-      await work("setup",result.exam_id,{max:Number(val("xcDefaultMax")),chseCode:meta(result.exam_id).chseCode||""},meta(result.exam_id).id || "");
+      const prevMeta=meta(result.exam_id);await work("setup",result.exam_id,{...prevMeta,max:Number(val("xcDefaultMax")),chseCode:prevMeta.chseCode||val("xcBoard")||""},prevMeta.id || "");
       clearSetup(); await refreshData(); toast("Examination saved.");
     } catch(err) {message(err);}
   });
@@ -10036,6 +10172,11 @@ window.addEventListener("DOMContentLoaded",()=>{
     const chartOld=changed?"":val("xcChartPaper");
     el("xcChartPaper").innerHTML='<option value="general">General room planning</option>'+options(list,"Schedule ID",s=>s["Exam Date"]+" · "+s["Subject Name"],chartOld);
     if (!chartOld && list.length) el("xcChartPaper").value=list[0]["Schedule ID"];
+    if (el("xcDayPaper")) {
+      const dayOld=changed?"":val("xcDayPaper");
+      el("xcDayPaper").innerHTML='<option value="general">General room planning</option>'+options(list,"Schedule ID",s=>`${s["Exam Date"]} · ${s.Stream||"All"} · ${s["Subject Name"]} · ${s["Shift/Time"]||""}`,dayOld);
+      if (!dayOld && list.length) el("xcDayPaper").value=list[0]["Schedule ID"];
+    }
     el("xcImportSchedule").hidden=mode!=="CHSE Exam";
     renderChartRows();updatePaperSubjects();updatePaperCounts();
     el("xcScheduleRows").innerHTML=list.map(s=>{const c=paperCounts(s);return `<tr><td>${esc(s["Exam Date"])}</td><td>${esc(s["Subject Name"])}</td><td>${esc(s.Stream)}</td><td>${c[0]}</td><td>${c[1]}</td><td>${c[0]+c[1]}</td><td><button type="button" class="btn btn-sm" data-paper-edit="${esc(s["Schedule ID"])}">Edit</button> <button type="button" class="btn btn-sm" data-paper-del="${esc(s["Schedule ID"])}">Delete</button></td></tr>`;}).join("") || '<tr><td colspan="7">No papers scheduled.</td></tr>';
@@ -10058,9 +10199,10 @@ window.addEventListener("DOMContentLoaded",()=>{
     }
   };
   function showPrep(tab) {
-    ["room","chart","schedule"].forEach(t=>el("xc"+t[0].toUpperCase()+t.slice(1)+"Panel").classList.toggle("hidden",t!==tab));
+    ["room","chart","examday","schedule"].forEach(t=>el("xc"+t[0].toUpperCase()+t.slice(1)+"Panel").classList.toggle("hidden",t!==tab));
     document.querySelectorAll("[data-xprep]").forEach(b=>b.classList.toggle("btn-out",b.dataset.xprep!==tab));
     if(tab==="chart")renderChartRows();
+    if(tab==="examday")renderExamDayPanel();
   }
   document.querySelectorAll("[data-xprep]").forEach(b=>b.onclick=()=>showPrep(b.dataset.xprep));
   showPrep("room");
@@ -10078,7 +10220,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   el("xcSaveCode").onclick=async()=>{
     const x=exam();if(!x)return toast("Select an examination.");
     const old=meta(x["Exam ID"]),code=val("xcChseCode");
-    try{await work("setup",x["Exam ID"],{max:old.max||100,chseCode:code},old.id||"");await refreshData();toast("CHSE code saved.");}
+    try{await work("setup",x["Exam ID"],{...old,max:old.max||100,chseCode:code},old.id||"");if(el("xcDayCentreCode"))el("xcDayCentreCode").value=code;await refreshData();toast("CHSE code saved.");}
     catch(err){message(err);}
   };
   function renderChartRows(){
@@ -10159,9 +10301,14 @@ window.addEventListener("DOMContentLoaded",()=>{
         const tableHead='<colgroup><col style="width:11.7%"><col style="width:10%"><col style="width:10.8%"><col style="width:31.2%"><col style="width:12.4%">'+(inv?'<col style="width:23.9%">':'')+'</colgroup>'+
           '<thead><tr><th rowspan="2">Roll No.</th><th colspan="2">Sl. No. of the<br>answer book used</th><th rowspan="2">Full Name Signature of<br>the Candidate</th><th rowspan="2">Time*</th>'+(inv?'<th rowspan="2">Signature of<br>Invigilator</th>':'')+'</tr><tr><th>Main</th><th>Addl.</th></tr><tr>'+
           Array.from({length:inv?6:5},(_,i)=>'<th>'+String(last&&i===5?1:i+1)+'</th>').join("")+'</tr></thead>';
+        const showKhataOnP3=!el("xcPrintKhata")||el("xcPrintKhata").checked;
         const body=Array.from({length:12},(_,i)=>{
           const student=chunk[i],set=student&&setsOn&&sets?questionSet((student.seat||part*12+i+1)-1,cap,sets):"";
-          return '<tr><td class="p3-roll">'+esc(student?.roll||"")+(set?'<small>SET-'+esc(set)+'</small>':'')+'</td><td></td><td></td><td></td><td></td>'+(inv?'<td></td>':'')+'</tr>';
+          const effRoll=student?effectiveCandidateRoll(x,student):"";
+          const mainKhata=student&&showKhataOnP3?String(student.answerBook||""):"";
+          const addlKhata=student&&showKhataOnP3?String(student.addlBook||""):"";
+          const sigNote=student&&showKhataOnP3?(student.absent?'<b style="color:#b91c1c;letter-spacing:.5px">ABSENT</b>':(student.mp?'<b style="color:#be123c">MP CASE</b>':"")):"";
+          return '<tr><td class="p3-roll">'+esc(effRoll)+(set?'<small>SET-'+esc(set)+'</small>':'')+'</td><td style="font:bold 9.5pt Arial,sans-serif">'+esc(mainKhata)+'</td><td style="font:9pt Arial,sans-serif">'+esc(addlKhata)+'</td><td>'+sigNote+'</td><td></td>'+(inv?'<td></td>':'')+'</tr>';
         }).join("");
         return '<article class="sheet p3-sheet '+(first?'p3-first':'p3-cont')+'">'+proHeader+
           '<div class="p3-table"><table>'+tableHead+'<tbody>'+body+'</tbody></table><div class="p3-note">* Time in Column-5 should be noted when the candidate hands over the answer book before the warning bell &nbsp; is given.</div></div>'+
@@ -10184,7 +10331,7 @@ window.addEventListener("DOMContentLoaded",()=>{
           Array.from({length:rows},(_,row)=>'<tr>'+Array.from({length:4},(_,col)=>{
             const i=col*rows+row,s=at(i),set=questionSet(i,cap,sets);
             if(i>=cap)return '<td></td>';
-            return '<td><div class="seat-top"><span>Seat '+String(i+1).padStart(2,"0")+'</span>'+(setsOn&&set?'<b>SET-'+esc(set)+'</b>':'')+'</div><strong>'+esc(s?.roll||"Empty")+'</strong><small>'+esc(s?.name||"")+'</small></td>';
+            return '<td><div class="seat-top"><span>Seat '+String(i+1).padStart(2,"0")+'</span>'+(setsOn&&set?'<b>SET-'+esc(set)+'</b>':'')+'</div><strong>'+esc(s?effectiveCandidateRoll(x,s):"Empty")+'</strong><small>'+esc(s?.name||"")+'</small></td>';
           }).join("")+'</tr>').join("")+'</tbody></table>';
       }
       const signatures=inv&&chartType!=="pro"?'<div class="sign roll-duty-sign">'+["inv1","inv2","rel"].map((k,i)=>'<div class="roll-duty-row"><span>'+["Invigilator 1","Invigilator 2","Reliever"][i]+': <b>'+esc(r[k]?staffName(r[k]):"________________")+'</b></span><span>Signature: ________________________</span></div>').join("")+'</div>':"";
@@ -10215,7 +10362,8 @@ window.addEventListener("DOMContentLoaded",()=>{
   }
   el("xcChartPaper").onchange=renderChartRows;
   el("xcChartRoom").onchange=renderPrintPreview;
-  ["xcPrintInv","xcPrintSets","xcPaperSize","xcOrientation","xcPrintAlign","xcMarginTop","xcMarginSide","xcPrintScale","xcPrintFlip"].forEach(id=>{if(el(id))el(id).onchange=()=>{saveXcPrintOpts();renderPrintPreview();};});
+  ["xcPrintInv","xcPrintSets","xcPrintKhata","xcPaperSize","xcOrientation","xcPrintAlign","xcMarginTop","xcMarginSide","xcPrintScale","xcPrintFlip"].forEach(id=>{if(el(id))el(id).onchange=()=>{saveXcPrintOpts();renderPrintPreview();if(!el("xcExamdayPanel").classList.contains("hidden"))renderExamDayDocPreview();};});
+  if(el("xcOpenExamDayFromChart"))el("xcOpenExamDayFromChart").onclick=()=>{if(el("xcDayPaper"))el("xcDayPaper").value=val("xcChartPaper");showPrep("examday");};
   el("xcPreviewRoll").onclick=()=>{chartType="roll";if(el("xcOrientation"))el("xcOrientation").value="landscape";saveXcPrintOpts();renderPrintPreview();};
   el("xcPreviewPro").onclick=()=>{chartType="pro";if(el("xcOrientation"))el("xcOrientation").value="portrait";saveXcPrintOpts();renderPrintPreview();};
   el("xcDoorPreset").onclick=()=>{el("xcPrintInv").checked=false;el("xcPrintSets").checked=false;renderPrintPreview();};
@@ -10247,7 +10395,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   const seatKey = s => JSON.stringify([String(s.admission ?? s["Admission No"] ?? ""),normSess(s.session || stuSess(s))]);
   const seatCap = () => Math.max(1,Math.min(200,Number(val("xcCapacity"))||40));
   let seatMap=new Map(), manualSeat=-1;
-  function studentRecord(s) {return {admission:String(s["Admission No"]),session:stuSess(s),roll:s["Roll No"]||"",name:s["Student Name"]||"",className:s.Class||"",stream:stuStream(s)};}
+  function studentRecord(s) {return {admission:String(s["Admission No"]),session:stuSess(s),roll:s["Admit Card No"]||s["Roll No"]||"",studentRoll:s["Roll No"]||"",name:s["Student Name"]||"",className:s.Class||"",stream:stuStream(s),studentType:s["Student Type"]||""};}
   function usedSeats() {
     const x=exam(),p=schedule(); if(!x||!p)return new Set();
     return new Set(rooms(x["Exam ID"]).filter(r=>r.scheduleId===p["Schedule ID"]&&r.id!==editingRoom)
@@ -10285,7 +10433,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   }
   function boardPool(){
     const x=exam();if(!x)return [];
-    return (DB.exam_forms||[]).filter(f=>f["Exam ID"]===x["Exam ID"]&&f["Student Type"]===boardType&&f["Eligibility Status"]==="Eligible")
+    return (DB.exam_forms||[]).filter(f=>f["Exam ID"]===x["Exam ID"]&&(boardType==="All"||f["Student Type"]===boardType)&&f["Eligibility Status"]==="Eligible")
       .map(f=>({...f,"Academic Session":x["Academic Session"],"Student Name":f["Student Name"]}));
   }
   function seatingPool(){return mode==="Class Exam"?(DB.students||[]):boardPool();}
@@ -10307,7 +10455,7 @@ window.addEventListener("DOMContentLoaded",()=>{
     renderCandidates();
   }
   const boardTypeWrap=document.createElement("div");
-  boardTypeWrap.innerHTML='<label>Board candidate type<select id="xcBoardType"><option>Regular</option><option>Ex-Regular</option></select></label>';
+  boardTypeWrap.innerHTML='<label>Board candidate type<select id="xcBoardType"><option value="Regular">Regular</option><option value="Ex-Regular">Ex-Regular</option><option value="All">All (Regular + Ex-Regular)</option></select></label>';
   el("xcRoomForm").prepend(boardTypeWrap);
   el("xcBoardType").onchange=()=>{boardType=val("xcBoardType");resetSeats();};
   function renderRoomControls() {
@@ -10390,7 +10538,12 @@ window.addEventListener("DOMContentLoaded",()=>{
     if(rooms(x["Exam ID"]).some(r=>r.id!==editingRoom&&r.scheduleId===p["Schedule ID"]&&String(r.room).toLowerCase()===room.toLowerCase()))return toast("Room already saved. Edit it from Saved Rooms.");
     const inv1=val("xcInv1"),inv2=val("xcInv2"),rel=val("xcRel");
     if(new Set([inv1,inv2,rel].filter(Boolean)).size!==[inv1,inv2,rel].filter(Boolean).length)return toast("Assign different staff members.");
-    const students=[...seatMap.entries()].sort((a,b)=>a[0]-b[0]).map(([i,s])=>({...s,seat:i+1}));
+    const prevRoom=editingRoom?rooms(x["Exam ID"]).find(r=>r.id===editingRoom):null;
+    const prevByKey=new Map((prevRoom?.students||[]).map(ps=>[seatKey({...ps,session:ps.session||x["Academic Session"]}),ps]));
+    const students=[...seatMap.entries()].sort((a,b)=>a[0]-b[0]).map(([i,s])=>{
+      const oldSeat=prevByKey.get(seatKey({...s,session:s.session||x["Academic Session"]}))||{};
+      return {...oldSeat,...s,seat:i+1,answerBook:s.answerBook??oldSeat.answerBook??"",addlBook:s.addlBook??oldSeat.addlBook??"",absent:Boolean(s.absent??oldSeat.absent),mp:Boolean(s.mp??oldSeat.mp)};
+    });
     const submit=el("xcRoomForm").querySelector('[type="submit"]');submit.disabled=true;
     try{
       await work("room",x["Exam ID"],{scheduleId:p["Schedule ID"],studentType:mode==="Class Exam"?"":boardType,room,capacity:cap,questionSets:val("xcSets"),stream:val("xcSeatStream"),crossStreamApproved:el("xcCrossStream").checked,inv1,inv2,rel,students},editingRoom);
@@ -10589,7 +10742,966 @@ window.addEventListener("DOMContentLoaded",()=>{
     const list=records("expense").filter(r=>r.examId===x["Exam ID"]);
     printDoc("Exam Expenses",`<h3>EXAM EXPENSES</h3><p>${esc(x["Exam Name"])} · ${esc(x["Academic Session"])}</p><table><tr><th>Date</th><th>Head</th><th>Payee</th><th>Mode</th><th>Amount</th></tr>${list.map(r=>`<tr><td>${esc(r.date)}</td><td>${esc(r.head)}</td><td>${esc(r.payee)}</td><td>${esc(r.mode)}</td><td>${Number(r.amount).toFixed(2)}</td></tr>`).join("")}</table><p>${esc(el("xcExpenseTotal").textContent)}</p>`);
   };
-  function renderPaperSelection() {renderPapers();renderRoomControls();renderExpenses();}
+  // ============================================================================
+  // PROFORMA-III EXAM DAY ATTENDANCE, KHATA, ABSENTEE STATEMENT & DUAL MEMO FORM-6
+  // ============================================================================
+  let dayDraft = new Map(); // composite key (roomId + "|" + seatIdx) -> { answerBook, addlBook, absent, mp, studentType }
+  let dayContextKey = "";
+  let dayDocMode = "memo_normal"; // "absentee" | "memo_normal" | "memo_mp"
+  let dayZoom = 100;
+
+  function findCandidateForm(x, s) {
+    if (!x || !s) return null;
+    const adm = String(s.admission || s["Admission No"] || "").trim().toLowerCase();
+    if (!adm) return null;
+    return (DB.exam_forms || []).find(f => String(f["Exam ID"]) === String(x["Exam ID"]) && String(f["Admission No"] || "").trim().toLowerCase() === adm) || null;
+  }
+
+  function effectiveCandidateRoll(x, s) {
+    if (!s) return "";
+    const f = findCandidateForm(x, s);
+    const admit = String(f?.["Admit Card No"] || "").trim();
+    if (admit) return admit.toUpperCase();
+    return String(s.roll || f?.["Roll No"] || s.studentRoll || "").trim().toUpperCase();
+  }
+
+  function effectiveCandidateType(x, roomObj, s) {
+    const raw = String(s?.studentType || "").trim();
+    if (raw === "Regular" || raw === "Ex-Regular") return raw;
+    const f = findCandidateForm(x, s);
+    if (f && String(f["Student Type"] || "").toLowerCase().includes("ex")) return "Ex-Regular";
+    if (f && f["Student Type"]) return "Regular";
+    if (String(roomObj?.studentType || "").toLowerCase().includes("ex")) return "Ex-Regular";
+    return "Regular";
+  }
+
+  function parseRollSortKey(raw) {
+    const clean = String(raw || "").trim().toUpperCase();
+    const m = clean.match(/^(.*?)(\d+)([A-Z]*)$/);
+    if (m) return { pfx: m[1].replace(/[\s\-_/]+/g, ""), num: Number(m[2]) || 0, sfx: m[3] || "", raw: clean };
+    return { pfx: clean, num: 0, sfx: "", raw: clean };
+  }
+
+  function compareRollKeys(a, b) {
+    const ka = parseRollSortKey(a), kb = parseRollSortKey(b);
+    if (ka.pfx !== kb.pfx) return ka.pfx.localeCompare(kb.pfx);
+    if (ka.num !== kb.num) return ka.num - kb.num;
+    return ka.sfx.localeCompare(kb.sfx);
+  }
+
+  function detectSchoolDistrict() {
+    const sc = DB.school || {};
+    if (sc["District"]) return String(sc["District"]).trim();
+    const addr = String(sc["Address"] || "");
+    const m = addr.match(/DIST(?:RICT)?[ .:-]+([^,\n]+)/i);
+    return m ? m[1].trim() : "";
+  }
+
+  function formatDdMmYyyy(v) {
+    const t = String(v || "").trim();
+    const m = t.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[3]}-${m[2]}-${m[1]}` : t;
+  }
+
+  function numberToWordsEn(n) {
+    const num = Math.max(0, Math.floor(Number(n) || 0));
+    const small = ["Zero","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
+    const tens = ["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+    if (num < 20) return small[num];
+    if (num < 100) return tens[Math.floor(num / 10)] + (num % 10 === 0 ? "" : " " + numberToWordsEn(num % 10));
+    if (num < 1000) return small[Math.floor(num / 100)] + " Hundred" + (num % 100 === 0 ? "" : " " + numberToWordsEn(num % 100));
+    return numberToWordsEn(Math.floor(num / 1000)) + " Thousand" + (num % 1000 === 0 ? "" : " " + numberToWordsEn(num % 1000));
+  }
+
+  function buildPaperSeatedList(x, paperId) {
+    if (!x || !paperId) return [];
+    const savedRooms = rooms(x["Exam ID"])
+      .filter(r => String(r.scheduleId) === String(paperId))
+      .slice()
+      .sort((a, b) => compareRollKeys(a.room, b.room));
+    const out = [];
+    let serial = 1;
+    savedRooms.forEach(r => {
+      const seats = (r.students || []).slice().sort((a, b) => (Number(a.seat) || 0) - (Number(b.seat) || 0));
+      seats.forEach((s, idx) => {
+        const dKey = r.id + "|" + idx;
+        const draft = dayDraft.get(dKey) || {};
+        const roll = effectiveCandidateRoll(x, s);
+        const type = draft.studentType || effectiveCandidateType(x, r, s);
+        const answerBook = draft.answerBook !== undefined ? draft.answerBook : String(s.answerBook || "");
+        const addlBook = draft.addlBook !== undefined ? draft.addlBook : String(s.addlBook || "");
+        const absent = draft.absent !== undefined ? Boolean(draft.absent) : Boolean(s.absent);
+        const mp = !absent && (draft.mp !== undefined ? Boolean(draft.mp) : Boolean(s.mp));
+        out.push({
+          serial: serial++,
+          dKey,
+          roomId: r.id,
+          seatIdx: idx,
+          room: String(r.room || ""),
+          seatNo: Number(s.seat) || (idx + 1),
+          admission: String(s.admission || ""),
+          session: String(s.session || x["Academic Session"] || ""),
+          roll,
+          name: String(s.name || ""),
+          stream: String(s.stream || r.stream || ""),
+          studentType: type,
+          answerBook: String(answerBook || "").trim(),
+          addlBook: String(addlBook || "").trim(),
+          absent,
+          mp
+        });
+      });
+    });
+    return out;
+  }
+
+  function computeMemoKhataRanges(selectedList) {
+    const withBooks = (selectedList || []).map(c => String(c.answerBook || "").trim()).filter(Boolean);
+    if (!withBooks.length) return [];
+    const parsed = withBooks.map(raw => {
+      const m = raw.match(/^(.*?)(\d+)$/);
+      return m ? { raw, pfx: m[1].toUpperCase(), pfxRaw: m[1], num: Number(m[2]), width: m[2].length, numeric: true } : { raw, numeric: false };
+    });
+    // Sort numeric books with same prefix ascending while keeping prefix groups in appearance order
+    const ranges = [];
+    for (const item of parsed) {
+      const last = ranges[ranges.length - 1];
+      if (item.numeric && last && last._numeric && last._pfx === item.pfx && item.num === last._lastNum + 1) {
+        last.khataTo = item.raw;
+        last._lastNum = item.num;
+      } else {
+        ranges.push({
+          khataFrom: item.raw,
+          khataTo: item.raw,
+          _numeric: item.numeric,
+          _pfx: item.pfx || "",
+          _lastNum: item.num || 0
+        });
+      }
+    }
+    return ranges.map(({ khataFrom, khataTo }) => ({ khataFrom, khataTo }));
+  }
+
+  function loadExamDayContextIfChanged(force = false) {
+    const x = exam(), paperId = val("xcDayPaper");
+    const nextKey = (x?.["Exam ID"] || "") + "|" + paperId;
+    if (!force && nextKey === dayContextKey) return;
+    dayContextKey = nextKey;
+    dayDraft.clear();
+    if (!x) return;
+    const m = meta(x["Exam ID"]);
+    const pObj = schedules(x["Exam ID"]).find(s => String(s["Schedule ID"]) === String(paperId)) || {};
+    const paperMeta = (m.examDayPapers && m.examDayPapers[paperId]) || {};
+    el("xcDayCentreCode").value = m.chseCode || x["Center/Board Code"] || m.boardCollege || "";
+    el("xcDayDistrict").value = m.district || detectSchoolDistrict();
+    el("xcDayDest").value = paperMeta.destination || m.hubCentreName || "HUB / VALUATION ZONE";
+    el("xcDayMpDest").value = paperMeta.mpDestination || m.controllerName || "CONTROLLER OF EXAMINATIONS, CHSE, ODISHA";
+    el("xcDayDespatch").value = paperMeta.despatchDate || pObj["Exam Date"] || todayIso();
+    el("xcDayCentreChange").value = paperMeta.centreChangeRolls || "";
+    if (paperMeta.attachAbsentee !== undefined) el("xcAttachAbsenteeInMemo").checked = Boolean(paperMeta.attachAbsentee);
+  }
+
+  function autoCalcKhataBookTo() {
+    const fSl = Number(el("xcKhataFromSl").value) || 0;
+    const tSl = Number(el("xcKhataToSl").value) || 0;
+    const rawFrom = val("xcKhataBookFrom");
+    if (fSl < 1 || tSl < fSl || !rawFrom) {
+      el("xcKhataBookTo").value = "";
+      return;
+    }
+    const m = rawFrom.match(/^(.*?)(\d+)$/);
+    if (!m) {
+      el("xcKhataBookTo").value = "";
+      return;
+    }
+    const count = tSl - fSl + 1;
+    const endNum = Number(m[2]) + count - 1;
+    el("xcKhataBookTo").value = m[1] + String(endNum).padStart(m[2].length, "0");
+  }
+
+  function renderExamDayKpisAndTable(allRows) {
+    const regTotal = allRows.filter(c => c.studentType === "Regular").length;
+    const exTotal = allRows.length - regTotal;
+    const presentList = allRows.filter(c => !c.absent && !c.mp);
+    const absentList = allRows.filter(c => c.absent);
+    const mpList = allRows.filter(c => c.mp && !c.absent);
+    const khataDone = allRows.filter(c => Boolean(c.answerBook)).length;
+
+    el("xcDayKpis").innerHTML = `
+      <div class="xc-day-kpi k-total"><small>Total Seated</small><strong>${allRows.length}</strong><em>Regular: ${regTotal} · Ex-Regular: ${exTotal}</em></div>
+      <div class="xc-day-kpi k-pres"><small>Present (In Packet)</small><strong>${presentList.length}</strong><em>Sent in Normal Packet Memo</em></div>
+      <div class="xc-day-kpi k-abs"><small>Absent (Proforma-III)</small><strong>${absentList.length}</strong><em>Auto-listed in Absentee &amp; Sec-C</em></div>
+      <div class="xc-day-kpi k-mp"><small>Malpractice (MP)</small><strong>${mpList.length}</strong><em>Separate MP Memo to Controller</em></div>
+      <div class="xc-day-kpi k-khata"><small>Khata Allotted</small><strong>${khataDone} / ${allRows.length}</strong><em>Main Answer Book Sl. Nos</em></div>
+    `;
+
+    const roomFilter = val("xcDayRoom");
+    const statusFilter = val("xcDayStatusFilter");
+    const q = val("xcDaySearch").toLowerCase();
+
+    const visible = allRows.filter(c => {
+      if (roomFilter && roomFilter !== "all" && c.roomId !== roomFilter) return false;
+      if (statusFilter === "present" && (c.absent || c.mp)) return false;
+      if (statusFilter === "absent" && !c.absent) return false;
+      if (statusFilter === "mp" && !c.mp) return false;
+      if (q && ![c.roll, c.name, c.room, c.answerBook, c.admission].some(v => String(v || "").toLowerCase().includes(q))) return false;
+      return true;
+    });
+
+    el("xcDayRows").innerHTML = visible.map(c => `
+      <tr data-dkey="${esc(c.dKey)}" class="${c.absent ? "is-absent" : (c.mp ? "is-mp" : "")}">
+        <td><b>${String(c.serial).padStart(2, "0")}</b></td>
+        <td>Room <b>${esc(c.room)}</b><br><small style="color:#64748b">Seat ${String(c.seatNo).padStart(2, "0")}</small></td>
+        <td><b style="color:#0f172a;font-size:13px">${esc(c.roll || "—")}</b></td>
+        <td><b>${esc(c.name)}</b><br><small style="color:#64748b">${esc(c.stream || "")} · ${esc(c.session)}</small></td>
+        <td>
+          <select data-day-field="studentType">
+            <option value="Regular" ${c.studentType === "Regular" ? "selected" : ""}>Regular</option>
+            <option value="Ex-Regular" ${c.studentType === "Ex-Regular" ? "selected" : ""}>Ex-Regular</option>
+          </select>
+        </td>
+        <td><input type="text" data-day-field="answerBook" value="${esc(c.answerBook)}" placeholder="Khata Sl. No."></td>
+        <td><input type="text" data-day-field="addlBook" value="${esc(c.addlBook)}" placeholder="Optional" style="min-width:68px"></td>
+        <td>
+          <label class="xc-chk-pill abs-pill">
+            <input type="checkbox" data-day-field="absent" ${c.absent ? "checked" : ""}> Absent
+          </label>
+        </td>
+        <td>
+          <label class="xc-chk-pill mp-pill">
+            <input type="checkbox" data-day-field="mp" ${c.mp ? "checked" : ""}> MP Case
+          </label>
+        </td>
+      </tr>
+    `).join("") || '<tr><td colspan="9" style="text-align:center;padding:18px;color:#64748b">No seated candidates found for this paper/filter. First allot seats in <b>Room Planning &amp; Seating</b>.</td></tr>';
+  }
+
+  function renderExamDayPanel(forceReload = false) {
+    if (!el("xcExamdayPanel")) return;
+    const x = exam();
+    const list = x ? schedules(x["Exam ID"]) : [];
+    if (el("xcDayPaper") && !el("xcDayPaper").options.length) {
+      el("xcDayPaper").innerHTML = '<option value="general">General room planning</option>' + options(list, "Schedule ID", s => `${s["Exam Date"]} · ${s.Stream || "All"} · ${s["Subject Name"]} · ${s["Shift/Time"] || ""}`, "");
+      if (list.length) el("xcDayPaper").value = list[0]["Schedule ID"];
+    }
+    loadExamDayContextIfChanged(forceReload);
+
+    const paperId = val("xcDayPaper");
+    const paperRooms = x ? rooms(x["Exam ID"]).filter(r => String(r.scheduleId) === String(paperId)).slice().sort((a, b) => compareRollKeys(a.room, b.room)) : [];
+    const oldRoom = val("xcDayRoom");
+    const allRows = buildPaperSeatedList(x, paperId);
+
+    el("xcDayRoom").innerHTML = `<option value="all">All Saved Rooms (${allRows.length} seated)</option>` +
+      paperRooms.map(r => `<option value="${esc(r.id)}">Room ${esc(r.room)} · ${(r.students || []).length} candidates</option>`).join("");
+    el("xcDayRoom").value = paperRooms.some(r => r.id === oldRoom) ? oldRoom : "all";
+
+    // Populate Khata Room range preset selector
+    const oldPreset = val("xcKhataRoomPick");
+    const roomRanges = [];
+    paperRooms.forEach(r => {
+      const rRows = allRows.filter(c => c.roomId === r.id);
+      if (rRows.length) {
+        roomRanges.push({
+          val: r.id,
+          min: rRows[0].serial,
+          max: rRows[rRows.length - 1].serial,
+          label: `Room ${r.room} · ${rRows.length} Candidates (Sl. ${String(rRows[0].serial).padStart(3, "0")} to ${String(rRows[rRows.length - 1].serial).padStart(3, "0")})`
+        });
+      }
+    });
+    el("xcKhataRoomPick").innerHTML =
+      (allRows.length ? `<option value="ALL" data-min="1" data-max="${allRows.length}">All Rooms Sequential (Sl. 001 to ${String(allRows.length).padStart(3, "0")})</option>` : "") +
+      roomRanges.map(rk => `<option value="${esc(rk.val)}" data-min="${rk.min}" data-max="${rk.max}">${esc(rk.label)}</option>`).join("") +
+      '<option value="CUSTOM">Custom Candidate Serial Range</option>';
+    if (oldPreset && [...el("xcKhataRoomPick").options].some(o => o.value === oldPreset)) {
+      el("xcKhataRoomPick").value = oldPreset;
+    }
+    const selOpt = el("xcKhataRoomPick").selectedOptions[0];
+    if (selOpt && selOpt.dataset.min) {
+      el("xcKhataFromSl").value = selOpt.dataset.min;
+      el("xcKhataToSl").value = selOpt.dataset.max;
+    } else if (!allRows.length) {
+      el("xcKhataFromSl").value = 1;
+      el("xcKhataToSl").value = 1;
+    }
+    autoCalcKhataBookTo();
+    renderExamDayKpisAndTable(allRows);
+    renderExamDayDocPreview(allRows);
+  }
+
+  function ensureDraftEntry(dKey, allRows) {
+    if (!dayDraft.has(dKey)) {
+      const base = allRows.find(r => r.dKey === dKey);
+      dayDraft.set(dKey, {
+        answerBook: base?.answerBook || "",
+        addlBook: base?.addlBook || "",
+        absent: Boolean(base?.absent),
+        mp: Boolean(base?.mp),
+        studentType: base?.studentType || "Regular"
+      });
+    }
+    return dayDraft.get(dKey);
+  }
+
+  function chseCrestSvgHtml(logoData) {
+    if (logoData && String(logoData).startsWith("data:image/")) {
+      return `<img src="${esc(logoData)}" alt="Emblem" style="width:56px;height:56px;object-fit:contain">`;
+    }
+    return `<svg width="54" height="54" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <circle cx="32" cy="32" r="30" fill="#fff" stroke="#111" stroke-width="2"/>
+      <circle cx="32" cy="32" r="25" fill="none" stroke="#111" stroke-width="1"/>
+      <path d="M20 42 L32 18 L44 42 Z" fill="none" stroke="#111" stroke-width="1.8"/>
+      <circle cx="32" cy="33" r="5" fill="#111"/>
+      <text x="32" y="53" text-anchor="middle" font-size="7.5" font-family="Times New Roman,serif" font-weight="bold" fill="#111">CHSE ODISHA</text>
+    </svg>`;
+  }
+
+  function buildAbsenteePagesHtml(x, pObj, allRows, centreCode, district) {
+    const school = DB.school || {};
+    const schoolName = String(school["School Name"] || "SCHOOL / HIGHER SECONDARY SCHOOL").toUpperCase();
+    const logoHtml = chseCrestSvgHtml(school["School Logo Data"]);
+    const examName = String(x?.["Exam Name"] || "ANNUAL HIGHER SECONDARY EXAMINATION");
+    const examDate = formatDdMmYyyy(pObj?.["Exam Date"] || "");
+    const sittingRaw = String(pObj?.["Shift/Time"] || "");
+    const sittingLabel = (sittingRaw.split("·")[0] || sittingRaw || "1st Sitting").trim();
+    const timingLabel = (sittingRaw.split("·")[1] || sittingRaw || "10:00 AM - 01:00 PM").trim();
+    const streamLabel = String(pObj?.Stream || x?.Stream || "All").toUpperCase();
+    const subjectLabel = [pObj?.["Subject Name"] || "General", pObj?.["Subject Code"] || ""].filter(Boolean).join(" ");
+
+    const absentees = allRows.filter(c => c.absent);
+    const chunks = [];
+    for (let i = 0; i < absentees.length; i += 26) chunks.push(absentees.slice(i, i + 26));
+    if (!chunks.length) chunks.push([]);
+
+    return chunks.map((chunk, idx) => `
+      <article class="sheet abs-sheet">
+        <div class="abs-top">
+          <div class="abs-logo">${logoHtml}</div>
+          <div class="abs-headings">
+            <div class="c-title">COUNCIL OF HIGHER SECONDARY EDUCATION, ODISHA</div>
+            <div class="c-addr">C-2, PRAJNAPITHA, SAMANTAPUR, BHUBANESWAR-751013</div>
+            <div class="c-doc">ABSENTEE STATEMENT</div>
+          </div>
+          <div class="abs-code-box">
+            <span>College / Centre Code</span>
+            <b>${esc(centreCode || "—")}</b>
+          </div>
+        </div>
+        <div class="abs-meta">
+          <div><b>Centre:</b> ${esc(schoolName)} &nbsp;&nbsp;&nbsp;&nbsp; <b>District:</b> ${esc((district || "—").toUpperCase())}</div>
+          <div><b>Examination:</b> ${esc(examName)} &nbsp;&nbsp;&nbsp;&nbsp; <b>Date:</b> ${esc(examDate || "—")} &nbsp;&nbsp;&nbsp;&nbsp; <b>Sitting:</b> ${esc(sittingLabel)}</div>
+          <div><b>Stream:</b> ${esc(streamLabel)} &nbsp;&nbsp;&nbsp;&nbsp; <b>Subject &amp; Paper:</b> ${esc(subjectLabel)} &nbsp;&nbsp;&nbsp;&nbsp; <b>Time:</b> ${esc(timingLabel)}</div>
+        </div>
+        <table class="abs-tbl">
+          <colgroup>
+            <col style="width:8%">
+            <col style="width:12%">
+            <col style="width:23%">
+            <col style="width:35%">
+            <col style="width:22%">
+          </colgroup>
+          <thead>
+            <tr>
+              <th>Sl.</th>
+              <th>Room</th>
+              <th>Roll No.</th>
+              <th>Name of the Candidate</th>
+              <th>Khata Sl. No.</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${chunk.length ? chunk.map((c, rIdx) => `
+              <tr>
+                <td>${idx * 26 + rIdx + 1}</td>
+                <td>${esc(c.room)}</td>
+                <td><b>${esc(c.roll)}</b></td>
+                <td style="text-align:left;padding-left:7px">${esc(c.name)}</td>
+                <td>${esc(c.answerBook || "—")}</td>
+              </tr>
+            `).join("") : `
+              <tr>
+                <td></td>
+                <td></td>
+                <td><b>NIL</b></td>
+                <td></td>
+                <td></td>
+              </tr>
+            `}
+          </tbody>
+        </table>
+        <div class="abs-summary-line">
+          <span>Total Seated: <b>${allRows.length}</b> &nbsp;|&nbsp; Present: <b>${allRows.filter(c => !c.absent).length}</b> &nbsp;|&nbsp; Total Absent: <b>${absentees.length}</b></span>
+        </div>
+        <div class="abs-sign-row">
+          <div>Signature of Invigilator / Verifier</div>
+          <div style="text-align:right">Full Signature of Centre Superintendent<br>with Official Seal</div>
+        </div>
+        <div class="doc-footer">Absentee Statement • Page ${idx + 1}</div>
+      </article>
+    `).join("");
+  }
+
+  function buildChseForm6MemoHtml(x, pObj, allRows, isMp, opts) {
+    const school = DB.school || {};
+    const supName = String(school["School Name"] || "HIGHER SECONDARY SCHOOL").toUpperCase();
+    const logoHtml = chseCrestSvgHtml(school["School Logo Data"]);
+    const examName = String(x?.["Exam Name"] || "ANNUAL HIGHER SECONDARY EXAMINATION");
+    const examDate = formatDdMmYyyy(pObj?.["Exam Date"] || "");
+    const sittingRaw = String(pObj?.["Shift/Time"] || "");
+    const sittingLabel = (sittingRaw.split("·")[0] || sittingRaw || "1st Sitting").trim();
+    const streamLabel = String(pObj?.Stream || x?.Stream || "ARTS").toUpperCase();
+    const subjectName = String(pObj?.["Subject Name"] || "");
+    const subjectCode = String(pObj?.["Subject Code"] || "");
+    const despatchDate = formatDdMmYyyy(opts.despatchDate || todayIso());
+    const destStr = String(isMp ? (opts.mpDestination || "CONTROLLER OF EXAMINATIONS, CHSE, ODISHA") : (opts.destination || "HUB / VALUATION ZONE")).trim();
+    const centreCode = String(opts.centreCode || "").trim();
+    const centreChangeList = String(opts.centreChange || "").split(/[,;\n]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
+
+    // Exact ChseStore.MemoCandidates selection rule:
+    // MP Memo -> c.mp && !c.absent
+    // Normal Packet Memo -> !c.absent && !c.mp
+    const selected = allRows
+      .filter(c => isMp ? (c.mp && !c.absent) : (!c.absent && !c.mp))
+      .slice()
+      .sort((a, b) => a.serial - b.serial);
+
+    const regulars = selected.filter(c => c.studentType !== "Ex-Regular");
+    const exRegulars = selected.filter(c => c.studentType === "Ex-Regular");
+    const khataRanges = computeMemoKhataRanges(selected);
+    const paddedRanges = khataRanges.slice();
+    while (paddedRanges.length < 4) paddedRanges.push({ khataFrom: "", khataTo: "" });
+
+    function render6ColRollGrid(list, heading) {
+      if (!list.length) return "";
+      const cells = [];
+      let rowFirstPrefix = "";
+      for (let i = 0; i < list.length; i++) {
+        const full = String(list[i].roll || "").trim().toUpperCase();
+        const pfx = full.length > 3 ? full.slice(0, -3) : "";
+        if (i % 6 === 0) rowFirstPrefix = pfx;
+        const display = (i % 6 !== 0 && full.length > 3 && pfx === rowFirstPrefix) ? full.slice(-3) : full;
+        cells.push(`<div class="f6-roll-cell">${esc(display)}</div>`);
+      }
+      return (heading ? `<div class="f6-subhead">${esc(heading)}</div>` : "") +
+        `<div class="f6-roll-grid">${cells.join("")}</div>`;
+    }
+
+    const absentRolls = allRows.filter(c => c.absent).map(c => c.roll).filter(Boolean);
+    const mpRolls = allRows.filter(c => c.mp && !c.absent).map(c => c.roll).filter(Boolean);
+
+    const secBText = centreChangeList.length ? centreChangeList.join(", ") : "NIL";
+    const secCText = isMp ? "NIL" : (absentRolls.length ? absentRolls.join(", ") : "NIL");
+    const secDText = isMp
+      ? (selected.length ? selected.map(c => c.roll).join(", ") : "NIL")
+      : (mpRolls.length ? mpRolls.join(", ") : "....................................................");
+
+    const countFig = String(selected.length).padStart(3, "0");
+    const countWords = numberToWordsEn(selected.length).toUpperCase() + " ONLY";
+
+    return `
+      <article class="sheet f6-sheet">
+        <div class="f6-top">
+          <div class="f6-logo">${logoHtml}</div>
+          <div class="f6-center-titles">
+            <div class="f6-council">COUNCIL OF HIGHER SECONDARY EDUCATION, ODISHA</div>
+            <div class="f6-addr">C-2, PRAJNAPITHA, SAMANTAPUR, BHUBANESWAR - 751013</div>
+            <div class="f6-memo-title">MEMO FORM</div>
+            <div class="f6-subtitle">${isMp ? "STATEMENT OF MALPRACTICE ANSWER SCRIPT(S)" : "STATEMENT OF DETAILS OF THE CONTENTS OF<br>THE PACKET OF ANSWER BOOKS"}</div>
+          </div>
+          <div class="f6-code">
+            <div>College Code No ...................</div>
+            ${centreCode ? `<div class="f6-code-val">${esc(centreCode)}</div>` : ""}
+          </div>
+        </div>
+
+        <div class="f6-conf-row">
+          <div>
+            <i>Exam. Confidential</i><br>
+            <b>CHSE Form No. 6</b>
+          </div>
+          <div style="text-align:right;font-size:8.5pt">
+            ${isMp ? '<span class="f6-mp-tag">MALPRACTICE PACKET MEMO</span>' : '<span class="f6-pkt-tag">VALUATION ZONE PACKET MEMO</span>'}
+          </div>
+        </div>
+
+        <div class="f6-from-to">
+          <div>
+            <div class="f6-ft-lbl">From</div>
+            <div class="f6-ft-line">The Superintendent: <span>${esc(supName)}</span></div>
+          </div>
+          <div>
+            <div class="f6-ft-lbl">To</div>
+            <div class="f6-ft-line">Dr./Mr./Mrs. <span>${esc(destStr)}</span></div>
+          </div>
+        </div>
+
+        <div class="f6-meta-box">
+          <div class="f6-meta-line">
+            <span>Examination: <u class="f6-fill">${esc(examName)}</u></span>
+            <span>Subject &amp; Paper: <u class="f6-fill">${esc(subjectName)} (${esc(streamLabel)}) ${esc(subjectCode)} R/E</u></span>
+          </div>
+          <div class="f6-meta-line">
+            <span>Date of Examination: <u class="f6-fill">${esc(examDate || "—")}</u></span>
+            <span>Sitting: <u class="f6-fill">${esc(sittingLabel)}</u></span>
+          </div>
+          <div class="f6-meta-line">
+            <span>Date of Despatch of Answer Books: <u class="f6-fill">${esc(despatchDate)}</u></span>
+          </div>
+          <div class="f6-meta-line f6-pkt-count">
+            <span>Number of Answer Books in Packet (in figures &amp; words): <u class="f6-fill">${esc(countFig)} (${esc(countWords)})</u></span>
+          </div>
+        </div>
+
+        <table class="f6-main-tbl">
+          <colgroup>
+            <col style="width:28px">
+            <col>
+            <col style="width:88px">
+            <col style="width:88px">
+          </colgroup>
+          <tbody>
+            <tr>
+              <td class="f6-col-lbl">A</td>
+              <td class="f6-rolls-td">
+                <div class="f6-rolls-note">
+                  ${isMp
+                    ? "The Packet contains the Malpractice Answer Script(s) of the following Roll No(s).<br>[To be sealed separately &amp; sent to the Controller of Examinations by Name]"
+                    : "The Packet contains the Answer Books of the following Roll Nos.<br>[The packet not to contain scripts of malpractice case]"}
+                </div>
+                ${regulars.length ? render6ColRollGrid(regulars, "") + `<div class="f6-tot-line">TOTAL REGULAR: ${regulars.length}</div>` : ""}
+                ${exRegulars.length ? render6ColRollGrid(exRegulars, "EX-REGULAR") + `<div class="f6-tot-line">TOTAL EX-REGULAR: ${exRegulars.length}</div>` : ""}
+                ${!selected.length ? `<div style="text-align:center;padding:18px 0;font-size:10pt">NIL</div>` : ""}
+              </td>
+              <td colspan="2" class="f6-scripts-td">
+                <div class="f6-scripts-hdr">SERIAL NO. OF MAIN<br>ANSWER SCRIPT(S)</div>
+                <table class="f6-range-tbl">
+                  <thead><tr><th>FROM</th><th>TO</th></tr></thead>
+                  <tbody>
+                    ${paddedRanges.map(r => `<tr><td>${esc(r.khataFrom)}</td><td>${esc(r.khataTo)}</td></tr>`).join("")}
+                  </tbody>
+                </table>
+              </td>
+            </tr>
+            <tr class="f6-zone-tot-row">
+              <td style="border:none"></td>
+              <td style="text-align:center">${isMp ? "Total MP scripts sent to Controller" : "Total scripts sent to zone"}</td>
+              <td style="text-align:center;font-size:10.5pt">${esc(countFig)}</td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+
+        <table class="f6-bcd-tbl">
+          <colgroup><col style="width:28px"><col></colgroup>
+          <tbody>
+            <tr>
+              <td class="f6-col-lbl">B.</td>
+              <td>Roll Nos of Centre Change Candidates: <span>${esc(secBText)}</span></td>
+            </tr>
+            <tr>
+              <td class="f6-col-lbl">C.</td>
+              <td>Absentee Roll Nos: <span>${esc(secCText)}</span>${!isMp && absentRolls.length ? ` &nbsp; (Total Absent: ${String(absentRolls.length).padStart(2, "0")})` : ""}</td>
+            </tr>
+            <tr>
+              <td class="f6-col-lbl">D.</td>
+              <td>
+                Malpractice cases detected : Roll Nos. <span>${esc(secDText)}</span><br>
+                <small>[Scripts to be sent to the Controller by Name]</small>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+
+        <div class="f6-sign-row">
+          <div></div>
+          <div class="f6-sup-sign">Full Signature of Superintendent<br>(SEAL)</div>
+        </div>
+
+        <div class="f6-notes">
+          <div>Note: 1. &nbsp;4(Four) copies of this statement should be prepared &amp; 2 copies be enclosed with the packet of Answer Books sent to valuation Zone. One copy be sent to the Council.</div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;2. &nbsp;The Zonal Supervisor should immediately, on receipt of the packet, verify contents. If any Answer Book is missing, that should immediately inform the Centre Superintendent and the Controller about it. Any extra Answer Book found in the packet should be sent to the Controller.</div>
+          <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;3. &nbsp;If any Answer papers are to be coded, one copy of the Memo should be handed over to the Coding Deputy Supervisor.</div>
+        </div>
+        <div class="f6-printer-mark">Printed at Konark International, Bhubaneswar</div>
+        <div class="doc-footer">CHSE Form No-6 • ${isMp ? "Malpractice Memo" : "Packet Memo"}</div>
+      </article>
+    `;
+  }
+
+  function applyDayZoom() {
+    const doc = el("xcDayPrintFrame")?.contentDocument;
+    if (doc && doc.body) doc.body.style.zoom = dayZoom + "%";
+    if (el("xcDayZoomValue")) el("xcDayZoomValue").textContent = dayZoom + "%";
+  }
+
+  function renderExamDayDocPreview(precomputedRows) {
+    const frame = el("xcDayPrintFrame");
+    if (!frame) return;
+    const x = exam();
+    const paperId = val("xcDayPaper");
+    const pObj = x ? (schedules(x["Exam ID"]).find(s => String(s["Schedule ID"]) === String(paperId)) || {}) : {};
+    const allRows = precomputedRows || buildPaperSeatedList(x, paperId);
+
+    document.querySelectorAll("#xcExamdayPanel .btn-doc").forEach(b => b.classList.remove("active"));
+    if (dayDocMode === "absentee") el("xcBtnDocAbsentee")?.classList.add("active");
+    else if (dayDocMode === "memo_mp") el("xcBtnDocMpMemo")?.classList.add("active");
+    else el("xcBtnDocNormalMemo")?.classList.add("active");
+
+    const opts = {
+      centreCode: val("xcDayCentreCode"),
+      district: val("xcDayDistrict"),
+      destination: val("xcDayDest"),
+      mpDestination: val("xcDayMpDest"),
+      despatchDate: val("xcDayDespatch"),
+      centreChange: val("xcDayCentreChange"),
+      attachAbsentee: el("xcAttachAbsenteeInMemo")?.checked
+    };
+
+    const absCount = allRows.filter(c => c.absent).length;
+    const mpCount = allRows.filter(c => c.mp && !c.absent).length;
+    const presCount = allRows.filter(c => !c.absent && !c.mp).length;
+
+    if (el("xcDayDocHint")) {
+      if (dayDocMode === "absentee") {
+        el("xcDayDocHint").textContent = `Showing: Official Absentee Statement (${absCount ? absCount + " Absent" : "NIL"})`;
+      } else if (dayDocMode === "memo_mp") {
+        el("xcDayDocHint").textContent = `Showing: Memo 2 — Malpractice (MP) Memo Form-6 (${mpCount} MP Script${mpCount === 1 ? "" : "s"})`;
+      } else {
+        el("xcDayDocHint").textContent = `Showing: Memo 1 — Packet Memo Form-6 (${presCount} Present, ${absCount} Absent in Sec-C${opts.attachAbsentee ? " + Attached Absentee Statement" : ""})`;
+      }
+    }
+
+    let pagesHtml = "";
+    if (!x || !allRows.length) {
+      pagesHtml = '<p style="color:#fff;text-align:center;padding:36px;font:14px Arial,sans-serif">Is paper ke liye pehle <b>Room Planning &amp; Seating</b> me rooms save karein, phir Absentee Statement aur Memo Form-6 generate hoga.</p>';
+    } else if (dayDocMode === "absentee") {
+      pagesHtml = buildAbsenteePagesHtml(x, pObj, allRows, opts.centreCode, opts.district);
+    } else if (dayDocMode === "memo_mp") {
+      pagesHtml = buildChseForm6MemoHtml(x, pObj, allRows, true, opts);
+    } else {
+      pagesHtml = buildChseForm6MemoHtml(x, pObj, allRows, false, opts) +
+        (opts.attachAbsentee ? buildAbsenteePagesHtml(x, pObj, allRows, opts.centreCode, opts.district) : "");
+    }
+
+    const po = getXcPrintOpts();
+    const alignMargin = po.align === "top-left" ? "0 auto 0 0" : po.align === "top-right" ? "0 0 0 auto" : "0 auto";
+    const innerTransform = (po.scale < 1 ? `scale(${po.scale}) ` : "") + (po.flip ? "rotate(180deg)" : "");
+    const innerOrigin = po.flip ? "center center" : "center top";
+
+    frame.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><style>' +
+      `@page{size:A4 portrait;margin:${po.mTop}mm ${po.mSide}mm ${po.mSide}mm ${po.mSide}mm}` +
+      '*{box-sizing:border-box}body{margin:0;background:#141e2e;color:#000;font-family:"Times New Roman",Times,serif;font-weight:700}' +
+      '.sheet{width:198mm;min-height:282mm;margin:10px auto;background:#fff;padding:7mm 8mm 10mm;position:relative;box-shadow:0 3px 14px #0006;break-after:page}' +
+      '.sheet:last-child{break-after:auto}' +
+      '.doc-footer{position:absolute;bottom:3.5mm;left:8mm;right:8mm;text-align:center;font-size:8.5pt;font-weight:600;color:#222}' +
+      /* Absentee Statement styles */
+      '.abs-top{display:grid;grid-template-columns:62px 1fr 115px;align-items:start;gap:6px;margin-bottom:6px}' +
+      '.abs-headings{text-align:center;line-height:1.25}.abs-headings .c-title{font-size:13.5pt;font-weight:700}.abs-headings .c-addr{font-size:9.5pt;font-weight:600}.abs-headings .c-doc{font-size:13pt;font-weight:700;text-decoration:underline;margin-top:3px}' +
+      '.abs-code-box{border:1.2px solid #000;padding:5px;text-align:center;font-size:9.5pt;line-height:1.25}.abs-code-box span{display:block;font-size:8.5pt}.abs-code-box b{display:block;font-size:11pt;margin-top:2px}' +
+      '.abs-meta{font-size:10.5pt;line-height:1.55;margin:6px 0 8px;border-top:1px solid #000;border-bottom:1px solid #000;padding:5px 0}' +
+      '.abs-tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10pt}' +
+      '.abs-tbl th,.abs-tbl td{border:1px solid #000;padding:5px 4px;text-align:center;vertical-align:middle}' +
+      '.abs-tbl th{background:#f1f5f9;font-weight:700}' +
+      '.abs-summary-line{margin-top:8px;font-size:10pt}' +
+      '.abs-sign-row{display:flex;justify-content:space-between;align-items:flex-end;margin-top:26mm;font-size:10.5pt;font-weight:700}' +
+      /* CHSE Form No. 6 styles */
+      '.f6-top{display:grid;grid-template-columns:60px 1fr 140px;align-items:start;gap:4px}' +
+      '.f6-center-titles{text-align:center;line-height:1.2}.f6-council{font-size:12.5pt;font-weight:700}.f6-addr{font-size:9pt;font-weight:700}.f6-memo-title{font-size:12pt;font-weight:700;text-decoration:underline;margin-top:2px}.f6-subtitle{font-size:10pt;font-weight:700;margin-top:2px}' +
+      '.f6-code{text-align:right;font-size:9pt;padding-top:18px}.f6-code-val{font-size:11pt;font-weight:800;color:#0f172a;margin-top:2px}' +
+      '.f6-conf-row{display:flex;justify-content:space-between;align-items:flex-end;font-size:9pt;margin:3px 0 4px}' +
+      '.f6-mp-tag{border:1.2px solid #000;padding:2px 6px;font-weight:800;letter-spacing:.4px}' +
+      '.f6-pkt-tag{border:1px solid #000;padding:2px 6px;font-weight:700}' +
+      '.f6-from-to{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;font-size:9.2pt;margin-bottom:5px}' +
+      '.f6-ft-lbl{font-weight:700}.f6-ft-line{border-bottom:1px dotted #000;padding-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.f6-meta-box{border:1.2px solid #000;padding:5px 7px;font-size:9.4pt;line-height:1.5;margin-bottom:5px}' +
+      '.f6-meta-line{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}' +
+      '.f6-fill{text-decoration:none;border-bottom:1px dotted #000;padding:0 4px}' +
+      '.f6-pkt-count{font-size:9.8pt;font-weight:800;margin-top:1px}' +
+      '.f6-main-tbl,.f6-bcd-tbl{width:100%;border-collapse:collapse;table-layout:fixed}' +
+      '.f6-main-tbl td{border:1.2px solid #000;vertical-align:top;padding:4px}' +
+      '.f6-col-lbl{text-align:center;vertical-align:middle!important;font-size:10.5pt;font-weight:800}' +
+      '.f6-rolls-note{text-align:center;font-size:8.6pt;line-height:1.25;margin-bottom:4px;border-bottom:1px solid #000;padding-bottom:3px}' +
+      '.f6-subhead{text-align:center;font-size:9pt;font-weight:800;margin:5px 0 2px;text-decoration:underline}' +
+      '.f6-roll-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:2px 4px;margin:3px 0}' +
+      '.f6-roll-cell{text-align:center;font-size:9pt;font-weight:700;padding:1px 0}' +
+      '.f6-tot-line{font-size:9pt;font-weight:800;margin-top:4px}' +
+      '.f6-scripts-td{padding:0!important}' +
+      '.f6-scripts-hdr{text-align:center;font-size:8.2pt;font-weight:800;padding:3px 2px;border-bottom:1px solid #000;line-height:1.2}' +
+      '.f6-range-tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.8pt}' +
+      '.f6-range-tbl th,.f6-range-tbl td{border-bottom:1px solid #000;padding:3px 2px;text-align:center;height:21px}' +
+      '.f6-range-tbl th:first-child,.f6-range-tbl td:first-child{border-right:1px solid #000}' +
+      '.f6-range-tbl tr:last-child td{border-bottom:none}' +
+      '.f6-zone-tot-row td{padding:4px 6px;font-size:9.2pt;font-weight:800}' +
+      '.f6-bcd-tbl td{border:1.2px solid #000;border-top:none;padding:4px 6px;font-size:9.2pt;line-height:1.35}' +
+      '.f6-sign-row{display:flex;justify-content:space-between;margin:11mm 0 3mm;font-size:9.8pt}' +
+      '.f6-sup-sign{text-align:right;font-weight:800}' +
+      '.f6-notes{font-size:8.2pt;line-height:1.3;font-weight:700;margin-top:2px}' +
+      '.f6-printer-mark{font-size:7.6pt;margin-top:3px;font-weight:700}' +
+      `@media print{html,body{background:#fff!important;margin:0!important;padding:0!important;zoom:1!important}.sheet{margin:${alignMargin}!important;box-shadow:none!important;width:100%!important;min-height:0!important;padding:3mm 4mm 8mm!important;${innerTransform ? `transform:${innerTransform}!important;transform-origin:${innerOrigin}!important;` : ""}}}` +
+      '</style></head><body>' + pagesHtml + '</body></html>';
+  }
+
+  if (el("xcDayPrintFrame")) el("xcDayPrintFrame").addEventListener("load", applyDayZoom);
+  if (el("xcDayZoomOut")) el("xcDayZoomOut").onclick = () => { dayZoom = Math.max(25, dayZoom - 25); applyDayZoom(); };
+  if (el("xcDayZoomIn")) el("xcDayZoomIn").onclick = () => { dayZoom = Math.min(200, dayZoom + 25); applyDayZoom(); };
+  if (el("xcDayZoomReset")) el("xcDayZoomReset").onclick = () => { dayZoom = 100; applyDayZoom(); };
+
+  if (el("xcDayPaper")) el("xcDayPaper").onchange = () => renderExamDayPanel(false);
+  if (el("xcDayRoom")) el("xcDayRoom").onchange = () => {
+    const x = exam(), allRows = buildPaperSeatedList(x, val("xcDayPaper"));
+    renderExamDayKpisAndTable(allRows);
+  };
+  if (el("xcDayStatusFilter")) el("xcDayStatusFilter").onchange = () => {
+    const x = exam(), allRows = buildPaperSeatedList(x, val("xcDayPaper"));
+    renderExamDayKpisAndTable(allRows);
+  };
+  if (el("xcDaySearch")) el("xcDaySearch").oninput = () => {
+    const x = exam(), allRows = buildPaperSeatedList(x, val("xcDayPaper"));
+    renderExamDayKpisAndTable(allRows);
+  };
+
+  if (el("xcKhataRoomPick")) el("xcKhataRoomPick").onchange = () => {
+    const opt = el("xcKhataRoomPick").selectedOptions[0];
+    if (opt && opt.dataset.min) {
+      el("xcKhataFromSl").value = opt.dataset.min;
+      el("xcKhataToSl").value = opt.dataset.max;
+      autoCalcKhataBookTo();
+    }
+  };
+  ["xcKhataFromSl", "xcKhataToSl", "xcKhataBookFrom"].forEach(id => {
+    if (el(id)) el(id).addEventListener("input", autoCalcKhataBookTo);
+  });
+
+  if (el("xcApplyKhataRange")) el("xcApplyKhataRange").onclick = () => {
+    const x = exam(), paperId = val("xcDayPaper");
+    const allRows = buildPaperSeatedList(x, paperId);
+    if (!allRows.length) return toast("Pehle is paper ke liye Room Planning & Seating me students seat allot karein.");
+    const fSl = Number(el("xcKhataFromSl").value) || 0;
+    const tSl = Number(el("xcKhataToSl").value) || 0;
+    const rawFrom = val("xcKhataBookFrom");
+    if (fSl < 1 || tSl < fSl || tSl > allRows.length) {
+      return toast(`Candidate serial range 1 se ${allRows.length} ke beech honi chahiye.`);
+    }
+    const m = rawFrom.match(/^(.*?)(\d+)$/);
+    if (!m) return toast("Valid starting Answer Book (Khata) serial daalein (e.g. 540101 ya 001).");
+    const pfx = m[1], startNum = Number(m[2]), width = m[2].length;
+    const count = tSl - fSl + 1;
+    const newSerials = Array.from({ length: count }, (_, i) => pfx + String(startNum + i).padStart(width, "0"));
+
+    // Check duplicate Khata serials outside [fSl..tSl]
+    const usedOutside = new Set(
+      allRows.filter(c => (c.serial < fSl || c.serial > tSl) && c.answerBook)
+        .map(c => c.answerBook.toUpperCase())
+    );
+    const conflict = newSerials.find(s => usedOutside.has(s.toUpperCase()));
+    if (conflict) return toast(`Khata serial "${conflict}" pehle se kisi doosre student ko allotted hai. Alag range daalein.`);
+
+    for (let sl = fSl; sl <= tSl; sl++) {
+      const cand = allRows[sl - 1];
+      const entry = ensureDraftEntry(cand.dKey, allRows);
+      entry.answerBook = newSerials[sl - fSl];
+    }
+
+    // Auto-advance room preset to next room if a single room was selected
+    const pickEl = el("xcKhataRoomPick");
+    if (pickEl && pickEl.selectedIndex >= 1 && pickEl.selectedIndex < pickEl.options.length - 2) {
+      pickEl.selectedIndex += 1;
+      const nextOpt = pickEl.selectedOptions[0];
+      if (nextOpt && nextOpt.dataset.min) {
+        el("xcKhataFromSl").value = nextOpt.dataset.min;
+        el("xcKhataToSl").value = nextOpt.dataset.max;
+        el("xcKhataBookFrom").value = pfx + String(startNum + count).padStart(width, "0");
+      }
+    }
+    autoCalcKhataBookTo();
+    const updated = buildPaperSeatedList(x, paperId);
+    renderExamDayKpisAndTable(updated);
+    renderExamDayDocPreview(updated);
+    toast(`Khata Sl. ${newSerials[0]} se ${newSerials[newSerials.length - 1]} (${count} candidates) apply ho gaya. Save button dabayein.`);
+  };
+
+  if (el("xcClearKhataRange")) el("xcClearKhataRange").onclick = async () => {
+    const x = exam(), paperId = val("xcDayPaper");
+    const allRows = buildPaperSeatedList(x, paperId);
+    if (!allRows.length) return;
+    const fSl = Math.max(1, Number(el("xcKhataFromSl").value) || 1);
+    const tSl = Math.min(allRows.length, Number(el("xcKhataToSl").value) || allRows.length);
+    if (!(await showCenterConfirm(`Clear Main Khata serials for Candidate Sl. ${fSl} to ${tSl}?`, "Clear Khata Range"))) return;
+    for (let sl = fSl; sl <= tSl; sl++) {
+      const entry = ensureDraftEntry(allRows[sl - 1].dKey, allRows);
+      entry.answerBook = "";
+    }
+    const updated = buildPaperSeatedList(x, paperId);
+    renderExamDayKpisAndTable(updated);
+    renderExamDayDocPreview(updated);
+  };
+
+  if (el("xcDayRows")) {
+    el("xcDayRows").addEventListener("input", e => {
+      const tr = e.target.closest("tr[data-dkey]");
+      const field = e.target.dataset.dayField;
+      if (!tr || !field || (field !== "answerBook" && field !== "addlBook")) return;
+      const x = exam(), paperId = val("xcDayPaper");
+      const allRows = buildPaperSeatedList(x, paperId);
+      const entry = ensureDraftEntry(tr.dataset.dkey, allRows);
+      entry[field] = e.target.value.trim();
+      const updated = buildPaperSeatedList(x, paperId);
+      // Update KPI strip & preview without re-rendering table (preserves input cursor focus!)
+      const regTotal = updated.filter(c => c.studentType === "Regular").length;
+      const khataDone = updated.filter(c => Boolean(c.answerBook)).length;
+      const khataBox = el("xcDayKpis")?.querySelector(".k-khata strong");
+      if (khataBox) khataBox.textContent = `${khataDone} / ${updated.length}`;
+      renderExamDayDocPreview(updated);
+    });
+
+    el("xcDayRows").addEventListener("change", e => {
+      const tr = e.target.closest("tr[data-dkey]");
+      const field = e.target.dataset.dayField;
+      if (!tr || !field || (field === "answerBook" || field === "addlBook")) return;
+      const x = exam(), paperId = val("xcDayPaper");
+      const allRows = buildPaperSeatedList(x, paperId);
+      const entry = ensureDraftEntry(tr.dataset.dkey, allRows);
+      if (field === "absent") {
+        entry.absent = e.target.checked;
+        if (entry.absent) entry.mp = false; // Absent student cannot have an MP script
+      } else if (field === "mp") {
+        entry.mp = e.target.checked;
+        if (entry.mp) entry.absent = false; // MP candidate was present in exam hall
+      } else if (field === "studentType") {
+        entry.studentType = e.target.value;
+      }
+      const updated = buildPaperSeatedList(x, paperId);
+      renderExamDayKpisAndTable(updated);
+      renderExamDayDocPreview(updated);
+    });
+  }
+
+  if (el("xcMarkAllPresent")) el("xcMarkAllPresent").onclick = async () => {
+    const x = exam(), paperId = val("xcDayPaper");
+    const allRows = buildPaperSeatedList(x, paperId);
+    if (!allRows.length) return;
+    if (!(await showCenterConfirm("Sabhi seated students ko Present (Clear Absent & MP flags) reset karein?", "Reset Attendance to Present"))) return;
+    allRows.forEach(c => {
+      const entry = ensureDraftEntry(c.dKey, allRows);
+      entry.absent = false;
+      entry.mp = false;
+    });
+    const updated = buildPaperSeatedList(x, paperId);
+    renderExamDayKpisAndTable(updated);
+    renderExamDayDocPreview(updated);
+  };
+
+  ["xcDayCentreCode", "xcDayDistrict", "xcDayDest", "xcDayMpDest", "xcDayDespatch", "xcDayCentreChange", "xcAttachAbsenteeInMemo"].forEach(id => {
+    if (el(id)) el(id).addEventListener("input", () => renderExamDayDocPreview());
+    if (el(id)) el(id).addEventListener("change", () => renderExamDayDocPreview());
+  });
+
+  if (el("xcBtnDocAbsentee")) el("xcBtnDocAbsentee").onclick = () => { dayDocMode = "absentee"; renderExamDayDocPreview(); };
+  if (el("xcBtnDocNormalMemo")) el("xcBtnDocNormalMemo").onclick = () => { dayDocMode = "memo_normal"; renderExamDayDocPreview(); };
+  if (el("xcBtnDocMpMemo")) el("xcBtnDocMpMemo").onclick = () => { dayDocMode = "memo_mp"; renderExamDayDocPreview(); };
+  if (el("xcBtnPrintDayDoc")) el("xcBtnPrintDayDoc").onclick = () => {
+    const w = el("xcDayPrintFrame")?.contentWindow;
+    if (w) { w.focus(); w.print(); }
+  };
+
+  if (el("xcSaveExamDay")) el("xcSaveExamDay").onclick = async () => {
+    const x = exam(), paperId = val("xcDayPaper");
+    if (!x || !paperId) return toast("Select an examination and scheduled paper.");
+    const paperRooms = rooms(x["Exam ID"]).filter(r => String(r.scheduleId) === String(paperId));
+    if (!paperRooms.length) return toast("Is paper ke liye koi saved room nahi mila.");
+
+    const allRows = buildPaperSeatedList(x, paperId);
+    // Validate unique non-empty Khata serials
+    const seenBooks = new Map();
+    for (const c of allRows) {
+      if (!c.answerBook) continue;
+      const k = c.answerBook.toUpperCase();
+      if (seenBooks.has(k)) {
+        return toast(`Duplicate Khata Sl. No. "${c.answerBook}" Roll ${seenBooks.get(k)} aur Roll ${c.roll} dono me hai. Kripya unique serial rakhein.`);
+      }
+      seenBooks.set(k, c.roll);
+    }
+
+    const btn = el("xcSaveExamDay");
+    btn.disabled = true;
+    try {
+      // 1. Save updated seat records into each room record (compatible with live "room" work record type)
+      for (const r of paperRooms) {
+        const seats = (r.students || []).slice().sort((a, b) => (Number(a.seat) || 0) - (Number(b.seat) || 0));
+        let changed = false;
+        const nextStudents = seats.map((s, idx) => {
+          const dKey = r.id + "|" + idx;
+          const row = allRows.find(it => it.dKey === dKey);
+          if (!row) return s;
+          if (
+            String(s.answerBook || "") !== row.answerBook ||
+            String(s.addlBook || "") !== row.addlBook ||
+            Boolean(s.absent) !== row.absent ||
+            Boolean(s.mp) !== row.mp ||
+            String(s.studentType || "") !== row.studentType
+          ) changed = true;
+          return {
+            ...s,
+            seat: Number(s.seat) || (idx + 1),
+            studentType: row.studentType,
+            answerBook: row.answerBook,
+            addlBook: row.addlBook,
+            absent: row.absent,
+            mp: row.mp
+          };
+        });
+        if (changed) {
+          const { id, examId, ...cleanRoom } = r;
+          await work("room", x["Exam ID"], { ...cleanRoom, students: nextStudents }, r.id);
+        }
+      }
+
+      // 2. Save Memo & Centre metadata inside "setup" work record (100% compatible with live GAS backend)
+      const oldMeta = meta(x["Exam ID"]);
+      const { id: metaId, examId: _exId, ...cleanMeta } = oldMeta;
+      const examDayPapers = { ...(cleanMeta.examDayPapers || {}) };
+      examDayPapers[paperId] = {
+        destination: val("xcDayDest") || "HUB / VALUATION ZONE",
+        mpDestination: val("xcDayMpDest") || "CONTROLLER OF EXAMINATIONS, CHSE, ODISHA",
+        despatchDate: val("xcDayDespatch") || todayIso(),
+        centreChangeRolls: val("xcDayCentreChange"),
+        attachAbsentee: Boolean(el("xcAttachAbsenteeInMemo")?.checked),
+        updatedAt: new Date().toISOString()
+      };
+      const newCode = val("xcDayCentreCode") || cleanMeta.chseCode || "";
+      await work("setup", x["Exam ID"], {
+        ...cleanMeta,
+        max: cleanMeta.max || 100,
+        chseCode: newCode,
+        district: val("xcDayDistrict") || cleanMeta.district || "",
+        hubCentreName: val("xcDayDest") || cleanMeta.hubCentreName || "",
+        controllerName: val("xcDayMpDest") || cleanMeta.controllerName || "",
+        examDayPapers
+      }, metaId || "");
+      if (el("xcChseCode")) el("xcChseCode").value = newCode;
+
+      dayDraft.clear();
+      const keepPaper = paperId, keepRoom = val("xcDayRoom"), keepDoc = dayDocMode;
+      await loadAllData();
+      render();
+      el("xcDayPaper").value = keepPaper;
+      dayDocMode = keepDoc;
+      renderExamDayPanel(true);
+      el("xcDayRoom").value = keepRoom;
+      renderExamDayKpisAndTable(buildPaperSeatedList(exam(), keepPaper));
+
+      const absC = allRows.filter(c => c.absent).length;
+      const mpC = allRows.filter(c => c.mp && !c.absent).length;
+      const presC = allRows.filter(c => !c.absent && !c.mp).length;
+      toast(`Proforma-III saved! Present (Packet): ${presC} · Absent: ${absC} · MP: ${mpC}. Absentee Statement & Memo Form-6 ready to print.`);
+    } catch (err) {
+      message(err);
+    } finally {
+      btn.disabled = false;
+    }
+  };
+
+  function renderPaperSelection() {renderPapers();renderRoomControls();renderExpenses();if(!el("xcExamdayPanel").classList.contains("hidden"))renderExamDayPanel(true);}
   el("xcExam").onchange=()=>{editingRoom="";editingExpense="";editingPaper="";renderPaperSelection();};
   el("xcPaper").onchange=()=>{editingRoom="";el("xcCrossStream").checked=false;setupSeatStream();seatMap.clear();closeManual();renderCandidates();renderRoomTable();};
   document.querySelectorAll("[data-xmode]").forEach(b=>b.onclick=()=>setMode(b.dataset.xmode));
