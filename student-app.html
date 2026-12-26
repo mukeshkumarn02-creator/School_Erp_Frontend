@@ -1,0 +1,1186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0f2544">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Student App">
+<link rel="manifest" href="./student-manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<title>School ERP — Student &amp; Parent App</title>
+<style>
+:root{
+  --bg:#f1f5f9;--card:#ffffff;--text:#0f172a;--muted:#64748b;--line:#cbd5e1;
+  --pri:#1d4ed8;--pri-dark:#0f2544;--ok:#059669;--warn:#d97706;--bad:#dc2626;
+  --safe-top:env(safe-area-inset-top,0px);--safe-bot:env(safe-area-inset-bottom,0px);
+}
+body.dark{
+  --bg:#0b1120;--card:#151f32;--text:#f1f5f9;--muted:#94a3b8;--line:#293952;
+  --pri:#3b82f6;--pri-dark:#0f172a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);font-size:14px;overscroll-behavior-y:contain}
+.hidden{display:none!important}
+.shell{max-width:540px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:var(--bg);position:relative}
+input,select,textarea{
+  width:100%;padding:10px 12px;border-radius:10px;border:1.5px solid var(--line);
+  background:var(--card);color:var(--text);font-size:14px;font-family:inherit;outline:none;
+}
+input:focus,select:focus,textarea:focus{border-color:var(--pri)}
+label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin:8px 0 4px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.btn{
+  border:0;border-radius:10px;padding:10px 14px;font-size:13px;font-weight:800;
+  cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;font-family:inherit;
+}
+.btn:disabled{opacity:.55;cursor:not-allowed}
+.btn-primary{background:linear-gradient(135deg,#0f2544,#1d4ed8);color:#fff}
+.btn-ok{background:#059669;color:#fff}
+.btn-bad{background:#dc2626;color:#fff}
+.btn-warn{background:#d97706;color:#fff}
+.btn-out{background:var(--card);color:var(--text);border:1.5px solid var(--line)}
+.btn-sm{padding:6px 10px;font-size:12px;border-radius:8px}
+
+/* FLOATING TOP PUSH NOTIFICATION BANNER (Shows ON TOP of app!) */
+.push-banner{
+  position:fixed;top:calc(8px + var(--safe-top));left:50%;transform:translateX(-50%) translateY(-130%);
+  width:min(510px,94vw);z-index:99990;
+  background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;
+  border:1.5px solid #60a5fa;border-radius:14px;padding:11px 13px;
+  box-shadow:0 16px 40px rgba(2,6,23,.55);
+  display:flex;align-items:flex-start;gap:10px;
+  transition:transform .28s cubic-bezier(.2,.9,.3,1.15);
+  cursor:pointer;
+}
+.push-banner.show{transform:translateX(-50%) translateY(0)}
+.push-banner.urgent{background:linear-gradient(135deg,#7f1d1d,#dc2626);border-color:#fca5a5}
+.push-ico{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:18px;flex-shrink:0}
+.push-txt{flex:1;min-width:0}
+.push-txt b{display:block;font-size:13px;line-height:1.25}
+.push-txt small{display:block;font-size:11.5px;color:#e2e8f0;margin-top:2px;line-height:1.35;overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.push-close{background:rgba(255,255,255,.18);border:0;color:#fff;border-radius:8px;width:26px;height:26px;font-weight:900;cursor:pointer;flex-shrink:0}
+
+/* LOGIN */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:linear-gradient(160deg,#0f2544 0%,#1d4ed8 100%)}
+.login-card{width:100%;max-width:400px;background:var(--card);border-radius:20px;padding:24px 22px;box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.login-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.login-head img{width:54px;height:54px;border-radius:14px}
+.login-head h1{margin:0;font-size:18px;font-weight:900}
+.login-head small{color:var(--muted);font-weight:600;font-size:12px}
+.login-hint{margin-top:10px;padding:8px 10px;border-radius:10px;background:rgba(29,78,216,.08);border:1px solid rgba(29,78,216,.22);font-size:11.5px;color:var(--muted);line-height:1.45}
+body.dark .login-hint{background:rgba(59,130,246,.14);color:#cbd5e1}
+
+/* TOP HEADER */
+.app-hdr{
+  position:sticky;top:0;z-index:50;
+  background:linear-gradient(135deg,#0f2544,#1d4ed8);color:#fff;
+  padding:calc(10px + var(--safe-top)) 12px 10px;
+  display:flex;align-items:center;justify-content:space-between;gap:8px;
+  box-shadow:0 4px 14px rgba(2,6,23,.25);
+}
+.hdr-left{display:flex;align-items:center;gap:9px;min-width:0}
+.hdr-logo{width:36px;height:36px;border-radius:10px;background:#fff;padding:2px;object-fit:contain;flex-shrink:0}
+.hdr-title{min-width:0}
+.hdr-title b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-title small{display:block;font-size:10.5px;color:#bfdbfe;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-actions{display:flex;gap:5px;flex-shrink:0;align-items:center}
+.ico-btn{position:relative;background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:9px;padding:6px 8px;font-size:13px;font-weight:700;cursor:pointer}
+.hdr-badge{position:absolute;top:-5px;right:-5px;background:#ef4444;color:#fff;font-size:9.5px;font-weight:900;border-radius:99px;padding:1px 5px;min-width:16px;text-align:center}
+
+/* BODY */
+.app-body{flex:1;padding:12px 12px calc(80px + var(--safe-bot))}
+
+/* STUDENT HERO CARD */
+.hero-card{
+  background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 100%);
+  color:#fff;border-radius:16px;padding:14px;margin-bottom:12px;
+  display:flex;align-items:center;gap:12px;box-shadow:0 10px 24px rgba(15,23,42,.24);
+}
+.hero-photo{width:62px;height:74px;border-radius:10px;border:2px solid #fbbf24;background:rgba(255,255,255,.15);overflow:hidden;flex-shrink:0;display:grid;place-items:center;font-weight:900;font-size:22px;color:#fde68a}
+.hero-photo img{width:100%;height:100%;object-fit:cover}
+.hero-info{flex:1;min-width:0}
+.hero-info b{display:block;font-size:15.5px;letter-spacing:.15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hero-info small{display:block;font-size:11.5px;color:#bfdbfe;margin-top:2px;line-height:1.4}
+.hero-pill{display:inline-block;margin-top:5px;padding:2px 8px;border-radius:99px;background:rgba(16,185,129,.22);border:1px solid #34d399;color:#a7f3d0;font-size:10px;font-weight:800}
+
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:11px 12px;cursor:pointer}
+.kpi small{display:block;font-size:10.5px;font-weight:700;color:var(--muted);text-transform:uppercase}
+.kpi strong{display:block;font-size:18px;font-weight:900;margin-top:3px}
+.kpi em{display:block;font-style:normal;font-size:10.5px;color:var(--muted);margin-top:2px}
+.kpi.k-blue strong{color:#2563eb}.kpi.k-green strong{color:#059669}.kpi.k-amber strong{color:#d97706}.kpi.k-red strong{color:#dc2626}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:14px;font-weight:800;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:800}
+.b-ok{background:#dcfce7;color:#166534}.b-warn{background:#fef3c7;color:#92400e}.b-bad{background:#fee2e2;color:#991b1b}.b-blue{background:#dbeafe;color:#1e40af}
+
+.quick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.q-tile{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px 4px;text-align:center;cursor:pointer;font-size:11px;font-weight:700;color:var(--text)}
+.q-tile span{display:block;font-size:20px;margin-bottom:3px}
+
+.sub-pills{display:flex;gap:6px;margin-bottom:10px}
+.sub-pill{flex:1;border:1.5px solid var(--line);background:var(--card);color:var(--muted);padding:8px 8px;border-radius:10px;font-size:12px;font-weight:800;cursor:pointer;text-align:center}
+.sub-pill.active{background:var(--pri);color:#fff;border-color:var(--pri)}
+
+.list-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}
+.list-item:last-child{border-bottom:0;padding-bottom:2px}
+.item-mid{flex:1;min-width:0}
+.item-mid b{display:block;font-size:13px;word-break:break-word}
+.item-mid small{display:block;font-size:11px;color:var(--muted);line-height:1.4;margin-top:2px}
+
+/* CAMPUS WALLET CARD */
+.wallet-card{
+  background:linear-gradient(135deg,#064e3b 0%,#059669 55%,#0ea5e9 100%);
+  color:#fff;border-radius:18px;padding:18px 16px;margin-bottom:12px;
+  box-shadow:0 12px 26px rgba(5,150,105,.28);position:relative;overflow:hidden;
+}
+.wallet-card::after{content:"";position:absolute;right:-28px;top:-28px;width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.12)}
+.wc-top{display:flex;justify-content:space-between;align-items:center;font-size:10.5px;font-weight:800;letter-spacing:.7px;opacity:.92}
+.wc-bal{font-size:30px;font-weight:900;margin:12px 0 10px;letter-spacing:-.4px}
+.wc-bot{display:flex;justify-content:space-between;align-items:flex-end;font-size:11.5px;font-weight:700}
+
+/* MARKSHEET */
+.ms-card{border:1.5px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);margin-bottom:12px}
+.ms-head{background:linear-gradient(135deg,#0f2544,#1d4ed8);color:#fff;padding:11px 13px;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.ms-head b{font-size:13.5px}
+.ms-head small{font-size:11px;color:#bfdbfe;display:block}
+.ms-tbl{width:100%;border-collapse:collapse;font-size:12px}
+.ms-tbl th,.ms-tbl td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:center}
+.ms-tbl th:first-child,.ms-tbl td:first-child{text-align:left;padding-left:10px}
+.ms-tbl th{background:var(--bg);color:var(--muted);font-size:10.5px;text-transform:uppercase}
+.ms-sum{padding:10px 12px;background:rgba(16,185,129,.1);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;font-size:12.5px}
+
+/* PROFILE INFO GRID */
+.kv-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12.5px}
+.kv{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px 9px}
+.kv small{display:block;font-size:10px;color:var(--muted);font-weight:700;text-transform:uppercase}
+.kv b{display:block;margin-top:2px;word-break:break-word}
+
+/* NOTICE CARD */
+.ntf-card{border:1px solid var(--line);border-left:4px solid var(--pri);border-radius:12px;padding:11px 12px;margin-bottom:9px;background:var(--bg)}
+.ntf-card.urgent{border-left-color:#dc2626}
+.ntf-card.unread{background:rgba(29,78,216,.08)}
+body.dark .ntf-card.unread{background:rgba(59,130,246,.14)}
+.ntf-card b{display:block;font-size:13.5px}
+.ntf-card p{margin:4px 0 6px;font-size:12.5px;line-height:1.45}
+.ntf-meta{font-size:10.5px;color:var(--muted);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+
+/* BOTTOM TAB BAR (6 TABS) */
+.bot-nav{
+  position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+  width:100%;max-width:540px;z-index:60;
+  background:var(--card);border-top:1px solid var(--line);
+  display:grid;grid-template-columns:repeat(6,1fr);
+  padding:5px 2px calc(5px + var(--safe-bot));
+  box-shadow:0 -4px 16px rgba(2,6,23,.08);
+}
+.bot-nav button{
+  background:none;border:0;color:var(--muted);font-size:10px;font-weight:700;
+  display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 1px;cursor:pointer;position:relative;
+}
+.bot-nav button .ico{font-size:18px;line-height:1}
+.bot-nav button.active{color:var(--pri);font-weight:800}
+.nav-dot{position:absolute;top:1px;right:16%;background:#ef4444;color:#fff;font-size:9px;font-weight:900;border-radius:99px;padding:1px 4px;min-width:14px}
+
+/* CENTERED POPUP MODAL */
+dialog.sm-dlg{border:0;padding:0;background:transparent;max-width:none;max-height:none;width:100vw;height:100vh}
+dialog.sm-dlg::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
+.sm-wrap{width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:18px}
+.sm-card{background:var(--card);color:var(--text);width:min(370px,94vw);border-radius:16px;padding:18px;box-shadow:0 22px 50px rgba(0,0,0,.4)}
+.sm-card h3{margin:0 0 6px;font-size:16px}
+.sm-card p{margin:0 0 14px;font-size:13px;color:var(--muted);white-space:pre-line;line-height:1.45}
+.sm-foot{display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap}
+
+/* ALERT PERMISSION BAR */
+.perm-bar{background:rgba(245,158,11,.14);border:1.5px solid #f59e0b;border-radius:12px;padding:10px 12px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+</style>
+</head>
+<body>
+<!-- FLOATING TOP PUSH NOTIFICATION BANNER -->
+<div id="topPushBanner" class="push-banner" onclick="onPushBannerTap()">
+  <div class="push-ico" id="pushBannerIco">🔔</div>
+  <div class="push-txt">
+    <b id="pushBannerTitle">New School Notification</b>
+    <small id="pushBannerBody">Tap to read full message</small>
+  </div>
+  <button type="button" class="push-close" onclick="event.stopPropagation();hideTopPushBanner()">✕</button>
+</div>
+
+<div class="shell">
+  <!-- ==================== LOGIN SCREEN ==================== -->
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div class="login-head">
+        <img src="./icon-192.png" alt="Student App">
+        <div>
+          <h1>Student &amp; Parent App</h1>
+          <small>Marksheet · Fees · Canteen · Wallet · Notices</small>
+        </div>
+      </div>
+      <div id="qrBadge" class="hidden" style="margin-bottom:10px;padding:7px 10px;border-radius:8px;background:#dcfce7;color:#166534;font-size:11.5px;font-weight:800;border:1px solid #86efac"></div>
+      <div id="loginAlertBox" class="hidden" style="margin-bottom:10px;padding:9px 11px;border-radius:9px;background:#fee2e2;color:#991b1b;font-size:12px;font-weight:700;border:1px solid #fca5a5"></div>
+      <label>School ID *</label>
+      <input id="lSchoolId" placeholder="e.g. SCH-2026-8843" autocapitalize="characters">
+      <label>User ID (Roll No / Admission No / Mobile) *</label>
+      <input id="lUserId" placeholder="e.g. IA25-001 ya Admission No" autocapitalize="none">
+      <label>Password (Default: Mobile ke last 6 digits) *</label>
+      <input id="lPass" type="password" placeholder="Enter password" onkeydown="if(event.key==='Enter')doStudentLogin()">
+      <button class="btn btn-primary" id="btnLogin" style="width:100%;margin-top:14px;padding:13px" onclick="doStudentLogin()">🎓 LOGIN TO STUDENT APP</button>
+      <button class="btn btn-out" style="width:100%;margin-top:9px" onclick="installStudentApp()">📲 Install App Icon (Android / iPhone)</button>
+      <div class="login-hint">
+        <b>Login Help:</b><br>
+        • School ka QR code scan karein (School ID &amp; Roll No auto-fill hoga).<br>
+        • First time password = Registered Mobile No ke <b>last 6 digits</b>.<br>
+        • Login ke baad <b>Profile → Change Password</b> se password badal sakte hain.
+      </div>
+      <div style="text-align:center;margin-top:12px;font-size:11px;color:#64748b">
+        Powered by <b style="color:#dc2626">SoumyaInfotech</b> &amp; <b style="color:#0284c7">stardot</b>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN STUDENT APP ==================== -->
+  <div id="appView" class="hidden" style="display:flex;flex-direction:column;min-height:100vh">
+    <header class="app-hdr">
+      <div class="hdr-left">
+        <img id="hdrLogo" class="hdr-logo" src="./icon-192.png" alt="School Logo">
+        <div class="hdr-title">
+          <b id="hdrSchool">School Student App</b>
+          <small id="hdrSub">Welcome</small>
+        </div>
+      </div>
+      <div class="hdr-actions">
+        <button class="ico-btn" onclick="switchTab('notices')" title="Notifications">🔔<span id="hdrNtfDot" class="hdr-badge hidden">0</span></button>
+        <button class="ico-btn" id="btnHdrSync" onclick="syncStudentData(true)" title="Sync Now">🔄</button>
+        <button class="ico-btn" onclick="toggleTheme()" id="btnTheme" title="Dark/Light">🌙</button>
+      </div>
+    </header>
+
+    <main class="app-body">
+      <!-- ==================== TAB 1: HOME ==================== -->
+      <section id="tab-home">
+        <div class="hero-card">
+          <div class="hero-photo" id="heroPhotoBox">S</div>
+          <div class="hero-info">
+            <b id="heroName">Student Name</b>
+            <small id="heroMeta">Class — · Roll — · Session —</small>
+            <span class="hero-pill" id="heroStatus">● Active</span>
+          </div>
+        </div>
+
+        <div id="permBanner" class="perm-bar hidden">
+          <span>🔔 <b>Mobile Push Alerts OFF:</b> Notification screen ke upar dekhne ke liye allow karein.</span>
+          <button type="button" class="btn btn-warn btn-sm" onclick="enableMobileNotifications()">Allow</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi k-blue" onclick="switchTab('home')"><small>Attendance</small><strong id="kAtt">—</strong><em id="kAttSub">0 days marked</em></div>
+          <div class="kpi k-green" onclick="switchTab('fees')"><small>Fees Paid</small><strong id="kFeePaid">₹0</strong><em id="kFeeDue">Due: ₹0</em></div>
+          <div class="kpi k-amber" onclick="switchTab('wallet')"><small>Campus Wallet</small><strong id="kWallet">₹0</strong><em id="kCanteenSub">0 purchases</em></div>
+          <div class="kpi k-red" onclick="switchTab('marks')"><small>Published Exams</small><strong id="kExams">0</strong><em id="kNoticesSub">0 notices</em></div>
+        </div>
+
+        <div class="card">
+          <h3><span>⚡ Quick Access</span><span class="badge b-blue" id="homeDateLbl"></span></h3>
+          <div class="quick-grid">
+            <button class="q-tile" onclick="switchTab('marks')"><span>📄</span>Marksheet</button>
+            <button class="q-tile" onclick="switchTab('fees')"><span>💳</span>Fees Paid</button>
+            <button class="q-tile" onclick="switchTab('wallet')"><span>👛</span>Wallet</button>
+            <button class="q-tile" onclick="switchTab('notices')"><span>🔔</span>Notices</button>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3><span>🔔 Latest School Messages</span><button class="btn btn-out btn-sm" onclick="switchTab('notices')">View All</button></h3>
+          <div id="homeNotices"></div>
+        </div>
+
+        <div class="card">
+          <h3><span>💳 Recent Fee Receipts</span><button class="btn btn-out btn-sm" onclick="switchTab('fees')">View All</button></h3>
+          <div id="homeFees"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 2: MARKSHEET (VIEW & PRINT) ==================== -->
+      <section id="tab-marks" class="hidden">
+        <div class="card" style="padding:10px 13px">
+          <h3 style="margin:0">
+            <span>📄 Published Marksheets</span>
+            <span class="badge b-blue" id="marksCntBadge">0 exams</span>
+          </h3>
+          <small style="color:var(--muted);font-size:11.5px">Sirf school dwara <b>Publish</b> kiye gaye exam results yahan dikhte hain. Har marksheet print ya PDF save kar sakte hain.</small>
+        </div>
+        <div id="marksheetsHost"></div>
+      </section>
+
+      <!-- ==================== TAB 3: FEES PAID & DUES ==================== -->
+      <section id="tab-fees" class="hidden">
+        <div class="kpi-grid">
+          <div class="kpi k-blue"><small>Total Fee Due</small><strong id="fAlloc">₹0</strong><em>Assigned fee</em></div>
+          <div class="kpi k-green"><small>Total Paid</small><strong id="fPaid">₹0</strong><em>Verified receipts</em></div>
+          <div class="kpi k-amber"><small>Discount</small><strong id="fDisc">₹0</strong><em>Concession</em></div>
+          <div class="kpi k-red"><small>Pending Balance</small><strong id="fBal">₹0</strong><em>Remaining</em></div>
+        </div>
+        <div class="card">
+          <h3>
+            <span>🧾 Fees Paid History</span>
+            <button type="button" class="btn btn-primary btn-sm" onclick="printFeeSummary()">🖨️ Print Summary</button>
+          </h3>
+          <div id="feesHost"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 4: CANTEEN PURCHASES & WALLET ==================== -->
+      <section id="tab-wallet" class="hidden">
+        <div class="wallet-card">
+          <div class="wc-top">
+            <span>CAMPUS WALLET • POCKET MONEY</span>
+            <span class="badge" style="background:rgba(255,255,255,.22);color:#fff">● ACTIVE</span>
+          </div>
+          <div class="wc-bal" id="wcBal">₹0.00</div>
+          <div class="wc-bot">
+            <div>
+              <div id="wcName">STUDENT NAME</div>
+              <small style="opacity:.85" id="wcMeta">Class — · Roll —</small>
+            </div>
+            <div style="text-align:right">
+              <small style="opacity:.85">CR: <b id="wcCred">₹0</b></small><br>
+              <small style="opacity:.85">DR: <b id="wcDeb">₹0</b></small>
+            </div>
+          </div>
+        </div>
+
+        <div class="sub-pills">
+          <button type="button" class="sub-pill active" id="wpill-canteen" onclick="setWalletSub('canteen')">🛒 Canteen Purchases</button>
+          <button type="button" class="sub-pill" id="wpill-ledger" onclick="setWalletSub('ledger')">💳 Wallet Ledger</button>
+        </div>
+
+        <div id="wsub-canteen" class="card">
+          <h3><span>🛒 Canteen / Store Purchase History</span><span class="badge b-blue" id="canteenCntBadge">0</span></h3>
+          <input id="canteenSearch" placeholder="🔍 Search item, invoice or mode..." oninput="renderCanteenList()" style="margin-bottom:8px">
+          <div id="canteenHost"></div>
+        </div>
+
+        <div id="wsub-ledger" class="card hidden">
+          <h3><span>💳 Pocket Money Credit / Debit Ledger</span><span class="badge b-ok" id="walletTxCntBadge">0</span></h3>
+          <div id="walletHost"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 5: PUSH NOTIFICATIONS & MESSAGES ==================== -->
+      <section id="tab-notices" class="hidden">
+        <div class="card">
+          <h3>
+            <span>🔔 School Notices &amp; Push Alerts</span>
+            <button type="button" class="btn btn-out btn-sm" onclick="markAllNoticesRead()">✓ Mark Read</button>
+          </h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">
+            <button type="button" class="btn btn-warn btn-sm" id="btnEnablePush" onclick="enableMobileNotifications()">📲 Enable Mobile Top-Bar Alerts</button>
+            <button type="button" class="btn btn-out btn-sm" onclick="syncStudentData(true)">🔄 Check New Messages</button>
+          </div>
+          <div id="noticesHost"></div>
+        </div>
+      </section>
+
+      <!-- ==================== TAB 6: STUDENT PROFILE & PASSWORD ==================== -->
+      <section id="tab-profile" class="hidden">
+        <div class="card">
+          <h3><span>👤 Student Profile</span><span class="badge b-ok" id="profStatus">Active</span></h3>
+          <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">
+            <div class="hero-photo" id="profPhotoBox" style="width:68px;height:82px;border-color:var(--pri);color:var(--pri);background:var(--bg)">S</div>
+            <div style="min-width:0">
+              <b id="profName" style="font-size:16px">—</b>
+              <div id="profSub" style="font-size:12px;color:var(--muted);margin-top:2px">—</div>
+            </div>
+          </div>
+          <div class="kv-grid" id="profGrid"></div>
+        </div>
+
+        <div class="card">
+          <h3><span>📚 Assigned Subjects</span><span class="badge b-blue" id="subCntBadge">0</span></h3>
+          <div id="profSubjects" style="display:flex;flex-wrap:wrap;gap:6px"></div>
+        </div>
+
+        <div class="card">
+          <h3><span>🔑 Change Login Password</span></h3>
+          <label style="margin-top:0">Current Password *</label>
+          <input id="cpOld" type="password" placeholder="Current password">
+          <div class="row2">
+            <div><label>New Password *</label><input id="cpNew" type="password" placeholder="Min 4 characters"></div>
+            <div><label>Confirm Password *</label><input id="cpConf" type="password" placeholder="Repeat new"></div>
+          </div>
+          <button type="button" class="btn btn-ok" id="btnChangePwd" style="width:100%;margin-top:11px" onclick="changeStudentPassword()">🔒 Update My Password</button>
+          <small style="display:block;margin-top:6px;color:var(--muted);font-size:11px">Admin school software se kisi bhi samay password reset (last 6 digits) ya access disable kar sakte hain.</small>
+        </div>
+
+        <div class="card" style="display:grid;gap:9px">
+          <button type="button" class="btn btn-primary" onclick="installStudentApp()">📲 Install App Icon (Android &amp; iPhone)</button>
+          <button type="button" class="btn btn-bad" onclick="doLogout()">🚪 Sign Out</button>
+        </div>
+        <div class="card" style="font-size:11.5px;color:var(--muted);line-height:1.5">
+          <b style="color:var(--text)">📱 Install Guide:</b><br>
+          • <b>Android (Chrome):</b> "Install App Icon" dabayein ya menu (⋮) → Install app.<br>
+          • <b>Apple iPhone (Safari):</b> Bottom Share (⬆️) → Add to Home Screen → Add.
+        </div>
+      </section>
+    </main>
+
+    <nav class="bot-nav">
+      <button data-tab="home" class="active" onclick="switchTab('home')"><span class="ico">🏠</span>Home</button>
+      <button data-tab="marks" onclick="switchTab('marks')"><span class="ico">📄</span>Marks</button>
+      <button data-tab="fees" onclick="switchTab('fees')"><span class="ico">💳</span>Fees</button>
+      <button data-tab="wallet" onclick="switchTab('wallet')"><span class="ico">👛</span>Wallet</button>
+      <button data-tab="notices" onclick="switchTab('notices')"><span class="ico">🔔</span>Notices<span id="navNtfDot" class="nav-dot hidden">0</span></button>
+      <button data-tab="profile" onclick="switchTab('profile')"><span class="ico">👤</span>Profile</button>
+    </nav>
+  </div>
+</div>
+
+<!-- CENTERED POPUP MODAL -->
+<dialog id="smDlg" class="sm-dlg">
+  <div class="sm-wrap" onclick="if(event.target===this)$('smDlg').close()">
+    <div class="sm-card">
+      <h3 id="smTitle">Notice</h3>
+      <p id="smMsg"></p>
+      <div class="sm-foot">
+        <button class="btn btn-out hidden" id="smCancel">Cancel</button>
+        <button class="btn btn-primary" id="smOk">OK</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbyq64cahrKFX7bt4oq6NhUr42jsk8WwEkAxCROYoR16LN96t71sgA7oEAh81HgKcTGl/exec";
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const money = n => "₹" + Number(n || 0).toLocaleString("en-IN");
+const money2 = n => "₹" + Number(n || 0).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const todayIso = () => new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10);
+function fmtDmy(v) {
+  if (!v) return "—";
+  const s = String(v).trim();
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (m) return `${m[3]}/${m[2]}/${m[1]}`;
+  return s;
+}
+function fmtDateTimeDmy(v) {
+  if (!v) return "—";
+  const d = new Date(v);
+  if (isNaN(d.getTime())) return fmtDmy(v);
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const hh = String(d.getHours()).padStart(2, "0");
+  const mi = String(d.getMinutes()).padStart(2, "0");
+  return `${dd}/${mm}/${d.getFullYear()} ${hh}:${mi}`;
+}
+function getApiUrl() { return (localStorage.getItem("soumya_custom_api_url") || "").trim() || DEFAULT_API_URL; }
+const gradeOf = p => p >= 91 ? "A1" : p >= 81 ? "A2" : p >= 71 ? "B1" : p >= 61 ? "B2" : p >= 51 ? "C1" : p >= 41 ? "C2" : p >= 33 ? "D" : "E";
+
+async function apiPost(payload, timeoutMs = 14000) {
+  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const tid = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  try {
+    const r = await fetch(getApiUrl(), {
+      method: "POST",
+      redirect: "follow",
+      signal: ctrl ? ctrl.signal : undefined,
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload || {})
+    });
+    return await r.json();
+  } catch (err) {
+    if (err && err.name === "AbortError") throw new Error("Network slow hai. Dubara try karein.");
+    throw err;
+  } finally {
+    if (tid) clearTimeout(tid);
+  }
+}
+
+let CRED = null; // { school_id, userid, password }
+let DATA = { school:{}, student:{}, fee_assignments:[], fees:[], attendance:[], exams:[], subjects:[], pocket_money:[], store_sales:[], notices:[] };
+let deferredInstall = null;
+let syncBusy = false;
+let bannerTimer = null;
+let seenNoticeIds = new Set();
+let seenKey = "";
+let firstLoadDone = false;
+
+function showModal(title, msg, { confirm = false, okText = "OK" } = {}) {
+  return new Promise(resolve => {
+    const d = $("smDlg");
+    $("smTitle").textContent = title;
+    $("smMsg").textContent = msg;
+    $("smOk").textContent = okText;
+    $("smCancel").classList.toggle("hidden", !confirm);
+    const done = v => { try { d.close(); } catch (_) {} resolve(v); };
+    $("smOk").onclick = () => done(true);
+    $("smCancel").onclick = () => done(false);
+    d.showModal();
+  });
+}
+
+function toggleTheme() {
+  const dark = document.body.classList.toggle("dark");
+  $("btnTheme").textContent = dark ? "☀️" : "🌙";
+  localStorage.setItem("soumya_stu_dark", dark ? "1" : "0");
+}
+
+function switchTab(name) {
+  ["home","marks","fees","wallet","notices","profile"].forEach(t => $("tab-" + t)?.classList.toggle("hidden", t !== name));
+  document.querySelectorAll(".bot-nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  if (name === "notices") markAllNoticesRead();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function setWalletSub(sub) {
+  ["canteen","ledger"].forEach(k => {
+    $("wsub-" + k)?.classList.toggle("hidden", k !== sub);
+    $("wpill-" + k)?.classList.toggle("active", k === sub);
+  });
+}
+
+function getSeenKey() {
+  const adm = DATA.student?.["Admission No"] || CRED?.userid || "";
+  return "soumya_stu_seen_ntf_" + (CRED?.school_id || "") + "_" + adm;
+}
+
+function loadSeenNotices() {
+  seenKey = getSeenKey();
+  try {
+    const arr = JSON.parse(localStorage.getItem(seenKey) || "[]");
+    seenNoticeIds = new Set(Array.isArray(arr) ? arr : []);
+  } catch (_) { seenNoticeIds = new Set(); }
+}
+
+function saveSeenNotices() {
+  if (!seenKey) return;
+  try { localStorage.setItem(seenKey, JSON.stringify([...seenNoticeIds].slice(-300))); } catch (_) {}
+}
+
+function unreadNoticesCount() {
+  return (DATA.notices || []).filter(n => n.ID && !seenNoticeIds.has(String(n.ID))).length;
+}
+
+function markAllNoticesRead() {
+  (DATA.notices || []).forEach(n => { if (n.ID) seenNoticeIds.add(String(n.ID)); });
+  saveSeenNotices();
+  updateNoticeBadges();
+  renderNotices();
+}
+
+function updateNoticeBadges() {
+  const cnt = unreadNoticesCount();
+  [$("hdrNtfDot"), $("navNtfDot")].forEach(el => {
+    if (!el) return;
+    el.textContent = cnt > 99 ? "99+" : String(cnt);
+    el.classList.toggle("hidden", cnt === 0);
+  });
+  if ($("kNoticesSub")) $("kNoticesSub").textContent = cnt > 0 ? `${cnt} unread notice(s)` : `${(DATA.notices || []).length} notice(s)`;
+}
+
+// ==================== MOBILE TOP-BAR & OS PUSH NOTIFICATION ====================
+function playNoticeBeep() {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return;
+    const ac = new Ctx();
+    const osc = ac.createOscillator(), gain = ac.createGain();
+    osc.type = "sine"; osc.frequency.setValueAtTime(880, ac.currentTime);
+    gain.gain.setValueAtTime(0.08, ac.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.25);
+    osc.connect(gain); gain.connect(ac.destination);
+    osc.start(); osc.stop(ac.currentTime + 0.26);
+  } catch (_) {}
+}
+
+function showTopPushBanner(notice) {
+  const b = $("topPushBanner");
+  if (!b || !notice) return;
+  const isUrg = String(notice.Priority || "").toLowerCase() === "urgent" || String(notice.Priority || "").toLowerCase() === "high";
+  b.classList.toggle("urgent", isUrg);
+  $("pushBannerIco").textContent = isUrg ? "🚨" : "🔔";
+  $("pushBannerTitle").textContent = notice.Title || "New School Message";
+  $("pushBannerBody").textContent = (notice.Message || "") + (notice.Sender ? ` — ${notice.Sender}` : "");
+  b.classList.add("show");
+  clearTimeout(bannerTimer);
+  bannerTimer = setTimeout(hideTopPushBanner, 7500);
+  playNoticeBeep();
+  try { if (navigator.vibrate) navigator.vibrate([120, 60, 120]); } catch (_) {}
+}
+
+function hideTopPushBanner() {
+  $("topPushBanner")?.classList.remove("show");
+}
+
+function onPushBannerTap() {
+  hideTopPushBanner();
+  switchTab("notices");
+}
+
+function triggerSystemNotification(notice) {
+  if (!("Notification" in window) || Notification.permission !== "granted") return;
+  const title = (String(notice.Priority || "").toLowerCase() === "urgent" ? "🚨 " : "🔔 ") + (notice.Title || "School Notice");
+  const body = String(notice.Message || "") + (notice.Sender ? ` (${notice.Sender})` : "");
+  if (navigator.serviceWorker && navigator.serviceWorker.controller) {
+    navigator.serviceWorker.controller.postMessage({
+      type: "SHOW_LOCAL_NOTIFICATION",
+      title, body,
+      tag: "stu-ntf-" + (notice.ID || Date.now()),
+      url: "./student-app.html?tab=notices"
+    });
+  } else {
+    try { new Notification(title, { body, icon: "./icon-192.png" }); } catch (_) {}
+  }
+}
+
+async function enableMobileNotifications() {
+  if (!("Notification" in window)) {
+    return showModal("Not Supported", "Is browser me system push notification supported nahi hai, lekin naya message aane par app ke upar alert banner zaroor dikhega.");
+  }
+  if (Notification.permission === "granted") {
+    updatePermBanner();
+    return showModal("Already Enabled ✅", "Mobile top-bar notifications ON hain!");
+  }
+  const perm = await Notification.requestPermission();
+  updatePermBanner();
+  if (perm === "granted") {
+    showModal("Alerts Enabled ✅", "Ab school se naya message/notice aane par mobile screen ke upar notification dikhega!");
+    triggerSystemNotification({ ID: "test-" + Date.now(), Title: "Alerts Active ✅", Message: (DATA.school?.["School Name"] || "School") + " ke messages ab aapko upar dikhenge." });
+  } else {
+    showModal("Permission Blocked", "Mobile Settings → Browser → Notifications me jaa kar Allow karein.");
+  }
+}
+
+function updatePermBanner() {
+  const show = "Notification" in window && Notification.permission === "default";
+  $("permBanner")?.classList.toggle("hidden", !show);
+  if ($("btnEnablePush")) {
+    $("btnEnablePush").textContent = ("Notification" in window && Notification.permission === "granted")
+      ? "✅ Mobile Top-Bar Alerts ON"
+      : "📲 Enable Mobile Top-Bar Alerts";
+  }
+}
+
+function detectNewNotices(prevIds, nextList) {
+  if (!firstLoadDone) {
+    // On first login/open: show top banner only for the newest unread notice if any
+    const unread = (nextList || []).filter(n => n.ID && !seenNoticeIds.has(String(n.ID)));
+    if (unread.length) showTopPushBanner(unread[unread.length - 1]);
+    return;
+  }
+  const brandNew = (nextList || []).filter(n => n.ID && !prevIds.has(String(n.ID)));
+  if (!brandNew.length) return;
+  const latest = brandNew[brandNew.length - 1];
+  showTopPushBanner(latest);
+  brandNew.forEach(n => triggerSystemNotification(n));
+}
+
+// ==================== AUTH & SYNC ====================
+function saveCreds() {
+  try { localStorage.setItem("soumya_stu_cred", JSON.stringify(CRED)); } catch (_) {}
+}
+
+function saveDataSnap() {
+  if (!CRED) return;
+  try { localStorage.setItem("soumya_stu_snap_" + CRED.school_id + "_" + CRED.userid, JSON.stringify(DATA)); } catch (_) {}
+}
+
+function restoreDataSnap() {
+  if (!CRED) return false;
+  try {
+    const raw = localStorage.getItem("soumya_stu_snap_" + CRED.school_id + "_" + CRED.userid);
+    if (!raw) return false;
+    DATA = { ...DATA, ...JSON.parse(raw) };
+    return true;
+  } catch (_) { return false; }
+}
+
+async function doStudentLogin() {
+  const school_id = $("lSchoolId").value.trim().toUpperCase();
+  const userid = $("lUserId").value.trim();
+  const password = $("lPass").value.trim();
+  $("loginAlertBox").classList.add("hidden");
+  if (!school_id || !userid || !password) return showModal("Required", "School ID, User ID (Roll No / Adm No) aur Password teeno daalein.");
+  $("btnLogin").disabled = true; $("btnLogin").textContent = "⏳ Logging in...";
+  try {
+    const res = await apiPost({ action: "student_login", school_id, userid, password });
+    if (!res.success) {
+      $("loginAlertBox").textContent = res.error || "Login failed";
+      $("loginAlertBox").classList.remove("hidden");
+      return showModal(res.app_disabled ? "Access Paused" : "Login Failed", res.error || "Invalid ID or Password");
+    }
+    CRED = { school_id, userid, password };
+    saveCreds();
+    applyServerData(res);
+    saveDataSnap();
+    openApp(false);
+  } catch (e) {
+    showModal("Network Error", e.message);
+  } finally {
+    $("btnLogin").disabled = false; $("btnLogin").textContent = "🎓 LOGIN TO STUDENT APP";
+  }
+}
+
+function forceLogoutWithMessage(msg) {
+  CRED = null;
+  localStorage.removeItem("soumya_stu_cred");
+  $("appView").classList.add("hidden");
+  $("loginView").classList.remove("hidden");
+  $("lPass").value = "";
+  if (msg) {
+    $("loginAlertBox").textContent = msg;
+    $("loginAlertBox").classList.remove("hidden");
+    showModal("Session Ended", msg);
+  }
+}
+
+async function doLogout() {
+  const ok = await showModal("Sign Out?", "Kya aap Student App se logout karna chahte hain?", { confirm: true, okText: "Sign Out" });
+  if (!ok) return;
+  CRED = null; firstLoadDone = false;
+  localStorage.removeItem("soumya_stu_cred");
+  $("appView").classList.add("hidden");
+  $("loginView").classList.remove("hidden");
+}
+
+function applyServerData(res) {
+  const prevIds = new Set((DATA.notices || []).map(n => String(n.ID || "")));
+  DATA = {
+    school: res.school || {},
+    student: res.student || {},
+    fee_assignments: Array.isArray(res.fee_assignments) ? res.fee_assignments : [],
+    fees: Array.isArray(res.fees) ? res.fees : [],
+    attendance: Array.isArray(res.attendance) ? res.attendance : [],
+    exams: Array.isArray(res.exams) ? res.exams : [],
+    subjects: Array.isArray(res.subjects) ? res.subjects : [],
+    pocket_money: Array.isArray(res.pocket_money) ? res.pocket_money : [],
+    store_sales: Array.isArray(res.store_sales) ? res.store_sales : [],
+    notices: Array.isArray(res.notices) ? res.notices : []
+  };
+  loadSeenNotices();
+  detectNewNotices(prevIds, DATA.notices);
+  firstLoadDone = true;
+}
+
+function openApp(triggerBgSync = true) {
+  $("loginView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  $("homeDateLbl").textContent = fmtDmy(todayIso());
+  loadSeenNotices();
+  renderAll();
+  updatePermBanner();
+  const qpTab = new URLSearchParams(location.search).get("tab");
+  if (qpTab && ["home","marks","fees","wallet","notices","profile"].includes(qpTab)) switchTab(qpTab);
+  if (triggerBgSync) syncStudentData(false);
+}
+
+async function syncStudentData(notify) {
+  if (!CRED || syncBusy) return;
+  syncBusy = true;
+  if ($("btnHdrSync")) $("btnHdrSync").disabled = true;
+  try {
+    const res = await apiPost({ action: "student_app_sync", school_id: CRED.school_id, userid: CRED.userid, password: CRED.password }, 10000);
+    if (!res.success) {
+      if (res.app_disabled || /invalid|password|paused|suspended/i.test(String(res.error || ""))) {
+        forceLogoutWithMessage(res.error || "Aapka Student App access disable ya password reset kar diya gaya hai. Dubara login karein.");
+      } else if (notify) showModal("Sync Error", res.error || "Unable to sync");
+      return;
+    }
+    applyServerData(res);
+    saveDataSnap();
+    renderAll();
+    if (notify) showModal("Synced ✅", "Aapka latest data update ho gaya hai!");
+  } catch (e) {
+    if (notify) showModal("Network Error", e.message);
+  } finally {
+    syncBusy = false;
+    if ($("btnHdrSync")) $("btnHdrSync").disabled = false;
+  }
+}
+
+// ==================== RENDERING ====================
+function setAvatar(elId, photo, name) {
+  const el = $(elId); if (!el) return;
+  if (photo) el.innerHTML = `<img src="${esc(photo)}" alt="Photo">`;
+  else el.textContent = String(name || "S").trim().charAt(0).toUpperCase();
+}
+
+function getWalletBalance() {
+  let bal = 0;
+  (DATA.pocket_money || []).forEach(r => { bal = Number(r["Balance After (₹)"] || 0); });
+  return bal;
+}
+
+function renderAll() {
+  const s = DATA.student || {}, sch = DATA.school || {};
+  $("hdrSchool").textContent = sch["School Name"] || "Student App";
+  if (sch["School Logo Data"]) $("hdrLogo").src = sch["School Logo Data"];
+  $("hdrSub").textContent = `${s["Student Name"] || ""} · Roll ${s["Roll No"] || "—"}`;
+
+  setAvatar("heroPhotoBox", s["Student Photo"], s["Student Name"]);
+  $("heroName").textContent = s["Student Name"] || "Student";
+  $("heroMeta").textContent = `Class ${s.Class || "—"}${s.Section ? "-" + s.Section : ""} (${s.Stream || "General"}) · Roll: ${s["Roll No"] || "—"}\nAdm: ${s["Admission No"] || "—"} · Session: ${s["Academic Session"] || "—"}`;
+  $("heroStatus").textContent = "● " + (s.Status || "Active");
+
+  // KPIs
+  const att = DATA.attendance || [];
+  const pres = att.filter(a => a.Status === "P").length;
+  $("kAtt").textContent = att.length ? Math.round((pres / att.length) * 100) + "%" : "—";
+  $("kAttSub").textContent = `${pres}/${att.length} days present`;
+
+  const validFees = (DATA.fees || []).filter(f => String(f.Status || "") !== "Cancelled");
+  const allocTot = (DATA.fee_assignments || []).reduce((a, b) => a + Number(b.Amount || 0), 0);
+  const paidTot = validFees.reduce((a, b) => a + Number(b["Paid (₹)"] || 0), 0);
+  const discTot = validFees.reduce((a, b) => a + Number(b["Discount (₹)"] || 0), 0);
+  const dueBal = Math.max(0, allocTot - paidTot - discTot);
+  $("kFeePaid").textContent = money(paidTot);
+  $("kFeeDue").textContent = "Due: " + money(dueBal);
+
+  const wBal = getWalletBalance();
+  const validSales = (DATA.store_sales || []).filter(x => String(x.Status || "") !== "Returned");
+  $("kWallet").textContent = money(wBal);
+  $("kCanteenSub").textContent = `${validSales.length} purchase(s)`;
+
+  const examGroups = groupPublishedExams();
+  $("kExams").textContent = examGroups.length;
+  updateNoticeBadges();
+
+  // Home latest notices & fees
+  $("homeNotices").innerHTML = (DATA.notices || []).slice(-3).reverse().map(n => `
+    <div class="list-item" onclick="switchTab('notices')" style="cursor:pointer">
+      <div class="item-mid">
+        <b>${String(n.Priority || "").toLowerCase() === "urgent" ? "🚨 " : ""}${esc(n.Title)}</b>
+        <small>${esc(String(n.Message || "").slice(0, 90))} · ${esc(fmtDateTimeDmy(n["Created At"]))}</small>
+      </div>
+      ${n.ID && !seenNoticeIds.has(String(n.ID)) ? '<span class="badge b-bad">NEW</span>' : ''}
+    </div>
+  `).join("") || '<small style="color:var(--muted)">Abhi koi notice nahi hai.</small>';
+
+  $("homeFees").innerHTML = validFees.slice(-3).reverse().map(f => `
+    <div class="list-item">
+      <div class="item-mid"><b>${esc(f["Fee Head"] || "Fee")}</b><small>${esc(f["Receipt No"])} · ${esc(fmtDmy(f.Date))} · ${esc(f["Payment Mode"])}</small></div>
+      <b style="color:#059669">${money(f["Paid (₹)"])}</b>
+    </div>
+  `).join("") || '<small style="color:var(--muted)">No fee receipts yet.</small>';
+
+  renderMarksheets(examGroups);
+  renderFees(validFees, allocTot, paidTot, discTot, dueBal);
+  renderWalletAndCanteen(wBal, validSales);
+  renderNotices();
+  renderProfile();
+}
+
+function groupPublishedExams() {
+  const map = new Map();
+  (DATA.exams || []).forEach(r => {
+    const k = [r["Academic Session"] || "", r["Exam Category"] || "", r["Exam Name"] || ""].join("||");
+    if (!map.has(k)) map.set(k, { key: k, session: r["Academic Session"] || "", category: r["Exam Category"] || "", name: r["Exam Name"] || "Exam", rows: [] });
+    map.get(k).rows.push(r);
+  });
+  return [...map.values()].reverse();
+}
+
+function renderMarksheets(groups) {
+  $("marksCntBadge").textContent = groups.length + " exam(s)";
+  const host = $("marksheetsHost");
+  if (!groups.length) {
+    host.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);padding:28px 14px">📄 Abhi koi exam result publish nahi hua hai.<br><small>Jab school result publish karega, aapki marksheet yahan turant dikhegi.</small></div>';
+    return;
+  }
+  host.innerHTML = groups.map((g, idx) => {
+    const max = g.rows.reduce((a, r) => a + Number(r["Max Marks"] || 0), 0);
+    const obt = g.rows.reduce((a, r) => a + Number(r["Marks Obtained"] || 0), 0);
+    const pct = max ? (obt / max) * 100 : 0;
+    const grd = gradeOf(pct);
+    const passed = g.rows.every(r => String(r.Result || "Pass").toLowerCase() === "pass");
+    return `<div class="ms-card">
+      <div class="ms-head">
+        <div><b>${esc(g.name)}</b><small>${esc(g.category)} · Session ${esc(g.session)}</small></div>
+        <button type="button" class="btn btn-ok btn-sm" onclick="printMarksheet(${idx})">🖨️ Print</button>
+      </div>
+      <table class="ms-tbl">
+        <thead><tr><th>Subject</th><th>Th</th><th>Pr</th><th>Total</th><th>Max</th><th>Grd</th></tr></thead>
+        <tbody>
+          ${g.rows.map(r => `<tr><td><b>${esc(r.Subject)}</b></td><td>${esc(r["Theory Marks"] ?? "—")}</td><td>${esc(r["Practical Marks"] ?? "—")}</td><td><b>${esc(r["Marks Obtained"])}</b></td><td>${esc(r["Max Marks"])}</td><td><span class="badge b-blue">${esc(r.Grade || "—")}</span></td></tr>`).join("")}
+        </tbody>
+      </table>
+      <div class="ms-sum">
+        <span>Total: <b>${obt} / ${max}</b> (${pct.toFixed(1)}%) · Grade: <b>${grd}</b></span>
+        <span class="badge ${passed ? "b-ok" : "b-warn"}">${passed ? "PASSED" : "NEEDS IMP."}</span>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function printMarksheet(idx) {
+  const groups = groupPublishedExams();
+  const g = groups[idx]; if (!g) return;
+  const s = DATA.student || {}, sch = DATA.school || {};
+  const max = g.rows.reduce((a, r) => a + Number(r["Max Marks"] || 0), 0);
+  const obt = g.rows.reduce((a, r) => a + Number(r["Marks Obtained"] || 0), 0);
+  const pct = max ? (obt / max) * 100 : 0;
+  const grd = gradeOf(pct);
+  const passed = g.rows.every(r => String(r.Result || "Pass").toLowerCase() === "pass");
+  const w = window.open("", "_blank", "width=850,height=950");
+  if (!w) return showModal("Popup Blocked", "Print kholne ke liye browser me popup allow karein.");
+  const logo = sch["School Logo Data"] ? `<img src="${esc(sch["School Logo Data"])}" style="width:58px;height:58px;object-fit:contain">` : "";
+  const photo = s["Student Photo"] ? `<img src="${esc(s["Student Photo"])}" style="width:64px;height:78px;object-fit:cover;border:1.5px solid #0f2544;border-radius:4px">` : "";
+  const sig = sch["Principal Signature"] ? `<img src="${esc(sch["Principal Signature"])}" style="height:36px;display:block;margin:0 auto 2px;object-fit:contain">` : "";
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Marksheet — ${esc(g.name)}</title><style>
+    @page{size:A4 portrait;margin:12mm}
+    body{font-family:'Segoe UI',Arial,sans-serif;margin:0;padding:10px;color:#0f172a;background:#fff}
+    .sheet{border:3px double #0f2544;padding:18px 22px;max-width:780px;margin:0 auto}
+    .hdr{display:flex;align-items:center;gap:14px;border-bottom:2px solid #0f2544;padding-bottom:10px;margin-bottom:12px}
+    .hdr h1{margin:0;font-size:20px;color:#0f2544;text-transform:uppercase}
+    .hdr p{margin:2px 0 0;font-size:12px;color:#334155}
+    .title{text-align:center;background:#0f2544;color:#fff;padding:6px;border-radius:4px;font-weight:800;font-size:13.5px;letter-spacing:.5px;margin-bottom:12px}
+    .bio{display:flex;justify-content:space-between;align-items:center;gap:12px;background:#f8fafc;border:1px solid #cbd5e1;padding:10px 12px;border-radius:6px;font-size:12.5px;margin-bottom:14px;line-height:1.55}
+    table{width:100%;border-collapse:collapse;font-size:12.5px}
+    th,td{border:1px solid #334155;padding:7px 8px;text-align:center}
+    th{background:#dbeafe;color:#0f2544}
+    td.left{text-align:left;font-weight:700}
+    .res{margin-top:12px;padding:10px 12px;border:1.5px solid #059669;background:#ecfdf5;border-radius:6px;font-size:13px;display:flex;justify-content:space-between;font-weight:700}
+    .signs{display:flex;justify-content:space-between;align-items:flex-end;margin-top:52px;font-size:12px;font-weight:700;text-align:center}
+    .no-print{text-align:right;margin-bottom:10px}
+    @media print{.no-print{display:none!important}body{padding:0}}
+  </style></head><body>
+    <div class="no-print"><button onclick="window.print()" style="padding:8px 18px;background:#059669;color:#fff;border:0;border-radius:6px;font-weight:700;cursor:pointer">🖨️ Print / Save PDF</button></div>
+    <div class="sheet">
+      <div class="hdr">${logo}<div><h1>${esc(sch["School Name"] || "School ERP")}</h1><p>${esc(sch.Address || "")}${sch["Mobile No"] ? " · Ph: " + esc(sch["Mobile No"]) : ""}</p></div></div>
+      <div class="title">${esc(g.name)} — STATEMENT OF MARKS (${esc(g.session)})</div>
+      <div class="bio">
+        <div><b>Student Name:</b> ${esc(s["Student Name"])}<br><b>Father's Name:</b> ${esc(s["Father Name"] || "—")}<br><b>Mother's Name:</b> ${esc(s["Mother Name"] || "—")}<br><b>DOB:</b> ${esc(fmtDmy(s.DOB))}</div>
+        <div><b>Class:</b> ${esc(s.Class)}-${esc(s.Section || "A")} (${esc(s.Stream || "General")})<br><b>Roll No:</b> ${esc(s["Roll No"] || "—")}<br><b>Adm No:</b> ${esc(s["Admission No"])}<br><b>Exam Type:</b> ${esc(g.category)}</div>
+        ${photo}
+      </div>
+      <table>
+        <thead><tr><th>Sl</th><th style="text-align:left">Subject</th><th>Theory</th><th>Practical</th><th>Marks Obtained</th><th>Max Marks</th><th>Grade</th><th>Result</th></tr></thead>
+        <tbody>
+          ${g.rows.map((r, i) => `<tr><td>${i + 1}</td><td class="left">${esc(r.Subject)}</td><td>${esc(r["Theory Marks"] ?? "—")}</td><td>${esc(r["Practical Marks"] ?? "—")}</td><td><b>${esc(r["Marks Obtained"])}</b></td><td>${esc(r["Max Marks"])}</td><td>${esc(r.Grade || "—")}</td><td>${esc(r.Result || "—")}</td></tr>`).join("")}
+          <tr style="background:#f1f5f9;font-weight:900"><td colspan="4" style="text-align:right">GRAND TOTAL</td><td>${obt}</td><td>${max}</td><td>${grd}</td><td>${passed ? "PASS" : "IMP."}</td></tr>
+        </tbody>
+      </table>
+      <div class="res"><span>Overall Result: ${passed ? "PASSED" : "NEEDS IMPROVEMENT"}</span><span>Percentage: ${pct.toFixed(2)}% &nbsp;|&nbsp; Grade: ${grd}</span></div>
+      <div class="signs"><span>Date: ${esc(fmtDmy(todayIso()))}</span><span>Class Teacher</span><span>Exam In-Charge</span><span>${sig}Principal / Seal</span></div>
+    </div>
+    <script>setTimeout(()=>window.print(),300);<\/script>
+  </body></html>`);
+  w.document.close();
+}
+
+function renderFees(validFees, allocTot, paidTot, discTot, dueBal) {
+  $("fAlloc").textContent = money(allocTot);
+  $("fPaid").textContent = money(paidTot);
+  $("fDisc").textContent = money(discTot);
+  $("fBal").textContent = money(dueBal);
+  $("feesHost").innerHTML = validFees.slice().reverse().map(f => `
+    <div class="list-item">
+      <div class="item-mid">
+        <b>${esc(f["Fee Head"] || "Tuition Fee")}</b>
+        <small>Receipt: <b>${esc(f["Receipt No"])}</b> · ${esc(fmtDmy(f.Date))} · ${esc(f["Payment Mode"])}${Number(f["Discount (₹)"]) ? " · Disc: ₹" + f["Discount (₹)"] : ""}</small>
+      </div>
+      <div style="text-align:right">
+        <b style="color:#059669">${money(f["Paid (₹)"])}</b><br>
+        <small style="color:var(--muted)">Bal: ${money(f["Balance (₹)"])}</small>
+      </div>
+    </div>
+  `).join("") || '<small style="color:var(--muted)">Abhi koi fee payment receipt nahi hai.</small>';
+}
+
+function printFeeSummary() {
+  const s = DATA.student || {}, sch = DATA.school || {};
+  const fees = (DATA.fees || []).filter(f => String(f.Status || "") !== "Cancelled");
+  const w = window.open("", "_blank", "width=850,height=900");
+  if (!w) return showModal("Popup Blocked", "Print ke liye popup allow karein.");
+  const totPaid = fees.reduce((a, b) => a + Number(b["Paid (₹)"] || 0), 0);
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Fee Payment Summary</title><style>
+    @page{size:A4 portrait;margin:12mm}body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a}
+    table{width:100%;border-collapse:collapse;font-size:12px;margin-top:12px}th,td{border:1px solid #334155;padding:7px;text-align:left}th{background:#dbeafe}
+  </style></head><body>
+    <h2 style="margin:0;color:#0f2544;text-align:center">${esc(sch["School Name"] || "School ERP")}</h2>
+    <h4 style="margin:4px 0 10px;text-align:center;text-decoration:underline">STUDENT FEE PAYMENT SUMMARY</h4>
+    <p style="font-size:12.5px"><b>Student:</b> ${esc(s["Student Name"])} | <b>Roll:</b> ${esc(s["Roll No"] || "—")} | <b>Adm No:</b> ${esc(s["Admission No"])} | <b>Class:</b> ${esc(s.Class)} (${esc(s.Stream || "General")}) | <b>Printed:</b> ${esc(fmtDmy(todayIso()))}</p>
+    <table><thead><tr><th>Receipt No</th><th>Date</th><th>Fee Head</th><th>Mode</th><th>Discount</th><th>Paid (₹)</th><th>Balance</th></tr></thead>
+      <tbody>${fees.map(f => `<tr><td>${esc(f["Receipt No"])}</td><td>${esc(fmtDmy(f.Date))}</td><td>${esc(f["Fee Head"])}</td><td>${esc(f["Payment Mode"])}</td><td>₹${esc(f["Discount (₹)"] || 0)}</td><td><b>₹${esc(f["Paid (₹)"])}</b></td><td>₹${esc(f["Balance (₹)"] || 0)}</td></tr>`).join("") || '<tr><td colspan="7">No receipts.</td></tr>'}
+      <tr style="background:#f1f5f9;font-weight:900"><td colspan="5" style="text-align:right">TOTAL PAID</td><td colspan="2">₹${totPaid.toLocaleString("en-IN")}</td></tr></tbody>
+    </table>
+    <script>setTimeout(()=>window.print(),300);<\/script>
+  </body></html>`);
+  w.document.close();
+}
+
+function renderWalletAndCanteen(wBal, validSales) {
+  const s = DATA.student || {};
+  const txs = DATA.pocket_money || [];
+  const cred = txs.filter(t => String(t.Type || "").toUpperCase() === "CREDIT").reduce((a, b) => a + Number(b["Amount (₹)"] || 0), 0);
+  const deb = txs.filter(t => String(t.Type || "").toUpperCase() === "DEBIT").reduce((a, b) => a + Number(b["Amount (₹)"] || 0), 0);
+  $("wcBal").textContent = money2(wBal);
+  $("wcName").textContent = (s["Student Name"] || "STUDENT").toUpperCase();
+  $("wcMeta").textContent = `Class ${s.Class || "—"} · Roll: ${s["Roll No"] || "—"} · Adm: ${s["Admission No"] || "—"}`;
+  $("wcCred").textContent = money(cred);
+  $("wcDeb").textContent = money(deb);
+  $("walletTxCntBadge").textContent = txs.length;
+
+  renderCanteenList();
+  $("walletHost").innerHTML = txs.slice().reverse().map(t => {
+    const isCr = String(t.Type || "").toUpperCase() === "CREDIT";
+    const note = [t.Category, t.Item, t.Notes].filter(Boolean).join(" · ") || "—";
+    return `<div class="list-item">
+      <div class="item-mid">
+        <b><span class="badge ${isCr ? "b-ok" : "b-bad"}" style="margin-right:4px">${isCr ? "↓ CREDIT" : "↑ DEBIT"}</span> ${esc(t["TX ID"])}</b>
+        <small>${esc(fmtDmy(t.Date))} · ${esc(note)}</small>
+      </div>
+      <div style="text-align:right">
+        <b style="color:${isCr ? "#059669" : "#dc2626"}">${isCr ? "+" : "−"}${money(t["Amount (₹)"])}</b><br>
+        <small style="color:var(--muted)">Bal: ${money(t["Balance After (₹)"])}</small>
+      </div>
+    </div>`;
+  }).join("") || '<small style="color:var(--muted)">Abhi Wallet me koi transaction nahi hai.</small>';
+}
+
+function renderCanteenList() {
+  const q = ($("canteenSearch")?.value || "").trim().toLowerCase();
+  const list = (DATA.store_sales || []).filter(x => String(x.Status || "") !== "Returned" && (!q || [x["Item Name"], x["Invoice No"], x["Payment Mode"]].some(v => String(v || "").toLowerCase().includes(q))));
+  $("canteenCntBadge").textContent = list.length;
+  $("canteenHost").innerHTML = list.slice().reverse().map(x => {
+    const isPm = String(x["Payment Mode"] || "").toLowerCase() === "pocket money";
+    return `<div class="list-item">
+      <div class="item-mid">
+        <b>${esc(x["Item Name"])} × ${esc(x.Quantity)}</b>
+        <small>Inv: ${esc(x["Invoice No"])} · ${esc(fmtDmy(x.Date))} · Rate: ₹${esc(x["Unit Price"])} · <span class="badge ${isPm ? "b-warn" : "b-blue"}">${esc(x["Payment Mode"])}</span></small>
+      </div>
+      <b style="color:#dc2626">${money(x["Total Amount"])}</b>
+    </div>`;
+  }).join("") || '<small style="color:var(--muted)">Abhi Canteen / Store se koi purchase nahi hui hai.</small>';
+}
+
+function renderNotices() {
+  const list = (DATA.notices || []).slice().reverse();
+  $("noticesHost").innerHTML = list.map(n => {
+    const isUrg = String(n.Priority || "").toLowerCase() === "urgent" || String(n.Priority || "").toLowerCase() === "high";
+    const unread = n.ID && !seenNoticeIds.has(String(n.ID));
+    return `<div class="ntf-card ${isUrg ? "urgent" : ""} ${unread ? "unread" : ""}">
+      <b>${isUrg ? "🚨 " : "🔔 "}${esc(n.Title)} ${unread ? '<span class="badge b-bad">NEW</span>' : ""}</b>
+      <p>${esc(n.Message)}</p>
+      <div class="ntf-meta"><span>From: <b>${esc(n.Sender || "School Office")}</b></span><span>${esc(fmtDateTimeDmy(n["Created At"]))}</span></div>
+    </div>`;
+  }).join("") || '<small style="color:var(--muted)">Abhi school se koi message/notice nahi aaya hai.</small>';
+}
+
+function renderProfile() {
+  const s = DATA.student || {};
+  setAvatar("profPhotoBox", s["Student Photo"], s["Student Name"]);
+  $("profName").textContent = s["Student Name"] || "—";
+  $("profSub").textContent = `Class ${s.Class || "—"}${s.Section ? "-" + s.Section : ""} (${s.Stream || "General"}) · Session ${s["Academic Session"] || "—"}`;
+  $("profStatus").textContent = s.Status || "Active";
+  const addr = [s.Address, s["Village/City"], s.District, s.State, s.PIN].filter(Boolean).join(", ");
+  const items = [
+    ["Roll No", s["Roll No"]], ["Admission No", s["Admission No"]],
+    ["PEN No", s["PEN No"]], ["APAAR ID", s["APAAR ID"]],
+    ["DOB", fmtDmy(s.DOB)], ["Gender / Cat", [s.Gender, s.Category].filter(Boolean).join(" / ")],
+    ["Blood Group", s["Blood Group"]], ["Date of Adm", fmtDmy(s["Date of Admission"])],
+    ["Father's Name", s["Father Name"]], ["Mother's Name", s["Mother Name"]],
+    ["Mobile No", s["Mobile No"]], ["Alternate Mob", s["Alternate Mobile"]],
+    ["Hostel / Bus", `${s["Hostel (Yes/No)"] || "No"} / ${s["Bus (Yes/No)"] || "No"}`], ["Route / Stop", s["Bus Stop / Route"]],
+    ["Address", addr]
+  ];
+  $("profGrid").innerHTML = items.map(([k, v]) => `<div class="kv" ${k === "Address" ? 'style="grid-column:span 2"' : ""}><small>${esc(k)}</small><b>${esc(v || "—")}</b></div>`).join("");
+
+  const subs = DATA.subjects || [];
+  $("subCntBadge").textContent = subs.length;
+  $("profSubjects").innerHTML = subs.map(x => `<span class="badge b-blue" style="font-size:11.5px;padding:5px 10px">${esc(x["Subject Name"])}${x["Subject Code"] ? " (" + esc(x["Subject Code"]) + ")" : ""}</span>`).join("") || '<small style="color:var(--muted)">No subjects assigned yet.</small>';
+}
+
+async function changeStudentPassword() {
+  const oldP = $("cpOld").value.trim(), newP = $("cpNew").value.trim(), confP = $("cpConf").value.trim();
+  if (!oldP || !newP || !confP) return showModal("Required", "Current, New aur Confirm Password teeno daalein.");
+  if (newP.length < 4) return showModal("Weak Password", "Naya password kam se kam 4 characters ka hona chahiye.");
+  if (newP !== confP) return showModal("Mismatch", "New Password aur Confirm Password match nahi kar rahe hain.");
+  $("btnChangePwd").disabled = true; $("btnChangePwd").textContent = "⏳ Updating...";
+  try {
+    const res = await apiPost({
+      action: "student_change_password",
+      school_id: CRED.school_id,
+      userid: CRED.userid,
+      password: oldP,
+      new_password: newP
+    });
+    if (!res.success) return showModal("Failed", res.error || "Password update nahi ho paya.");
+    CRED.password = newP;
+    saveCreds();
+    $("cpOld").value = ""; $("cpNew").value = ""; $("cpConf").value = "";
+    showModal("Password Updated ✅", "Aapka naya password save ho gaya hai! Ab agli baar isi password se login karein.");
+  } catch (e) {
+    showModal("Error", e.message);
+  } finally {
+    $("btnChangePwd").disabled = false; $("btnChangePwd").textContent = "🔒 Update My Password";
+  }
+}
+
+// ==================== PWA INSTALL (ANDROID & iOS) ====================
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; });
+async function installStudentApp() {
+  const standalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  if (standalone) return showModal("Already Installed!", "Student App pehle se installed hai.");
+  if (deferredInstall) {
+    deferredInstall.prompt();
+    const ch = await deferredInstall.userChoice;
+    deferredInstall = null;
+    if (ch?.outcome === "accepted") showModal("Installed ✅", "Student App aapke Home Screen par add ho gaya hai!");
+    return;
+  }
+  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  if (isIos) {
+    return showModal("Install on iPhone / iPad (Safari)", "1. Bottom toolbar me Share button (⬆️) dabayein\n2. 'Add to Home Screen' select karein\n3. Top-right 'Add' dabayein\n\nStudent App Home Screen par aa jayega!");
+  }
+  return showModal("Install on Android / Desktop", "Chrome menu (⋮) kholein → 'Install app' ya 'Add to Home screen' dabayein.");
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  if (localStorage.getItem("soumya_stu_dark") === "1") { document.body.classList.add("dark"); $("btnTheme").textContent = "☀️"; }
+  if ("serviceWorker" in navigator && /^https?:$/i.test(location.protocol)) {
+    navigator.serviceWorker.register("./student-sw.js", { updateViaCache: "none" }).then(reg => { try { reg.update(); } catch (_) {} }).catch(() => {});
+    navigator.serviceWorker.addEventListener("message", e => {
+      if (e.data && e.data.type === "OPEN_NOTICES_TAB") switchTab("notices");
+    });
+  }
+
+  const qp = new URLSearchParams(location.search);
+  const qrSid = (qp.get("school_id") || qp.get("sid") || "").trim().toUpperCase();
+  const qrUid = (qp.get("uid") || qp.get("user") || qp.get("roll") || "").trim();
+  if (qrSid) $("lSchoolId").value = qrSid;
+  if (qrUid) $("lUserId").value = qrUid;
+  if (qrSid || qrUid) {
+    $("qrBadge").textContent = "✅ QR Scanned: " + (qrSid || "School") + (qrUid ? " · User ID: " + qrUid : "");
+    $("qrBadge").classList.remove("hidden");
+    setTimeout(() => { try { ($("lSchoolId").value && $("lUserId").value ? $("lPass") : $("lUserId")).focus(); } catch (_) {} }, 80);
+  }
+
+  let savedCred = null;
+  try { savedCred = JSON.parse(localStorage.getItem("soumya_stu_cred") || "null"); } catch (_) {}
+  const sameSid = !qrSid || (savedCred && savedCred.school_id === qrSid);
+  const sameUid = !qrUid || (savedCred && String(savedCred.userid || "").toLowerCase() === qrUid.toLowerCase());
+  if (savedCred && savedCred.school_id && savedCred.userid && savedCred.password && sameSid && sameUid) {
+    CRED = savedCred;
+    restoreDataSnap();
+    openApp(true);
+  }
+
+  // Live poll every 15s for instant Push Notifications, Marks, Fees, Canteen & Admin Disable/Reset!
+  setInterval(() => {
+    if (CRED && document.visibilityState === "visible") syncStudentData(false);
+  }, 15000);
+  document.addEventListener("visibilitychange", () => {
+    if (CRED && document.visibilityState === "visible") syncStudentData(false);
+  });
+});
+</script>
+</body>
+</html>

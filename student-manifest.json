@@ -1,0 +1,23 @@
+{
+  "name": "School ERP — Student & Parent App",
+  "short_name": "Student App",
+  "description": "Student & Parent Mobile App (Android & iOS) — Profile, Marksheet View & Print, Fees Paid, Canteen Purchases, Pocket Money Wallet & Push Notifications",
+  "start_url": "./student-app.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#0f2544",
+  "lang": "en-IN",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Marksheet", "short_name": "Marksheet", "url": "./student-app.html?tab=marks", "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Fees Paid", "short_name": "Fees", "url": "./student-app.html?tab=fees", "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Wallet & Canteen", "short_name": "Wallet", "url": "./student-app.html?tab=wallet", "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Notices", "short_name": "Notices", "url": "./student-app.html?tab=notices", "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}
