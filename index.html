@@ -2817,6 +2817,7 @@ if(typeof window!=="undefined"&&!window.qrcode){
 .xc-doc-bar .btn-doc.active.doc-norm{background:#059669;border-color:#34d399;color:#fff}
 .xc-doc-bar .btn-doc.active.doc-mp{background:#e11d48;border-color:#fb7185;color:#fff}
 .xc-doc-bar .btn-doc-print{margin-left:auto;background:#d97706;border:1px solid #fbbf24;color:#fff;border-radius:7px;padding:8px 15px;font-size:12.5px;font-weight:800;cursor:pointer}
+#xcExamdayPanel .xc-print-view iframe{height:820px}
 </style>
 <!-- OFFICE SYNC STYLE -->
 <style>
@@ -11043,28 +11044,35 @@ window.addEventListener("DOMContentLoaded",()=>{
     return dayDraft.get(dKey);
   }
 
-  function chseCrestSvgHtml(logoData) {
-    if (logoData && String(logoData).startsWith("data:image/")) {
-      return `<img src="${esc(logoData)}" alt="Emblem" style="width:56px;height:56px;object-fit:contain">`;
-    }
-    return `<svg width="54" height="54" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <circle cx="32" cy="32" r="30" fill="#fff" stroke="#111" stroke-width="2"/>
-      <circle cx="32" cy="32" r="25" fill="none" stroke="#111" stroke-width="1"/>
-      <path d="M20 42 L32 18 L44 42 Z" fill="none" stroke="#111" stroke-width="1.8"/>
-      <circle cx="32" cy="33" r="5" fill="#111"/>
-      <text x="32" y="53" text-anchor="middle" font-size="7.5" font-family="Times New Roman,serif" font-weight="bold" fill="#111">CHSE ODISHA</text>
-    </svg>`;
+  const CHSE_ODISHA_LOGO_URI = "data:image/jpeg;base64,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";
+
+  function chseCrestSvgHtml() {
+    return `<img src="${CHSE_ODISHA_LOGO_URI}" alt="CHSE Odisha Logo" style="width:64px;height:64px;object-fit:contain;display:block">`;
+  }
+
+  function cleanSittingText(raw) {
+    const t = String(raw || "").trim();
+    if (!t || /^not\s*specified$/i.test(t) || t === "—" || t === "-") return "";
+    const first = (t.split("·")[0] || t).trim();
+    if (/^not\s*specified$/i.test(first)) return "";
+    return first;
+  }
+
+  function cleanTimingText(raw) {
+    const t = String(raw || "").trim();
+    if (!t || /^not\s*specified$/i.test(t)) return "";
+    const parts = t.split("·");
+    return (parts[1] || parts[0] || "").trim();
   }
 
   function buildAbsenteePagesHtml(x, pObj, allRows, centreCode, district) {
     const school = DB.school || {};
-    const schoolName = String(school["School Name"] || "SCHOOL / HIGHER SECONDARY SCHOOL").toUpperCase();
-    const logoHtml = chseCrestSvgHtml(school["School Logo Data"]);
+    const schoolName = String(school["School Name"] || "HIGHER SECONDARY SCHOOL").toUpperCase();
+    const logoHtml = chseCrestSvgHtml();
     const examName = String(x?.["Exam Name"] || "ANNUAL HIGHER SECONDARY EXAMINATION");
     const examDate = formatDdMmYyyy(pObj?.["Exam Date"] || "");
-    const sittingRaw = String(pObj?.["Shift/Time"] || "");
-    const sittingLabel = (sittingRaw.split("·")[0] || sittingRaw || "1st Sitting").trim();
-    const timingLabel = (sittingRaw.split("·")[1] || sittingRaw || "10:00 AM - 01:00 PM").trim();
+    const sittingLabel = cleanSittingText(pObj?.["Shift/Time"]) || "—";
+    const timingLabel = cleanTimingText(pObj?.["Shift/Time"]) || "—";
     const streamLabel = String(pObj?.Stream || x?.Stream || "All").toUpperCase();
     const subjectLabel = [pObj?.["Subject Name"] || "General", pObj?.["Subject Code"] || ""].filter(Boolean).join(" ");
 
@@ -11079,7 +11087,7 @@ window.addEventListener("DOMContentLoaded",()=>{
           <div class="abs-logo">${logoHtml}</div>
           <div class="abs-headings">
             <div class="c-title">COUNCIL OF HIGHER SECONDARY EDUCATION, ODISHA</div>
-            <div class="c-addr">C-2, PRAJNAPITHA, SAMANTAPUR, BHUBANESWAR-751013</div>
+            <div class="c-addr">C-2, PRAJNAPITHA, SAMANTAPUR, BHUBANESWAR - 751013</div>
             <div class="c-doc">ABSENTEE STATEMENT</div>
           </div>
           <div class="abs-code-box">
@@ -11134,26 +11142,44 @@ window.addEventListener("DOMContentLoaded",()=>{
         </div>
         <div class="abs-sign-row">
           <div>Signature of Invigilator / Verifier</div>
-          <div style="text-align:right">Full Signature of Centre Superintendent<br>with Official Seal</div>
+          <div style="text-align:center">Full Signature of Centre Superintendent<br>with Official Seal</div>
         </div>
         <div class="doc-footer">Absentee Statement • Page ${idx + 1}</div>
       </article>
     `).join("");
   }
 
+  function extractExamTwoDigitYear(x, pObj) {
+    const examName = String(x?.["Exam Name"] || "");
+    const mName = examName.match(/20(\d{2})/);
+    if (mName) return mName[1];
+    const dt = String(pObj?.["Exam Date"] || "");
+    const mDt = dt.match(/^20(\d{2})/);
+    if (mDt) return mDt[1];
+    const sess = String(x?.["Academic Session"] || "");
+    const mSess = sess.match(/^(\d{4})-(\d{2,4})/);
+    if (mSess) return mSess[2].slice(-2);
+    return "";
+  }
+
   function buildChseForm6MemoHtml(x, pObj, allRows, isMp, opts) {
     const school = DB.school || {};
-    const supName = String(school["School Name"] || "HIGHER SECONDARY SCHOOL").toUpperCase();
-    const logoHtml = chseCrestSvgHtml(school["School Logo Data"]);
-    const examName = String(x?.["Exam Name"] || "ANNUAL HIGHER SECONDARY EXAMINATION");
+    const supName = String(school["School Name"] || "").toUpperCase();
+    const logoHtml = chseCrestSvgHtml();
+    const examYr2 = extractExamTwoDigitYear(x, pObj);
     const examDate = formatDdMmYyyy(pObj?.["Exam Date"] || "");
-    const sittingRaw = String(pObj?.["Shift/Time"] || "");
-    const sittingLabel = (sittingRaw.split("·")[0] || sittingRaw || "1st Sitting").trim();
-    const streamLabel = String(pObj?.Stream || x?.Stream || "ARTS").toUpperCase();
-    const subjectName = String(pObj?.["Subject Name"] || "");
-    const subjectCode = String(pObj?.["Subject Code"] || "");
-    const despatchDate = formatDdMmYyyy(opts.despatchDate || todayIso());
-    const destStr = String(isMp ? (opts.mpDestination || "CONTROLLER OF EXAMINATIONS, CHSE, ODISHA") : (opts.destination || "HUB / VALUATION ZONE")).trim();
+    const sittingLabel = cleanSittingText(pObj?.["Shift/Time"]);
+    const streamLabel = String(pObj?.Stream || x?.Stream || "").trim().toUpperCase();
+    const subjectName = String(pObj?.["Subject Name"] || "").trim();
+    const subjectCode = String(pObj?.["Subject Code"] || "").trim();
+    const subjectFull = [
+      subjectName,
+      streamLabel && streamLabel !== "ALL" ? `(${streamLabel})` : "",
+      subjectCode,
+      subjectName ? "R/E" : ""
+    ].filter(Boolean).join(" ");
+    const despatchDate = formatDdMmYyyy(opts.despatchDate || "");
+    const destStr = String(isMp ? (opts.mpDestination || "CONTROLLER OF EXAMINATIONS, CHSE, ODISHA") : (opts.destination || "")).trim();
     const centreCode = String(opts.centreCode || "").trim();
     const centreChangeList = String(opts.centreChange || "").split(/[,;\n]+/).map(s => s.trim().toUpperCase()).filter(Boolean);
 
@@ -11168,8 +11194,6 @@ window.addEventListener("DOMContentLoaded",()=>{
     const regulars = selected.filter(c => c.studentType !== "Ex-Regular");
     const exRegulars = selected.filter(c => c.studentType === "Ex-Regular");
     const khataRanges = computeMemoKhataRanges(selected);
-    const paddedRanges = khataRanges.slice();
-    while (paddedRanges.length < 4) paddedRanges.push({ khataFrom: "", khataTo: "" });
 
     function render6ColRollGrid(list, heading) {
       if (!list.length) return "";
@@ -11191,139 +11215,153 @@ window.addEventListener("DOMContentLoaded",()=>{
 
     const secBText = centreChangeList.length ? centreChangeList.join(", ") : "NIL";
     const secCText = isMp ? "NIL" : (absentRolls.length ? absentRolls.join(", ") : "NIL");
-    const secDText = isMp
+    const secDVal = isMp
       ? (selected.length ? selected.map(c => c.roll).join(", ") : "NIL")
-      : (mpRolls.length ? mpRolls.join(", ") : "....................................................");
+      : (mpRolls.length ? mpRolls.join(", ") : "");
 
     const countFig = String(selected.length).padStart(3, "0");
-    const countWords = numberToWordsEn(selected.length).toUpperCase() + " ONLY";
+    const countWords = `${countFig} (${numberToWordsEn(selected.length).toUpperCase()} ONLY)`;
 
     return `
       <article class="sheet f6-sheet">
-        <div class="f6-top">
-          <div class="f6-logo">${logoHtml}</div>
-          <div class="f6-center-titles">
+        <!-- TOP HEADER WITH OFFICIAL CHSE ODISHA LOGO -->
+        <div class="f6-header">
+          <div class="f6-logo-box">${logoHtml}</div>
+          <div class="f6-header-main">
             <div class="f6-council">COUNCIL OF HIGHER SECONDARY EDUCATION, ODISHA</div>
             <div class="f6-addr">C-2, PRAJNAPITHA, SAMANTAPUR, BHUBANESWAR - 751013</div>
-            <div class="f6-memo-title">MEMO FORM</div>
-            <div class="f6-subtitle">${isMp ? "STATEMENT OF MALPRACTICE ANSWER SCRIPT(S)" : "STATEMENT OF DETAILS OF THE CONTENTS OF<br>THE PACKET OF ANSWER BOOKS"}</div>
-          </div>
-          <div class="f6-code">
-            <div>College Code No ...................</div>
-            ${centreCode ? `<div class="f6-code-val">${esc(centreCode)}</div>` : ""}
-          </div>
-        </div>
-
-        <div class="f6-conf-row">
-          <div>
-            <i>Exam. Confidential</i><br>
-            <b>CHSE Form No. 6</b>
-          </div>
-          <div style="text-align:right;font-size:8.5pt">
-            ${isMp ? '<span class="f6-mp-tag">MALPRACTICE PACKET MEMO</span>' : '<span class="f6-pkt-tag">VALUATION ZONE PACKET MEMO</span>'}
+            <div class="f6-memo-code-row">
+              <div class="f6-memo-spacer"></div>
+              <div class="f6-memo-title">MEMO FORM</div>
+              <div class="f6-college-code">College Code No <span class="f6-dot-field f6-code-dots"><b>${esc(centreCode)}</b></span></div>
+            </div>
           </div>
         </div>
 
+        <!-- SUBHEADER: Exam. Confidential / CHSE Form No. 6 on Left + STATEMENT OF DETAILS... Centered -->
+        <div class="f6-sub-row">
+          <div class="f6-conf-box">
+            <div class="f6-conf-top">Exam. Confidential</div>
+            <div class="f6-conf-bot">CHSE Form No. 6</div>
+          </div>
+          <div class="f6-stmt-title">
+            ${isMp
+              ? "STATEMENT OF MALPRACTICE ANSWER SCRIPT(S)<br>FOR DESPATCH TO CONTROLLER OF EXAMINATIONS"
+              : "STATEMENT OF DETAILS OF THE CONTENTS OF<br>THE PACKET OF ANSWER BOOKS"}
+          </div>
+          <div class="f6-sub-spacer"></div>
+        </div>
+
+        <!-- FROM / TO TWO-COLUMN DOTTED BLOCK -->
         <div class="f6-from-to">
-          <div>
+          <div class="f6-ft-col">
             <div class="f6-ft-lbl">From</div>
-            <div class="f6-ft-line">The Superintendent: <span>${esc(supName)}</span></div>
+            <div class="f6-ft-row"><span>The Superintendent</span><span class="f6-dot-field"><b>${esc(supName)}</b></span></div>
+            <div class="f6-dot-line-full"></div>
           </div>
-          <div>
+          <div class="f6-ft-col">
             <div class="f6-ft-lbl">To</div>
-            <div class="f6-ft-line">Dr./Mr./Mrs. <span>${esc(destStr)}</span></div>
+            <div class="f6-ft-row"><span>Dr./Mr./Mrs.</span><span class="f6-dot-field"><b>${esc(destStr)}</b></span></div>
+            <div class="f6-dot-line-full"></div>
           </div>
         </div>
 
+        <!-- 4-LINE BORDERED EXAMINATION METADATA BOX -->
         <div class="f6-meta-box">
-          <div class="f6-meta-line">
-            <span>Examination: <u class="f6-fill">${esc(examName)}</u></span>
-            <span>Subject &amp; Paper: <u class="f6-fill">${esc(subjectName)} (${esc(streamLabel)}) ${esc(subjectCode)} R/E</u></span>
+          <div class="f6-meta-two">
+            <div class="f6-ft-row"><span>Examination Annual/ Instant 20</span><span class="f6-dot-field"><b>${esc(examYr2)}</b></span></div>
+            <div class="f6-ft-row"><span>Subject &amp; Paper</span><span class="f6-dot-field"><b>${esc(subjectFull)}</b></span></div>
           </div>
-          <div class="f6-meta-line">
-            <span>Date of Examination: <u class="f6-fill">${esc(examDate || "—")}</u></span>
-            <span>Sitting: <u class="f6-fill">${esc(sittingLabel)}</u></span>
+          <div class="f6-meta-two">
+            <div class="f6-ft-row"><span>Date of Examination</span><span class="f6-dot-field"><b>${esc(examDate)}</b></span></div>
+            <div class="f6-ft-row"><span>Sitting</span><span class="f6-dot-field"><b>${esc(sittingLabel)}</b></span></div>
           </div>
-          <div class="f6-meta-line">
-            <span>Date of Despatch of Answer Books: <u class="f6-fill">${esc(despatchDate)}</u></span>
+          <div class="f6-ft-row">
+            <span>Date of Despatch of Answer Books</span>
+            <span class="f6-dot-field"><b>${esc(despatchDate)}</b></span>
           </div>
-          <div class="f6-meta-line f6-pkt-count">
-            <span>Number of Answer Books in Packet (in figures &amp; words): <u class="f6-fill">${esc(countFig)} (${esc(countWords)})</u></span>
+          <div class="f6-ft-row">
+            <span>Number of Answer Books in Packet (in figures &amp; words)</span>
+            <span class="f6-dot-field"><b>${esc(countWords)}</b></span>
           </div>
         </div>
 
-        <table class="f6-main-tbl">
+        <!-- UNIFIED OFFICIAL FORM-6 TABLE: SECTION A + FROM/TO + TOTAL SCRIPTS CORNER BOX + B, C, D -->
+        <table class="f6-unified-tbl">
           <colgroup>
-            <col style="width:28px">
+            <col style="width:9.5mm">
             <col>
-            <col style="width:88px">
-            <col style="width:88px">
+            <col style="width:24.5mm">
+            <col style="width:24.5mm">
           </colgroup>
           <tbody>
             <tr>
-              <td class="f6-col-lbl">A</td>
-              <td class="f6-rolls-td">
-                <div class="f6-rolls-note">
-                  ${isMp
-                    ? "The Packet contains the Malpractice Answer Script(s) of the following Roll No(s).<br>[To be sealed separately &amp; sent to the Controller of Examinations by Name]"
-                    : "The Packet contains the Answer Books of the following Roll Nos.<br>[The packet not to contain scripts of malpractice case]"}
-                </div>
+              <td rowspan="2" class="f6-cell-center">A</td>
+              <td rowspan="2" class="f6-a-head">
+                ${isMp
+                  ? "The Packet contains the Answer Books of the following Malpractice Roll Nos.<br>[Scripts of malpractice case sealed for Controller by Name]"
+                  : "The Packet contains the Answer Books of the following Roll Nos.<br>[The packet not to contain scripts of malpractice case]"}
+              </td>
+              <td colspan="2" class="f6-serial-head">SERIAL NO. OF MAIN<br>ANSWER SCREIPT(S)</td>
+            </tr>
+            <tr>
+              <td class="f6-fromto-head">FROM</td>
+              <td class="f6-fromto-head">TO</td>
+            </tr>
+            <tr>
+              <td rowspan="2" class="f6-a-strip"></td>
+              <td rowspan="2" class="f6-rolls-workspace">
                 ${regulars.length ? render6ColRollGrid(regulars, "") + `<div class="f6-tot-line">TOTAL REGULAR: ${regulars.length}</div>` : ""}
                 ${exRegulars.length ? render6ColRollGrid(exRegulars, "EX-REGULAR") + `<div class="f6-tot-line">TOTAL EX-REGULAR: ${exRegulars.length}</div>` : ""}
-                ${!selected.length ? `<div style="text-align:center;padding:18px 0;font-size:10pt">NIL</div>` : ""}
+                ${!selected.length ? `<div style="text-align:center;padding-top:24mm;font-weight:700">NIL</div>` : ""}
+                <div class="f6-corner-total">${isMp ? "Total scripts<br>sent" : "Total scripts<br>sent to zone"}</div>
               </td>
-              <td colspan="2" class="f6-scripts-td">
-                <div class="f6-scripts-hdr">SERIAL NO. OF MAIN<br>ANSWER SCRIPT(S)</div>
-                <table class="f6-range-tbl">
-                  <thead><tr><th>FROM</th><th>TO</th></tr></thead>
-                  <tbody>
-                    ${paddedRanges.map(r => `<tr><td>${esc(r.khataFrom)}</td><td>${esc(r.khataTo)}</td></tr>`).join("")}
-                  </tbody>
-                </table>
+              <td class="f6-serial-col">
+                ${khataRanges.map(r => `<div class="f6-serial-item">${esc(r.khataFrom)}</div>`).join("")}
+              </td>
+              <td class="f6-serial-col">
+                ${khataRanges.map(r => `<div class="f6-serial-item">${esc(r.khataTo)}</div>`).join("")}
               </td>
             </tr>
-            <tr class="f6-zone-tot-row">
-              <td style="border:none"></td>
-              <td style="text-align:center">${isMp ? "Total MP scripts sent to Controller" : "Total scripts sent to zone"}</td>
-              <td style="text-align:center;font-size:10.5pt">${esc(countFig)}</td>
-              <td></td>
-            </tr>
-          </tbody>
-        </table>
-
-        <table class="f6-bcd-tbl">
-          <colgroup><col style="width:28px"><col></colgroup>
-          <tbody>
             <tr>
-              <td class="f6-col-lbl">B.</td>
-              <td>Roll Nos of Centre Change Candidates: <span>${esc(secBText)}</span></td>
+              <td class="f6-total-val-cell"><b>${esc(countFig)}</b></td>
+              <td class="f6-total-val-cell"></td>
             </tr>
-            <tr>
-              <td class="f6-col-lbl">C.</td>
-              <td>Absentee Roll Nos: <span>${esc(secCText)}</span>${!isMp && absentRolls.length ? ` &nbsp; (Total Absent: ${String(absentRolls.length).padStart(2, "0")})` : ""}</td>
+            <tr class="f6-bcd-row">
+              <td class="f6-cell-center">B.</td>
+              <td colspan="3" class="f6-bcd-text">Roll Nos of Centre Change Candidates${secBText ? ` : <b>${esc(secBText)}</b>` : ""}</td>
             </tr>
-            <tr>
-              <td class="f6-col-lbl">D.</td>
-              <td>
-                Malpractice cases detected : Roll Nos. <span>${esc(secDText)}</span><br>
-                <small>[Scripts to be sent to the Controller by Name]</small>
+            <tr class="f6-bcd-row">
+              <td class="f6-cell-center">C.</td>
+              <td colspan="3" class="f6-bcd-text">Absentee Roll Nos${secCText ? ` : <b>${esc(secCText)}</b>` : ""}</td>
+            </tr>
+            <tr class="f6-d-row">
+              <td class="f6-cell-center">D.</td>
+              <td colspan="3" class="f6-bcd-text">
+                <div>Malpractice cases detected : Roll Nos.<span class="f6-d-dots"><b>${esc(secDVal)}</b></span></div>
+                <div style="margin-top:1.5px">[Scripts to be sent to the Controller by Name]</div>
               </td>
             </tr>
           </tbody>
         </table>
 
-        <div class="f6-sign-row">
-          <div></div>
-          <div class="f6-sup-sign">Full Signature of Superintendent<br>(SEAL)</div>
+        <!-- SUPERINTENDENT SIGNATURE -->
+        <div class="f6-sign-wrap">
+          <div class="f6-sign-block">
+            <div>Full Signature of Superintendent</div>
+            <div>(SEAL)</div>
+          </div>
         </div>
 
-        <div class="f6-notes">
-          <div>Note: 1. &nbsp;4(Four) copies of this statement should be prepared &amp; 2 copies be enclosed with the packet of Answer Books sent to valuation Zone. One copy be sent to the Council.</div>
-          <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;2. &nbsp;The Zonal Supervisor should immediately, on receipt of the packet, verify contents. If any Answer Book is missing, that should immediately inform the Centre Superintendent and the Controller about it. Any extra Answer Book found in the packet should be sent to the Controller.</div>
-          <div>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;3. &nbsp;If any Answer papers are to be coded, one copy of the Memo should be handed over to the Coding Deputy Supervisor.</div>
+        <!-- OFFICIAL NOTES 1, 2, 3 -->
+        <div class="f6-notes-grid">
+          <div>Note:</div><div>1.</div><div>4(Four) copies of this statement should be prepared &amp; 2 copies be enclosed with the packet of Answer Books sent to valuation Zone. One copy be sent to the Council.</div>
+          <div></div><div>2.</div><div>The Zonal Supervisor should immediately, on receipt of the packet, verify contents. If any Answer Book is missing, that should immediately inform the Centre Superintendent and the Controller about it. Any extra Answer Book found in the packet should be sent to the Controller.</div>
+          <div></div><div>3.</div><div>If any Answer papers are to be coded, one copy of the Memo should be handed over to the Coding Deputy Supervisor</div>
         </div>
-        <div class="f6-printer-mark">Printed at Konark International, Bhubaneswar</div>
-        <div class="doc-footer">CHSE Form No-6 • ${isMp ? "Malpractice Memo" : "Packet Memo"}</div>
+
+        <!-- KONARK INTERNATIONAL IMPRINT -->
+        <div class="f6-imprint">Printed at Konark International, Bhubaneswar</div>
       </article>
     `;
   }
@@ -11390,54 +11428,70 @@ window.addEventListener("DOMContentLoaded",()=>{
 
     frame.srcdoc = '<!doctype html><html><head><meta charset="utf-8"><style>' +
       `@page{size:A4 portrait;margin:${po.mTop}mm ${po.mSide}mm ${po.mSide}mm ${po.mSide}mm}` +
-      '*{box-sizing:border-box}body{margin:0;background:#141e2e;color:#000;font-family:"Times New Roman",Times,serif;font-weight:700}' +
-      '.sheet{width:198mm;min-height:282mm;margin:10px auto;background:#fff;padding:7mm 8mm 10mm;position:relative;box-shadow:0 3px 14px #0006;break-after:page}' +
+      '*{box-sizing:border-box}body{margin:0;padding:12px 0 28px;background:#141e2e;color:#000;font-family:Arial,Helvetica,sans-serif;font-weight:400}' +
+      '.sheet{width:200mm;min-height:283mm;margin:0 auto 14px;background:#fff;padding:7mm 11mm 7mm 12mm;position:relative;box-shadow:0 3px 16px #0007;break-after:page}' +
       '.sheet:last-child{break-after:auto}' +
-      '.doc-footer{position:absolute;bottom:3.5mm;left:8mm;right:8mm;text-align:center;font-size:8.5pt;font-weight:600;color:#222}' +
+      '.doc-footer{position:absolute;bottom:3.5mm;left:10mm;right:10mm;text-align:center;font-size:8.5pt;color:#222}' +
       /* Absentee Statement styles */
-      '.abs-top{display:grid;grid-template-columns:62px 1fr 115px;align-items:start;gap:6px;margin-bottom:6px}' +
-      '.abs-headings{text-align:center;line-height:1.25}.abs-headings .c-title{font-size:13.5pt;font-weight:700}.abs-headings .c-addr{font-size:9.5pt;font-weight:600}.abs-headings .c-doc{font-size:13pt;font-weight:700;text-decoration:underline;margin-top:3px}' +
-      '.abs-code-box{border:1.2px solid #000;padding:5px;text-align:center;font-size:9.5pt;line-height:1.25}.abs-code-box span{display:block;font-size:8.5pt}.abs-code-box b{display:block;font-size:11pt;margin-top:2px}' +
-      '.abs-meta{font-size:10.5pt;line-height:1.55;margin:6px 0 8px;border-top:1px solid #000;border-bottom:1px solid #000;padding:5px 0}' +
-      '.abs-tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:10pt}' +
+      '.abs-top{display:grid;grid-template-columns:68px 1fr 115px;align-items:start;gap:6px;margin-bottom:6px}' +
+      '.abs-headings{text-align:center;line-height:1.25}.abs-headings .c-title{font-size:13pt;font-weight:700}.abs-headings .c-addr{font-size:9.2pt}.abs-headings .c-doc{font-size:12pt;font-weight:700;text-decoration:underline;margin-top:3px}' +
+      '.abs-code-box{border:1px solid #000;padding:5px;text-align:center;font-size:9pt;line-height:1.25}.abs-code-box span{display:block;font-size:8pt}.abs-code-box b{display:block;font-size:10.5pt;margin-top:2px}' +
+      '.abs-meta{font-size:9.8pt;line-height:1.55;margin:6px 0 8px;border-top:1px solid #000;border-bottom:1px solid #000;padding:5px 0}' +
+      '.abs-tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:9.5pt}' +
       '.abs-tbl th,.abs-tbl td{border:1px solid #000;padding:5px 4px;text-align:center;vertical-align:middle}' +
       '.abs-tbl th{background:#f1f5f9;font-weight:700}' +
-      '.abs-summary-line{margin-top:8px;font-size:10pt}' +
-      '.abs-sign-row{display:flex;justify-content:space-between;align-items:flex-end;margin-top:26mm;font-size:10.5pt;font-weight:700}' +
-      /* CHSE Form No. 6 styles */
-      '.f6-top{display:grid;grid-template-columns:60px 1fr 140px;align-items:start;gap:4px}' +
-      '.f6-center-titles{text-align:center;line-height:1.2}.f6-council{font-size:12.5pt;font-weight:700}.f6-addr{font-size:9pt;font-weight:700}.f6-memo-title{font-size:12pt;font-weight:700;text-decoration:underline;margin-top:2px}.f6-subtitle{font-size:10pt;font-weight:700;margin-top:2px}' +
-      '.f6-code{text-align:right;font-size:9pt;padding-top:18px}.f6-code-val{font-size:11pt;font-weight:800;color:#0f172a;margin-top:2px}' +
-      '.f6-conf-row{display:flex;justify-content:space-between;align-items:flex-end;font-size:9pt;margin:3px 0 4px}' +
-      '.f6-mp-tag{border:1.2px solid #000;padding:2px 6px;font-weight:800;letter-spacing:.4px}' +
-      '.f6-pkt-tag{border:1px solid #000;padding:2px 6px;font-weight:700}' +
-      '.f6-from-to{display:grid;grid-template-columns:1.25fr 1fr;gap:10px;font-size:9.2pt;margin-bottom:5px}' +
-      '.f6-ft-lbl{font-weight:700}.f6-ft-line{border-bottom:1px dotted #000;padding-bottom:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
-      '.f6-meta-box{border:1.2px solid #000;padding:5px 7px;font-size:9.4pt;line-height:1.5;margin-bottom:5px}' +
-      '.f6-meta-line{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}' +
-      '.f6-fill{text-decoration:none;border-bottom:1px dotted #000;padding:0 4px}' +
-      '.f6-pkt-count{font-size:9.8pt;font-weight:800;margin-top:1px}' +
-      '.f6-main-tbl,.f6-bcd-tbl{width:100%;border-collapse:collapse;table-layout:fixed}' +
-      '.f6-main-tbl td{border:1.2px solid #000;vertical-align:top;padding:4px}' +
-      '.f6-col-lbl{text-align:center;vertical-align:middle!important;font-size:10.5pt;font-weight:800}' +
-      '.f6-rolls-note{text-align:center;font-size:8.6pt;line-height:1.25;margin-bottom:4px;border-bottom:1px solid #000;padding-bottom:3px}' +
-      '.f6-subhead{text-align:center;font-size:9pt;font-weight:800;margin:5px 0 2px;text-decoration:underline}' +
-      '.f6-roll-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:2px 4px;margin:3px 0}' +
-      '.f6-roll-cell{text-align:center;font-size:9pt;font-weight:700;padding:1px 0}' +
-      '.f6-tot-line{font-size:9pt;font-weight:800;margin-top:4px}' +
-      '.f6-scripts-td{padding:0!important}' +
-      '.f6-scripts-hdr{text-align:center;font-size:8.2pt;font-weight:800;padding:3px 2px;border-bottom:1px solid #000;line-height:1.2}' +
-      '.f6-range-tbl{width:100%;border-collapse:collapse;table-layout:fixed;font-size:8.8pt}' +
-      '.f6-range-tbl th,.f6-range-tbl td{border-bottom:1px solid #000;padding:3px 2px;text-align:center;height:21px}' +
-      '.f6-range-tbl th:first-child,.f6-range-tbl td:first-child{border-right:1px solid #000}' +
-      '.f6-range-tbl tr:last-child td{border-bottom:none}' +
-      '.f6-zone-tot-row td{padding:4px 6px;font-size:9.2pt;font-weight:800}' +
-      '.f6-bcd-tbl td{border:1.2px solid #000;border-top:none;padding:4px 6px;font-size:9.2pt;line-height:1.35}' +
-      '.f6-sign-row{display:flex;justify-content:space-between;margin:11mm 0 3mm;font-size:9.8pt}' +
-      '.f6-sup-sign{text-align:right;font-weight:800}' +
-      '.f6-notes{font-size:8.2pt;line-height:1.3;font-weight:700;margin-top:2px}' +
-      '.f6-printer-mark{font-size:7.6pt;margin-top:3px;font-weight:700}' +
-      `@media print{html,body{background:#fff!important;margin:0!important;padding:0!important;zoom:1!important}.sheet{margin:${alignMargin}!important;box-shadow:none!important;width:100%!important;min-height:0!important;padding:3mm 4mm 8mm!important;${innerTransform ? `transform:${innerTransform}!important;transform-origin:${innerOrigin}!important;` : ""}}}` +
+      '.abs-summary-line{margin-top:8px;font-size:9.5pt}' +
+      '.abs-sign-row{display:flex;justify-content:space-between;align-items:flex-end;margin-top:24mm;font-size:10pt;font-weight:700}' +
+      /* EXACT SCANNED CHSE FORM NO. 6 STYLES */
+      '.f6-sheet{font-family:Arial,Helvetica,sans-serif;color:#000;padding:7mm 11mm 6mm 12mm}' +
+      '.f6-header{display:grid;grid-template-columns:68px 1fr;gap:6px;align-items:start}' +
+      '.f6-logo-box{padding-top:1px}' +
+      '.f6-header-main{text-align:center;line-height:1.22}' +
+      '.f6-council{font-size:13.4pt;font-weight:700;letter-spacing:.15px}' +
+      '.f6-addr{font-size:9.4pt;font-weight:400;margin-top:1px}' +
+      '.f6-memo-code-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:end;margin-top:1px}' +
+      '.f6-memo-title{font-size:10.5pt;font-weight:700;text-decoration:underline;text-underline-offset:2px}' +
+      '.f6-college-code{text-align:right;font-size:9pt;white-space:nowrap}' +
+      '.f6-code-dots{display:inline-block;min-width:34mm;text-align:center}' +
+      '.f6-sub-row{display:grid;grid-template-columns:36mm 1fr 36mm;align-items:start;margin-top:1.5mm;margin-bottom:2mm}' +
+      '.f6-conf-box{font-size:8.6pt;line-height:1.22;text-align:left}' +
+      '.f6-conf-top{display:inline-block;border-bottom:0.85pt solid #000;padding-bottom:1px;margin-bottom:1px}' +
+      '.f6-stmt-title{text-align:center;font-size:10.2pt;font-weight:700;line-height:1.2}' +
+      '.f6-dot-field{flex:1;border-bottom:1px dotted #000;padding:0 4px 0.5px;min-height:13px;font-size:9pt;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}' +
+      '.f6-dot-field b{font-weight:700}' +
+      '.f6-from-to{display:grid;grid-template-columns:46% 54%;margin-bottom:2mm;font-size:8.9pt}' +
+      '.f6-ft-col:first-child{padding-right:5mm}' +
+      '.f6-ft-lbl{margin-bottom:1px}' +
+      '.f6-ft-row{display:flex;align-items:baseline;gap:4px;line-height:1.42;white-space:nowrap}' +
+      '.f6-dot-line-full{border-bottom:1px dotted #000;height:4.3mm}' +
+      '.f6-meta-box{border:0.9pt solid #000;padding:1.8mm 2.5mm 2.2mm;margin-bottom:2.2mm;font-size:8.9pt}' +
+      '.f6-meta-two{display:grid;grid-template-columns:46% 54%}' +
+      '.f6-meta-two > div:first-child{padding-right:4mm}' +
+      '.f6-unified-tbl{width:100%;border-collapse:collapse;table-layout:fixed;border:0.9pt solid #000;font-size:8.8pt}' +
+      '.f6-unified-tbl td{border:0.9pt solid #000;padding:2px 4px;vertical-align:top}' +
+      '.f6-cell-center{text-align:center;vertical-align:middle!important;font-size:9.3pt}' +
+      '.f6-a-head{text-align:center;vertical-align:middle!important;font-size:8.7pt;line-height:1.25;padding:2.5px 6px!important}' +
+      '.f6-serial-head{text-align:center;vertical-align:middle!important;font-size:7.9pt;line-height:1.15;padding:2px!important}' +
+      '.f6-fromto-head{text-align:center;vertical-align:middle!important;font-size:8.7pt;padding:1.5px!important}' +
+      '.f6-a-strip{padding:0!important}' +
+      '.f6-rolls-workspace{position:relative;height:98mm;padding:5px 7px 12.5mm 7px!important}' +
+      '.f6-subhead{text-align:center;font-size:8.8pt;font-weight:700;margin:5px 0 2px;text-decoration:underline}' +
+      '.f6-roll-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:2.5px 4px;margin:2px 0}' +
+      '.f6-roll-cell{text-align:center;font-size:8.8pt;font-weight:700}' +
+      '.f6-tot-line{font-size:8.7pt;font-weight:700;margin-top:4px}' +
+      '.f6-corner-total{position:absolute;right:0;bottom:0;width:25.5mm;height:10.5mm;border-top:0.9pt solid #000;border-left:0.9pt solid #000;display:flex;align-items:center;justify-content:center;text-align:center;font-size:8.5pt;line-height:1.15;background:#fff}' +
+      '.f6-serial-col{height:87.5mm;padding:4px 3px!important;text-align:center}' +
+      '.f6-serial-item{font-size:8.6pt;font-weight:700;line-height:1.45}' +
+      '.f6-total-val-cell{height:10.5mm;vertical-align:middle!important;text-align:center;font-size:9.4pt}' +
+      '.f6-bcd-row td{height:7.6mm;vertical-align:middle!important}' +
+      '.f6-d-row td{height:11.5mm;vertical-align:middle!important}' +
+      '.f6-bcd-text{padding:2px 6px!important;font-size:8.9pt;line-height:1.28}' +
+      '.f6-d-dots{display:inline-block;min-width:62mm;border-bottom:1px dotted #000;padding:0 4px}' +
+      '.f6-sign-wrap{display:flex;justify-content:flex-end;padding-right:14mm;margin:7.5mm 0 2.5mm}' +
+      '.f6-sign-block{text-align:center;font-size:8.9pt;line-height:1.3}' +
+      '.f6-notes-grid{display:grid;grid-template-columns:9.5mm 5.5mm 1fr;row-gap:1.5px;font-size:7.8pt;line-height:1.24;margin-top:1mm}' +
+      '.f6-imprint{margin-top:2.2mm;padding-top:1mm;border-top:0.75pt solid #000;display:inline-block;min-width:72mm;font-size:7.1pt}' +
+      `@media print{html,body{background:#fff!important;margin:0!important;padding:0!important;zoom:1!important}.sheet{margin:${alignMargin}!important;box-shadow:none!important;width:100%!important;min-height:0!important;padding:4mm 8mm 4mm 9mm!important;${innerTransform ? `transform:${innerTransform}!important;transform-origin:${innerOrigin}!important;` : ""}}}` +
       '</style></head><body>' + pagesHtml + '</body></html>';
   }
 
