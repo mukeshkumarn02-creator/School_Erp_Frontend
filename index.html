@@ -3739,6 +3739,7 @@ window.createBoardExamWorkspace=function(api){
         <select id="globalSession" onchange="onSessionChange()"></select>
         <button type="button" class="btn btn-sm" style="padding:1px 6px" onclick="addNewSessionPrompt()" title="Add Academic Session">+</button>
       </div>
+      <button type="button" class="util-btn" onclick="go('photo_studio')" title="Bulk Student Photo Upload &amp; Mobile Camera Passport Auto-Crop">📷 Photo Studio</button>
       <button type="button" class="util-btn" onclick="go('id_cards')" title="Inbuilt ID Card Maker Studio">🪪 ID Cards</button>
       <button type="button" class="util-btn" id="btnLayoutSwitch" onclick="toggleNavLayoutMode()" title="Switch Horizontal Menu / Left Sidebar">⇄ Sidebar View</button>
       <button type="button" class="util-btn dark" id="btnThemeSwitch" onclick="toggleErpTheme()">🌙 Dark Blue</button>
@@ -3769,6 +3770,7 @@ window.createBoardExamWorkspace=function(api){
             <button type="button" class="nav" data-page="attendance" onclick="go('attendance',this)"><span>📅</span> Daily Attendance</button>
             <button type="button" class="nav" data-page="classes" onclick="go('classes',this)"><span>🏢</span> Classes &amp; Subjects</button>
             <button type="button" class="nav" data-page="student_app_login" onclick="go('student_app_login',this)"><span>🎓</span> Student Login &amp; App</button>
+            <button type="button" class="nav" data-page="photo_studio" onclick="go('photo_studio',this)"><span>📷</span> Photo &amp; Camera Studio</button>
             <button type="button" class="nav" data-page="id_cards" onclick="go('id_cards',this)"><span>🪪</span> ID Card Maker Studio</button>
           </div>
         </div>
@@ -4824,6 +4826,253 @@ window.createBoardExamWorkspace=function(api){
             </div>
           </div>
         </div>
+      </section>
+
+      <!-- ==================== PAGE 9B: STUDENT BULK PHOTO & MOBILE CAMERA PASSPORT STUDIO ==================== -->
+      <section id="page-photo_studio" class="page hidden">
+        <style>
+          .ps-hero{background:linear-gradient(120deg,#0f172a,#1e3a8a 60%,#0284c7);color:#fff;border-radius:12px;padding:14px 18px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+          .ps-hero h3{margin:0;color:#fff;font-size:17px}
+          .ps-hero small{color:#bae6fd;font-size:12px;display:block;margin-top:3px}
+          .ps-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin:10px 0 4px}
+          .ps-kpi{border-radius:10px;padding:10px 13px;border:1px solid #cbd5e1;background:#fff}
+          .ps-kpi small{display:block;font-size:11px;font-weight:700;color:#64748b;text-transform:uppercase}
+          .ps-kpi strong{display:block;font-size:21px;font-weight:800;margin-top:2px;color:#0f172a}
+          .ps-cam-layout{display:grid;grid-template-columns:minmax(280px,1.05fr) minmax(280px,.95fr);gap:14px;align-items:start}
+          @media(max-width:860px){.ps-cam-layout{grid-template-columns:1fr}}
+          .ps-stu-banner{background:linear-gradient(135deg,#eff6ff,#f0fdf4);border:1.5px solid #93c5fd;border-radius:12px;padding:12px 14px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+          .ps-stu-id{display:flex;align-items:center;gap:12px;min-width:0}
+          .ps-stu-thumb{width:56px;height:72px;border-radius:8px;border:2px solid #1e3a8a;background:#fff;object-fit:cover;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:800;color:#64748b;overflow:hidden;text-align:center}
+          .ps-stu-thumb img{width:100%;height:100%;object-fit:cover}
+          .ps-viewfinder-wrap{position:relative;width:100%;max-width:380px;aspect-ratio:3/4;margin:0 auto;background:#090d16;border-radius:14px;overflow:hidden;border:2px solid #334155;box-shadow:0 8px 26px #0f172a30}
+          .ps-viewfinder-wrap video{width:100%;height:100%;object-fit:cover;display:block}
+          .ps-viewfinder-wrap.mirrored video{transform:scaleX(-1)}
+          .ps-cam-idle{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#cbd5e1;font-size:12.5px;font-weight:600;text-align:center;padding:18px;background:#0f172a}
+          .ps-cam-idle.hidden{display:none}
+          .ps-passport-guide{position:absolute;inset:0;pointer-events:none;display:flex;align-items:center;justify-content:center}
+          .ps-guide-box{width:70%;aspect-ratio:35/45;border:2.5px dashed #38bdf8;border-radius:10px;box-shadow:0 0 0 9999px rgba(9,13,22,.46);position:relative;display:flex;align-items:center;justify-content:center}
+          .ps-guide-oval{width:64%;height:56%;border:1.8px solid rgba(255,255,255,.78);border-radius:50% 50% 46% 46%;transform:translateY(-8%)}
+          .ps-guide-tag{position:absolute;bottom:-24px;left:50%;transform:translateX(-50%);background:#0284c7;color:#fff;font-size:10.5px;font-weight:800;padding:2px 9px;border-radius:999px;white-space:nowrap}
+          .ps-crop-stage{display:flex;flex-direction:column;align-items:center;gap:8px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:14px}
+          .ps-crop-canvas{width:210px;height:270px;border-radius:8px;border:2px solid #1e3a8a;background:#e2e8f0;touch-action:none;cursor:grab;box-shadow:0 4px 14px #0f172a1c}
+          .ps-crop-canvas:active{cursor:grabbing}
+          .ps-dropzone{border:2.5px dashed #3b82f6;background:#eff6ff;border-radius:12px;padding:22px 16px;text-align:center;cursor:pointer;transition:.15s}
+          .ps-dropzone:hover,.ps-dropzone.dragover{background:#dbeafe;border-color:#1d4ed8}
+          .ps-bulk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(275px,1fr));gap:12px;margin-top:12px}
+          .ps-bulk-card{border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:10px;display:flex;gap:10px;align-items:flex-start}
+          .ps-bulk-card.matched{border-color:#4ade80;background:#f0fdf4}
+          .ps-bulk-card.unmatched{border-color:#fbbf24;background:#fffbeb}
+          .ps-bulk-card.uploaded{border-color:#0284c7;background:#f0f9ff}
+          .ps-bulk-img{width:68px;height:87px;border-radius:6px;border:1.5px solid #334155;object-fit:cover;flex-shrink:0;background:#f1f5f9}
+          .ps-gal-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:10px;margin-top:10px}
+          .ps-gal-card{border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:10px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:5px}
+          .ps-gal-card.has-ph{border-color:#86efac}
+          .ps-gal-card.miss-ph{border-color:#fde68a;background:#fffbeb40}
+          .ps-gal-photo{width:84px;height:108px;border-radius:8px;border:1.5px solid #94a3b8;background:#f1f5f9;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:#94a3b8}
+          .ps-gal-photo img{width:100%;height:100%;object-fit:cover}
+        </style>
+
+        <div class="ps-hero">
+          <div>
+            <h3>📷 Student Passport Photo &amp; Mobile Camera Studio</h3>
+            <small>Mobile Camera 1-by-1 Auto Passport Crop (35×45mm) &amp; Smart Bulk Photo Folder Loader (Auto-Compress ~14 KB)</small>
+          </div>
+          <div class="row-actions">
+            <button type="button" class="btn btn-out" style="background:#fff;color:#0f172a" onclick="go('id_cards')">🪪 Open ID Card Studio →</button>
+          </div>
+        </div>
+
+        <!-- Shared Session / Class / Stream Filter Bar -->
+        <div class="card" style="padding:12px 14px;margin-bottom:10px">
+          <div class="form-grid">
+            <div><label>Academic Session</label><select id="psSess" onchange="onPhotoStudioFilterChange()"></select></div>
+            <div><label>Class Filter</label><select id="psCls" onchange="onPhotoStudioFilterChange()"><option value="">All Classes</option></select></div>
+            <div><label>Stream Filter</label><select id="psStream" onchange="onPhotoStudioFilterChange()"><option value="">All Streams</option></select></div>
+            <div><label>Photo Status Filter</label>
+              <select id="psStatusFilter" onchange="onPhotoStudioFilterChange()">
+                <option value="pending">⏳ Pending / Missing Photo Only (1-by-1 Queue)</option>
+                <option value="all">📋 All Students (Capture / Replace)</option>
+                <option value="uploaded">✅ Uploaded Photos Only</option>
+              </select>
+            </div>
+            <div><label>Quick Search Student</label><input id="psSearch" placeholder="Roll No / Name / Admission No..." oninput="onPhotoStudioFilterChange()"></div>
+          </div>
+          <div class="ps-kpis" id="psKpiStrip"></div>
+        </div>
+
+        <div class="tabs-nav">
+          <button type="button" class="active" id="psTabBtnCam" onclick="switchPhotoStudioTab('tab-ps-camera',this)">📱 Mobile Camera (1-by-1 Passport Auto-Crop)</button>
+          <button type="button" id="psTabBtnBulk" onclick="switchPhotoStudioTab('tab-ps-bulk',this)">📁 Bulk Student Photo Loader (Folder / Multi-Select)</button>
+          <button type="button" id="psTabBtnGal" onclick="switchPhotoStudioTab('tab-ps-gallery',this)">🖼️ Class Photo Gallery &amp; Missing List</button>
+        </div>
+
+        <!-- ==================== SUB-TAB 1: MOBILE CAMERA 1-BY-1 PASSPORT AUTO-CROP ==================== -->
+        <div id="tab-ps-camera" class="subtab-pane">
+          <div class="card">
+            <div style="margin-bottom:10px">
+              <label style="font-weight:700;font-size:12.5px;display:block;margin-bottom:4px">Select Target Student (Roll No Order — Auto-advances after each upload)</label>
+              <div style="display:flex;gap:8px;flex-wrap:wrap">
+                <button type="button" class="btn btn-out" onclick="stepPhotoStudioStudent(-1)">◀ Prev</button>
+                <select id="psStudentPick" style="flex:1;min-width:220px;font-weight:700" onchange="onPhotoStudioStudentPicked()"></select>
+                <button type="button" class="btn btn-out" onclick="stepPhotoStudioStudent(1)">Skip / Next ▶</button>
+              </div>
+            </div>
+
+            <div class="ps-stu-banner" id="psActiveStuBanner">
+              <div class="ps-stu-id">
+                <div class="ps-stu-thumb" id="psActiveStuThumb">NO PHOTO</div>
+                <div>
+                  <div style="font-size:16px;font-weight:800;color:#0f172a" id="psActiveStuName">Select a student</div>
+                  <div style="font-size:12.5px;color:#1e40af;font-weight:700" id="psActiveStuMeta">—</div>
+                  <div style="font-size:11.5px;color:#475569" id="psActiveStuSub">—</div>
+                </div>
+              </div>
+              <label style="display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#065f46;cursor:pointer">
+                <input type="checkbox" id="psAutoNextChk" checked style="width:auto">
+                ⚡ Upload ke baad auto Next Student laayein
+              </label>
+            </div>
+
+            <div class="ps-cam-layout">
+              <!-- Left: Live Guided Camera OR Phone Native Camera -->
+              <div class="card" style="margin:0;background:#f8fafc">
+                <h4 style="margin:0 0 8px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px">
+                  <span>1️⃣ Capture Photo (Mobile / Webcam)</span>
+                  <span style="font-size:11px;color:#0284c7;font-weight:700">35×45mm Passport Guide</span>
+                </h4>
+                <div class="row-actions" style="margin-bottom:10px">
+                  <button type="button" class="btn" id="psBtnStartCam" onclick="startPhotoStudioCamera()">🎥 Start Live Camera</button>
+                  <button type="button" class="btn btn-out" id="psBtnFlipCam" onclick="flipPhotoStudioCamera()" disabled>🔄 Back/Front</button>
+                  <button type="button" class="btn btn-out" id="psBtnStopCam" onclick="stopPhotoStudioCamera()" disabled>⏹ Stop</button>
+                  <button type="button" class="btn btn-ok" onclick="$('psNativeCamInp').click()">📱 Phone HD Camera</button>
+                  <button type="button" class="btn btn-out" onclick="$('psSingleFileInp').click()">🖼️ Gallery</button>
+                  <input type="file" id="psNativeCamInp" accept="image/*" capture="environment" class="hidden" onchange="onPhotoStudioFileCaptured(this)">
+                  <input type="file" id="psSingleFileInp" accept="image/*" class="hidden" onchange="onPhotoStudioFileCaptured(this)">
+                </div>
+
+                <div class="ps-viewfinder-wrap" id="psViewfinderWrap">
+                  <video id="psLiveVideo" autoplay playsinline muted></video>
+                  <div class="ps-cam-idle" id="psCamIdleOverlay">
+                    <div style="font-size:38px;margin-bottom:8px">📷</div>
+                    <div><b>Live Camera Band Hai</b></div>
+                    <small style="color:#94a3b8;margin-top:4px;max-width:220px"><b>🎥 Start Live Camera</b> dabayein ya mobile me direct <b>📱 Phone HD Camera</b> se photo kheenchein.</small>
+                  </div>
+                  <div class="ps-passport-guide">
+                    <div class="ps-guide-box">
+                      <div class="ps-guide-oval"></div>
+                      <span class="ps-guide-tag">Align Face &amp; Shoulders Here</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="row-actions" style="justify-content:center;margin-top:12px">
+                  <button type="button" class="btn btn-ok" id="psBtnSnapLive" onclick="snapFromPhotoStudioVideo()" disabled style="padding:11px 24px;font-size:14.5px;font-weight:800;width:100%;max-width:380px">
+                    📸 SNAP &amp; AUTO PASSPORT CROP
+                  </button>
+                </div>
+                <small style="display:block;text-align:center;color:#64748b;margin-top:6px">Tip: HTTPS link par live camera seedha khulta hai; mobile par <b>📱 Phone HD Camera</b> sabse sharp photo deta hai.</small>
+              </div>
+
+              <!-- Right: Auto-Cropped Passport Preview + Touch Adjust + 1-Tap Upload -->
+              <div class="ps-crop-stage">
+                <h4 style="margin:0;color:#0f172a">2️⃣ Auto Passport Crop Preview (35×45 mm)</h4>
+                <small style="color:#475569;text-align:center">Finger/mouse se drag karke face adjust karein · Slider se zoom</small>
+                <canvas id="psCropCanvas" class="ps-crop-canvas" width="280" height="360"></canvas>
+                <div id="psCropSizeBadge" style="font-size:11.5px;font-weight:700;color:#047857">Ready for capture</div>
+
+                <div style="width:100%;max-width:310px;display:grid;gap:7px">
+                  <label style="font-size:12px;font-weight:700;display:flex;justify-content:space-between;align-items:center">
+                    <span>🔍 Zoom (<span id="psZoomLbl">1.00×</span>)</span>
+                    <button type="button" class="btn btn-out btn-sm" style="padding:1px 7px;font-size:11px" onclick="resetPhotoStudioCrop()">🎯 Auto Face Center</button>
+                  </label>
+                  <input type="range" id="psZoomRange" min="0.85" max="3.2" step="0.03" value="1" oninput="onPhotoStudioZoomChange()">
+                  <div class="row-actions" style="justify-content:space-between">
+                    <button type="button" class="btn btn-out btn-sm" onclick="rotatePhotoStudioSource(90)">↻ Rotate 90°</button>
+                    <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;cursor:pointer">
+                      <input type="checkbox" id="psBrightChk" onchange="drawPhotoStudioCropCanvas()" style="width:auto"> ☀️ Brighten
+                    </label>
+                    <button type="button" class="btn btn-out btn-sm" onclick="clearPhotoStudioCapture()">🧹 Clear</button>
+                  </div>
+                </div>
+
+                <button type="button" class="btn btn-ok" id="psBtnUploadSingle" onclick="uploadPhotoStudioSingle()" disabled style="width:100%;max-width:310px;padding:11px 18px;font-size:14px;font-weight:800;margin-top:4px">
+                  ☁️ UPLOAD PASSPORT PHOTO &amp; NEXT →
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== SUB-TAB 2: BULK STUDENT PHOTO LOADER ==================== -->
+        <div id="tab-ps-bulk" class="subtab-pane hidden">
+          <div class="card">
+            <h3>
+              <span>📁 Bulk Student Photo Loader — Auto Filename Match + Auto Passport Crop</span>
+              <div class="row-actions">
+                <button type="button" class="btn btn-out btn-sm" onclick="clearBulkPhotoQueue()">🧹 Clear Queue</button>
+                <button type="button" class="btn btn-ok" id="psBtnBulkUpload" onclick="uploadAllMatchedBulkPhotos()" disabled>☁️ Upload Matched Photos (0)</button>
+              </div>
+            </h3>
+            <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:8px;padding:10px 12px;margin-bottom:12px;font-size:12.5px;color:#0c4a6e">
+              <b>💡 Smart Auto-Matching Kaise Kaam Karta Hai:</b> Photo files ka naam student ke <b>Roll No</b> (jaise <code>IA26-001.jpg</code> ya <code>001.jpg</code>), <b>Admission No / Barcode</b> (jaise <code>26H0277342.jpg</code>), ya <b>Student Name</b> (jaise <code>NANDINI ROHIDAS.jpg</code>) par rakhein. Kitni bhi badi photos (5MB–15MB) select karein — system sabko <b>35×45mm Passport Size (~14 KB)</b> me auto-crop &amp; compress karke student se match kar dega! Agar kisi file ka naam alag ho, to card ke dropdown se manually student chun sakte hain.
+            </div>
+
+            <div class="ps-dropzone" id="psBulkDropzone" onclick="$('psBulkFilesInp').click()">
+              <div style="font-size:32px;margin-bottom:4px">📂📸</div>
+              <div style="font-size:15px;font-weight:800;color:#1e3a8a">Click to Select Multiple Student Photos (or Drag &amp; Drop Here)</div>
+              <small style="color:#475569;display:block;margin-top:4px">Supports JPG, PNG, WebP · 10 to 500+ photos at once · Auto Face/Head Passport Crop</small>
+              <div class="row-actions" style="justify-content:center;margin-top:10px" onclick="event.stopPropagation()">
+                <button type="button" class="btn" onclick="$('psBulkFilesInp').click()">🖼️ Select Multiple Photos</button>
+                <button type="button" class="btn btn-out" onclick="$('psBulkFolderInp').click()">📁 Select Entire Photo Folder</button>
+              </div>
+              <input type="file" id="psBulkFilesInp" accept="image/*" multiple class="hidden" onchange="handleBulkPhotoFiles(this.files);this.value=''">
+              <input type="file" id="psBulkFolderInp" accept="image/*" webkitdirectory directory multiple class="hidden" onchange="handleBulkPhotoFiles(this.files);this.value=''">
+            </div>
+
+            <div id="psBulkProgressBar" class="hidden" style="margin-top:12px;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:8px;padding:10px 14px;font-weight:700;color:#065f46"></div>
+            <div id="psBulkSummaryBar" style="margin-top:10px;font-size:12.5px;font-weight:700;color:#1e3a8a"></div>
+            <div id="psBulkGrid" class="ps-bulk-grid"></div>
+          </div>
+        </div>
+
+        <!-- ==================== SUB-TAB 3: CLASS PHOTO GALLERY & MISSING CHECKLIST ==================== -->
+        <div id="tab-ps-gallery" class="subtab-pane hidden">
+          <div class="card">
+            <h3>
+              <span>🖼️ Student Passport Photo Gallery &amp; Missing Photo Checklist</span>
+              <div class="row-actions">
+                <button type="button" class="btn btn-out btn-sm" onclick="exportMissingPhotosCsv()">📥 Export Missing Photo List (.CSV)</button>
+              </div>
+            </h3>
+            <div id="psGalleryGrid" class="ps-gal-grid"></div>
+          </div>
+        </div>
+
+        <!-- Modal for Fine-Tuning Any Individual Photo Inside Bulk Queue -->
+        <dialog id="psBulkCropDialog" style="width:min(420px,94vw);border:1px solid #94a3b8;border-radius:14px;padding:16px;background:#fff;color:#0f172a">
+          <h3 style="margin:0 0 6px">✂️ Adjust Passport Crop</h3>
+          <small id="psBulkCropTitle" style="display:block;color:#475569;margin-bottom:10px"></small>
+          <div style="display:flex;flex-direction:column;align-items:center;gap:8px">
+            <canvas id="psModalCropCanvas" class="ps-crop-canvas" width="280" height="360"></canvas>
+            <div style="width:100%;display:grid;gap:6px">
+              <label style="font-size:12px;font-weight:700;display:flex;justify-content:space-between">
+                <span>🔍 Zoom (<span id="psModalZoomLbl">1.00×</span>)</span>
+                <button type="button" class="btn btn-out btn-sm" style="padding:1px 7px;font-size:11px" onclick="resetBulkModalCrop()">🎯 Auto Face Center</button>
+              </label>
+              <input type="range" id="psModalZoom" min="0.85" max="3.2" step="0.03" value="1" oninput="onBulkModalZoomChange()">
+              <div class="row-actions" style="justify-content:space-between">
+                <button type="button" class="btn btn-out btn-sm" onclick="rotateBulkModalCrop(90)">↻ Rotate 90°</button>
+                <label style="display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;cursor:pointer">
+                  <input type="checkbox" id="psModalBrightChk" onchange="drawBulkModalCrop()" style="width:auto"> ☀️ Brighten
+                </label>
+              </div>
+            </div>
+            <div class="row-actions" style="width:100%;justify-content:flex-end;margin-top:8px">
+              <button type="button" class="btn btn-out" onclick="$('psBulkCropDialog').close()">Cancel</button>
+              <button type="button" class="btn btn-ok" onclick="applyBulkModalCrop()">✅ Apply Crop</button>
+            </div>
+          </div>
+        </dialog>
       </section>
 
       <!-- ==================== PAGE 10: INBUILT ID CARD MAKER STUDIO ==================== -->
@@ -6025,6 +6274,7 @@ const ALL_MENU_PAGES = [
   {id:"attendance",label:"Daily Attendance"},
   {id:"classes",label:"Classes & Subjects"},
   {id:"student_app_login",label:"Student Login & App"},
+  {id:"photo_studio",label:"Photo & Camera Studio"},
   {id:"id_cards",label:"ID Card Maker Studio"},
   {id:"fees",label:"Fee Collection"},
   {id:"cashbook",label:"Daily Cash Register"},
@@ -6630,6 +6880,7 @@ function licCanAccessPage(page){
   const lic=getActiveLicense();
   const menus=Array.isArray(lic.allowed_menus)?lic.allowed_menus:["ALL"];
   if(menus.includes("ALL"))return true;
+  if(page==="photo_studio"&&(menus.includes("photo_studio")||menus.includes("students")||menus.includes("id_cards")))return true;
   return page==="dashboard"||menus.includes(page);
 }
 function userCanAccessPage(page){
@@ -6835,6 +7086,8 @@ function go(page,btn){
   });
   $("pageTitle").textContent=navBtn?navBtn.textContent.replace(/\s+/g," ").trim():page.toUpperCase();
   if(page==="exams" && window.initExamCenter)window.initExamCenter();
+  if(page!=="photo_studio" && window.stopPhotoStudioCamera)window.stopPhotoStudioCamera();
+  if(page==="photo_studio" && window.renderPhotoStudio)window.renderPhotoStudio();
   if(page==="id_cards")renderIdCardStudio();
   if(page==="cashbook")renderDoubleColumnCashBook();
   if(page==="fees"){
@@ -6889,7 +7142,7 @@ async function loadAllData(){return window.officeSync ? officeSync.refresh() : f
 function onSessionChange(){
   DB.activeSession=$("globalSession").value;
   localStorage.setItem("soumya_erp_sess",DB.activeSession);
-  ["stuFilterSess","impSess","assignSessFilter","attSess","tcSessFilter","feeSessFilter","instSessFilter","faSessFilter","appCredSess","idcSess","slSessFilter","trAssSess","waSessFilter"].forEach(id=>{if($(id))$(id).value=DB.activeSession;});
+  ["stuFilterSess","impSess","assignSessFilter","attSess","tcSessFilter","feeSessFilter","instSessFilter","faSessFilter","appCredSess","idcSess","psSess","slSessFilter","trAssSess","waSessFilter"].forEach(id=>{if($(id))$(id).value=DB.activeSession;});
   if($("idcValidTxt"))$("idcValidTxt").value="Valid: "+DB.activeSession;
   renderEverything();
 }
@@ -6912,7 +7165,7 @@ function renderEverything(){
 
   if(!EDITING_OLD_ADM)fillSelectKeep("f_sess",sessOpts,DB.activeSession);
   else fillSelectKeep("f_sess",sessOpts,$("f_sess").value||DB.activeSession);
-  ["stuFilterSess","assignSessFilter","tcSessFilter","feeSessFilter","instSessFilter","faSessFilter","flSessFilter","appCredSess","idcSess","slSessFilter","srSessFilter","trAssSess","waSessFilter"].forEach(id=>fillSelectKeep(id,allPlusSessOpts,(id==="flSessFilter"||id==="srSessFilter")?"ALL":DB.activeSession));
+  ["stuFilterSess","assignSessFilter","tcSessFilter","feeSessFilter","instSessFilter","faSessFilter","flSessFilter","appCredSess","idcSess","psSess","slSessFilter","srSessFilter","trAssSess","waSessFilter"].forEach(id=>fillSelectKeep(id,allPlusSessOpts,(id==="flSessFilter"||id==="srSessFilter")?"ALL":DB.activeSession));
   fillSelectKeep("tcRegSess",allPlusSessOpts,"ALL");
   fillSelectKeep("clsFilterSess",`<option value="ALL">All Sessions</option>`+sessOpts,"ALL");
   fillSelectKeep("cSess",`<option value="All">All Sessions (Common)</option>`+sessOpts,"All");
@@ -6935,8 +7188,8 @@ function renderEverything(){
   const strmOpts=streamNames.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
   const secOpts=secNames.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
 
-  ["stuFilterCls","assignClsFilter","tcClsFilter","rcClsSel","appCredCls","idcCls","feeClsFilter","instFilterClass","faClsFilter","slClsFilter","trAssCls","waClsFilter","f2sClsSel","m91ClsSel"].forEach(id=>fillSelectKeep(id,`<option value="">All Classes</option>`+clsOpts,""));
-  ["stuFilterStream","assignStreamFilter","tcStreamFilter","appCredStream","idcStream","feeStreamFilter","instFilterStream","faStreamFilter","waStreamFilter"].forEach(id=>fillSelectKeep(id,`<option value="">All Streams</option>`+strmOpts,""));
+  ["stuFilterCls","assignClsFilter","tcClsFilter","rcClsSel","appCredCls","idcCls","psCls","feeClsFilter","instFilterClass","faClsFilter","slClsFilter","trAssCls","waClsFilter","f2sClsSel","m91ClsSel"].forEach(id=>fillSelectKeep(id,`<option value="">All Classes</option>`+clsOpts,""));
+  ["stuFilterStream","assignStreamFilter","tcStreamFilter","appCredStream","idcStream","psStream","feeStreamFilter","instFilterStream","faStreamFilter","waStreamFilter"].forEach(id=>fillSelectKeep(id,`<option value="">All Streams</option>`+strmOpts,""));
   fillSelectKeep("stuFilterSec",`<option value="">All Sections</option>`+secOpts,"");
   fillSelectKeep("subTblFilterCls",`<option value="">All Classes</option><option value="All">Common (All)</option>`+copyClsOpts,"");
   fillSelectKeep("copySubFromCls",copyClsOpts,copyClsNames[0]||"XI");
@@ -9349,8 +9602,8 @@ function applyRolePresetMenus(){
     ADMIN:["ALL"],
     PRINCIPAL:["ALL"],
     ACCOUNTANT:["dashboard","fees","cashbook","store","pocket_money","transport"],
-    TEACHER:["dashboard","students","attendance","exams","classes","student_app_login","id_cards"],
-    CLERK:["dashboard","import","students","promotion","tc","fees","id_cards","messaging"]
+    TEACHER:["dashboard","students","attendance","exams","classes","student_app_login","photo_studio","id_cards"],
+    CLERK:["dashboard","import","students","promotion","tc","fees","photo_studio","id_cards","messaging"]
   };
   renderUserMenuCheckboxes(presets[r]||["ALL"]);
 }
@@ -13590,7 +13843,7 @@ window.addEventListener("DOMContentLoaded",()=>{
  const writes=new Set([...Object.keys(messages),"save_sessions","bulk_save_subjects","bulk_save_exam_forms",
    "bulk_assign_student_fees","bulk_remove_student_fees","import_students_bulk","promote_students","issue_tc",
    "surrender_tc","save_exam_form","save_contra","save_pocket_money","save_vehicle","save_transport_expense",
-   "save_user","save_store_item","save_messaging_config","save_approval","save_student_photo","update_exam_form_status",
+   "save_user","save_store_item","save_messaging_config","save_approval","save_student_photo","bulk_save_student_photos","update_exam_form_status",
    "update_student_app_account","allocate_student_bus","cancel_fee_receipt","return_store_sale"]);
  const mass=new Set(["import_students_bulk","bulk_save_exam_forms","bulk_save_subjects","bulk_assign_student_fees","bulk_assign_student_subjects","promote_students","bulk_remove_student_fees"]);
  const post=apiPost;
@@ -14220,6 +14473,838 @@ window.addEventListener("DOMContentLoaded",()=>{
  };
 })();
 
+</script>
+
+<!-- STUDENT BULK PHOTO & MOBILE CAMERA PASSPORT AUTO-CROP STUDIO -->
+<script>
+(()=>{
+  const PASSPORT_OUT_W = 250, PASSPORT_OUT_H = 310, CANVAS_W = 280, CANVAS_H = 360;
+  let psStream = null;
+  let psFacing = "environment";
+  let psActiveTab = "tab-ps-camera";
+  let psFilteredAll = [];     // All students matching session/class/stream/search
+  let psQueue = [];           // Filtered by photo status (pending/all/uploaded)
+  let psCurrentKey = "";      // adm|sess of active student
+
+  // Single camera crop state
+  let psCrop = { img: null, rot: 0, zoom: 1, offX: 0, offY: 0, baseScale: 1, bright: false };
+  // Bulk queue items: { id, fileName, origSize, img, rot, zoom, offX, offY, baseScale, bright, dataUrl, matchAdm, matchSess, matchReason, status }
+  let psBulkQueue = [];
+  let psModalTargetId = "";
+  let psModalState = null;
+
+  const psStuKey = s => (String(s["Admission No"]||"").trim().toLowerCase() + "|" + stuSess(s));
+  const psHasPhoto = s => Boolean(String(s["Student Photo"]||"").trim());
+  const psNorm = v => String(v||"").toLowerCase().replace(/[^a-z0-9]/g, "");
+
+  function psGetScopedStudents() {
+    const sess = $("psSess")?.value || DB.activeSession;
+    const cls = $("psCls")?.value || "";
+    const strm = $("psStream")?.value || "";
+    const q = ($("psSearch")?.value || "").trim().toLowerCase();
+    return (DB.students || []).filter(s => {
+      if (sess !== "ALL" && stuSess(s) !== sess) return false;
+      if (cls && String(s["Class"]||"") !== cls) return false;
+      if (strm && stuStream(s) !== strm) return false;
+      if (q && ![s["Student Name"], s["Admission No"], s["Roll No"], s["Mobile No"]].some(x => String(x||"").toLowerCase().includes(q))) return false;
+      return true;
+    }).sort((a, b) => String(a["Roll No"]||"").localeCompare(String(b["Roll No"]||""), undefined, { numeric: true, sensitivity: "base" }) || String(a["Student Name"]||"").localeCompare(String(b["Student Name"]||"")));
+  }
+
+  function psUpdateKpis() {
+    const total = psFilteredAll.length;
+    const done = psFilteredAll.filter(psHasPhoto).length;
+    const miss = total - done;
+    const pct = total ? Math.round((done / total) * 100) : 0;
+    if ($("psKpiStrip")) {
+      $("psKpiStrip").innerHTML = `
+        <div class="ps-kpi"><small>Total Students</small><strong>${total}</strong></div>
+        <div class="ps-kpi" style="background:#ecfdf5;border-color:#6ee7b7"><small style="color:#065f46">Photo Uploaded</small><strong style="color:#065f46">${done}</strong></div>
+        <div class="ps-kpi" style="background:#fffbeb;border-color:#fcd34d"><small style="color:#92400e">Pending / Missing</small><strong style="color:#92400e">${miss}</strong></div>
+        <div class="ps-kpi" style="background:#eff6ff;border-color:#93c5fd"><small style="color:#1e3a8a">Completion</small><strong style="color:#1e3a8a">${pct}%</strong></div>
+      `;
+    }
+  }
+
+  function psRefreshStudentPicker(keepKey = "") {
+    const pick = $("psStudentPick");
+    if (!pick) return;
+    if (!psQueue.length) {
+      pick.innerHTML = '<option value="">No students in current queue filter</option>';
+      psCurrentKey = "";
+      psRenderActiveStudentBanner(null);
+      return;
+    }
+    pick.innerHTML = psQueue.map((s, idx) => {
+      const k = psStuKey(s);
+      const badge = psHasPhoto(s) ? "✅" : "⏳";
+      return `<option value="${esc(k)}">${badge} [${idx+1}/${psQueue.length}] ${esc(s["Roll No"]||"—")} · ${esc(s["Student Name"])} (${esc(s["Class"])}${stuStream(s)?" "+esc(stuStream(s)):""} · ${esc(s["Admission No"])})</option>`;
+    }).join("");
+    const want = keepKey && psQueue.some(s => psStuKey(s) === keepKey) ? keepKey : (psCurrentKey && psQueue.some(s => psStuKey(s) === psCurrentKey) ? psCurrentKey : psStuKey(psQueue[0]));
+    pick.value = want;
+    psCurrentKey = want;
+    psRenderActiveStudentBanner(psGetActiveStudent());
+  }
+
+  function psGetActiveStudent() {
+    if (!psCurrentKey) return null;
+    return psQueue.find(s => psStuKey(s) === psCurrentKey) || psFilteredAll.find(s => psStuKey(s) === psCurrentKey) || null;
+  }
+
+  function psRenderActiveStudentBanner(stu) {
+    if (!stu) {
+      $("psActiveStuName").textContent = "No student selected";
+      $("psActiveStuMeta").textContent = "Filter badlein ya students add karein";
+      $("psActiveStuSub").textContent = "—";
+      $("psActiveStuThumb").innerHTML = "NO PHOTO";
+      $("psBtnUploadSingle").disabled = true;
+      return;
+    }
+    $("psActiveStuName").textContent = stu["Student Name"] || "Unnamed Student";
+    $("psActiveStuMeta").textContent = `Roll: ${stu["Roll No"]||"—"}  ·  Class: ${stu["Class"]||"—"} (${stuStream(stu)||"General"})  ·  Session: ${stuSess(stu)}`;
+    $("psActiveStuSub").textContent = `Adm No: ${stu["Admission No"]||"—"}  ·  Father: ${stu["Father Name"]||"—"}  ·  Status: ${psHasPhoto(stu)?"✅ Photo Uploaded (Will Replace)":"⏳ Missing Photo"}`;
+    $("psActiveStuThumb").innerHTML = psHasPhoto(stu) ? `<img src="${esc(stu["Student Photo"])}" alt="">` : "NO PHOTO";
+    $("psBtnUploadSingle").disabled = !psCrop.img;
+  }
+
+  window.switchPhotoStudioTab = function(tabId, btn) {
+    psActiveTab = tabId;
+    ["tab-ps-camera", "tab-ps-bulk", "tab-ps-gallery"].forEach(id => $(id)?.classList.toggle("hidden", id !== tabId));
+    document.querySelectorAll("#page-photo_studio .tabs-nav button").forEach(b => b.classList.remove("active"));
+    if (btn) btn.classList.add("active");
+    if (tabId !== "tab-ps-camera") stopPhotoStudioCamera();
+    if (tabId === "tab-ps-gallery") psRenderGallery();
+    if (tabId === "tab-ps-bulk") psRenderBulkQueue();
+  };
+
+  window.onPhotoStudioFilterChange = function() {
+    psFilteredAll = psGetScopedStudents();
+    const st = $("psStatusFilter")?.value || "pending";
+    psQueue = psFilteredAll.filter(s => st === "all" ? true : (st === "uploaded" ? psHasPhoto(s) : !psHasPhoto(s)));
+    psUpdateKpis();
+    psRefreshStudentPicker(psCurrentKey);
+    if (psActiveTab === "tab-ps-gallery") psRenderGallery();
+  };
+
+  window.renderPhotoStudio = function() {
+    if (!$("psSess")) return;
+    if (!$("psSess").value) $("psSess").value = DB.activeSession;
+    onPhotoStudioFilterChange();
+    psDrawCropPlaceholder($("psCropCanvas"));
+    if (psCrop.img) drawPhotoStudioCropCanvas();
+  };
+
+  window.onPhotoStudioStudentPicked = function() {
+    psCurrentKey = $("psStudentPick").value;
+    psRenderActiveStudentBanner(psGetActiveStudent());
+  };
+
+  window.stepPhotoStudioStudent = function(dir) {
+    if (!psQueue.length) return;
+    let idx = psQueue.findIndex(s => psStuKey(s) === psCurrentKey);
+    if (idx < 0) idx = 0;
+    else idx = (idx + dir + psQueue.length) % psQueue.length;
+    psCurrentKey = psStuKey(psQueue[idx]);
+    $("psStudentPick").value = psCurrentKey;
+    psRenderActiveStudentBanner(psQueue[idx]);
+  };
+
+  // ==================== CAMERA CONTROLS ====================
+  window.startPhotoStudioCamera = async function() {
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      return showCenterMessage({ type: "warning", title: "Live Camera Not Supported", message: "Is browser me live camera stream available nahi hai. Kripya '📱 Phone HD Camera' button dabayein — wo seedha mobile ka HD camera khol dega." });
+    }
+    stopPhotoStudioCamera();
+    try {
+      const constraints = { video: { facingMode: { ideal: psFacing }, width: { ideal: 1280 }, height: { ideal: 960 } }, audio: false };
+      psStream = await navigator.mediaDevices.getUserMedia(constraints);
+      const vid = $("psLiveVideo");
+      vid.srcObject = psStream;
+      await vid.play();
+      $("psViewfinderWrap").classList.toggle("mirrored", psFacing === "user");
+      $("psCamIdleOverlay").classList.add("hidden");
+      $("psBtnSnapLive").disabled = false;
+      $("psBtnFlipCam").disabled = false;
+      $("psBtnStopCam").disabled = false;
+    } catch (err) {
+      showCenterMessage({ type: "error", title: "Camera Permission / Error", message: (err.message || "Camera access nahi mila.") + "\n\nMobile par aap '📱 Phone HD Camera' button use kar sakte hain." });
+    }
+  };
+
+  window.flipPhotoStudioCamera = async function() {
+    psFacing = psFacing === "environment" ? "user" : "environment";
+    await startPhotoStudioCamera();
+  };
+
+  window.stopPhotoStudioCamera = function() {
+    if (psStream) {
+      try { psStream.getTracks().forEach(t => t.stop()); } catch (_) {}
+      psStream = null;
+    }
+    const vid = $("psLiveVideo");
+    if (vid) vid.srcObject = null;
+    if ($("psCamIdleOverlay")) $("psCamIdleOverlay").classList.remove("hidden");
+    if ($("psBtnSnapLive")) $("psBtnSnapLive").disabled = true;
+    if ($("psBtnFlipCam")) $("psBtnFlipCam").disabled = true;
+    if ($("psBtnStopCam")) $("psBtnStopCam").disabled = true;
+  };
+
+  // ==================== SMART FACE / PASSPORT AUTO-CROP ENGINE ====================
+  function psGetRotatedDims(img, rot) {
+    const r = ((rot % 360) + 360) % 360;
+    const nw = img.naturalWidth || img.width || 600;
+    const nh = img.naturalHeight || img.height || 800;
+    return (r === 90 || r === 270) ? { w: nh, h: nw } : { w: nw, h: nh };
+  }
+
+  function psCreateRotatedCanvas(img, rot) {
+    const r = ((rot % 360) + 360) % 360;
+    const nw = img.naturalWidth || img.width || 600;
+    const nh = img.naturalHeight || img.height || 800;
+    // Cap intermediate working bitmap at 1200px so huge 12MP mobile photos stay super fast & crisp
+    const cap = Math.min(1, 1200 / Math.max(nw, nh));
+    const sw = Math.max(1, Math.round(nw * cap)), sh = Math.max(1, Math.round(nh * cap));
+    const c = document.createElement("canvas");
+    if (r === 90 || r === 270) { c.width = sh; c.height = sw; } else { c.width = sw; c.height = sh; }
+    const ctx = c.getContext("2d");
+    ctx.translate(c.width / 2, c.height / 2);
+    ctx.rotate((r * Math.PI) / 180);
+    ctx.drawImage(img, -sw / 2, -sh / 2, sw, sh);
+    return c;
+  }
+
+  async function psComputeSmartPassportCrop(img, rot = 0, outW = CANVAS_W, outH = CANVAS_H) {
+    const srcCanvas = psCreateRotatedCanvas(img, rot);
+    const iw = srcCanvas.width, ih = srcCanvas.height;
+    const baseScale = Math.max(outW / iw, outH / ih);
+
+    // Default passport framing: slightly biased toward top-center (ideal head & shoulders)
+    let zoom = 1.0, offX = 0, offY = Math.round(((ih * baseScale) - outH) * 0.28);
+    let faceFound = false;
+
+    if ("FaceDetector" in window) {
+      try {
+        const detector = new window.FaceDetector({ fastMode: true, maxDetectedFaces: 1 });
+        const faces = await detector.detect(srcCanvas);
+        if (faces && faces.length && faces[0].boundingBox) {
+          const b = faces[0].boundingBox;
+          const targetFaceH = outH * 0.44;
+          const desiredScale = targetFaceH / Math.max(1, b.height);
+          zoom = Math.min(3.0, Math.max(0.95, desiredScale / baseScale));
+          const effScale = baseScale * zoom;
+          const faceCx = b.x + b.width / 2;
+          const faceCy = b.y + b.height / 2;
+          // Place face center at 41% height from top (passport headroom rule!)
+          offX = (iw / 2 - faceCx) * effScale;
+          offY = (outH * 0.41) - (faceCy * effScale) + ((ih * effScale - outH) / 2);
+          faceFound = true;
+        }
+      } catch (_) {}
+    }
+
+    return { baseScale, zoom, offX, offY, faceFound };
+  }
+
+  function psDrawCropPlaceholder(canvas) {
+    if (!canvas) return;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#e2e8f0";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.strokeStyle = "#94a3b8";
+    ctx.setLineDash([7, 6]);
+    ctx.lineWidth = 2;
+    ctx.strokeRect(14, 14, canvas.width - 28, canvas.height - 28);
+    ctx.setLineDash([]);
+    ctx.fillStyle = "#475569";
+    ctx.font = "bold 14px 'Segoe UI',sans-serif";
+    ctx.textAlign = "center";
+    ctx.fillText("Passport Preview", canvas.width / 2, canvas.height / 2 - 6);
+    ctx.font = "12px 'Segoe UI',sans-serif";
+    ctx.fillStyle = "#64748b";
+    ctx.fillText("35 × 45 mm", canvas.width / 2, canvas.height / 2 + 16);
+  }
+
+  function psRenderStateToCanvas(canvas, st, showGuides = true) {
+    if (!canvas) return;
+    if (!st || !st.img) { psDrawCropPlaceholder(canvas); return; }
+    const ctx = canvas.getContext("2d");
+    const cw = canvas.width, ch = canvas.height;
+    ctx.save();
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, cw, ch);
+    if (st.bright) ctx.filter = "brightness(1.12) contrast(1.06)";
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+
+    const nw = st.img.naturalWidth || st.img.width || 600;
+    const nh = st.img.naturalHeight || st.img.height || 800;
+    const scale = st.baseScale * st.zoom;
+    ctx.translate(cw / 2 + st.offX, ch / 2 + st.offY);
+    ctx.rotate((((st.rot % 360) + 360) % 360) * Math.PI / 180);
+    ctx.drawImage(st.img, (-nw * scale) / 2, (-nh * scale) / 2, nw * scale, nh * scale);
+    ctx.restore();
+
+    if (showGuides) {
+      ctx.save();
+      ctx.strokeStyle = "rgba(2,132,199,0.55)";
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([5, 5]);
+      ctx.beginPath();
+      ctx.moveTo(0, ch * 0.41); ctx.lineTo(cw, ch * 0.41);
+      ctx.moveTo(cw / 2, 0); ctx.lineTo(cw / 2, ch);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  function psExportPassportDataUrl(st, maxChars = 42000) {
+    const out = document.createElement("canvas");
+    out.width = PASSPORT_OUT_W;
+    out.height = PASSPORT_OUT_H;
+    const ratio = PASSPORT_OUT_W / CANVAS_W;
+    const scaled = { ...st, offX: st.offX * ratio, offY: st.offY * (PASSPORT_OUT_H / CANVAS_H), baseScale: st.baseScale * ratio };
+    // Render without guide lines
+    psRenderStateToCanvas(out, scaled, false);
+    let url = "";
+    for (const q of [0.84, 0.74, 0.62, 0.50, 0.38]) {
+      url = out.toDataURL("image/jpeg", q);
+      if (url.length <= maxChars) return url;
+    }
+    return url;
+  }
+
+  window.drawPhotoStudioCropCanvas = function() {
+    psCrop.bright = Boolean($("psBrightChk")?.checked);
+    psRenderStateToCanvas($("psCropCanvas"), psCrop, true);
+    if (psCrop.img && $("psCropSizeBadge")) {
+      const url = psExportPassportDataUrl(psCrop);
+      const kb = Math.max(1, Math.round((url.length * 0.75) / 1024));
+      $("psCropSizeBadge").textContent = `✅ Auto-Cropped 35×45mm · Ready (~ ${kb} KB)`;
+    }
+  };
+
+  function psLoadImageFromSrc(src) {
+    return new Promise((resolve, reject) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => reject(new Error("Image load nahi ho payi."));
+      img.src = src;
+    });
+  }
+
+  async function psLoadCapturedImageElement(img, labelHint = "") {
+    const fit = await psComputeSmartPassportCrop(img, 0, CANVAS_W, CANVAS_H);
+    psCrop = { img, rot: 0, zoom: fit.zoom, offX: fit.offX, offY: fit.offY, baseScale: fit.baseScale, bright: Boolean($("psBrightChk")?.checked) };
+    $("psZoomRange").value = String(fit.zoom.toFixed(2));
+    $("psZoomLbl").textContent = fit.zoom.toFixed(2) + "×";
+    drawPhotoStudioCropCanvas();
+    $("psBtnUploadSingle").disabled = !psGetActiveStudent();
+    if ($("psCropSizeBadge") && fit.faceFound) {
+      $("psCropSizeBadge").textContent += " · 🎯 Face Auto-Locked";
+    }
+    if (labelHint) toast(labelHint + (fit.faceFound ? " (🎯 Face Auto-Cropped!)" : " (✂️ Auto Passport Framed!)"));
+  }
+
+  window.snapFromPhotoStudioVideo = async function() {
+    const vid = $("psLiveVideo");
+    if (!vid || !vid.videoWidth) return toast("Pehle live camera start karein.");
+    const snap = document.createElement("canvas");
+    snap.width = vid.videoWidth;
+    snap.height = vid.videoHeight;
+    const ctx = snap.getContext("2d");
+    if (psFacing === "user") { ctx.translate(snap.width, 0); ctx.scale(-1, 1); }
+    ctx.drawImage(vid, 0, 0, snap.width, snap.height);
+    const img = await psLoadImageFromSrc(snap.toDataURL("image/jpeg", 0.94));
+    await psLoadCapturedImageElement(img, "📸 Photo captured!");
+  };
+
+  window.onPhotoStudioFileCaptured = async function(inp) {
+    const f = inp.files && inp.files[0];
+    inp.value = "";
+    if (!f) return;
+    try {
+      const url = URL.createObjectURL(f);
+      const img = await psLoadImageFromSrc(url);
+      URL.revokeObjectURL(url);
+      await psLoadCapturedImageElement(img, "📸 Image loaded!");
+    } catch (e) {
+      toast("Photo Error: " + e.message);
+    }
+  };
+
+  window.onPhotoStudioZoomChange = function() {
+    psCrop.zoom = Number($("psZoomRange").value) || 1;
+    $("psZoomLbl").textContent = psCrop.zoom.toFixed(2) + "×";
+    drawPhotoStudioCropCanvas();
+  };
+
+  window.rotatePhotoStudioSource = async function(deg) {
+    if (!psCrop.img) return;
+    psCrop.rot = (psCrop.rot + deg) % 360;
+    const d = psGetRotatedDims(psCrop.img, psCrop.rot);
+    psCrop.baseScale = Math.max(CANVAS_W / d.w, CANVAS_H / d.h);
+    psCrop.offX = 0; psCrop.offY = Math.round(((d.h * psCrop.baseScale) - CANVAS_H) * 0.25);
+    drawPhotoStudioCropCanvas();
+  };
+
+  window.resetPhotoStudioCrop = async function() {
+    if (!psCrop.img) return;
+    const fit = await psComputeSmartPassportCrop(psCrop.img, psCrop.rot, CANVAS_W, CANVAS_H);
+    psCrop.zoom = fit.zoom; psCrop.offX = fit.offX; psCrop.offY = fit.offY; psCrop.baseScale = fit.baseScale;
+    $("psZoomRange").value = String(fit.zoom.toFixed(2));
+    $("psZoomLbl").textContent = fit.zoom.toFixed(2) + "×";
+    drawPhotoStudioCropCanvas();
+  };
+
+  window.clearPhotoStudioCapture = function() {
+    psCrop = { img: null, rot: 0, zoom: 1, offX: 0, offY: 0, baseScale: 1, bright: Boolean($("psBrightChk")?.checked) };
+    $("psZoomRange").value = "1";
+    $("psZoomLbl").textContent = "1.00×";
+    $("psCropSizeBadge").textContent = "Ready for capture";
+    $("psBtnUploadSingle").disabled = true;
+    psDrawCropPlaceholder($("psCropCanvas"));
+  };
+
+  // Drag-to-adjust on both Single & Bulk Crop canvases
+  function psBindCanvasDrag(canvasId, getState, onRedraw) {
+    const cv = $(canvasId);
+    if (!cv) return;
+    let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+    const down = e => {
+      const st = getState();
+      if (!st || !st.img) return;
+      dragging = true;
+      const pt = e.touches ? e.touches[0] : e;
+      sx = pt.clientX; sy = pt.clientY; ox = st.offX; oy = st.offY;
+      cv.setPointerCapture?.(e.pointerId);
+    };
+    const move = e => {
+      if (!dragging) return;
+      const st = getState();
+      if (!st) return;
+      const pt = e.touches ? e.touches[0] : e;
+      const rect = cv.getBoundingClientRect();
+      const multX = cv.width / Math.max(1, rect.width);
+      const multY = cv.height / Math.max(1, rect.height);
+      st.offX = ox + (pt.clientX - sx) * multX;
+      st.offY = oy + (pt.clientY - sy) * multY;
+      onRedraw();
+    };
+    const up = () => { dragging = false; };
+    cv.addEventListener("pointerdown", down);
+    cv.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    window.addEventListener("pointercancel", up);
+  }
+  psBindCanvasDrag("psCropCanvas", () => psCrop, () => drawPhotoStudioCropCanvas());
+  psBindCanvasDrag("psModalCropCanvas", () => psModalState, () => drawBulkModalCrop());
+
+  // Single 1-tap Upload & Auto Next Student
+  window.uploadPhotoStudioSingle = async function() {
+    const stu = psGetActiveStudent();
+    if (!stu || !psCrop.img) return toast("Student aur photo dono select karein.");
+    const btn = $("psBtnUploadSingle");
+    btn.disabled = true;
+    const oldTxt = btn.textContent;
+    btn.textContent = "⏳ Uploading Passport Photo...";
+    try {
+      const dataUrl = psExportPassportDataUrl(psCrop);
+      const res = await apiPost({
+        action: "save_student_photo",
+        school_id: DB.school_id,
+        admission_no: stu["Admission No"],
+        academic_session: stuSess(stu),
+        student_name: stu["Student Name"] || stu["Admission No"],
+        photo_data: dataUrl,
+        request_approval_only: !isAdminOrPrincipal(),
+        requested_by: DB.user?.name || DB.user?.username || "Staff"
+      });
+      if (!res.success) { toast(res.error || "Upload failed"); btn.disabled = false; btn.textContent = oldTxt; return; }
+      if (res.pending_approval) {
+        pushLocalApproval(res.approval);
+        toast("⏳ Photo Admin/Principal approval ke liye bhej diya gaya hai!");
+      } else {
+        stu["Student Photo"] = dataUrl;
+        if (typeof renderStudents === "function") renderStudents();
+        toast(`✅ ${stu["Student Name"]} ka Passport Photo upload ho gaya!`);
+      }
+
+      const oldIdx = psQueue.findIndex(s => psStuKey(s) === psStuKey(stu));
+      const oldKey = psStuKey(stu);
+      clearPhotoStudioCapture();
+
+      // Refresh queue & auto-advance
+      psFilteredAll = psGetScopedStudents();
+      const stFilter = $("psStatusFilter")?.value || "pending";
+      psQueue = psFilteredAll.filter(s => stFilter === "all" ? true : (stFilter === "uploaded" ? psHasPhoto(s) : !psHasPhoto(s)));
+      psUpdateKpis();
+
+      if ($("psAutoNextChk")?.checked && psQueue.length) {
+        const nextIdx = stFilter === "pending" ? Math.min(oldIdx, psQueue.length - 1) : ((oldIdx + 1) % psQueue.length);
+        psCurrentKey = psStuKey(psQueue[Math.max(0, nextIdx)]);
+      } else {
+        psCurrentKey = oldKey;
+      }
+      psRefreshStudentPicker(psCurrentKey);
+    } catch (e) {
+      toast("Upload Error: " + e.message);
+    } finally {
+      btn.textContent = oldTxt;
+      btn.disabled = !psCrop.img;
+    }
+  };
+
+  // ==================== BULK STUDENT PHOTO LOADER ====================
+  function psAutoMatchFileToStudent(fileName, pool) {
+    const base = String(fileName || "").replace(/\.[^.]+$/, "").trim();
+    const baseLow = base.toLowerCase();
+    const baseNorm = psNorm(base);
+    if (!baseNorm) return { stu: null, reason: "" };
+
+    // 1. Exact Admission No match
+    let hit = pool.find(s => String(s["Admission No"]||"").trim().toLowerCase() === baseLow);
+    if (hit) return { stu: hit, reason: "Admission No" };
+    hit = pool.find(s => psNorm(s["Admission No"]) && psNorm(s["Admission No"]) === baseNorm);
+    if (hit) return { stu: hit, reason: "Admission No" };
+
+    // 2. Exact Roll No match
+    hit = pool.find(s => String(s["Roll No"]||"").trim().toLowerCase() === baseLow);
+    if (hit) return { stu: hit, reason: "Roll No" };
+    hit = pool.find(s => psNorm(s["Roll No"]) && psNorm(s["Roll No"]) === baseNorm);
+    if (hit) return { stu: hit, reason: "Roll No" };
+
+    // 3. Exact Student Name match
+    hit = pool.find(s => psNorm(s["Student Name"]) && psNorm(s["Student Name"]) === baseNorm);
+    if (hit) return { stu: hit, reason: "Student Name" };
+
+    // 4. Admission / Roll contained as exact token inside filename (e.g., "IMG_IA26-001_copy.jpg")
+    hit = pool.find(s => {
+      const adm = psNorm(s["Admission No"]);
+      return adm.length >= 5 && baseNorm.includes(adm);
+    });
+    if (hit) return { stu: hit, reason: "Adm No in filename" };
+    hit = pool.find(s => {
+      const roll = psNorm(s["Roll No"]);
+      return roll.length >= 4 && baseNorm.includes(roll);
+    });
+    if (hit) return { stu: hit, reason: "Roll No in filename" };
+
+    // 5. Numeric-only Roll suffix match (e.g., "1.jpg" or "001.jpg" -> "IA26-001")
+    const numOnly = base.match(/^0*(\d{1,4})$/);
+    if (numOnly) {
+      const targetNum = Number(numOnly[1]);
+      const hits = pool.filter(s => {
+        const m = String(s["Roll No"]||"").match(/(\d+)$/);
+        return m && Number(m[1]) === targetNum;
+      });
+      if (hits.length === 1) return { stu: hits[0], reason: "Roll #" + targetNum };
+    }
+
+    return { stu: null, reason: "" };
+  }
+
+  window.handleBulkPhotoFiles = async function(fileList) {
+    const files = Array.from(fileList || []).filter(f => /^image\//i.test(f.type) || /\.(jpe?g|png|webp|bmp)$/i.test(f.name));
+    if (!files.length) return toast("Koi valid image file nahi mili.");
+    const pool = psGetScopedStudents().length ? psGetScopedStudents() : (DB.students || []);
+    const prog = $("psBulkProgressBar");
+    prog.classList.remove("hidden");
+
+    for (let i = 0; i < files.length; i++) {
+      const f = files[i];
+      prog.textContent = `⏳ Auto-cropping & matching ${i + 1} / ${files.length}: ${f.name}...`;
+      try {
+        const objUrl = URL.createObjectURL(f);
+        const img = await psLoadImageFromSrc(objUrl);
+        URL.revokeObjectURL(objUrl);
+        const fit = await psComputeSmartPassportCrop(img, 0, CANVAS_W, CANVAS_H);
+        const st = { img, rot: 0, zoom: fit.zoom, offX: fit.offX, offY: fit.offY, baseScale: fit.baseScale, bright: false };
+        const dataUrl = psExportPassportDataUrl(st);
+        const match = psAutoMatchFileToStudent(f.name, pool);
+        psBulkQueue.push({
+          id: "BP-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+          fileName: f.name,
+          origSize: f.size,
+          ...st,
+          dataUrl,
+          matchAdm: match.stu ? String(match.stu["Admission No"]||"") : "",
+          matchSess: match.stu ? stuSess(match.stu) : "",
+          matchReason: match.reason,
+          status: "ready"
+        });
+      } catch (e) {
+        console.warn("Bulk photo skip:", f.name, e);
+      }
+      if (i % 6 === 5) await new Promise(r => setTimeout(r, 10));
+    }
+    prog.classList.add("hidden");
+    psRenderBulkQueue();
+    const matched = psBulkQueue.filter(x => x.matchAdm).length;
+    toast(`✅ ${files.length} photo(s) ready! Auto-Matched: ${matched} · Unmatched: ${psBulkQueue.length - matched}`);
+  };
+
+  function psRenderBulkQueue() {
+    const grid = $("psBulkGrid");
+    if (!grid) return;
+    const pool = psGetScopedStudents().length ? psGetScopedStudents() : (DB.students || []);
+    const matchedCnt = psBulkQueue.filter(x => x.matchAdm && x.status !== "uploaded").length;
+    const upCnt = psBulkQueue.filter(x => x.status === "uploaded").length;
+
+    $("psBtnBulkUpload").disabled = matchedCnt === 0;
+    $("psBtnBulkUpload").textContent = `☁️ Upload Matched Photos (${matchedCnt})`;
+    $("psBulkSummaryBar").textContent = psBulkQueue.length
+      ? `Queue: ${psBulkQueue.length} photo(s) · Matched & Ready: ${matchedCnt} · Unmatched: ${psBulkQueue.filter(x => !x.matchAdm).length} · Uploaded: ${upCnt}`
+      : "";
+
+    const stuOptsHtml = pool.map(s => {
+      const val = encodeURIComponent(s["Admission No"]||"") + "||" + encodeURIComponent(stuSess(s)||"");
+      return `<option value="${val}">${esc(s["Roll No"]||"—")} · ${esc(s["Student Name"])} (${esc(s["Admission No"])})</option>`;
+    }).join("");
+
+    grid.innerHTML = psBulkQueue.map(item => {
+      const kb = Math.max(1, Math.round((item.dataUrl.length * 0.75) / 1024));
+      const curVal = item.matchAdm ? (encodeURIComponent(item.matchAdm) + "||" + encodeURIComponent(item.matchSess||"")) : "";
+      const cls = item.status === "uploaded" ? "uploaded" : (item.matchAdm ? "matched" : "unmatched");
+      const badge = item.status === "uploaded"
+        ? '<span class="badge b-blue">✅ Uploaded</span>'
+        : (item.matchAdm ? `<span class="badge b-ok">✓ Matched (${esc(item.matchReason||"Manual")})</span>` : '<span class="badge b-warn">⚠ Select Student</span>');
+      return `
+        <div class="ps-bulk-card ${cls}">
+          <img class="ps-bulk-img" src="${item.dataUrl}" alt="">
+          <div style="flex:1;min-width:0;display:grid;gap:5px">
+            <div style="font-size:11.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(item.fileName)}">${esc(item.fileName)}</div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">${badge} <small style="color:#64748b">${fmtBytesHuman(item.origSize)} → ~${kb} KB</small></div>
+            <select style="font-size:11.5px;padding:4px 6px" ${item.status==="uploaded"?"disabled":""} onchange="assignBulkPhotoStudent('${item.id}',this.value)">
+              <option value="">-- Match Student Manually --</option>
+              ${curVal ? stuOptsHtml.replace(`value="${curVal}"`, `value="${curVal}" selected`) : stuOptsHtml}
+            </select>
+            <div class="row-actions" style="gap:5px">
+              <button type="button" class="btn btn-out btn-sm" style="padding:3px 8px;font-size:11px" ${item.status==="uploaded"?"disabled":""} onclick="openBulkCropModal('${item.id}')">✂️ Crop</button>
+              <button type="button" class="btn btn-bad btn-sm" style="padding:3px 8px;font-size:11px" onclick="removeBulkPhotoItem('${item.id}')">✕</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  window.assignBulkPhotoStudent = function(id, encoded) {
+    const it = psBulkQueue.find(x => x.id === id);
+    if (!it) return;
+    if (!encoded) { it.matchAdm = ""; it.matchSess = ""; it.matchReason = ""; }
+    else {
+      const [a, s] = encoded.split("||");
+      it.matchAdm = decodeURIComponent(a || "");
+      it.matchSess = decodeURIComponent(s || "");
+      it.matchReason = "Manual";
+    }
+    psRenderBulkQueue();
+  };
+
+  window.removeBulkPhotoItem = function(id) {
+    psBulkQueue = psBulkQueue.filter(x => x.id !== id);
+    psRenderBulkQueue();
+  };
+
+  window.clearBulkPhotoQueue = async function() {
+    if (!psBulkQueue.length) return;
+    if (!(await showCenterConfirm("Clear all queued photos?", "Clear Bulk Photo Queue"))) return;
+    psBulkQueue = [];
+    psRenderBulkQueue();
+  };
+
+  window.openBulkCropModal = function(id) {
+    const it = psBulkQueue.find(x => x.id === id);
+    if (!it) return;
+    psModalTargetId = id;
+    psModalState = { img: it.img, rot: it.rot, zoom: it.zoom, offX: it.offX, offY: it.offY, baseScale: it.baseScale, bright: Boolean(it.bright) };
+    $("psBulkCropTitle").textContent = it.fileName;
+    $("psModalZoom").value = String(psModalState.zoom.toFixed(2));
+    $("psModalZoomLbl").textContent = psModalState.zoom.toFixed(2) + "×";
+    $("psModalBrightChk").checked = psModalState.bright;
+    $("psBulkCropDialog").showModal();
+    drawBulkModalCrop();
+  };
+
+  window.onBulkModalZoomChange = function() {
+    if (!psModalState) return;
+    psModalState.zoom = Number($("psModalZoom").value) || 1;
+    $("psModalZoomLbl").textContent = psModalState.zoom.toFixed(2) + "×";
+    drawBulkModalCrop();
+  };
+
+  window.drawBulkModalCrop = function() {
+    if (!psModalState) return;
+    psModalState.bright = Boolean($("psModalBrightChk").checked);
+    psRenderStateToCanvas($("psModalCropCanvas"), psModalState, true);
+  };
+
+  window.rotateBulkModalCrop = function(deg) {
+    if (!psModalState) return;
+    psModalState.rot = (psModalState.rot + deg) % 360;
+    const d = psGetRotatedDims(psModalState.img, psModalState.rot);
+    psModalState.baseScale = Math.max(CANVAS_W / d.w, CANVAS_H / d.h);
+    psModalState.offX = 0; psModalState.offY = Math.round(((d.h * psModalState.baseScale) - CANVAS_H) * 0.25);
+    drawBulkModalCrop();
+  };
+
+  window.resetBulkModalCrop = async function() {
+    if (!psModalState) return;
+    const fit = await psComputeSmartPassportCrop(psModalState.img, psModalState.rot, CANVAS_W, CANVAS_H);
+    psModalState.zoom = fit.zoom; psModalState.offX = fit.offX; psModalState.offY = fit.offY; psModalState.baseScale = fit.baseScale;
+    $("psModalZoom").value = String(fit.zoom.toFixed(2));
+    $("psModalZoomLbl").textContent = fit.zoom.toFixed(2) + "×";
+    drawBulkModalCrop();
+  };
+
+  window.applyBulkModalCrop = function() {
+    const it = psBulkQueue.find(x => x.id === psModalTargetId);
+    if (it && psModalState) {
+      it.rot = psModalState.rot;
+      it.zoom = psModalState.zoom;
+      it.offX = psModalState.offX;
+      it.offY = psModalState.offY;
+      it.baseScale = psModalState.baseScale;
+      it.bright = psModalState.bright;
+      it.dataUrl = psExportPassportDataUrl(psModalState);
+    }
+    $("psBulkCropDialog").close();
+    psRenderBulkQueue();
+  };
+
+  window.uploadAllMatchedBulkPhotos = async function() {
+    const ready = psBulkQueue.filter(x => x.matchAdm && x.status !== "uploaded");
+    if (!ready.length) return toast("Upload karne ke liye matched students nahi mile.");
+    const ok = await showCenterConfirm(`${ready.length} matched student passport photo(s) cloud database me upload karein?`, "Upload Bulk Student Photos");
+    if (!ok) return;
+
+    const btn = $("psBtnBulkUpload");
+    const prog = $("psBulkProgressBar");
+    btn.disabled = true;
+    prog.classList.remove("hidden");
+
+    const reqAppr = !isAdminOrPrincipal();
+    const reqBy = DB.user?.name || DB.user?.username || "Staff";
+    const batchSize = 12;
+    let totalSaved = 0, totalAppr = 0, totalFail = 0, useFallback = false;
+
+    for (let i = 0; i < ready.length; i += batchSize) {
+      const chunk = ready.slice(i, i + batchSize);
+      prog.textContent = `☁️ Uploading batch ${Math.min(i + chunk.length, ready.length)} / ${ready.length}...`;
+
+      if (!useFallback) {
+        try {
+          const payload = chunk.map(it => {
+            const stu = (DB.students || []).find(s => String(s["Admission No"]||"").toLowerCase() === it.matchAdm.toLowerCase() && (!it.matchSess || stuSess(s) === it.matchSess));
+            return { admission_no: it.matchAdm, academic_session: it.matchSess, student_name: stu?.["Student Name"] || it.matchAdm, photo_data: it.dataUrl };
+          });
+          const res = await apiPost({ action: "bulk_save_student_photos", school_id: DB.school_id, items: payload, request_approval_only: reqAppr, requested_by: reqBy });
+          if (res.success) {
+            (res.approvals || []).forEach(pushLocalApproval);
+            totalSaved += Number(res.saved || 0);
+            totalAppr += Number(res.pending_count || 0);
+            const pendingAdms = new Set((res.approvals || []).map(a => String(a["Admission No"]||a["Ref ID"]||"").toLowerCase()));
+            chunk.forEach(it => {
+              it.status = "uploaded";
+              if (!pendingAdms.has(it.matchAdm.toLowerCase())) {
+                const stu = (DB.students || []).find(s => String(s["Admission No"]||"").toLowerCase() === it.matchAdm.toLowerCase() && (!it.matchSess || stuSess(s) === it.matchSess));
+                if (stu) stu["Student Photo"] = it.dataUrl;
+              }
+            });
+            continue;
+          } else if (/unknown action/i.test(String(res.error || ""))) {
+            useFallback = true;
+          } else {
+            totalFail += chunk.length;
+            continue;
+          }
+        } catch (err) {
+          useFallback = true;
+        }
+      }
+
+      // Live fallback to save_student_photo if deployed Code.gs isn't updated yet
+      for (const it of chunk) {
+        try {
+          const stu = (DB.students || []).find(s => String(s["Admission No"]||"").toLowerCase() === it.matchAdm.toLowerCase() && (!it.matchSess || stuSess(s) === it.matchSess));
+          const res = await apiPost({
+            action: "save_student_photo",
+            school_id: DB.school_id,
+            admission_no: it.matchAdm,
+            academic_session: it.matchSess,
+            student_name: stu?.["Student Name"] || it.matchAdm,
+            photo_data: it.dataUrl,
+            request_approval_only: reqAppr,
+            requested_by: reqBy
+          });
+          if (res.success) {
+            it.status = "uploaded";
+            if (res.pending_approval) { pushLocalApproval(res.approval); totalAppr++; }
+            else { if (stu) stu["Student Photo"] = it.dataUrl; totalSaved++; }
+          } else totalFail++;
+        } catch (_) { totalFail++; }
+      }
+    }
+
+    prog.classList.add("hidden");
+    if (typeof renderStudents === "function") renderStudents();
+    onPhotoStudioFilterChange();
+    psRenderBulkQueue();
+    showCenterMessage({
+      type: totalFail ? "warning" : "success",
+      title: "Bulk Photo Upload Complete",
+      message: `✅ Uploaded: ${totalSaved}\n${totalAppr ? "⏳ Sent for Approval: " + totalAppr + "\n" : ""}${totalFail ? "⚠️ Failed: " + totalFail : ""}`
+    });
+  };
+
+  // Drag & Drop binding for Bulk Dropzone
+  const dz = $("psBulkDropzone");
+  if (dz) {
+    ["dragenter", "dragover"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add("dragover"); }));
+    ["dragleave", "drop"].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove("dragover"); }));
+    dz.addEventListener("drop", e => { if (e.dataTransfer?.files?.length) handleBulkPhotoFiles(e.dataTransfer.files); });
+  }
+
+  // ==================== GALLERY & MISSING CHECKLIST ====================
+  function psRenderGallery() {
+    const grid = $("psGalleryGrid");
+    if (!grid) return;
+    grid.innerHTML = psFilteredAll.map(s => {
+      const has = psHasPhoto(s);
+      const k = psStuKey(s);
+      return `
+        <div class="ps-gal-card ${has ? "has-ph" : "miss-ph"}">
+          <div class="ps-gal-photo">${has ? `<img src="${esc(s["Student Photo"])}" alt="">` : "MISSING"}</div>
+          <div style="font-size:12px;font-weight:800;color:#0f172a;line-height:1.2">${esc(s["Student Name"])}</div>
+          <div style="font-size:11px;color:#475569">${esc(s["Roll No"]||"—")} · ${esc(s["Class"])}</div>
+          <button type="button" class="btn ${has?"btn-out":"btn-ok"} btn-sm" style="width:100%;font-size:11px;padding:4px 6px" onclick="jumpToCameraForStudent('${esc(k)}')">${has?"🔄 Retake":"📸 Capture"}</button>
+        </div>
+      `;
+    }).join("") || '<div style="grid-column:1/-1;text-align:center;color:#64748b;padding:24px">No students in current filter.</div>';
+  }
+
+  window.jumpToCameraForStudent = function(key) {
+    if ($("psStatusFilter")) $("psStatusFilter").value = "all";
+    psCurrentKey = key;
+    switchPhotoStudioTab("tab-ps-camera", $("psTabBtnCam"));
+    onPhotoStudioFilterChange();
+  };
+
+  window.exportMissingPhotosCsv = function() {
+    const missing = psFilteredAll.filter(s => !psHasPhoto(s));
+    if (!missing.length) return toast("🎉 Sabhi filtered students ke photo uploaded hain!");
+    const header = ["Admission No", "Roll No", "Student Name", "Class", "Stream", "Academic Session", "Mobile No"];
+    const rows = missing.map(s => [s["Admission No"], s["Roll No"], s["Student Name"], s["Class"], stuStream(s), stuSess(s), s["Mobile No"]].map(v => '"' + String(v||"").replace(/"/g, '""') + '"').join(","));
+    const csv = [header.join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `Missing_Student_Photos_${DB.activeSession}.csv`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+    toast(`📥 Exported ${missing.length} missing photo student(s)!`);
+  };
+})();
 </script>
 </body>
 </html>
