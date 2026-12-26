@@ -2913,25 +2913,23 @@ window.getExamRollChartIndex=function(examId){
   return{byPaper,allSeatedAdms,allSeatedRolls,hasAnySpecificPaperRoom};
 };
 
-window.getExamRollChartPapers=function(x){
+window.getExamScheduledPapers=function(x){
   if(!x||!x["Exam ID"])return [];
   const key=v=>String(v??"").trim().toLowerCase().replace(/\s+/g," ");
-  const rcIdx=window.getExamRollChartIndex(x["Exam ID"]);
   const seen=new Set();
   return (DB.exam_schedules||[]).filter(p=>{
-    const name=key(p["Subject Name"]),date=String(p["Exam Date"]||"").trim();
-    if(String(p["Exam ID"]||"")!==String(x["Exam ID"]||"")||!name||!date)return false;
+    const name=key(p["Subject Name"]);
+    if(String(p["Exam ID"]||"")!==String(x["Exam ID"]||"")||!name)return false;
     const sid=String(p["Schedule ID"]||"").trim();
-    const pInfo=rcIdx.byPaper.get(sid)||(!rcIdx.hasAnySpecificPaperRoom?rcIdx.byPaper.get("general"):null);
-    if(!pInfo||pInfo.totalSeated<=0)return false;
-    const dedup=sid||(name+"|"+key(p.Stream)+"|"+date);
+    const dedup=sid||(name+"|"+key(p.Stream)+"|"+key(p.Class)+"|"+String(p["Exam Date"]||"").trim());
     if(seen.has(dedup))return false;
     seen.add(dedup);
     return true;
-  });
+  }).slice().sort((a,b)=>String(a["Exam Date"]||"9999").localeCompare(String(b["Exam Date"]||"9999")));
 };
+window.getExamRollChartPapers=window.getExamScheduledPapers;
 
-window.getScheduledStudentPapers=function(s,x,assigned){
+window.getScheduledStudentPapers=function(s,x){
   if(!s||!x||!x["Exam ID"])return [];
   const key=v=>String(v??"").trim().toLowerCase().replace(/\s+/g," ");
   const all=v=>["","all","all classes","all streams","*"].includes(key(v));
@@ -2946,48 +2944,24 @@ window.getScheduledStudentPapers=function(s,x,assigned){
   const adm=String(s["Admission No"]||"").trim().toLowerCase();
   const roll=String(s["Roll No"]||"").trim().toLowerCase();
   const rcIdx=window.getExamRollChartIndex(x["Exam ID"]);
-  const rcPapers=window.getExamRollChartPapers(x);
-  if(!rcPapers.length)return [];
-
-  // Track which subjects actually exist in Student_Subjects for this session/class (to distinguish allotted electives from common papers like ENGLISH)
-  const allottedInClass=new Set();
-  (DB.student_subjects||[]).forEach(r=>{
-    if((!r["Academic Session"]||normSess(r["Academic Session"])===stuSess(s))&&(!r.Class||cls(r.Class)===cls(s.Class))){
-      const sn=key(r["Subject Name"]);if(sn)allottedInClass.add(sn);
-    }
-  });
-  const names=new Set((assigned||[]).map(a=>key(a["Subject Name"])).filter(Boolean));
-
-  // Track date+shift slots where this student is explicitly seated on a specific paper's Roll Chart
-  const seatedSlots=new Set();
-  rcPapers.forEach(p=>{
-    const pInfo=rcIdx.byPaper.get(String(p["Schedule ID"]||"").trim());
-    if(pInfo&&((adm&&pInfo.byAdm.has(adm))||(roll&&pInfo.byRoll.has(roll)))){
-      seatedSlots.add(String(p["Exam Date"]||"").trim()+"|"+key(p["Shift/Time"]));
-    }
-  });
+  const allPapers=window.getExamScheduledPapers(x);
+  if(!allPapers.length)return [];
 
   const seen=new Set();
-  return rcPapers.filter(p=>{
+  return allPapers.filter(p=>{
     const name=key(p["Subject Name"]);
     if(!name||seen.has(name))return false;
     const sid=String(p["Schedule ID"]||"").trim();
-    const pInfo=rcIdx.byPaper.get(sid)||(!rcIdx.hasAnySpecificPaperRoom?rcIdx.byPaper.get("general"):null);
-    if(!pInfo||pInfo.totalSeated<=0)return false;
-
-    const isSeatedHere=Boolean((adm&&pInfo.byAdm.has(adm))||(roll&&pInfo.byRoll.has(roll)));
+    const pInfo=rcIdx.byPaper.get(sid);
+    const isSeatedHere=Boolean(pInfo&&((adm&&pInfo.byAdm.has(adm))||(roll&&pInfo.byRoll.has(roll))));
     if(isSeatedHere){
       seen.add(name);
       return true;
     }
-    // If student was seated in a DIFFERENT paper at the exact same Date + Sitting (e.g. MIL Odia vs MIL Sanskrit), skip this one
-    const slotKey=String(p["Exam Date"]||"").trim()+"|"+key(p["Shift/Time"]);
-    if(seatedSlots.has(slotKey))return false;
-
-    if(normSess(x["Academic Session"])!==stuSess(s)||!classMatch(x["Target Class"])||!streamMatch(x.Stream))return false;
+    if(normSess(x["Academic Session"])!==stuSess(s)&&!(adm&&rcIdx.allSeatedAdms.has(adm))&&!(roll&&rcIdx.allSeatedRolls.has(roll)))return false;
+    if(!classMatch(x["Target Class"])||!streamMatch(x.Stream))return false;
     if(p["Academic Session"]&&normSess(p["Academic Session"])!==normSess(x["Academic Session"]))return false;
     if(!classMatch(p.Class)||!streamMatch(p.Stream))return false;
-    if(allottedInClass.has(name)&&names.size&&!names.has(name))return false;
     seen.add(name);
     return true;
   });
@@ -4054,7 +4028,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
       <button type="button" class="util-btn" onclick="go('id_cards')" title="Inbuilt ID Card Maker Studio">🪪 ID Cards</button>
       <button type="button" class="util-btn" id="btnLayoutSwitch" onclick="toggleNavLayoutMode()" title="Switch Horizontal Menu / Left Sidebar">⇄ Sidebar View</button>
       <button type="button" class="util-btn dark" id="btnThemeSwitch" onclick="toggleErpTheme()">🌙 Dark Blue</button>
-      <button type="button" class="util-btn primary" onclick="loadAllData()">🔄 Sync All Data</button>
+      <button type="button" class="util-btn primary" id="btnTopSyncAll" onclick="manualSyncAllNow()">🔄 Sync All Data</button>
       <button type="button" class="util-btn green" onclick="openChangeRequestModal()">📩 Request Change</button>
       <button type="button" class="util-btn" onclick="go('student_app_login')" title="Notices &amp; Push Alerts">🔔 <span id="topNoticeCount">0</span></button>
       <button type="button" class="util-btn" style="color:#dc2626;border-color:#fca5a5" onclick="logout()">Sign out ↗</button>
@@ -6574,7 +6548,8 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
               <div id="mobStuQrHost" style="text-align:center;margin:10px 0"></div>
               <div class="row-actions">
                 <button class="btn btn-ok btn-sm" onclick="copyTextVal('mobStudentPortalUrl')">📋 Copy Student App Link</button>
-                <button class="btn btn-sm" onclick="openLiveStudentPortalPreview()">🎓 Open Student Portal</button>
+                <a class="btn btn-sm" href="./student-app.html" target="_blank" style="background:#0f2544;color:#fff;text-decoration:none">📱 Open Dedicated Student Mobile App (Android &amp; iOS)</a>
+                <button class="btn btn-sm" onclick="openLiveStudentPortalPreview()">🎓 Test In-ERP Portal</button>
                 <button class="btn btn-out btn-sm" onclick="printQrPoster('student')">🖨️ Print QR Poster</button>
               </div>
             </div>
@@ -7067,7 +7042,7 @@ window.__PERF_LOGS__ = window.__PERF_LOGS__ || [];
 function genRequestId_(action){
   return String(action||"req").slice(0,12)+"-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,7);
 }
-const READ_ONLY_API_ACTIONS_ = new Set(["get_all_data","login","student_login","get_exams","export_backup"]);
+const READ_ONLY_API_ACTIONS_ = new Set(["get_all_data","get_live_tx_sync","login","student_login","get_exams","export_backup"]);
 async function apiPost(payload){
   const url=getApiUrl();
   if(!url||!url.startsWith("https://script.google.com/macros/s/")||!url.endsWith("/exec"))throw new Error("API URL galat hai. Cloud & Sheets me valid /exec URL daalein.");
@@ -7586,6 +7561,9 @@ function go(page,btn){
   if(page!=="photo_studio" && window.stopPhotoStudioCamera)window.stopPhotoStudioCamera();
   if(page==="photo_studio" && window.renderPhotoStudio)window.renderPhotoStudio();
   if(page==="id_cards")renderIdCardStudio();
+  if(["dashboard","fees","cashbook","store","pocket_money","approvals"].includes(page)&&window.officeSync?.syncTransactions){
+    window.officeSync.syncTransactions(false);
+  }
   if(page==="cashbook")renderDoubleColumnCashBook();
   if(page==="fees"){
     renderFeeInstallmentReport();
@@ -7641,6 +7619,21 @@ function showStuTab(id,btn){
 // CLOUD SYNC & MASTER RENDER
 // =========================================================================
 async function loadAllData(){return window.officeSync ? officeSync.refresh() : false;}
+async function manualSyncAllNow(){
+  const btn=$("btnTopSyncAll");
+  const t0=performance.now();
+  if(btn){btn.disabled=true;btn.textContent="⏳ Syncing...";}
+  try{
+    if(window.officeSync?.syncTransactions)await window.officeSync.syncTransactions(true);
+    const ok=await loadAllData();
+    const sec=((performance.now()-t0)/1000).toFixed(1);
+    if(btn)btn.textContent="✅ Synced ("+sec+"s)";
+    setTimeout(()=>{if(btn)btn.textContent="🔄 Sync All Data";},2200);
+    return ok;
+  }finally{
+    if(btn)btn.disabled=false;
+  }
+}
 function onSessionChange(){
   DB.activeSession=$("globalSession").value;
   localStorage.setItem("soumya_erp_sess",DB.activeSession);
@@ -10502,10 +10495,19 @@ function buildAdminMobileAppUrl(targetUser){
   const qs=params.toString();
   return qs?`${baseHref}?${qs}`:baseHref;
 }
+function buildStudentAppUrl(uid){
+  const baseHref=/^https?:$/i.test(location.protocol)
+    ?new URL("./student-app.html",location.href).href.split("?")[0]
+    :"https://mukeshkumarn02-creator.github.io/School_Erp_Frontend/student-app.html";
+  const p=new URLSearchParams();
+  if(DB.school_id)p.set("school_id",DB.school_id);
+  if(uid)p.set("uid",String(uid));
+  return baseHref+"?"+p.toString();
+}
 function renderAllQrBoxes(){
   const base=/^https?:$/i.test(location.protocol)?(location.origin+location.pathname):"https://mukeshkumarn02-creator.github.io/School_Erp_Frontend/";
   const joinUrl=`${base}?school_id=${encodeURIComponent(DB.school_id)}`;
-  const stuUrl=`${base}?portal=student&school_id=${encodeURIComponent(DB.school_id)}`;
+  const stuUrl=buildStudentAppUrl("");
   if($("multiPcJoinUrl"))$("multiPcJoinUrl").value=joinUrl;
   if($("mobStudentPortalUrl"))$("mobStudentPortalUrl").value=stuUrl;
   renderQrInto("stuPortalQrBox",stuUrl,150);
@@ -10563,13 +10565,13 @@ function copyTextVal(id){const v=$(id)?.value||"";if(navigator.clipboard)navigat
 function printQrPoster(kind,targetUser){
   if((kind==="admin"||kind==="admin_app")&&!isStrictAdminLogin())return toast("⛔ Staff / Admin App QR print sirf ADMIN login par available hai.");
   const base=/^https?:$/i.test(location.protocol)?(location.origin+location.pathname):"https://mukeshkumarn02-creator.github.io/School_Erp_Frontend/";
-  const url=kind==="student"?`${base}?portal=student&school_id=${encodeURIComponent(DB.school_id)}`
+  const url=kind==="student"?buildStudentAppUrl("")
     :(kind==="admin_app"?buildAdminMobileAppUrl(targetUser||""):`${base}?school_id=${encodeURIComponent(DB.school_id)}`);
   let svg="";if(typeof window.qrcode==="function"){const qr=window.qrcode(0,"M");qr.addData(url);qr.make();svg=qr.createSvgTag({cellSize:6,margin:2});}
   const uObj=targetUser?(DB.users||[]).find(x=>String(x["Username"]||"").trim().toLowerCase()===String(targetUser).toLowerCase()):null;
   const heading=kind==="student"?"🎓 SCAN TO OPEN STUDENT & PARENT PORTAL":"📱 SCAN TO INSTALL TEACHER & ADMIN MOBILE APP";
   const subNote=kind==="student"
-    ?"Login using Admission No (or Mobile No) & Last 6 Digits of Mobile as Password"
+    ?"Student App: Scan QR → Login with Roll No (or Admission No) & Password = Last 6 digits of Mobile No"
     :"Scan with Phone Camera → Android Chrome: Tap 'Install App Icon' | Apple iPhone Safari: Share (⬆️) → Add to Home Screen";
   const w=window.open("","_blank","width=750,height=860");
   w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:30px;text-align:center"><div style="border:3px solid #132c47;padding:28px;border-radius:14px">${brandHdrHtml()}<h2 style="color:#1e3a8a;margin:16px 0 6px">${heading}</h2><p style="margin:4px 0">School ID: <b>${esc(DB.school_id)}</b>${targetUser?` &nbsp;|&nbsp; Assigned User: <b>${esc(uObj?.["Display Name"]||targetUser)} (@${esc(targetUser)})</b>`:""}</p><div style="margin:20px auto">${svg}</div><p style="font-size:13px;word-break:break-all"><b>Direct Link:</b> ${esc(url)}</p><p style="font-size:12px;color:#475569">${subNote}</p></div><script>window.print();<\/script></body></html>`);
@@ -11012,9 +11014,9 @@ function getStuDefaultPwd(s){const m=String(s["Mobile No"]||"").replace(/\D/g,""
 function renderStudentAppAccounts(){
   if(!$("studentAppAccountsBody"))return;
   const sess=$("appCredSess").value||DB.activeSession,cls=$("appCredCls").value,strm=$("appCredStream").value,q=($("stuAppSearchInput").value||"").toLowerCase().trim();
-  const list=DB.students.filter(s=>(sess==="ALL"||stuSess(s)===sess)&&(!cls||s["Class"]===cls)&&(!strm||stuStream(s)===strm)&&(!q||[s["Admission No"],s["Student Name"],s["Mobile No"]].some(v=>String(v||"").toLowerCase().includes(q))));
+  const list=DB.students.filter(s=>(sess==="ALL"||stuSess(s)===sess)&&(!cls||s["Class"]===cls)&&(!strm||stuStream(s)===strm)&&(!q||[s["Admission No"],s["Roll No"],s["Student Name"],s["Mobile No"]].some(v=>String(v||"").toLowerCase().includes(q))));
   $("studentAppAccountsBody").innerHTML=list.slice(0,200).map((s,i)=>{
-    const adm=s["Admission No"],uid=s["Student App User ID"]||adm,pwd=s["Student App Password"]||getStuDefaultPwd(s);
+    const adm=s["Admission No"],uid=s["Student App User ID"]||s["Roll No"]||adm,pwd=s["Student App Password"]||getStuDefaultPwd(s);
     const ena=String(s["Student App Enabled"]||"Yes").toLowerCase()!=="no";
     return`<tr>
       <td><b>${esc(adm)}</b></td><td><b>${esc(s["Student Name"])}</b></td><td>${esc(s["Class"])} (${esc(stuStream(s))})</td><td>${esc(s["Mobile No"])}</td>
@@ -11023,12 +11025,50 @@ function renderStudentAppAccounts(){
       <td><span class="badge ${ena?"b-ok":"b-bad"}">${ena?"Enabled":"Paused"}</span></td>
       <td class="row-actions" style="flex-wrap:nowrap">
         <button class="btn btn-ok btn-sm" onclick="saveSingleStuAppCred('${esc(adm)}',${i},${ena})">💾 Save</button>
-        <button class="btn btn-warn btn-sm" onclick="saveSingleStuAppCred('${esc(adm)}',${i},${!ena})">${ena?"⏸ Pause":"▶ Enable"}</button>
+        <button class="btn btn-warn btn-sm" onclick="saveSingleStuAppCred('${esc(adm)}',${i},${!ena})">${ena?"⏸ Disable":"▶ Enable"}</button>
+        <button class="btn btn-bad btn-sm" onclick="resetStuAppPwd('${esc(adm)}')" title="Password = last 6 digits of mobile">🔑 Reset</button>
+        <button class="btn btn-purple btn-sm" onclick="openStudentAppQr('${esc(adm)}')">📱 QR</button>
       </td></tr>`;
   }).join("")||`<tr><td colspan="8">No students in selected filter.</td></tr>`;
 }
 async function saveSingleStuAppCred(adm,i,ena){
-  try{const res=await apiPost({action:"update_student_app_account",school_id:DB.school_id,admission_no:adm,app_uid:$("appUid_"+i).value,app_pwd:$("appPwd_"+i).value,app_enabled:ena});if(res.success){toast("Updated app login for "+adm);loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
+  const app_uid=$("appUid_"+i).value.trim(),app_pwd=$("appPwd_"+i).value.trim();
+  try{
+    const res=await apiPost({action:"update_student_app_account",school_id:DB.school_id,admission_no:adm,app_uid,app_pwd,app_enabled:ena});
+    if(res.success){
+      const st=DB.students.find(x=>String(x["Admission No"])===String(adm));
+      if(st){st["Student App User ID"]=app_uid;st["Student App Password"]=app_pwd;st["Student App Enabled"]=ena?"Yes":"No";}
+      renderStudentAppAccounts();
+      toast((ena?"✅ Enabled & Updated":"⏸ Disabled")+" Student App for "+adm);
+    }else toast(res.error);
+  }catch(e){toast("Error: "+e.message);}
+}
+async function resetStuAppPwd(adm){
+  const s=DB.students.find(x=>String(x["Admission No"])===String(adm));
+  if(!(await showCenterConfirm("Password reset karke mobile ke last 6 digits kar dein?\n"+(s?s["Student Name"]:adm),"Reset Student App Password")))return;
+  try{const res=await apiPost({action:"update_student_app_account",school_id:DB.school_id,admission_no:adm,reset_default:true});
+    if(res.success){toast("✅ Password reset ho gaya (last 6 digits of mobile).");loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
+}
+function openStudentAppQr(adm){
+  const s=DB.students.find(x=>String(x["Admission No"])===String(adm));if(!s)return;
+  const uid=s["Roll No"]||adm;
+  const url=buildStudentAppUrl(uid);
+  let ov=document.getElementById("modalStuAppQr");
+  if(!ov){ov=document.createElement("div");ov.id="modalStuAppQr";ov.style.cssText="position:fixed;inset:0;z-index:300040;background:rgba(15,23,42,.6);display:grid;place-items:center;padding:14px";document.body.appendChild(ov);ov.onclick=e=>{if(e.target===ov)ov.remove();};}
+  const mob=String(s["Mobile No"]||"").replace(/\D/g,"").slice(-10);
+  ov.innerHTML='<div style="background:#fff;color:#0f172a;border-radius:14px;padding:18px;width:min(360px,94vw);text-align:center;font-family:Segoe UI,sans-serif">'+
+    '<h3 style="margin:0 0 4px">📱 Student App QR</h3>'+
+    '<div style="font-size:12.5px;margin-bottom:8px"><b>'+esc(s["Student Name"])+'</b> · Roll '+esc(s["Roll No"]||"—")+' · '+esc(s.Class)+'</div>'+
+    '<div id="stuAppQrHost" style="background:#fff;padding:8px;display:inline-block"></div>'+
+    '<div style="font-size:11.5px;margin:8px 0;line-height:1.5">School ID: <b>'+esc(DB.school_id)+'</b><br>User ID: <b>'+esc(uid)+'</b> (ya Adm No <b>'+esc(adm)+'</b>)<br>Password: <b>last 6 digits of mobile</b> (ya student ka naya password)</div>'+
+    '<div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap">'+
+    (mob?'<button class="btn btn-ok btn-sm" id="stuAppQrWa">💬 WhatsApp</button>':'')+
+    '<button class="btn btn-out btn-sm" id="stuAppQrCopy">📋 Copy Link</button><button class="btn btn-bad btn-sm" id="stuAppQrClose">Close</button></div></div>';
+  renderQrInto("stuAppQrHost",url,190);
+  ov.querySelector("#stuAppQrClose").onclick=()=>ov.remove();
+  ov.querySelector("#stuAppQrCopy").onclick=()=>{if(navigator.clipboard)navigator.clipboard.writeText(url);toast("Link copied!");};
+  const wa=ov.querySelector("#stuAppQrWa");
+  if(wa)wa.onclick=()=>window.open("https://wa.me/91"+mob+"?text="+encodeURIComponent("📱 *"+(DB.school["School Name"]||"School")+" — Student App*\nStudent: "+s["Student Name"]+"\nSchool ID: "+DB.school_id+"\nUser ID: "+uid+"\nPassword: last 6 digits of mobile no\n\nInstall/Login: "+url),"_blank");
 }
 async function bulkSyncStudentPasswords(overwriteAll){
   if(overwriteAll&&!(await showCenterConfirm("Sabhi students ke passwords unke mobile ke last 6 digits par reset karein?","Reset All Student Passwords")))return;
@@ -11038,7 +11078,7 @@ function printStudentAppCredentialsList(){
   const sess=$("appCredSess").value||DB.activeSession,cls=$("appCredCls").value;
   const list=DB.students.filter(s=>(sess==="ALL"||stuSess(s)===sess)&&(!cls||s["Class"]===cls)&&stuStatus(s)==="Active");
   if(!list.length)return toast("No students in filter.");
-  const url=`${location.origin}${location.pathname}?portal=student&school_id=${encodeURIComponent(DB.school_id)}`;
+  const url=buildStudentAppUrl("");
   const w=window.open("","_blank","width=920,height=760");
   w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:16px">${brandHdrHtml()}<h3 style="text-align:center">STUDENT PORTAL LOGIN CREDENTIALS SLIPS</h3><p style="text-align:center;font-size:12px">Portal Link: <b>${esc(url)}</b> | School ID: <b>${esc(DB.school_id)}</b></p><table style="width:100%;border-collapse:collapse;font-size:11.5px" border="1" cellpadding="5"><tr><th>Sl</th><th>Student Name</th><th>Class / Stream</th><th>School ID</th><th>User ID</th><th>Password</th></tr>${list.map((s,i)=>`<tr><td>${i+1}</td><td><b>${esc(s["Student Name"])}</b></td><td>${esc(s["Class"])} (${esc(stuStream(s))})</td><td>${esc(DB.school_id)}</td><td><b>${esc(s["Student App User ID"]||s["Admission No"])}</b></td><td><b>${esc(s["Student App Password"]||getStuDefaultPwd(s))}</b></td></tr>`).join("")}</table><script>window.print();<\/script></body></html>`);
   w.document.close();
@@ -14176,7 +14216,7 @@ window.addEventListener("DOMContentLoaded",()=>{
    function load(){
      const ex=select.value===""?null:exams[Number(select.value)];grid.replaceChildren();if(!ex)return;
      const papers=window.getScheduledStudentPapers(s,ex,d.subs);
-     if(!papers.length){grid.innerHTML='<p class="sp-empty">Is student ke liye kisi scheduled subject par Roll Chart save nahi hua hai. Prepare Exam me Schedule + Roll Chart save karein.</p>';return;}
+     if(!papers.length){grid.innerHTML='<p class="sp-empty">Is student ke liye abhi koi exam schedule save nahi hua hai. Prepare Exam → Exam Schedule me subject add karein.</p>';return;}
      grid.innerHTML=`<div class="sp-table"><table><thead><tr><th>Subject</th><th>Max marks</th><th>Theory</th><th>Practical</th><th>Total</th></tr></thead><tbody>
      ${papers.map((paper,i)=>{
        const sub=d.subs.find(a=>String(a["Subject Name"]||"").trim().toLowerCase()===String(paper["Subject Name"]).trim().toLowerCase())||{"Subject Name":paper["Subject Name"],"Max Marks":Number(paper["Max Theory"]||0)+Number(paper["Max Practical"]||0),"Pass Marks":paper["Pass Marks"]};
@@ -14672,13 +14712,83 @@ window.addEventListener("DOMContentLoaded",()=>{
    promise.finally(()=>{if(flight?.promise===promise)flight=null;});
    return promise;
  }
+ let txFlight=null,lastTxAt=0;
+ function txDigest(obj){
+   const keys=["fees","fee_assignments","fee_heads","expenditures","contra_entries","store_items","store_sales","store_purchases","pocket_money","approvals","notices"];
+   return keys.map(k=>{
+     const arr=obj[k];
+     if(!Array.isArray(arr))return k+":0";
+     const last=arr[arr.length-1];
+     const stockSum=k==="store_items"?arr.reduce((a,b)=>a+Number(b["Stock Quantity"]||0),0):"";
+     const statSum=(k==="fees"||k==="approvals"||k==="store_sales")?arr.map(r=>r.Status||"").join(""):"";
+     return k+":"+arr.length+":"+stockSum+":"+statSum+":"+(last?JSON.stringify(last).slice(0,120):"");
+   }).join("|");
+ }
+ function isUserTypingInForm(){
+   const ae=document.activeElement;
+   if(!ae)return false;
+   const tag=(ae.tagName||"").toUpperCase();
+   if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT"){
+     // Allow sync if it's just a search filter box that doesn't get wiped, skip if inside an open modal/form input with focus
+     if(ae.closest("dialog[open],.xm-overlay,#fee-office-window:not([hidden]),.modal-backdrop:not(.hidden)"))return true;
+     if(tag==="TEXTAREA"||(tag==="INPUT"&&!["search","checkbox","radio","button"].includes(ae.type)&&ae.value))return true;
+   }
+   return false;
+ }
+ async function syncTransactions(forceRender){
+   if(!DB.school_id||flight||txFlight)return false;
+   if(!forceRender&&(Date.now()-lastTxAt)<3500)return false;
+   const sid=DB.school_id,key=identity();
+   txFlight=(async()=>{
+     try{
+       const res=await apiPost({action:"get_live_tx_sync",school_id:sid});
+       if(!res.success){
+         // Fallback cleanly if older Code.gs without get_live_tx_sync is currently deployed
+         if(/Unknown action/i.test(String(res.error||"")))return await refresh();
+         return false;
+       }
+       if(DB.school_id!==sid||identity()!==key)return false;
+       lastTxAt=Date.now();
+       const before=txDigest(DB);
+       const txKeys=["fee_heads","fee_assignments","fees","expenditures","contra_entries","store_items","store_sales","store_purchases","pocket_money","approvals","notices"];
+       txKeys.forEach(k=>{if(Array.isArray(res[k]))DB[k]=res[k];});
+       if(res.license){
+         DB.license=res.license;
+         try{localStorage.setItem("soumya_erp_license",JSON.stringify(res.license));}catch(_){}
+       }
+       const after=txDigest(DB);
+       if(forceRender||before!==after){
+         applyUserRoleUI();
+         if(!isUserTypingInForm()){
+           renderEverything();
+           if(typeof renderMainDashboard==="function")renderMainDashboard();
+         }
+         await saveSnapshot(key);
+         return true;
+       }
+       return false;
+     }catch(_){return false;}
+   })();
+   try{return await txFlight;}finally{txFlight=null;}
+ }
  function changed(){
    epoch++;clearTimeout(timer);
    // Coalesce rapid consecutive saves into a single quiet background sync
-   timer=setTimeout(()=>{timer=null;refresh();},1800);
+   timer=setTimeout(()=>{timer=null;syncTransactions(false);},1200);
  }
- window.officeSync={restore,refresh,changed,show,startup,finishStartup};
- // Snapshots are saved after each successful refresh. Page exit cannot guarantee an async write.
+ window.officeSync={restore,refresh,syncTransactions,changed,show,startup,finishStartup};
+ // Auto-reflect Mobile App / Multi-PC Fee, POS Sale & Expense transactions every 10s & on tab focus!
+ setInterval(()=>{
+   if(DB.school_id&&document.visibilityState==="visible"&&!isUserTypingInForm()){
+     syncTransactions(false);
+   }
+ },10000);
+ document.addEventListener("visibilitychange",()=>{
+   if(document.visibilityState==="visible"&&DB.school_id)syncTransactions(false);
+ });
+ window.addEventListener("focus",()=>{
+   if(DB.school_id)syncTransactions(false);
+ });
  window.addEventListener("online",()=>{if(DB.school_id)refresh();});
 })();
 
@@ -14740,11 +14850,11 @@ window.addEventListener("DOMContentLoaded",()=>{
  function init(){
    if(pane)return;
    pane=document.createElement("div");pane.id="xmWorkspace";pane.className="xc-pane hidden";
-   pane.innerHTML='<section class="xm-banner"><h2>Class-wise &amp; Subject-wise Marks Entry</h2><p>Sirf wahi subjects yahan dikhte hain jinka Exam Schedule aur Subject Roll Chart bana hua hai.</p></section>'+
-   '<section class="xm-panel"><div class="xm-filters"><label>Academic session<select id="xmSession"></select></label><label>Class<select id="xmClass"></select></label><label>Stream<select id="xmStream"></select></label><label>Examination<select id="xmExam"></select></label><label>Subject (Schedule + Roll Chart)<select id="xmSubject"></select></label><label>Candidate filter<select id="xmSeatScope"><option value="seated">Roll Chart Seated Only</option><option value="all">All Class / Stream Students</option></select></label></div>'+
+   pane.innerHTML='<section class="xm-banner"><h2>Class-wise &amp; Subject-wise Marks Entry</h2><p>Is examination me jitne bhi subjects schedule kiye gaye hain, wo sabhi yahan Mark Entry ke liye dikhte hain.</p></section>'+
+   '<section class="xm-panel"><div class="xm-filters"><label>Academic session<select id="xmSession"></select></label><label>Class<select id="xmClass"></select></label><label>Stream<select id="xmStream"></select></label><label>Examination<select id="xmExam"></select></label><label>Scheduled Subject<select id="xmSubject"></select></label><label>Candidate filter<select id="xmSeatScope"><option value="all">All Class / Stream Students</option><option value="seated">Roll Chart Seated Only</option></select></label></div>'+
    '<div id="xmPaperChips" class="xm-sub-chips"></div>'+
    '<div class="xm-actions"><button class="btn" id="xmLoad">Load Students</button><button class="btn btn-ok hidden" id="xmSaveInline">💾 Save Subject Marks</button><button class="btn btn-ok" id="xmPublish">Publish results</button><button class="btn btn-out" id="xmUnpublish">Unpublish</button><b id="xmStatus"></b></div><p id="xmExamHint" role="status" style="margin:6px 0 0;font-size:12px;color:#b45309;font-weight:600"></p></section>'+
-   '<section class="xm-panel"><label>Search student<input id="xmSearch" placeholder="Name / roll / admission"></label><p id="xmCount"></p><div class="xm-table"><table><thead id="xmThead"><tr><th>Roll</th><th>Student</th><th>Admission</th><th>Class / Stream</th><th>Roll-Chart Subjects</th><th>Status</th><th>Actions</th></tr></thead><tbody id="xmRows"></tbody></table></div></section>';
+   '<section class="xm-panel"><label>Search student<input id="xmSearch" placeholder="Name / roll / admission"></label><p id="xmCount"></p><div class="xm-table"><table><thead id="xmThead"><tr><th>Roll</th><th>Student</th><th>Admission</th><th>Class / Stream</th><th>Scheduled Subjects</th><th>Status</th><th>Actions</th></tr></thead><tbody id="xmRows"></tbody></table></div></section>';
    el("xcWorkspace").append(pane);
    el("xmSession").onchange=()=>{refreshExams();refreshSubjectFilter(true);load(true);};
    el("xmClass").onchange=()=>{load(true);};
@@ -14794,13 +14904,12 @@ window.addEventListener("DOMContentLoaded",()=>{
    }
    const rcIdx=window.getExamRollChartIndex(x["Exam ID"]);
    const papers=activeRollChartPapers(x);
-   const totalScheduled=(DB.exam_schedules||[]).filter(p=>String(p["Exam ID"])===String(x["Exam ID"])&&String(p["Subject Name"]||"").trim()&&String(p["Exam Date"]||"").trim()).length;
-   const hiddenNoChart=Math.max(0,totalScheduled-window.getExamRollChartPapers(x).length);
    const prev=sel.value;
-   sel.innerHTML='<option value="">All Roll-Chart Subjects ('+papers.length+')</option>'+papers.map(p=>{
-     const pInfo=rcIdx.byPaper.get(String(p["Schedule ID"]||"").trim())||rcIdx.byPaper.get("general")||{rooms:0,totalSeated:0};
+   sel.innerHTML='<option value="">All Scheduled Subjects ('+papers.length+')</option>'+papers.map(p=>{
+     const pInfo=rcIdx.byPaper.get(String(p["Schedule ID"]||"").trim());
      const mx=(Number(p["Max Theory"]||0)+Number(p["Max Practical"]||0))||100;
-     return '<option value="'+esc(p["Schedule ID"])+'">'+esc(p["Subject Name"])+' · '+esc(fmtDmy(p["Exam Date"]))+' (Max '+mx+' · Seated '+pInfo.totalSeated+')</option>';
+     const seatTxt=pInfo&&pInfo.totalSeated>0?(' · Roll Chart: '+pInfo.totalSeated):'';
+     return '<option value="'+esc(p["Schedule ID"])+'">'+esc(p["Subject Name"])+(p["Exam Date"]?' · '+esc(fmtDmy(p["Exam Date"])):'')+' (Max '+mx+seatTxt+')</option>';
    }).join("");
    if(!autoPickSingle&&papers.some(p=>String(p["Schedule ID"])===String(prev)))sel.value=prev;
    else if(papers.length===1)sel.value=String(papers[0]["Schedule ID"]);
@@ -14808,18 +14917,17 @@ window.addEventListener("DOMContentLoaded",()=>{
    else sel.value="";
 
    if(!papers.length){
-     chipsHost.innerHTML='<span style="color:#b45309;font-weight:700">⚠️ Is exam me abhi kisi scheduled subject ke upar Roll Chart save nahi hua hai. Prepare Exam → Room Planning / Roll Chart banane ke baad woh subject yahan Mark Entry ke liye dikhega.</span>';
+     chipsHost.innerHTML='<span style="color:#b45309;font-weight:700">⚠️ Is exam me abhi koi subject schedule nahi kiya gaya hai. Prepare Exam → Exam Schedule me subject add karein.</span>';
    }else{
      const curSid=sel.value;
-     chipsHost.innerHTML='<b>📋 Exam &amp; Roll-Chart Subjects ('+papers.length+'):</b> '+
-       (papers.length>1?'<button type="button" class="xm-sub-chip '+(curSid===""?"active":"")+'" data-xm-sub="">All ('+papers.length+')</button>':'')+
+     chipsHost.innerHTML='<b>📋 Scheduled Subjects ('+papers.length+'):</b> '+
+       '<button type="button" class="xm-sub-chip '+(curSid===""?"active":"")+'" data-xm-sub="">All ('+papers.length+')</button>'+
        papers.map(p=>{
          const sid=String(p["Schedule ID"]);
-         const pInfo=rcIdx.byPaper.get(sid)||rcIdx.byPaper.get("general")||{rooms:0,totalSeated:0};
+         const pInfo=rcIdx.byPaper.get(sid);
          const mx=(Number(p["Max Theory"]||0)+Number(p["Max Practical"]||0))||100;
-         return '<button type="button" class="xm-sub-chip '+(curSid===sid?"active":"")+'" data-xm-sub="'+esc(sid)+'">📘 '+esc(p["Subject Name"])+' · '+esc(fmtDmy(p["Exam Date"]))+' (Max '+mx+' · '+pInfo.totalSeated+' Seated)</button>';
-       }).join("")+
-       (hiddenNoChart>0?'<span style="margin-left:auto;font-size:11px;color:#64748b">('+hiddenNoChart+' scheduled subject without Roll Chart hidden)</span>':'');
+         return '<button type="button" class="xm-sub-chip '+(curSid===sid?"active":"")+'" data-xm-sub="'+esc(sid)+'">📘 '+esc(p["Subject Name"])+(p["Exam Date"]?' · '+esc(fmtDmy(p["Exam Date"])):'')+' (Max '+mx+(pInfo&&pInfo.totalSeated>0?' · 🪑'+pInfo.totalSeated:'')+')</button>';
+       }).join("");
    }
  }
  function refreshExams(){
@@ -14865,7 +14973,7 @@ window.addEventListener("DOMContentLoaded",()=>{
    load(true);
  }
  function load(silent){
-   const x=exam(),cls=el("xmClass").value,str=el("xmStream").value,scope=el("xmSeatScope")?.value||"seated";
+   const x=exam(),cls=el("xmClass").value,str=el("xmStream").value,scope=el("xmSeatScope")?.value||"all";
    if(!x){loaded=[];drawRows();if(!silent)toast("Select an examination.");return;}
    selectedExam=x["Exam ID"];
    const rcIdx=window.getExamRollChartIndex(x["Exam ID"]);
@@ -14924,7 +15032,7 @@ window.addEventListener("DOMContentLoaded",()=>{
      el("xmThead").innerHTML='<tr><th>Roll</th><th>Student</th><th>Admission</th><th>Room / Seat</th><th>Subject &amp; Date</th><th>Marks (Max '+max+')</th><th>Grade</th><th>Status</th><th>Actions</th></tr>';
    }else{
      if(saveBtn)saveBtn.classList.add("hidden");
-     el("xmThead").innerHTML='<tr><th>Roll</th><th>Student</th><th>Admission</th><th>Class / Stream</th><th>Roll-Chart Subjects</th><th>Status</th><th>Actions</th></tr>';
+     el("xmThead").innerHTML='<tr><th>Roll</th><th>Student</th><th>Admission</th><th>Class / Stream</th><th>Scheduled Subjects</th><th>Status</th><th>Actions</th></tr>';
    }
 
    const visible=loaded.map((s,i)=>({s,i})).filter(({s})=>!q||[s["Student Name"],s["Roll No"],s["Admission No"]].some(v=>key(v).includes(q)));
@@ -14935,8 +15043,8 @@ window.addEventListener("DOMContentLoaded",()=>{
    el("xmCount").textContent=loaded.length+" students · "+entered+" with marks · "+(loaded.length-entered)+" pending"+(selPaper?" · Subject: "+selPaper["Subject Name"]+" ("+fmtDmy(selPaper["Exam Date"])+")":"");
 
    const colSpan=selPaper?9:7;
-   if(!window.getExamRollChartPapers(x).length){
-     el("xmRows").innerHTML='<tr><td colspan="'+colSpan+'" style="color:#b45309;font-weight:700">Is examination ke kisi bhi scheduled subject par abhi Roll Chart nahi bana hai. Pehle Prepare Exam → Room Planning me Roll Chart save karein.</td></tr>';
+   if(!window.getExamScheduledPapers(x).length){
+     el("xmRows").innerHTML='<tr><td colspan="'+colSpan+'" style="color:#b45309;font-weight:700">Is examination me abhi koi subject schedule nahi hua hai. Prepare Exam → Exam Schedule me subject add karein.</td></tr>';
      return;
    }
 
@@ -15026,12 +15134,12 @@ window.addEventListener("DOMContentLoaded",()=>{
      return {name:p["Subject Name"],date:p["Exam Date"]||"",code:p["Subject Code"]||sub?.["Subject Code"]||"",max,pass};
    });
    const old=marksFor(s,x);
-   if(!list.length)return toast("Is student ke liye kisi scheduled subject par Roll Chart save nahi mila. Prepare Exam me Roll Chart banayein.");
+   if(!list.length)return toast("Is student ke liye koi scheduled subject nahi mila. Prepare Exam → Exam Schedule me subject add karein.");
    closeEditor();popup=document.createElement("div");popup.className="xm-overlay";
-   popup.innerHTML='<section class="xm-dialog" role="dialog" aria-modal="true"><header><b>'+esc(s["Student Name"])+' · Roll '+esc(s["Roll No"])+'</b><small>'+esc(x["Exam Name"])+' · '+esc(x["Academic Session"])+' · '+esc(stuStream(s))+' (Roll-Chart Subjects: '+list.length+')</small></header>'+
+   popup.innerHTML='<section class="xm-dialog" role="dialog" aria-modal="true"><header><b>'+esc(s["Student Name"])+' · Roll '+esc(s["Roll No"])+'</b><small>'+esc(x["Exam Name"])+' · '+esc(x["Academic Session"])+' · '+esc(stuStream(s))+' (Scheduled Subjects: '+list.length+')</small></header>'+
      '<div class="xm-table"><table><thead><tr><th>Exam Date</th><th>Subject</th><th>Code</th><th>Max marks</th><th>Marks obtained</th><th>Grade</th></tr></thead><tbody>'+
      list.map((r,i)=>{const m=old.find(o=>key(o.Subject)===key(r.name));return '<tr><td>'+esc(fmtDmy(r.date))+'</td><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.code||"—")+'</td><td>'+r.max+'</td><td><input type="number" min="0" max="'+r.max+'" step="0.01" data-mark="'+i+'" value="'+(m?esc(m["Marks Obtained"]):"")+'" placeholder="0-'+r.max+'"></td><td data-grade="'+i+'">'+(m?esc(m.Grade):"—")+'</td></tr>';}).join("")+'</tbody></table></div>'+
-     '<footer><span role="status" class="xm-message">Sirf Roll-Chart wale subjects dikh rahe hain.</span><button class="btn btn-ok" data-save="0">Save Marks</button><button class="btn" data-save="1">Save &amp; Preview Marksheet</button><button class="btn btn-out" data-close>Cancel</button></footer></section>';
+     '<footer><span role="status" class="xm-message">Sabhi scheduled subjects dikh rahe hain (1 ya sabhi enter karke save karein).</span><button class="btn btn-ok" data-save="0">Save Marks</button><button class="btn" data-save="1">Save &amp; Preview Marksheet</button><button class="btn btn-out" data-close>Cancel</button></footer></section>';
    document.body.append(popup);
    popup.onclick=async e=>{
      if(e.target===popup||e.target.closest("[data-close]"))return closeEditor();
@@ -16311,7 +16419,7 @@ window.addEventListener("DOMContentLoaded",()=>{
     }
 
     if ("serviceWorker" in navigator && /^https?:$/i.test(location.protocol)) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(reg => { try { reg.update(); } catch (_) {} }).catch(() => {});
     }
 
     // Handle Home-Screen shortcut URL (?open=photo_studio | fees | students)
