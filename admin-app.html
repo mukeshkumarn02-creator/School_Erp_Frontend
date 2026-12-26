@@ -71,6 +71,8 @@ label{display:block;font-size:11.5px;font-weight:700;color:var(--muted);margin:8
 .hdr-actions{display:flex;gap:5px;flex-shrink:0}
 .ico-btn{position:relative;background:rgba(255,255,255,.14);color:#fff;border:1px solid rgba(255,255,255,.22);border-radius:9px;padding:6px 9px;font-size:13px;font-weight:700;cursor:pointer}
 .hdr-badge{position:absolute;top:-5px;right:-5px;background:#dc2626;color:#fff;font-size:9.5px;font-weight:900;border-radius:99px;padding:1px 5px;min-width:16px;text-align:center}
+.sync-pill{font-size:10px;font-weight:800;padding:3px 8px;border-radius:99px;background:rgba(16,185,129,.22);color:#a7f3d0;border:1px solid rgba(52,211,153,.4);white-space:nowrap}
+.sync-pill.busy{background:rgba(245,158,11,.25);color:#fde68a;border-color:rgba(251,191,36,.5)}
 
 /* CONTENT */
 .app-body{flex:1;padding:12px 12px calc(78px + var(--safe-bot))}
@@ -194,9 +196,10 @@ dialog.am-dlg::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
           <small id="hdrSub">Admin · 2026-27</small>
         </div>
       </div>
-      <div class="hdr-actions">
+      <div class="hdr-actions" style="align-items:center">
+        <span id="hdrSyncPill" class="sync-pill">● Live</span>
         <button class="ico-btn" id="hdrApprBtn" onclick="switchTab('approvals')" title="Pending Approvals">🛡️<span id="hdrApprDot" class="hdr-badge hidden">0</span></button>
-        <button class="ico-btn" onclick="syncData(true)" title="Sync Now">🔄</button>
+        <button class="ico-btn" id="btnHdrSync" onclick="syncData(true)" title="Fast Sync (<3s)">🔄</button>
         <button class="ico-btn" onclick="toggleTheme()" id="btnTheme" title="Dark/Light">🌙</button>
       </div>
     </header>
@@ -710,13 +713,36 @@ function normSess(s) {
 }
 function getApiUrl() { return (localStorage.getItem("soumya_custom_api_url") || "").trim() || DEFAULT_API_URL; }
 
-async function apiPost(payload) {
+function setSyncBadge(text, busy = false) {
+  const p = $("hdrSyncPill");
+  if (!p) return;
+  p.textContent = text;
+  p.classList.toggle("busy", busy);
+}
+
+async function apiPost(payload, timeoutMs = 15000) {
   const bodyObj = { ...(payload || {}) };
-  if (!["get_all_data","login"].includes(bodyObj.action) && !bodyObj.request_id) {
+  const isRead = ["get_all_data","get_live_tx_sync","login"].includes(bodyObj.action);
+  if (!isRead && !bodyObj.request_id) {
     bodyObj.request_id = String(bodyObj.action || "req").slice(0, 10) + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
   }
-  const r = await fetch(getApiUrl(), { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(bodyObj) });
-  return await r.json();
+  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const tid = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  try {
+    const r = await fetch(getApiUrl(), {
+      method: "POST",
+      redirect: "follow",
+      signal: ctrl ? ctrl.signal : undefined,
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(bodyObj)
+    });
+    return await r.json();
+  } catch (err) {
+    if (err && err.name === "AbortError") throw new Error("Network slow hai (timeout). Dubara try karein.");
+    throw err;
+  } finally {
+    if (tid) clearTimeout(tid);
+  }
 }
 
 let DB = {
@@ -853,6 +879,53 @@ function doLogout() {
   $("loginView").classList.remove("hidden");
 }
 
+let syncInFlight = null, txInFlight = null;
+
+function saveLocalSnap() {
+  if (!DB.school_id) return;
+  try {
+    const slimStudents = (DB.students || []).map(s => {
+      if (!s["Student Photo"]) return s;
+      const copy = { ...s };
+      delete copy["Student Photo"];
+      return copy;
+    });
+    const snap = {
+      ts: Date.now(),
+      school: DB.school,
+      license: DB.license,
+      sessions: DB.sessions,
+      activeSession: DB.activeSession,
+      students: slimStudents,
+      fees: DB.fees,
+      fee_heads: DB.fee_heads,
+      fee_assignments: DB.fee_assignments,
+      expenditures: DB.expenditures,
+      contra_entries: DB.contra_entries,
+      salaries: DB.salaries,
+      transport_expenses: DB.transport_expenses,
+      store_items: DB.store_items,
+      store_sales: DB.store_sales,
+      store_purchases: DB.store_purchases,
+      pocket_money: DB.pocket_money,
+      attendance: DB.attendance,
+      approvals: DB.approvals
+    };
+    localStorage.setItem("soumya_mob_snap_" + DB.school_id, JSON.stringify(snap));
+  } catch (_) {}
+}
+
+function restoreLocalSnap() {
+  if (!DB.school_id) return false;
+  try {
+    const raw = localStorage.getItem("soumya_mob_snap_" + DB.school_id);
+    if (!raw) return false;
+    const snap = JSON.parse(raw);
+    Object.assign(DB, snap);
+    return true;
+  } catch (_) { return false; }
+}
+
 async function openApp() {
   $("loginView").classList.add("hidden");
   $("appView").classList.remove("hidden");
@@ -861,44 +934,118 @@ async function openApp() {
   const td = todayIso();
   ["fcDate","expDate","cntDate","purDate"].forEach(id => { if ($(id)) $(id).value = td; });
   $("todayDateLbl").textContent = fmtDmy(td);
+  const hadSnap = restoreLocalSnap();
   applyMobileRolePermissions();
-  await syncData(false);
+  if (hadSnap) renderAll();
   const startTab = new URLSearchParams(location.search).get("tab");
   if (startTab && ["home","fees","cash","store","students","approvals","more"].includes(startTab)) switchTab(startTab);
+  // Run fast non-blocking cloud sync (<3s)
+  syncData(false);
+}
+
+async function syncLiveTx(notify = false) {
+  if (!DB.school_id || syncInFlight || txInFlight) return false;
+  const t0 = performance.now();
+  if (notify) setSyncBadge("🔄 Syncing...", true);
+  txInFlight = (async () => {
+    try {
+      const res = await apiPost({ action: "get_live_tx_sync", school_id: DB.school_id }, 5000);
+      if (!res.success) {
+        if (/Unknown action/i.test(String(res.error || ""))) return await syncData(notify);
+        return false;
+      }
+      ["fee_heads","fee_assignments","fees","expenditures","contra_entries","store_items","store_sales","store_purchases","pocket_money","approvals"].forEach(k => {
+        if (Array.isArray(res[k])) DB[k] = res[k];
+      });
+      if (res.license) {
+        DB.license = res.license;
+        try { localStorage.setItem("soumya_erp_license", JSON.stringify(res.license)); } catch (_) {}
+      }
+      saveLocalSnap();
+      applyMobileRolePermissions();
+      renderAll();
+      const sec = ((performance.now() - t0) / 1000).toFixed(1);
+      setSyncBadge("✅ " + sec + "s", false);
+      if (notify) showModal("Synced ✅", "Transactions synced in " + sec + " sec.");
+      return true;
+    } catch (e) {
+      if (notify) showModal("Sync Notice", e.message);
+      setSyncBadge("● Live", false);
+      return false;
+    }
+  })();
+  try { return await txInFlight; } finally { txInFlight = null; }
 }
 
 async function syncData(notify) {
-  try {
-    const res = await apiPost({ action: "get_all_data", school_id: DB.school_id });
-    if (!res.success) return showModal("Sync Failed", res.error || "Unable to fetch data");
-    DB = {
-      ...DB,
-      school: res.school || DB.school,
-      license: res.license || DB.license,
-      sessions: Array.isArray(res.sessions) && res.sessions.length ? res.sessions : ["2026-27"],
-      activeSession: localStorage.getItem("soumya_erp_sess") || res.default_session || "2026-27",
-      students: res.students || [],
-      fees: res.fees || [],
-      fee_heads: res.fee_heads || [],
-      fee_assignments: res.fee_assignments || [],
-      expenditures: res.expenditures || [],
-      contra_entries: res.contra_entries || [],
-      salaries: res.salaries || [],
-      transport_expenses: res.transport_expenses || [],
-      store_items: res.store_items || [],
-      store_sales: res.store_sales || [],
-      store_purchases: res.store_purchases || [],
-      pocket_money: res.pocket_money || [],
-      attendance: res.attendance || [],
-      approvals: res.approvals || []
-    };
-    if (res.license) try { localStorage.setItem("soumya_erp_license", JSON.stringify(res.license)); } catch (_) {}
-    applyMobileRolePermissions();
-    renderAll();
-    if (notify) showModal("Synced!", "Live cloud database updated.");
-  } catch (e) {
-    if (notify) showModal("Sync Error", e.message);
+  if (!DB.school_id) return;
+  if (syncInFlight) return syncInFlight;
+  const btn = $("btnHdrSync");
+  const t0 = performance.now();
+  if (btn) btn.disabled = true;
+  setSyncBadge("🔄 Syncing...", true);
+  // If Students already loaded in memory & user clicked manual Sync, run ultra-fast <2s transaction sync first!
+  if (notify && DB.students && DB.students.length > 0) {
+    try {
+      const ok = await syncLiveTx(false);
+      if (ok) {
+        const sec = ((performance.now() - t0) / 1000).toFixed(1);
+        setSyncBadge("✅ " + sec + "s", false);
+        showModal("Fast Sync Complete ⚡", "All Fees, Cash, Canteen Stock & Approvals synced in " + sec + " sec!");
+        // Refresh full students quietly in background without blocking user
+        apiPost({ action: "get_all_data", school_id: DB.school_id, lite_mobile: true }, 12000).then(r => {
+          if (r && r.success && Array.isArray(r.students)) { DB.students = r.students; saveLocalSnap(); renderStudents(); }
+        }).catch(() => {});
+        if (btn) btn.disabled = false;
+        return;
+      }
+    } catch (_) {}
   }
+  syncInFlight = (async () => {
+    try {
+      const res = await apiPost({ action: "get_all_data", school_id: DB.school_id, lite_mobile: true }, 12000);
+      if (!res.success) {
+        setSyncBadge("⚠ Retry", false);
+        if (notify) showModal("Sync Failed", res.error || "Unable to fetch data");
+        return;
+      }
+      DB = {
+        ...DB,
+        school: res.school || DB.school,
+        license: res.license || DB.license,
+        sessions: Array.isArray(res.sessions) && res.sessions.length ? res.sessions : ["2026-27"],
+        activeSession: localStorage.getItem("soumya_erp_sess") || res.default_session || "2026-27",
+        students: res.students || [],
+        fees: res.fees || [],
+        fee_heads: res.fee_heads || [],
+        fee_assignments: res.fee_assignments || [],
+        expenditures: res.expenditures || [],
+        contra_entries: res.contra_entries || [],
+        salaries: res.salaries || [],
+        transport_expenses: res.transport_expenses || [],
+        store_items: res.store_items || [],
+        store_sales: res.store_sales || [],
+        store_purchases: res.store_purchases || [],
+        pocket_money: res.pocket_money || [],
+        attendance: res.attendance || [],
+        approvals: res.approvals || []
+      };
+      if (res.license) try { localStorage.setItem("soumya_erp_license", JSON.stringify(res.license)); } catch (_) {}
+      saveLocalSnap();
+      applyMobileRolePermissions();
+      renderAll();
+      const sec = ((performance.now() - t0) / 1000).toFixed(1);
+      setSyncBadge("✅ " + sec + "s", false);
+      if (notify) showModal("Synced ✅", "Cloud database synced in " + sec + " sec!");
+    } catch (e) {
+      setSyncBadge("● Cached", false);
+      if (notify) showModal("Sync Error", e.message);
+    } finally {
+      if (btn) btn.disabled = false;
+      syncInFlight = null;
+    }
+  })();
+  return syncInFlight;
 }
 
 function changeSess() {
@@ -1146,8 +1293,11 @@ async function submitMobileFee() {
   const dt = $("fcDate").value || todayIso();
   const needApproval = disc > 0 && !isAdminOrPrincipal();
 
-  $("btnSaveFee").disabled = true; $("btnSaveFee").textContent = "⏳ Saving Receipt...";
+  const t0 = performance.now();
+  $("btnSaveFee").disabled = true; $("btnSaveFee").textContent = "⚡ Saving Receipt...";
+  setSyncBadge("⚡ Saving...", true);
   try {
+    const netDueForBreakdown = Math.max(paid + disc, due + fine);
     const feeObj = {
       date: dt,
       academic_session: sess,
@@ -1160,21 +1310,38 @@ async function submitMobileFee() {
       fine: fine,
       amount_paid: paid,
       payment_mode: mode,
+      by_admin: isAdminOrPrincipal(),
+      heads_breakdown: paid > 0 ? [{ head, due: netDueForBreakdown, discount: disc, paid }] : [],
       collected_by: DB.user?.name || DB.user?.username || "Mobile App",
       request_approval_only: needApproval
     };
     const res = await apiPost({ action: "collect_fee", school_id: DB.school_id, fee: feeObj });
-    if (!res.success) return showModal("Fee Save Failed", res.error || "Unable to save fee");
+    if (!res.success) { setSyncBadge("● Live", false); return showModal("Fee Save Failed", res.error || "Unable to save fee"); }
+    const sec = ((performance.now() - t0) / 1000).toFixed(1);
+    setSyncBadge("✅ Saved " + sec + "s", false);
     if (res.pending_approval) {
-      await syncData(false);
-      clearFeeStudent();
-      return showModal("Sent for Approval ⏳", `Discount ₹${disc} ke saath fee request Admin/Principal ke paas approval ke liye bhej di gayi hai.`);
+      if (res.approval) DB.approvals.push(res.approval);
+      saveLocalSnap(); renderAll(); clearFeeStudent();
+      setTimeout(() => syncLiveTx(false), 400);
+      return showModal("Sent for Approval ⏳", `Discount ₹${disc} ke saath fee request Admin/Principal ke paas approval ke liye bhej di gayi hai (${sec}s).`);
     }
     const recNo = res.receipt_no || "REC";
+    const isCash = mode.toLowerCase() === "cash";
+    const newRow = res.receipt_row || {
+      "Receipt No": recNo, "Date": dt, "Academic Session": sess,
+      "Admission No": s["Admission No"], "Student Name": s["Student Name"], "Class": s.Class || "",
+      "Fee Head": head, "Due (₹)": due, "Discount (₹)": disc, "Fine (₹)": fine,
+      "Paid (₹)": paid, "Cash (₹)": isCash ? paid : 0, "Bank (₹)": isCash ? 0 : paid,
+      "Balance (₹)": res.balance ?? Math.max(0, (due + fine - disc) - paid),
+      "Payment Mode": mode, "Status": (res.balance ?? 0) === 0 ? "Paid" : "Partial"
+    };
+    DB.fees.push(newRow);
+    saveLocalSnap();
     const mob = String(s["Mobile No"] || "").replace(/\D/g, "").slice(-10);
-    await syncData(false);
     clearFeeStudent();
     $("fcPaidAmt").value = ""; $("fcDiscChk").checked = false; toggleFeeDisc();
+    renderAll();
+    setTimeout(() => syncLiveTx(false), 600);
     const waChoice = mob ? await showModal(
       "Payment Received ✅",
       `Receipt No: ${recNo}\nStudent: ${s["Student Name"]}\nPaid: ${money(paid)} (${mode})\nDate: ${fmtDmy(dt)}\n\nParent ke WhatsApp par receipt bhejein?`,
@@ -1236,27 +1403,24 @@ async function submitMobileExpense() {
   const title = $("expTitle").value.trim();
   const amount = Number($("expAmt").value || 0);
   if (!title || amount <= 0) return showModal("Required", "Particulars/Title aur valid Amount (₹) daalein.");
-  $("btnSaveExp").disabled = true; $("btnSaveExp").textContent = "⏳ Saving Voucher...";
+  const t0 = performance.now();
+  $("btnSaveExp").disabled = true; $("btnSaveExp").textContent = "⚡ Saving Voucher...";
+  setSyncBadge("⚡ Saving...", true);
   try {
+    const dt = $("expDate").value || todayIso(), cat = $("expCat").value, paidTo = $("expPaidTo").value.trim(), mode = $("expMode").value, refNo = $("expRef").value.trim(), rem = $("expRem").value.trim();
     const res = await apiPost({
       action: "save_expenditure",
       school_id: DB.school_id,
-      exp: {
-        date: $("expDate").value || todayIso(),
-        academic_session: DB.activeSession,
-        category: $("expCat").value,
-        title,
-        amount,
-        paid_to: $("expPaidTo").value.trim(),
-        payment_mode: $("expMode").value,
-        reference_no: $("expRef").value.trim(),
-        remarks: $("expRem").value.trim()
-      }
+      exp: { date: dt, academic_session: DB.activeSession, category: cat, title, amount, paid_to: paidTo, payment_mode: mode, reference_no: refNo, remarks: rem }
     });
-    if (!res.success) return showModal("Failed", res.error || "Could not save expenditure");
+    if (!res.success) { setSyncBadge("● Live", false); return showModal("Failed", res.error || "Could not save expenditure"); }
+    const sec = ((performance.now() - t0) / 1000).toFixed(1);
+    setSyncBadge("✅ Saved " + sec + "s", false);
+    DB.expenditures.push(res.voucher_row || { "Voucher No": res.voucher_no, "Date": dt, "Academic Session": DB.activeSession, "Category": cat, "Title": title, "Amount (₹)": amount, "Paid To": paidTo, "Mode": mode, "Reference No": refNo, "Remarks": rem });
     $("expTitle").value = ""; $("expAmt").value = ""; $("expPaidTo").value = ""; $("expRef").value = ""; $("expRem").value = "";
-    await syncData(false);
-    showModal("Expenditure Saved ✅", `Voucher No: ${res.voucher_no}\nTitle: ${title}\nAmount: ${money(amount)}`);
+    saveLocalSnap(); renderAll();
+    setTimeout(() => syncLiveTx(false), 600);
+    showModal("Expenditure Saved ✅", `Voucher No: ${res.voucher_no}\nTitle: ${title}\nAmount: ${money(amount)} (${sec}s)`);
   } catch (e) {
     showModal("Error", e.message);
   } finally {
@@ -1267,24 +1431,24 @@ async function submitMobileExpense() {
 async function submitMobileContra() {
   const amount = Number($("cntAmt").value || 0);
   if (amount <= 0) return showModal("Required", "Valid Contra Amount (₹) daalein.");
-  $("btnSaveContra").disabled = true; $("btnSaveContra").textContent = "⏳ Saving...";
+  const t0 = performance.now();
+  $("btnSaveContra").disabled = true; $("btnSaveContra").textContent = "⚡ Saving...";
+  setSyncBadge("⚡ Saving...", true);
   try {
+    const dt = $("cntDate").value || todayIso(), cType = $("cntType").value, bnk = $("cntBank").value.trim(), refNo = $("cntRef").value.trim();
     const res = await apiPost({
       action: "save_contra",
       school_id: DB.school_id,
-      contra: {
-        date: $("cntDate").value || todayIso(),
-        contra_type: $("cntType").value,
-        amount,
-        bank_name: $("cntBank").value.trim(),
-        reference_no: $("cntRef").value.trim(),
-        remarks: "Via Mobile App"
-      }
+      contra: { date: dt, contra_type: cType, amount, bank_name: bnk, reference_no: refNo, remarks: "Via Mobile App" }
     });
-    if (!res.success) return showModal("Failed", res.error || "Could not save contra");
+    if (!res.success) { setSyncBadge("● Live", false); return showModal("Failed", res.error || "Could not save contra"); }
+    const sec = ((performance.now() - t0) / 1000).toFixed(1);
+    setSyncBadge("✅ Saved " + sec + "s", false);
+    DB.contra_entries.push(res.contra_row || { "Voucher No": res.voucher_no, "Date": dt, "Contra Type": cType, "Amount (₹)": amount, "Bank Name": bnk, "Reference No": refNo, "Remarks": "Via Mobile App" });
     $("cntAmt").value = ""; $("cntRef").value = "";
-    await syncData(false);
-    showModal("Contra Saved ✅", `Voucher No: ${res.voucher_no}\nAmount: ${money(amount)}`);
+    saveLocalSnap(); renderAll();
+    setTimeout(() => syncLiveTx(false), 600);
+    showModal("Contra Saved ✅", `Voucher No: ${res.voucher_no}\nAmount: ${money(amount)} (${sec}s)`);
   } catch (e) {
     showModal("Error", e.message);
   } finally {
@@ -1423,25 +1587,58 @@ async function submitPosSale() {
     const wBal = getStudentWalletBalance(s["Admission No"]);
     if (wBal < grand) return showModal("Insufficient Wallet Balance", `${s["Student Name"]} ke Pocket Money Wallet me ${money(wBal)} hai, jabki bill ${money(grand)} ka hai.`);
   }
-  const summaryTxt = POS_CART.map(c => `${c.item_name} x${c.quantity}`).join(", ");
-  $("btnCompleteSale").disabled = true; $("btnCompleteSale").textContent = "⏳ Processing Sale...";
+  const t0 = performance.now();
+  const cartSnap = POS_CART.map(c => ({ ...c }));
+  const summaryTxt = cartSnap.map(c => `${c.item_name} x${c.quantity}`).join(", ");
+  $("btnCompleteSale").disabled = true; $("btnCompleteSale").textContent = "⚡ Saving Bill...";
+  setSyncBadge("⚡ Billing...", true);
   try {
+    const saleSess = s ? (normSess(s["Academic Session"]) || DB.activeSession) : DB.activeSession;
     const res = await apiPost({
       action: "save_store_sale_cart",
       school_id: DB.school_id,
       date: todayIso(),
-      academic_session: s ? (normSess(s["Academic Session"]) || DB.activeSession) : DB.activeSession,
+      academic_session: saleSess,
       admission_no: s ? s["Admission No"] : "",
       student_name: s ? s["Student Name"] : "Walk-in",
       class_name: s ? (s.Class || "") : "",
       payment_mode: POS_MODE,
-      items: POS_CART.map(c => ({ item_name: c.item_name, quantity: c.quantity, unit_price: c.unit_price }))
+      items: cartSnap.map(c => ({ item_name: c.item_name, quantity: c.quantity, unit_price: c.unit_price }))
     });
-    if (!res.success) return showModal("Sale Failed", res.error || "Unable to save sale");
+    if (!res.success) { setSyncBadge("● Live", false); return showModal("Sale Failed", res.error || "Unable to save sale"); }
+    const sec = ((performance.now() - t0) / 1000).toFixed(1);
+    setSyncBadge("✅ Billed " + sec + "s", false);
+
+    // Instant local DB mutation (sales + stock deduction + wallet balance)
+    const rowsToPush = Array.isArray(res.saved_rows) && res.saved_rows.length
+      ? res.saved_rows
+      : cartSnap.map(c => ({
+          "Invoice No": res.invoice_no, "Date": todayIso(), "Academic Session": saleSess,
+          "Admission No": s ? s["Admission No"] : "", "Student Name": s ? s["Student Name"] : "Walk-in",
+          "Class": s ? (s.Class || "") : "", "Item Name": c.item_name,
+          "Quantity": c.quantity, "Unit Price": c.unit_price, "Total Amount": c.quantity * c.unit_price,
+          "Payment Mode": POS_MODE, "Status": "Paid"
+        }));
+    DB.store_sales.push(...rowsToPush);
+    (DB.store_items || []).forEach(it => {
+      const k = String(it["Item Name"] || "").trim().toLowerCase();
+      if (res.updated_stocks && res.updated_stocks[k] !== undefined) {
+        it["Stock Quantity"] = res.updated_stocks[k];
+      } else {
+        const sold = cartSnap.find(c => c.item_name.toLowerCase() === k);
+        if (sold) it["Stock Quantity"] = Math.max(0, Number(it["Stock Quantity"] || 0) - sold.quantity);
+      }
+    });
+    if (res.wallet_entry) {
+      DB.pocket_money.push(res.wallet_entry);
+    } else if (POS_MODE === "Pocket Money" && s && res.wallet_balance_after !== undefined) {
+      DB.pocket_money.push({ "TX ID": res.wallet_tx_id || "PM", "Date": todayIso(), "Admission No": s["Admission No"], "Student Name": s["Student Name"], "Class": s.Class || "", "Type": "DEBIT", "Amount (₹)": grand, "Balance After (₹)": res.wallet_balance_after });
+    }
     POS_CART = [];
-    renderPosCart();
-    await syncData(false);
+    saveLocalSnap();
+    renderAll();
     if (s) selectPosStudent(s["Admission No"], normSess(s["Academic Session"]));
+    setTimeout(() => syncLiveTx(false), 600);
 
     const mob = s ? String(s["Mobile No"] || "").replace(/\D/g, "").slice(-10) : "";
     if (POS_MODE === "Pocket Money" && s && mob) {
@@ -1532,10 +1729,15 @@ async function submitStoreItem() {
         stock_quantity: Number($("stItemQty").value || 0)
       }
     });
-    if (!res.success) return showModal("Failed", res.error || "Unable to save item");
+    if (!res.success) { setSyncBadge("● Live", false); return showModal("Failed", res.error || "Unable to save item"); }
+    const savedIt = res.item || { "Item ID": res.item_id, "Item Code": $("stItemCode").value.trim(), "Item Name": name, "Category": $("stItemCat").value, "Size": "Standard", "Unit Price": Number($("stItemPrice").value || 0), "Stock Quantity": Number($("stItemQty").value || 0), "Active": "Yes" };
+    const eIdx = (DB.store_items || []).findIndex(x => (x["Item ID"] && x["Item ID"] === savedIt["Item ID"]) || String(x["Item Name"] || "").toLowerCase() === name.toLowerCase());
+    if (eIdx >= 0) DB.store_items[eIdx] = savedIt; else DB.store_items.push(savedIt);
     resetStoreItemForm();
-    await syncData(false);
-    showModal("Stock Updated ✅", `${name} inventory me save ho gaya hai.`);
+    saveLocalSnap(); renderAll();
+    setSyncBadge("✅ Saved", false);
+    setTimeout(() => syncLiveTx(false), 600);
+    showModal("Stock Updated ✅", `${name} inventory me turant update ho gaya hai.`);
   } catch (e) {
     showModal("Error", e.message);
   } finally {
@@ -1575,10 +1777,17 @@ async function submitStorePurchase() {
         add_stock: $("purAddStockChk").checked
       }
     });
-    if (!res.success) return showModal("Failed", res.error || "Could not save purchase");
+    if (!res.success) { setSyncBadge("● Live", false); return showModal("Failed", res.error || "Could not save purchase"); }
+    if (res.purchase) DB.store_purchases.push(res.purchase);
+    if ($("purAddStockChk").checked) {
+      const it = (DB.store_items || []).find(x => String(x["Item Name"] || "").trim().toLowerCase() === itemNm.toLowerCase());
+      if (it) it["Stock Quantity"] = (res.updated_stocks && res.updated_stocks[itemNm.toLowerCase()] !== undefined) ? res.updated_stocks[itemNm.toLowerCase()] : (Number(it["Stock Quantity"] || 0) + qty);
+    }
     $("purItemName").value = ""; $("purQty").value = 1; $("purRate").value = ""; $("purSupplier").value = ""; $("purItemPick").value = "";
-    await syncData(false);
-    showModal("Stock Restocked ✅", `${itemNm} (+${qty} qty) purchase & stock register me add ho gaya!`);
+    saveLocalSnap(); renderAll();
+    setSyncBadge("✅ Saved", false);
+    setTimeout(() => syncLiveTx(false), 600);
+    showModal("Stock Restocked ✅", `${itemNm} (+${qty} qty) purchase & stock register me turant add ho gaya!`);
   } catch (e) {
     showModal("Error", e.message);
   } finally {
@@ -1625,8 +1834,16 @@ async function decideAppr(id, decision) {
   const ok = await showModal(decision + " Request?", `Approval ${id} ko ${decision} mark karein?`, { confirm: true });
   if (!ok) return;
   try {
+    setSyncBadge("⚡ Updating...", true);
     const res = await apiPost({ action: "action_approval", school_id: DB.school_id, approval_id: id, decision, status: decision, action_by: DB.user?.name || "Admin", decided_by: DB.user?.name || "Admin", remarks: decision + " via Mobile App" });
-    if (res.success) { await syncData(false); showModal("Updated!", `Approval ${id} → ${decision}`); }
+    if (res.success) {
+      const ap = (DB.approvals || []).find(x => String(x["Approval ID"]) === String(id));
+      if (ap) ap.Status = decision;
+      saveLocalSnap(); renderAll();
+      setSyncBadge("✅ Updated", false);
+      setTimeout(() => syncLiveTx(false), 400);
+      showModal("Updated ✅", `Approval ${id} → ${decision}`);
+    }
     else showModal("Failed", res.error || "Unable to update");
   } catch (e) { showModal("Error", e.message); }
 }
@@ -1697,8 +1914,14 @@ async function installAdminApp() {
 window.addEventListener("DOMContentLoaded", () => {
   if (localStorage.getItem("soumya_admin_dark") === "1") { document.body.classList.add("dark"); $("btnTheme").textContent = "☀️"; }
   if ("serviceWorker" in navigator && /^https?:$/i.test(location.protocol)) {
-    navigator.serviceWorker.register("./admin-sw.js").catch(() => {});
+    navigator.serviceWorker.register("./admin-sw.js", { updateViaCache: "none" }).then(reg => { try { reg.update(); } catch (_) {} }).catch(() => {});
   }
+  setInterval(() => {
+    if (DB.school_id && document.visibilityState === "visible") syncLiveTx(false);
+  }, 12000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible" && DB.school_id) syncLiveTx(false);
+  });
   const qp = new URLSearchParams(location.search);
   const qrSid = (qp.get("school_id") || qp.get("sid") || "").trim().toUpperCase();
   const qrUser = (qp.get("user") || qp.get("username") || "").trim();

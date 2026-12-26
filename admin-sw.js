@@ -1,5 +1,5 @@
 /* Soumya Smart School ERP — Admin Mobile App Service Worker (Android & iOS) */
-const ADMIN_CACHE = "soumya-admin-app-v2";
+const ADMIN_CACHE = "soumya-admin-app-v4";
 const SHELL = [
   "./admin-app.html",
   "./admin-manifest.json",
@@ -22,7 +22,7 @@ self.addEventListener("fetch", (e) => {
   if (u.includes("script.google.com") || u.includes("script.googleusercontent.com")) return;
   if (new URL(u).origin === self.location.origin) {
     e.respondWith(
-      fetch(req).then((r) => {
+      fetch(req, { cache: "no-cache" }).then((r) => {
         if (r && r.status === 200) {
           const cp = r.clone();
           caches.open(ADMIN_CACHE).then((c) => c.put(req, cp)).catch(() => {});
