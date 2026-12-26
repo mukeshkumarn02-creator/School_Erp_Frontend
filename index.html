@@ -11219,6 +11219,25 @@ window.addEventListener("DOMContentLoaded",()=>{
       ? (selected.length ? selected.map(c => c.roll).join(", ") : "NIL")
       : (mpRolls.length ? mpRolls.join(", ") : "");
 
+    function splitTwoDottedLines(rawText, maxLine1) {
+      const clean = String(rawText || "").replace(/\s+/g, " ").trim();
+      if (!clean || clean.length <= maxLine1) return [clean, ""];
+      const words = clean.split(" ");
+      let l1 = "", idx = 0;
+      while (idx < words.length) {
+        const next = l1 ? (l1 + " " + words[idx]) : words[idx];
+        if (next.length <= maxLine1 || !l1) {
+          l1 = next;
+          idx++;
+        } else {
+          break;
+        }
+      }
+      return [l1, words.slice(idx).join(" ")];
+    }
+    const [supLine1, supLine2] = splitTwoDottedLines(supName, 21);
+    const [destLine1, destLine2] = splitTwoDottedLines(destStr, 35);
+
     const countFig = String(selected.length).padStart(3, "0");
     const countWords = `${countFig} (${numberToWordsEn(selected.length).toUpperCase()} ONLY)`;
 
@@ -11256,13 +11275,13 @@ window.addEventListener("DOMContentLoaded",()=>{
         <div class="f6-from-to">
           <div class="f6-ft-col">
             <div class="f6-ft-lbl">From</div>
-            <div class="f6-ft-row"><span>The Superintendent</span><span class="f6-dot-field"><b>${esc(supName)}</b></span></div>
-            <div class="f6-dot-line-full"></div>
+            <div class="f6-ft-row"><span>The Superintendent</span><span class="f6-dot-field"><b>${esc(supLine1)}</b></span></div>
+            <div class="f6-dot-line-full">${supLine2 ? `<b>${esc(supLine2)}</b>` : ""}</div>
           </div>
           <div class="f6-ft-col">
             <div class="f6-ft-lbl">To</div>
-            <div class="f6-ft-row"><span>Dr./Mr./Mrs.</span><span class="f6-dot-field"><b>${esc(destStr)}</b></span></div>
-            <div class="f6-dot-line-full"></div>
+            <div class="f6-ft-row"><span>Dr./Mr./Mrs.</span><span class="f6-dot-field"><b>${esc(destLine1)}</b></span></div>
+            <div class="f6-dot-line-full">${destLine2 ? `<b>${esc(destLine2)}</b>` : ""}</div>
           </div>
         </div>
 
@@ -11463,7 +11482,7 @@ window.addEventListener("DOMContentLoaded",()=>{
       '.f6-ft-col:first-child{padding-right:5mm}' +
       '.f6-ft-lbl{margin-bottom:1px}' +
       '.f6-ft-row{display:flex;align-items:baseline;gap:4px;line-height:1.42;white-space:nowrap}' +
-      '.f6-dot-line-full{border-bottom:1px dotted #000;height:4.3mm}' +
+      '.f6-dot-line-full{border-bottom:1px dotted #000;min-height:4.3mm;padding:0.5px 4px 0.5px 0;font-size:8.7pt;line-height:1.32;white-space:normal;word-break:break-word}.f6-dot-line-full b{font-weight:700}' +
       '.f6-meta-box{border:0.9pt solid #000;padding:1.8mm 2.5mm 2.2mm;margin-bottom:2.2mm;font-size:8.9pt}' +
       '.f6-meta-two{display:grid;grid-template-columns:46% 54%}' +
       '.f6-meta-two > div:first-child{padding-right:4mm}' +
