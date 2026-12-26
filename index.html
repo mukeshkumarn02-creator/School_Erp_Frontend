@@ -2872,13 +2872,67 @@ if(typeof window!=="undefined"&&!window.qrcode){
 .xm-preview-box button{padding:6px 10px;cursor:pointer;border:1px solid #7e98b2;border-radius:5px;background:#e9f1fa;color:#20344c}
 .xm-preview-box iframe{flex:1;width:100%;border:0;background:#172436}
 body.dark-blue-theme .xm-table th{background:#263e58;color:#dceafb}
+.xm-sub-chips{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:10px;padding:9px 11px;border-radius:9px;background:#f0f7ff;border:1px solid #bfdbfe;font-size:12px}
+.xm-sub-chip{border:1.5px solid #93c5fd;background:#ffffff;color:#1e3a8a;border-radius:999px;padding:4px 12px;font-size:11.5px;font-weight:800;cursor:pointer;transition:.12s}
+.xm-sub-chip:hover{background:#dbeafe}
+.xm-sub-chip.active{background:#1d4ed8;color:#ffffff;border-color:#1d4ed8}
+.xm-inline-inp{width:88px!important;padding:5px 8px!important;font-weight:800;text-align:center;border-radius:6px;border:1.5px solid #64748b}
+.xm-inline-inp:focus{border-color:#2563eb;box-shadow:0 0 0 2px rgba(37,99,235,.2)}
+body.dark-blue-theme .xm-sub-chips{background:#132238!important;border-color:#2b4c7e!important;color:#dbeafe!important}
+body.dark-blue-theme .xm-sub-chip{background:#1b2e4b!important;color:#dbeafe!important;border-color:#3b82f6!important}
+body.dark-blue-theme .xm-sub-chip.active{background:#2563eb!important;color:#ffffff!important;border-color:#60a5fa!important}
 
 </style>
 <!-- SCHEDULED PAPERS -->
 <script>
-/* Scheduled papers eligible for a student's mark entry. */
+/* Scheduled papers with saved Roll Chart eligible for Mark Entry. */
+window.getExamRollChartIndex=function(examId){
+  const xid=String(examId||"").trim();
+  const byPaper=new Map();
+  const allSeatedAdms=new Set(),allSeatedRolls=new Set();
+  let hasAnySpecificPaperRoom=false;
+  if(!xid)return{byPaper,allSeatedAdms,allSeatedRolls,hasAnySpecificPaperRoom:false};
+  (DB.exam_work_records||[]).forEach(r=>{
+    if(r["Record Type"]!=="room"||String(r["Exam ID"]||"").trim()!==xid)return;
+    let d=null;try{d=JSON.parse(r["Data JSON"]||"{}");}catch(_){}
+    if(!d||!Array.isArray(d.students)||!d.students.length)return;
+    const sid=String(d.scheduleId||"general").trim()||"general";
+    if(sid!=="general")hasAnySpecificPaperRoom=true;
+    if(!byPaper.has(sid))byPaper.set(sid,{rooms:0,totalSeated:0,byAdm:new Map(),byRoll:new Map()});
+    const info=byPaper.get(sid);
+    info.rooms++;
+    d.students.forEach((st,idx)=>{
+      info.totalSeated++;
+      const adm=String(st.admission||st["Admission No"]||"").trim().toLowerCase();
+      const rl=String(st.roll||st["Roll No"]||"").trim().toLowerCase();
+      const meta={room:String(d.room||""),seat:Number(st.seat)||(idx+1),roll:String(st.roll||""),absent:Boolean(st.absent),mp:Boolean(st.mp)};
+      if(adm){info.byAdm.set(adm,meta);allSeatedAdms.add(adm);}
+      if(rl){info.byRoll.set(rl,meta);allSeatedRolls.add(rl);}
+    });
+  });
+  return{byPaper,allSeatedAdms,allSeatedRolls,hasAnySpecificPaperRoom};
+};
+
+window.getExamRollChartPapers=function(x){
+  if(!x||!x["Exam ID"])return [];
+  const key=v=>String(v??"").trim().toLowerCase().replace(/\s+/g," ");
+  const rcIdx=window.getExamRollChartIndex(x["Exam ID"]);
+  const seen=new Set();
+  return (DB.exam_schedules||[]).filter(p=>{
+    const name=key(p["Subject Name"]),date=String(p["Exam Date"]||"").trim();
+    if(String(p["Exam ID"]||"")!==String(x["Exam ID"]||"")||!name||!date)return false;
+    const sid=String(p["Schedule ID"]||"").trim();
+    const pInfo=rcIdx.byPaper.get(sid)||(!rcIdx.hasAnySpecificPaperRoom?rcIdx.byPaper.get("general"):null);
+    if(!pInfo||pInfo.totalSeated<=0)return false;
+    const dedup=sid||(name+"|"+key(p.Stream)+"|"+date);
+    if(seen.has(dedup))return false;
+    seen.add(dedup);
+    return true;
+  });
+};
+
 window.getScheduledStudentPapers=function(s,x,assigned){
-  if(!s||!x)return [];
+  if(!s||!x||!x["Exam ID"])return [];
   const key=v=>String(v??"").trim().toLowerCase().replace(/\s+/g," ");
   const all=v=>["","all","all classes","all streams","*"].includes(key(v));
   const cls=v=>{
@@ -2889,14 +2943,53 @@ window.getScheduledStudentPapers=function(s,x,assigned){
   };
   const classMatch=v=>all(v)||cls(v)===cls(s.Class);
   const streamMatch=v=>all(v)||key(v)===key(stuStream(s));
-  if(normSess(x["Academic Session"])!==stuSess(s)||!classMatch(x["Target Class"])||!streamMatch(x.Stream))return [];
-  const names=new Set((assigned||[]).map(a=>key(a["Subject Name"])).filter(Boolean)),seen=new Set();
-  return (DB.exam_schedules||[]).filter(p=>{
-    const name=key(p["Subject Name"]),date=String(p["Exam Date"]||"").trim();
-    if(String(p["Exam ID"]||"")!==String(x["Exam ID"]||"")||!x["Exam ID"]||!name||!date)return false;
+  const adm=String(s["Admission No"]||"").trim().toLowerCase();
+  const roll=String(s["Roll No"]||"").trim().toLowerCase();
+  const rcIdx=window.getExamRollChartIndex(x["Exam ID"]);
+  const rcPapers=window.getExamRollChartPapers(x);
+  if(!rcPapers.length)return [];
+
+  // Track which subjects actually exist in Student_Subjects for this session/class (to distinguish allotted electives from common papers like ENGLISH)
+  const allottedInClass=new Set();
+  (DB.student_subjects||[]).forEach(r=>{
+    if((!r["Academic Session"]||normSess(r["Academic Session"])===stuSess(s))&&(!r.Class||cls(r.Class)===cls(s.Class))){
+      const sn=key(r["Subject Name"]);if(sn)allottedInClass.add(sn);
+    }
+  });
+  const names=new Set((assigned||[]).map(a=>key(a["Subject Name"])).filter(Boolean));
+
+  // Track date+shift slots where this student is explicitly seated on a specific paper's Roll Chart
+  const seatedSlots=new Set();
+  rcPapers.forEach(p=>{
+    const pInfo=rcIdx.byPaper.get(String(p["Schedule ID"]||"").trim());
+    if(pInfo&&((adm&&pInfo.byAdm.has(adm))||(roll&&pInfo.byRoll.has(roll)))){
+      seatedSlots.add(String(p["Exam Date"]||"").trim()+"|"+key(p["Shift/Time"]));
+    }
+  });
+
+  const seen=new Set();
+  return rcPapers.filter(p=>{
+    const name=key(p["Subject Name"]);
+    if(!name||seen.has(name))return false;
+    const sid=String(p["Schedule ID"]||"").trim();
+    const pInfo=rcIdx.byPaper.get(sid)||(!rcIdx.hasAnySpecificPaperRoom?rcIdx.byPaper.get("general"):null);
+    if(!pInfo||pInfo.totalSeated<=0)return false;
+
+    const isSeatedHere=Boolean((adm&&pInfo.byAdm.has(adm))||(roll&&pInfo.byRoll.has(roll)));
+    if(isSeatedHere){
+      seen.add(name);
+      return true;
+    }
+    // If student was seated in a DIFFERENT paper at the exact same Date + Sitting (e.g. MIL Odia vs MIL Sanskrit), skip this one
+    const slotKey=String(p["Exam Date"]||"").trim()+"|"+key(p["Shift/Time"]);
+    if(seatedSlots.has(slotKey))return false;
+
+    if(normSess(x["Academic Session"])!==stuSess(s)||!classMatch(x["Target Class"])||!streamMatch(x.Stream))return false;
     if(p["Academic Session"]&&normSess(p["Academic Session"])!==normSess(x["Academic Session"]))return false;
-    if(!classMatch(p.Class)||!streamMatch(p.Stream)||(names.size&&!names.has(name))||seen.has(name))return false;
-    seen.add(name);return true;
+    if(!classMatch(p.Class)||!streamMatch(p.Stream))return false;
+    if(allottedInClass.has(name)&&names.size&&!names.has(name))return false;
+    seen.add(name);
+    return true;
   });
 };
 
@@ -3824,6 +3917,10 @@ body.dark-blue-theme .xc-preview-tools{background:#172133!important;border-botto
 body.dark-blue-theme .xc-preview-tools button{background:#0f172a!important;color:#e2e8f0!important;border-color:#475569!important}
 body.dark-blue-theme dialog{background:#151d2a!important;color:#e2e8f0!important;border-color:#334155!important}
 body.dark-blue-theme .v3-footer-bar{background:#0f172a!important;color:#94a3b8!important;border-top-color:#233554!important}
+body.dark-blue-theme #modalAdminAppQr .modal-card{background:#151d2a!important;color:#e2e8f0!important;border:1px solid #334155!important}
+body.dark-blue-theme #modalAdminAppQr input,body.dark-blue-theme #modalAdminAppQr select{background:#0f172a!important;color:#f1f5f9!important;border-color:#3b4d68!important}
+body.dark-blue-theme .qr-white-box,body.dark-blue-theme #stuPortalQrBox,body.dark-blue-theme #mobStuQrHost,body.dark-blue-theme #multiPcQrBox{background:#ffffff!important;color:#0f172a!important;border-color:#94a3b8!important}
+body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,body.dark-blue-theme #mobStuQrHost div,body.dark-blue-theme #multiPcQrBox div{color:#0f172a!important}
 </style>
 </head>
 <body class="v3-classic-horizontal v4-office-excel">
@@ -3952,6 +4049,7 @@ body.dark-blue-theme .v3-footer-bar{background:#0f172a!important;color:#94a3b8!i
         <button type="button" class="btn btn-sm" style="padding:1px 6px" onclick="addNewSessionPrompt()" title="Add Academic Session">+</button>
       </div>
       <button type="button" class="util-btn hidden" id="btnInstallAppTop" onclick="triggerPwaInstall()" style="background:#0f172a;color:#fde047;border-color:#facc15;font-weight:800" title="Install App Icon on Home Screen / Desktop">📲 Install App</button>
+      <button type="button" class="util-btn hidden" id="btnTopAdminAppQr" onclick="openAdminAppQrModal('')" style="background:#065f46;color:#ecfdf5;border-color:#10b981;font-weight:800" title="Scan &amp; Share Teacher / Admin Mobile App QR (Admin Only)">📱 Teacher/Admin App QR</button>
       <button type="button" class="util-btn" onclick="go('photo_studio')" title="Bulk Student Photo Upload &amp; Mobile Camera Passport Auto-Crop">📷 Photo Studio</button>
       <button type="button" class="util-btn" onclick="go('id_cards')" title="Inbuilt ID Card Maker Studio">🪪 ID Cards</button>
       <button type="button" class="util-btn" id="btnLayoutSwitch" onclick="toggleNavLayoutMode()" title="Switch Horizontal Menu / Left Sidebar">⇄ Sidebar View</button>
@@ -5823,9 +5921,38 @@ body.dark-blue-theme .v3-footer-bar{background:#0f172a!important;color:#94a3b8!i
           </div>
         </div>
 
-        <div class="card">
-          <h3>📱 Admin &amp; Teacher App Hybrid QR Code Generator</h3>
-          <div id="adminPortalQrBox" style="text-align:center;padding:12px;background:#fff;border:1px solid #cbd5e1;border-radius:8px;max-width:340px"></div>
+        <div class="card" id="adminAppQrCard">
+          <h3>
+            <span>📱 Teacher &amp; Admin Mobile App QR Scanner (Admin Login Only)</span>
+            <span class="badge b-ok">🔒 Visible Only on ADMIN Login</span>
+          </h3>
+          <p style="font-size:12px;color:var(--muted);margin-top:0">Yahan se kisi bhi Teacher ya Admin user ko select karke mobile camera se QR scan karwayein ya WhatsApp par link bhejein. Mobile me School ID aur Username automatic fill ho jayega (Android &amp; Apple iPhone dono me install hota hai).</p>
+          <div class="form-grid" style="align-items:end;max-width:780px">
+            <div>
+              <label>Select User / Teacher to Give App Access</label>
+              <select id="usrQrTargetSel" onchange="renderAllQrBoxes()"></select>
+            </div>
+            <div>
+              <label>Direct Mobile App Install Link</label>
+              <input id="usrAdminAppUrl" readonly style="font-weight:700">
+            </div>
+          </div>
+          <div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap;margin-top:12px">
+            <div id="adminPortalQrBox" class="qr-white-box" style="text-align:center;padding:12px;background:#ffffff!important;color:#0f172a!important;border:2px solid #cbd5e1;border-radius:10px;max-width:260px"></div>
+            <div style="flex:1;min-width:240px">
+              <div class="row-actions" style="margin-bottom:10px">
+                <button type="button" class="btn btn-ok btn-sm" onclick="copyTextVal('usrAdminAppUrl')">📋 Copy App Link</button>
+                <button type="button" class="btn btn-sm" style="background:#16a34a;color:#fff" onclick="shareAdminAppWhatsApp('usrQrTargetSel')">💬 Send on WhatsApp</button>
+                <button type="button" class="btn btn-out btn-sm" onclick="printQrPoster('admin_app',$('usrQrTargetSel')?.value||'')">🖨️ Print User QR Slip</button>
+                <button type="button" class="btn btn-purple btn-sm" onclick="openAdminAppQrModal($('usrQrTargetSel')?.value||'')">🔍 Full Screen QR</button>
+              </div>
+              <div style="font-size:12px;color:var(--muted);line-height:1.55">
+                • <b>Android (Chrome):</b> QR scan karein → <b>"📲 Install App Icon"</b> dabayein.<br>
+                • <b>Apple iPhone (Safari):</b> QR scan karein → Bottom <b>Share (⬆️) → Add to Home Screen</b>.<br>
+                • <b>Note:</b> Ye QR generator sirf <b>ADMIN</b> login par dikhta hai.
+              </div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -6451,16 +6578,16 @@ body.dark-blue-theme .v3-footer-bar{background:#0f172a!important;color:#94a3b8!i
                 <button class="btn btn-out btn-sm" onclick="printQrPoster('student')">🖨️ Print QR Poster</button>
               </div>
             </div>
-            <div class="info-box" style="margin-top:0">
-              <h4 style="margin:0 0 6px;color:#059669">👔 Soumya Admin &amp; Teacher ERP App</h4>
-              <p style="font-size:12px;color:var(--muted)">Teachers aur Admin mobile browser (Chrome / Safari) me khol kar <b>"Add to Home Screen / Install App"</b> karke full mobile app ki tarah chala sakte hain.</p>
+            <div class="info-box" id="mobAdminAppBox" style="margin-top:0">
+              <h4 style="margin:0 0 6px;color:#059669">👔 Soumya Teacher &amp; Admin Mobile App <span class="badge b-ok" style="font-size:10px">🔒 Admin Only</span></h4>
+              <p style="font-size:12px;color:var(--muted)">Admin is QR code ko scan karwa ke Teachers ya Staff users ke mobile (Android Chrome / Apple iPhone Safari) me <b>Teacher &amp; Admin App</b> install karwa sakte hain.</p>
               <input id="mobAdminPortalUrl" readonly style="margin-bottom:8px;font-weight:700">
-              <div id="mobAdmQrHost" style="text-align:center;margin:10px 0"></div>
+              <div id="mobAdmQrHost" class="qr-white-box" style="text-align:center;margin:10px auto;padding:10px;background:#ffffff!important;color:#0f172a!important;border-radius:10px;max-width:240px"></div>
               <div class="row-actions">
-                <button class="btn btn-ok btn-sm" onclick="copyTextVal('mobAdminPortalUrl')">📋 Copy Full ERP Link</button>
-                <a class="btn btn-sm" href="./admin-app.html" target="_blank" style="background:#0284c7;color:#fff;text-decoration:none">📱 Open Dedicated Admin Mobile App (Android &amp; iOS)</a>
-                <button class="btn btn-out btn-sm" onclick="printQrPoster('admin')">🖨️ Print Staff QR</button>
-                <button class="btn btn-sm" id="btnInstallAppHub" onclick="triggerPwaInstall()" style="background:#0f172a;color:#fde047;border:1px solid #facc15">📲 Install App Icon Now</button>
+                <button class="btn btn-ok btn-sm" onclick="copyTextVal('mobAdminPortalUrl')">📋 Copy Mobile App Link</button>
+                <button class="btn btn-purple btn-sm" onclick="openAdminAppQrModal('')">📱 Select User &amp; Scan QR</button>
+                <a class="btn btn-sm" href="./admin-app.html" target="_blank" style="background:#0284c7;color:#fff;text-decoration:none">↗ Open Mobile App</a>
+                <button class="btn btn-out btn-sm" onclick="printQrPoster('admin_app','')">🖨️ Print App QR</button>
               </div>
             </div>
           </div>
@@ -6515,6 +6642,35 @@ body.dark-blue-theme .v3-footer-bar{background:#0f172a!important;color:#94a3b8!i
       <div style="margin-bottom:8px"><label>Module / Topic</label><input id="crTopic" placeholder="e.g. Marksheet Format / Fee Receipt"></div>
       <div style="margin-bottom:10px"><label>Requirement Details *</label><textarea id="crMessage" placeholder="Apni requirement likhein..."></textarea></div>
       <button class="btn btn-ok" style="width:100%" onclick="sendChangeReqWhatsApp()">📲 Send Direct on Developer WhatsApp (9776016457)</button>
+    </div>
+  </div>
+</div>
+
+<div id="modalAdminAppQr" class="modal-backdrop hidden" onclick="if(event.target===this)this.classList.add('hidden')">
+  <div class="modal-card" style="max-width:480px">
+    <div class="modal-head">
+      <h3>📱 Scan &amp; Give Teacher / Admin Mobile App</h3>
+      <button class="btn btn-bad btn-sm" onclick="$('modalAdminAppQr').classList.add('hidden')">✕</button>
+    </div>
+    <div class="modal-body" style="text-align:center">
+      <div style="text-align:left;margin-bottom:10px">
+        <label>Select User / Teacher Account (Auto-fills Username on Scan)</label>
+        <select id="modalQrUserSel" onchange="refreshModalAdminAppQr()"></select>
+      </div>
+      <div id="modalAdminQrHost" class="qr-white-box" style="display:inline-block;padding:14px;background:#ffffff!important;color:#0f172a!important;border:2px solid #cbd5e1;border-radius:12px;margin:4px auto 10px;max-width:280px"></div>
+      <div id="modalQrUserMeta" style="font-size:12px;font-weight:700;color:var(--pri);margin-bottom:8px"></div>
+      <input id="modalAdminAppUrlInp" readonly style="font-size:11.5px;font-weight:700;text-align:center;margin-bottom:10px">
+      <div class="row-actions" style="justify-content:center;gap:8px">
+        <button type="button" class="btn btn-ok btn-sm" onclick="copyTextVal('modalAdminAppUrlInp')">📋 Copy Link</button>
+        <button type="button" class="btn btn-sm" style="background:#16a34a;color:#fff" onclick="shareAdminAppWhatsApp('modalQrUserSel')">💬 WhatsApp User</button>
+        <button type="button" class="btn btn-out btn-sm" onclick="printQrPoster('admin_app',$('modalQrUserSel')?.value||'')">🖨️ Print QR Slip</button>
+      </div>
+      <div style="margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(37,99,235,.08);font-size:11.5px;text-align:left;line-height:1.5">
+        <b>📲 Phone me kaise install karein:</b><br>
+        1. Teacher/Admin apne phone camera se ye QR scan karein.<br>
+        2. <b>Android Chrome:</b> <i>"📲 Install App Icon"</i> button dabayein.<br>
+        3. <b>Apple iPhone (Safari):</b> Bottom <i>Share (⬆️) → Add to Home Screen</i> dabayein.
+      </div>
     </div>
   </div>
 </div>
@@ -7147,6 +7303,10 @@ function isAdminOrPrincipal(roleOverride){
   const r=String(roleOverride??DB.user?.role??"ADMIN").trim().toUpperCase();
   return r==="ADMIN"||r==="PRINCIPAL";
 }
+function isStrictAdminLogin(roleOverride){
+  const r=String(roleOverride??DB.user?.role??"").trim().toUpperCase();
+  return r==="ADMIN";
+}
 function pushLocalApproval(appr){
   if(!appr)return;
   if(!Array.isArray(DB.approvals))DB.approvals=[];
@@ -7346,6 +7506,11 @@ function applyUserRoleUI(){
     const m=oc.match(/go\('([^']+)'/);
     if(m)btn.classList.toggle("hidden",!userCanAccessPage(m[1]));
   });
+  const strictAdmin=isStrictAdminLogin(role);
+  if($("btnTopAdminAppQr"))$("btnTopAdminAppQr").classList.toggle("hidden",!strictAdmin||!DB.school_id);
+  if($("adminAppQrCard"))$("adminAppQrCard").classList.toggle("hidden",!strictAdmin);
+  if($("mobAdminAppBox"))$("mobAdminAppBox").classList.toggle("hidden",!strictAdmin);
+  if(!strictAdmin&&$("modalAdminAppQr"))$("modalAdminAppQr").classList.add("hidden");
   applyLicenseUI();
 }
 function applyBrandingHeader(){
@@ -9946,16 +10111,36 @@ function applyRolePresetMenus(){
   };
   renderUserMenuCheckboxes(presets[r]||["ALL"]);
 }
+function populateAdminQrUserSelectors(keepVal){
+  const activeUsers=(DB.users||[]).filter(u=>isUserActiveFlag(u["Active"]));
+  const opts='<option value="">All Staff / General App Link (Manual Username)</option>'+activeUsers.map(u=>{
+    const un=String(u["Username"]||"").trim();
+    const dn=String(u["Display Name"]||un).trim();
+    const rl=String(u["Role"]||"TEACHER").trim().toUpperCase();
+    return `<option value="${esc(un)}">${esc(dn)} (@${esc(un)} · ${esc(rl)})</option>`;
+  }).join("");
+  ["usrQrTargetSel","modalQrUserSel"].forEach(id=>{
+    const el=$(id);if(!el)return;
+    const prev=keepVal!==undefined?keepVal:el.value;
+    el.innerHTML=opts;
+    if(prev!==undefined&&Array.from(el.options).some(o=>o.value===prev))el.value=prev;
+  });
+}
 function renderUsersAndRoles(){
   if(!$("userMenuPermsChks").innerHTML)applyRolePresetMenus();
+  const strictAdmin=isStrictAdminLogin();
+  if($("adminAppQrCard"))$("adminAppQrCard").classList.toggle("hidden",!strictAdmin);
+  populateAdminQrUserSelectors();
   $("tblUsers").innerHTML=(DB.users||[]).map((u,idx)=>{
     const role=String(u["Role"]||"TEACHER").trim().toUpperCase();
     const menus=parseAllowedMenus(u["Allowed Menus JSON"],role);
     const active=isUserActiveFlag(u["Active"]);
     const isSelf=String(u["Username"]||"").trim().toLowerCase()===String(DB.user?.username||"").trim().toLowerCase();
     const menuLabel=menus.includes("ALL")?"ALL MENUS (Full Access)":menus.map(id=>ALL_MENU_PAGES.find(m=>m.id===id)?.label||id).join(", ");
-    return`<tr><td><b>${esc(u["Username"])}</b>${isSelf?' <span class="badge b-ok">You</span>':""}</td><td>${esc(u["Display Name"])}</td><td><span class="badge ${(role==="ADMIN"||role==="PRINCIPAL")?"b-ok":"b-blue"}">${esc(role)}</span></td><td><small>${esc(menuLabel)}</small></td><td><span class="badge ${active?"b-ok":"b-bad"}">${active?"Active":"Disabled"}</span></td><td class="row-actions"><button class="btn btn-sm" onclick="editUserByIdx(${idx})">✏️ Edit</button><button class="btn btn-bad btn-sm" ${isSelf?"disabled title='Cannot delete current logged-in user'":""} onclick="deleteUserByUsername('${esc(u["Username"])}')">🗑️</button></td></tr>`;
+    const qrBtn=(strictAdmin&&active)?`<button type="button" class="btn btn-purple btn-sm admin-only-qr-btn" onclick="openAdminAppQrModal('${esc(u["Username"])}')" title="Scan QR to give Mobile App to ${esc(u["Display Name"]||u["Username"])}">📱 App QR</button>`:"";
+    return`<tr><td><b>${esc(u["Username"])}</b>${isSelf?' <span class="badge b-ok">You</span>':""}</td><td>${esc(u["Display Name"])}</td><td><span class="badge ${(role==="ADMIN"||role==="PRINCIPAL")?"b-ok":"b-blue"}">${esc(role)}</span></td><td><small>${esc(menuLabel)}</small></td><td><span class="badge ${active?"b-ok":"b-bad"}">${active?"Active":"Disabled"}</span></td><td class="row-actions">${qrBtn}<button class="btn btn-sm" onclick="editUserByIdx(${idx})">✏️ Edit</button><button class="btn btn-bad btn-sm" ${isSelf?"disabled title='Cannot delete current logged-in user'":""} onclick="deleteUserByUsername('${esc(u["Username"])}')">🗑️</button></td></tr>`;
   }).join("")||`<tr><td colspan="6">Abhi koi user record load nahi hua. Sync All Data dabayein.</td></tr>`;
+  renderAllQrBoxes();
 }
 function resetUserForm(){
   if($("uEditId"))$("uEditId").value="";
@@ -10307,27 +10492,87 @@ function renderCloudDiagnostics(){
   $("tblCloudDiagnostics").innerHTML=tabs.map(([nm,arr])=>`<tr><td><b>${esc(nm)}</b></td><td><b>${(arr||[]).length}</b> rows</td><td><span class="badge b-ok">Synced</span></td><td><button class="btn btn-out btn-sm" onclick="go('master-control');$('mcTableSel').value='${nm==="Students"?"students":Object.keys(DB).find(k=>DB[k]===arr)||"students"}';renderMasterCrudTable()">🔍 Inspect</button></td></tr>`).join("");
 }
 
+function buildAdminMobileAppUrl(targetUser){
+  const baseHref=/^https?:$/i.test(location.protocol)
+    ?new URL("./admin-app.html",location.href).href.split("?")[0]
+    :"https://mukeshkumarn02-creator.github.io/School_Erp_Frontend/admin-app.html";
+  const params=new URLSearchParams();
+  if(DB.school_id)params.set("school_id",DB.school_id);
+  if(targetUser&&String(targetUser).trim())params.set("user",String(targetUser).trim());
+  const qs=params.toString();
+  return qs?`${baseHref}?${qs}`:baseHref;
+}
 function renderAllQrBoxes(){
-  const base=location.origin+location.pathname;
+  const base=/^https?:$/i.test(location.protocol)?(location.origin+location.pathname):"https://mukeshkumarn02-creator.github.io/School_Erp_Frontend/";
   const joinUrl=`${base}?school_id=${encodeURIComponent(DB.school_id)}`;
   const stuUrl=`${base}?portal=student&school_id=${encodeURIComponent(DB.school_id)}`;
   if($("multiPcJoinUrl"))$("multiPcJoinUrl").value=joinUrl;
   if($("mobStudentPortalUrl"))$("mobStudentPortalUrl").value=stuUrl;
-  if($("mobAdminPortalUrl"))$("mobAdminPortalUrl").value=joinUrl;
   renderQrInto("stuPortalQrBox",stuUrl,150);
   renderQrInto("mobStuQrHost",stuUrl,140);
-  renderQrInto("adminPortalQrBox",joinUrl,140);
-  renderQrInto("mobAdmQrHost",joinUrl,140);
   renderQrInto("multiPcQrBox",joinUrl,140);
+
+  const strictAdmin=isStrictAdminLogin();
+  if($("adminAppQrCard"))$("adminAppQrCard").classList.toggle("hidden",!strictAdmin);
+  if($("mobAdminAppBox"))$("mobAdminAppBox").classList.toggle("hidden",!strictAdmin);
+  if($("btnTopAdminAppQr"))$("btnTopAdminAppQr").classList.toggle("hidden",!strictAdmin||!DB.school_id);
+  if(!strictAdmin){
+    if($("adminPortalQrBox"))$("adminPortalQrBox").innerHTML="";
+    if($("mobAdmQrHost"))$("mobAdmQrHost").innerHTML="";
+    return;
+  }
+  const selUser=$("usrQrTargetSel")?.value||"";
+  const usrAppUrl=buildAdminMobileAppUrl(selUser);
+  const genAppUrl=buildAdminMobileAppUrl("");
+  if($("usrAdminAppUrl"))$("usrAdminAppUrl").value=usrAppUrl;
+  if($("mobAdminPortalUrl"))$("mobAdminPortalUrl").value=genAppUrl;
+  renderQrInto("adminPortalQrBox",usrAppUrl,165);
+  renderQrInto("mobAdmQrHost",genAppUrl,155);
+}
+function openAdminAppQrModal(username){
+  if(!isStrictAdminLogin())return toast("⛔ Teacher / Admin Mobile App QR sirf ADMIN login par available hai.");
+  populateAdminQrUserSelectors(username||"");
+  if($("modalQrUserSel"))$("modalQrUserSel").value=username||"";
+  refreshModalAdminAppQr();
+  $("modalAdminAppQr").classList.remove("hidden");
+}
+function refreshModalAdminAppQr(){
+  if(!isStrictAdminLogin())return;
+  const uname=$("modalQrUserSel")?.value||"";
+  const url=buildAdminMobileAppUrl(uname);
+  if($("modalAdminAppUrlInp"))$("modalAdminAppUrlInp").value=url;
+  renderQrInto("modalAdminQrHost",url,190);
+  const uObj=uname?(DB.users||[]).find(x=>String(x["Username"]||"").trim().toLowerCase()===uname.toLowerCase()):null;
+  if($("modalQrUserMeta")){
+    $("modalQrUserMeta").textContent=uObj
+      ?`👤 User: ${uObj["Display Name"]||uname} (@${uname} · ${String(uObj["Role"]||"TEACHER").toUpperCase()}) | School ID: ${DB.school_id}`
+      :`🏫 School ID: ${DB.school_id} (All Authorised Teachers & Admin)`;
+  }
+}
+function shareAdminAppWhatsApp(selId){
+  if(!isStrictAdminLogin())return toast("⛔ Ye option sirf ADMIN login par available hai.");
+  const uname=$(selId)?.value||"";
+  const url=buildAdminMobileAppUrl(uname);
+  const sch=DB.school?.["School Name"]||"School ERP";
+  const uObj=uname?(DB.users||[]).find(x=>String(x["Username"]||"").trim().toLowerCase()===uname.toLowerCase()):null;
+  const msg=`📱 *${sch} — Teacher & Admin Mobile App*\n\nSchool ID: *${DB.school_id}*`+(uname?`\nUsername: *${uname}*`+(uObj?` (${uObj["Role"]||"STAFF"})`:""):"")+`\n\n👉 Install & Login Link:\n${url}\n\n(Android Chrome me khol kar 'Install App Icon' dabayein, ya Apple iPhone Safari me 'Share → Add to Home Screen' karein.)`;
+  window.open("https://wa.me/?text="+encodeURIComponent(msg),"_blank");
 }
 function copyMultiPcJoinLink(){copyTextVal("multiPcJoinUrl");}
 function copyTextVal(id){const v=$(id)?.value||"";if(navigator.clipboard)navigator.clipboard.writeText(v);toast("Link copied to clipboard!");}
-function printQrPoster(kind){
-  const base=location.origin+location.pathname;
-  const url=kind==="student"?`${base}?portal=student&school_id=${encodeURIComponent(DB.school_id)}`:`${base}?school_id=${encodeURIComponent(DB.school_id)}`;
+function printQrPoster(kind,targetUser){
+  if((kind==="admin"||kind==="admin_app")&&!isStrictAdminLogin())return toast("⛔ Staff / Admin App QR print sirf ADMIN login par available hai.");
+  const base=/^https?:$/i.test(location.protocol)?(location.origin+location.pathname):"https://mukeshkumarn02-creator.github.io/School_Erp_Frontend/";
+  const url=kind==="student"?`${base}?portal=student&school_id=${encodeURIComponent(DB.school_id)}`
+    :(kind==="admin_app"?buildAdminMobileAppUrl(targetUser||""):`${base}?school_id=${encodeURIComponent(DB.school_id)}`);
   let svg="";if(typeof window.qrcode==="function"){const qr=window.qrcode(0,"M");qr.addData(url);qr.make();svg=qr.createSvgTag({cellSize:6,margin:2});}
-  const w=window.open("","_blank","width=750,height=850");
-  w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:30px;text-align:center"><div style="border:3px solid #132c47;padding:28px;border-radius:14px">${brandHdrHtml()}<h2 style="color:#1e3a8a;margin:16px 0 6px">${kind==="student"?"🎓 SCAN TO OPEN STUDENT & PARENT PORTAL":"👔 SCAN TO OPEN STAFF / ADMIN ERP"}</h2><p>School ID: <b>${esc(DB.school_id)}</b></p><div style="margin:20px auto">${svg}</div><p style="font-size:13px;word-break:break-all"><b>Direct Link:</b> ${esc(url)}</p><p style="font-size:12px;color:#475569">${kind==="student"?"Login using Admission No (or Mobile No) & Last 6 Digits of Mobile as Password":"Login using your Staff Username & Password"}</p></div><script>window.print();<\/script></body></html>`);
+  const uObj=targetUser?(DB.users||[]).find(x=>String(x["Username"]||"").trim().toLowerCase()===String(targetUser).toLowerCase()):null;
+  const heading=kind==="student"?"🎓 SCAN TO OPEN STUDENT & PARENT PORTAL":"📱 SCAN TO INSTALL TEACHER & ADMIN MOBILE APP";
+  const subNote=kind==="student"
+    ?"Login using Admission No (or Mobile No) & Last 6 Digits of Mobile as Password"
+    :"Scan with Phone Camera → Android Chrome: Tap 'Install App Icon' | Apple iPhone Safari: Share (⬆️) → Add to Home Screen";
+  const w=window.open("","_blank","width=750,height=860");
+  w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:30px;text-align:center"><div style="border:3px solid #132c47;padding:28px;border-radius:14px">${brandHdrHtml()}<h2 style="color:#1e3a8a;margin:16px 0 6px">${heading}</h2><p style="margin:4px 0">School ID: <b>${esc(DB.school_id)}</b>${targetUser?` &nbsp;|&nbsp; Assigned User: <b>${esc(uObj?.["Display Name"]||targetUser)} (@${esc(targetUser)})</b>`:""}</p><div style="margin:20px auto">${svg}</div><p style="font-size:13px;word-break:break-all"><b>Direct Link:</b> ${esc(url)}</p><p style="font-size:12px;color:#475569">${subNote}</p></div><script>window.print();<\/script></body></html>`);
   w.document.close();
 }
 
@@ -13931,7 +14176,7 @@ window.addEventListener("DOMContentLoaded",()=>{
    function load(){
      const ex=select.value===""?null:exams[Number(select.value)];grid.replaceChildren();if(!ex)return;
      const papers=window.getScheduledStudentPapers(s,ex,d.subs);
-     if(!papers.length){grid.innerHTML='<p class="sp-empty">No dated subject schedule for this student. Save the exam date and subject in Prepare Exam first.</p>';return;}
+     if(!papers.length){grid.innerHTML='<p class="sp-empty">Is student ke liye kisi scheduled subject par Roll Chart save nahi hua hai. Prepare Exam me Schedule + Roll Chart save karein.</p>';return;}
      grid.innerHTML=`<div class="sp-table"><table><thead><tr><th>Subject</th><th>Max marks</th><th>Theory</th><th>Practical</th><th>Total</th></tr></thead><tbody>
      ${papers.map((paper,i)=>{
        const sub=d.subs.find(a=>String(a["Subject Name"]||"").trim().toLowerCase()===String(paper["Subject Name"]).trim().toLowerCase())||{"Subject Name":paper["Subject Name"],"Max Marks":Number(paper["Max Theory"]||0)+Number(paper["Max Practical"]||0),"Pass Marks":paper["Pass Marks"]};
@@ -14475,22 +14720,107 @@ window.addEventListener("DOMContentLoaded",()=>{
    const old=node.value;node.innerHTML=(all?'<option value="">'+esc(all)+'</option>':"")+values.map(v=>'<option value="'+esc(v)+'">'+esc(v)+'</option>').join("");
    if(values.includes(old))node.value=old;
  }
+ let inlineDraft=new Map();
+ function activeRollChartPapers(x){
+   if(!x)return [];
+   const str=el("xmStream")?.value||"";
+   const allStr=v=>["","all","all streams","*"].includes(key(v));
+   return window.getExamRollChartPapers(x).filter(p=>!str||allStr(p.Stream)||key(p.Stream)===key(str));
+ }
+ function selectedPaperObj(x){
+   const sid=el("xmSubject")?.value||"";
+   if(!sid||!x)return null;
+   return activeRollChartPapers(x).find(p=>String(p["Schedule ID"])===String(sid))||null;
+ }
+ function paperMaxPass(p,sub){
+   const max=(Number(p["Max Theory"]||0)+Number(p["Max Practical"]||0))||Number(sub?.["Max Marks"]||100);
+   const pass=Number(p["Pass Marks"]??sub?.["Pass Marks"]??Math.round(max*.33));
+   return {max,pass};
+ }
  function init(){
    if(pane)return;
    pane=document.createElement("div");pane.id="xmWorkspace";pane.className="xc-pane hidden";
-   pane.innerHTML='<section class="xm-banner"><h2>Class-wise & Subject-wise Marks Entry</h2><p>Enter marks for subjects with a saved exam date and schedule.</p></section>'+
-   '<section class="xm-panel"><div class="xm-filters"><label>Academic session<select id="xmSession"></select></label><label>Class<select id="xmClass"></select></label><label>Stream<select id="xmStream"></select></label><label>Examination<select id="xmExam"></select></label></div>'+
-   '<div class="xm-actions"><button class="btn" id="xmLoad">Load Students</button><button class="btn btn-ok" id="xmPublish">Publish results</button><button class="btn btn-out" id="xmUnpublish">Unpublish</button><b id="xmStatus"></b></div><p id="xmExamHint" role="status"></p></section>'+
-   '<section class="xm-panel"><label>Search student<input id="xmSearch" placeholder="Name / roll / admission"></label><p id="xmCount"></p><div class="xm-table"><table><thead><tr><th>Roll</th><th>Student</th><th>Admission</th><th>Class / Stream</th><th>Subjects</th><th>Status</th><th>Actions</th></tr></thead><tbody id="xmRows"></tbody></table></div></section>';
+   pane.innerHTML='<section class="xm-banner"><h2>Class-wise &amp; Subject-wise Marks Entry</h2><p>Sirf wahi subjects yahan dikhte hain jinka Exam Schedule aur Subject Roll Chart bana hua hai.</p></section>'+
+   '<section class="xm-panel"><div class="xm-filters"><label>Academic session<select id="xmSession"></select></label><label>Class<select id="xmClass"></select></label><label>Stream<select id="xmStream"></select></label><label>Examination<select id="xmExam"></select></label><label>Subject (Schedule + Roll Chart)<select id="xmSubject"></select></label><label>Candidate filter<select id="xmSeatScope"><option value="seated">Roll Chart Seated Only</option><option value="all">All Class / Stream Students</option></select></label></div>'+
+   '<div id="xmPaperChips" class="xm-sub-chips"></div>'+
+   '<div class="xm-actions"><button class="btn" id="xmLoad">Load Students</button><button class="btn btn-ok hidden" id="xmSaveInline">💾 Save Subject Marks</button><button class="btn btn-ok" id="xmPublish">Publish results</button><button class="btn btn-out" id="xmUnpublish">Unpublish</button><b id="xmStatus"></b></div><p id="xmExamHint" role="status" style="margin:6px 0 0;font-size:12px;color:#b45309;font-weight:600"></p></section>'+
+   '<section class="xm-panel"><label>Search student<input id="xmSearch" placeholder="Name / roll / admission"></label><p id="xmCount"></p><div class="xm-table"><table><thead id="xmThead"><tr><th>Roll</th><th>Student</th><th>Admission</th><th>Class / Stream</th><th>Roll-Chart Subjects</th><th>Status</th><th>Actions</th></tr></thead><tbody id="xmRows"></tbody></table></div></section>';
    el("xcWorkspace").append(pane);
-   ["xmSession","xmClass","xmStream"].forEach(id=>el(id).onchange=()=>{if(id==="xmSession")refreshExams();loaded=[];drawRows();});
-   el("xmExam").onchange=()=>{loaded=[];drawRows();};
-   el("xmLoad").onclick=load;el("xmSearch").oninput=drawRows;
+   el("xmSession").onchange=()=>{refreshExams();refreshSubjectFilter(true);load(true);};
+   el("xmClass").onchange=()=>{load(true);};
+   el("xmStream").onchange=()=>{refreshSubjectFilter(false);load(true);};
+   el("xmExam").onchange=()=>{inlineDraft.clear();refreshSubjectFilter(true);load(true);};
+   el("xmSubject").onchange=()=>{inlineDraft.clear();load(true);};
+   el("xmSeatScope").onchange=()=>{load(true);};
+   el("xmLoad").onclick=()=>load(false);
+   el("xmSaveInline").onclick=saveInlineSubjectMarks;
+   el("xmSearch").oninput=drawRows;
+   el("xmPaperChips").onclick=e=>{
+     const chip=e.target.closest("[data-xm-sub]");if(!chip)return;
+     el("xmSubject").value=chip.dataset.xmSub||"";
+     inlineDraft.clear();
+     load(true);
+   };
    el("xmRows").onclick=e=>{const b=e.target.closest("[data-xm-action]");if(!b)return;
      const s=loaded[Number(b.dataset.index)];if(!s)return;
      if(b.dataset.xmAction==="edit")openEditor(s);else openPreview(s);
    };
+   el("xmRows").oninput=e=>{
+     const inp=e.target.closest("[data-xm-inline-idx]");if(!inp)return;
+     const idx=Number(inp.dataset.xmInlineIdx),max=Number(inp.dataset.max||100),s=loaded[idx];
+     if(!s)return;
+     const raw=inp.value.trim();
+     inlineDraft.set(String(s["Admission No"]),raw);
+     const gCell=el("xmRows").querySelector('[data-xm-inline-grd="'+idx+'"]');
+     if(gCell)gCell.textContent=(raw===""||isNaN(Number(raw)))?"—":grade(Number(raw)/max*100);
+   };
+   el("xmRows").onkeydown=e=>{
+     if(e.key==="Enter"&&e.target.matches("[data-xm-inline-idx]")){
+       e.preventDefault();
+       const allInps=[...el("xmRows").querySelectorAll("[data-xm-inline-idx]")];
+       const pos=allInps.indexOf(e.target);
+       if(pos>=0&&pos+1<allInps.length){allInps[pos+1].focus();allInps[pos+1].select?.();}
+     }
+   };
    el("xmPublish").onclick=()=>publish(true);el("xmUnpublish").onclick=()=>publish(false);
+ }
+ function refreshSubjectFilter(autoPickSingle){
+   const x=exam(),sel=el("xmSubject"),chipsHost=el("xmPaperChips");
+   if(!sel||!chipsHost)return;
+   if(!x){
+     sel.innerHTML='<option value="">No examination</option>';
+     chipsHost.innerHTML='<span>Pehle Examination select karein.</span>';
+     return;
+   }
+   const rcIdx=window.getExamRollChartIndex(x["Exam ID"]);
+   const papers=activeRollChartPapers(x);
+   const totalScheduled=(DB.exam_schedules||[]).filter(p=>String(p["Exam ID"])===String(x["Exam ID"])&&String(p["Subject Name"]||"").trim()&&String(p["Exam Date"]||"").trim()).length;
+   const hiddenNoChart=Math.max(0,totalScheduled-window.getExamRollChartPapers(x).length);
+   const prev=sel.value;
+   sel.innerHTML='<option value="">All Roll-Chart Subjects ('+papers.length+')</option>'+papers.map(p=>{
+     const pInfo=rcIdx.byPaper.get(String(p["Schedule ID"]||"").trim())||rcIdx.byPaper.get("general")||{rooms:0,totalSeated:0};
+     const mx=(Number(p["Max Theory"]||0)+Number(p["Max Practical"]||0))||100;
+     return '<option value="'+esc(p["Schedule ID"])+'">'+esc(p["Subject Name"])+' · '+esc(fmtDmy(p["Exam Date"]))+' (Max '+mx+' · Seated '+pInfo.totalSeated+')</option>';
+   }).join("");
+   if(!autoPickSingle&&papers.some(p=>String(p["Schedule ID"])===String(prev)))sel.value=prev;
+   else if(papers.length===1)sel.value=String(papers[0]["Schedule ID"]);
+   else if(papers.some(p=>String(p["Schedule ID"])===String(prev)))sel.value=prev;
+   else sel.value="";
+
+   if(!papers.length){
+     chipsHost.innerHTML='<span style="color:#b45309;font-weight:700">⚠️ Is exam me abhi kisi scheduled subject ke upar Roll Chart save nahi hua hai. Prepare Exam → Room Planning / Roll Chart banane ke baad woh subject yahan Mark Entry ke liye dikhega.</span>';
+   }else{
+     const curSid=sel.value;
+     chipsHost.innerHTML='<b>📋 Exam &amp; Roll-Chart Subjects ('+papers.length+'):</b> '+
+       (papers.length>1?'<button type="button" class="xm-sub-chip '+(curSid===""?"active":"")+'" data-xm-sub="">All ('+papers.length+')</button>':'')+
+       papers.map(p=>{
+         const sid=String(p["Schedule ID"]);
+         const pInfo=rcIdx.byPaper.get(sid)||rcIdx.byPaper.get("general")||{rooms:0,totalSeated:0};
+         const mx=(Number(p["Max Theory"]||0)+Number(p["Max Practical"]||0))||100;
+         return '<button type="button" class="xm-sub-chip '+(curSid===sid?"active":"")+'" data-xm-sub="'+esc(sid)+'">📘 '+esc(p["Subject Name"])+' · '+esc(fmtDmy(p["Exam Date"]))+' (Max '+mx+' · '+pInfo.totalSeated+' Seated)</button>';
+       }).join("")+
+       (hiddenNoChart>0?'<span style="margin-left:auto;font-size:11px;color:#64748b">('+hiddenNoChart+' scheduled subject without Roll Chart hidden)</span>':'');
+   }
  }
  function refreshExams(){
    const session=normSess(el("xmSession").value),old=el("xmExam").value||selectedExam;
@@ -14523,71 +14853,221 @@ window.addEventListener("DOMContentLoaded",()=>{
    el("xmSession").value=sessions.includes(chosen)?chosen:active;
    options(el("xmClass"),[...new Set((DB.students||[]).map(s=>s.Class).filter(Boolean))],"All classes");
    options(el("xmStream"),[...new Set((DB.students||[]).map(stuStream).filter(Boolean))],"All streams");
-   selectedExam=current?.["Exam ID"]||"";refreshExams();loaded=[];drawRows();
+   selectedExam=current?.["Exam ID"]||"";
+   inlineDraft.clear();
+   refreshExams();
+   const curEx=exam();
+   if(curEx){
+     if(curEx["Target Class"]&&!["all","all classes"].includes(key(curEx["Target Class"]))&&Array.from(el("xmClass").options).some(o=>o.value===curEx["Target Class"]))el("xmClass").value=curEx["Target Class"];
+     if(curEx.Stream&&!["all","all streams"].includes(key(curEx.Stream))&&Array.from(el("xmStream").options).some(o=>key(o.value)===key(curEx.Stream)))el("xmStream").value=curEx.Stream;
+   }
+   refreshSubjectFilter(true);
+   load(true);
  }
- function load(){
-   const x=exam(),cls=el("xmClass").value,str=el("xmStream").value;
-   if(!x)return toast("Select an examination.");
+ function load(silent){
+   const x=exam(),cls=el("xmClass").value,str=el("xmStream").value,scope=el("xmSeatScope")?.value||"seated";
+   if(!x){loaded=[];drawRows();if(!silent)toast("Select an examination.");return;}
    selectedExam=x["Exam ID"];
-   loaded=(DB.students||[]).filter(s=>stuSess(s)===normSess(x["Academic Session"])&&(!cls||s.Class===cls)&&(!str||key(stuStream(s))===key(str))&&
-     (!x["Target Class"]||["all","all classes",key(s.Class)].includes(key(x["Target Class"])))&&
-     (!x.Stream||["all",key(stuStream(s))].includes(key(x.Stream))));
+   const rcIdx=window.getExamRollChartIndex(x["Exam ID"]);
+   const selPaper=selectedPaperObj(x);
+   const pInfo=selPaper?(rcIdx.byPaper.get(String(selPaper["Schedule ID"]||"").trim())||(!rcIdx.hasAnySpecificPaperRoom?rcIdx.byPaper.get("general"):null)):null;
+
+   loaded=(DB.students||[]).filter(s=>{
+     if(String(s.Status||"Active")==="TC Issued")return false;
+     const adm=key(s["Admission No"]),rl=key(s["Roll No"]);
+     const seatedInPaper=pInfo?Boolean((adm&&pInfo.byAdm.has(adm))||(rl&&pInfo.byRoll.has(rl))):Boolean((adm&&rcIdx.allSeatedAdms.has(adm))||(rl&&rcIdx.allSeatedRolls.has(rl)));
+     if(scope==="seated"){
+       if(!seatedInPaper)return false;
+       if(cls&&s.Class!==cls)return false;
+       if(str&&key(stuStream(s))!==key(str)&&!pInfo)return false;
+       return subjects(s,x).length>0;
+     }
+     // "all" scope: include exam session class/stream students + any multi-session students seated in Roll Chart
+     const inClassStream=(stuSess(s)===normSess(x["Academic Session"])&&(!cls||s.Class===cls)&&(!str||key(stuStream(s))===key(str))&&
+       (!x["Target Class"]||["all","all classes",key(s.Class)].includes(key(x["Target Class"])))&&
+       (!x.Stream||["all",key(stuStream(s))].includes(key(x.Stream))));
+     if(!inClassStream&&!seatedInPaper)return false;
+     return subjects(s,x).length>0;
+   });
+   // Sort by Roll Chart seat order / Roll No naturally
+   loaded.sort((a,b)=>{
+     if(pInfo){
+       const ma=pInfo.byAdm.get(key(a["Admission No"]))||pInfo.byRoll.get(key(a["Roll No"]));
+       const mb=pInfo.byAdm.get(key(b["Admission No"]))||pInfo.byRoll.get(key(b["Roll No"]));
+       if(ma&&mb&&ma.room!==mb.room)return String(ma.room).localeCompare(String(mb.room),undefined,{numeric:true});
+       if(ma&&mb&&ma.seat!==mb.seat)return ma.seat-mb.seat;
+       if(ma&&!mb)return -1;if(!ma&&mb)return 1;
+     }
+     return String(a["Roll No"]||"").localeCompare(String(b["Roll No"]||""),undefined,{numeric:true});
+   });
    drawRows();
  }
  function drawRows(){
-   const x=exam();if(!x){
+   const x=exam(),saveBtn=el("xmSaveInline");
+   if(!x){
+     if(saveBtn)saveBtn.classList.add("hidden");
      el("xmRows").innerHTML='<tr><td colspan="7">No examination selected.</td></tr>';
      el("xmCount").textContent="";el("xmStatus").textContent="";
      el("xmPublish").disabled=true;el("xmUnpublish").disabled=true;return;
    }
+   refreshSubjectFilter(false);
+   const selPaper=selectedPaperObj(x);
+   const rcIdx=window.getExamRollChartIndex(x["Exam ID"]);
+   const pInfo=selPaper?(rcIdx.byPaper.get(String(selPaper["Schedule ID"]||"").trim())||(!rcIdx.hasAnySpecificPaperRoom?rcIdx.byPaper.get("general"):null)):null;
    const q=key(el("xmSearch").value),pub=publication(x["Exam ID"]);
    el("xmStatus").textContent=pub.published?"Published":"Unpublished";
    el("xmPublish").disabled=pub.published;el("xmUnpublish").disabled=!pub.published;
+
+   if(selPaper){
+     const {max}=paperMaxPass(selPaper);
+     if(saveBtn){saveBtn.classList.remove("hidden");saveBtn.textContent='💾 Save '+selPaper["Subject Name"]+' Marks';}
+     el("xmThead").innerHTML='<tr><th>Roll</th><th>Student</th><th>Admission</th><th>Room / Seat</th><th>Subject &amp; Date</th><th>Marks (Max '+max+')</th><th>Grade</th><th>Status</th><th>Actions</th></tr>';
+   }else{
+     if(saveBtn)saveBtn.classList.add("hidden");
+     el("xmThead").innerHTML='<tr><th>Roll</th><th>Student</th><th>Admission</th><th>Class / Stream</th><th>Roll-Chart Subjects</th><th>Status</th><th>Actions</th></tr>';
+   }
+
    const visible=loaded.map((s,i)=>({s,i})).filter(({s})=>!q||[s["Student Name"],s["Roll No"],s["Admission No"]].some(v=>key(v).includes(q)));
-   const entered=loaded.filter(s=>marksFor(s,x).length).length;
-   el("xmCount").textContent=loaded.length+" students · "+entered+" with marks · "+(loaded.length-entered)+" pending";
-   el("xmRows").innerHTML=visible.map(({s,i})=>'<tr><td>'+esc(s["Roll No"])+'</td><td><b>'+esc(s["Student Name"])+'</b></td><td>'+esc(s["Admission No"])+'</td><td>'+esc(s.Class)+' / '+esc(stuStream(s))+'</td><td>'+subjects(s,x).length+'</td><td>'+ (marksFor(s,x).length?"Entered":"Pending")+'</td><td><button class="btn btn-ok btn-sm" data-xm-action="edit" data-index="'+i+'">Mark Entry</button> <button class="btn btn-sm" data-xm-action="preview" data-index="'+i+'">Marksheet</button></td></tr>').join("")||'<tr><td colspan="7">Select filters and load students.</td></tr>';
+   const entered=loaded.filter(s=>{
+     const m=marksFor(s,x);
+     return selPaper?m.some(r=>key(r.Subject)===key(selPaper["Subject Name"])):m.length>0;
+   }).length;
+   el("xmCount").textContent=loaded.length+" students · "+entered+" with marks · "+(loaded.length-entered)+" pending"+(selPaper?" · Subject: "+selPaper["Subject Name"]+" ("+fmtDmy(selPaper["Exam Date"])+")":"");
+
+   const colSpan=selPaper?9:7;
+   if(!window.getExamRollChartPapers(x).length){
+     el("xmRows").innerHTML='<tr><td colspan="'+colSpan+'" style="color:#b45309;font-weight:700">Is examination ke kisi bhi scheduled subject par abhi Roll Chart nahi bana hai. Pehle Prepare Exam → Room Planning me Roll Chart save karein.</td></tr>';
+     return;
+   }
+
+   el("xmRows").innerHTML=visible.map(({s,i})=>{
+     const stuMarks=marksFor(s,x);
+     if(selPaper){
+       const {max}=paperMaxPass(selPaper);
+       const admK=String(s["Admission No"]||"");
+       const savedM=stuMarks.find(o=>key(o.Subject)===key(selPaper["Subject Name"]));
+       const valStr=inlineDraft.has(admK)?inlineDraft.get(admK):(savedM!==undefined?String(savedM["Marks Obtained"]):"");
+       const grdTxt=(valStr!==""&&!isNaN(Number(valStr)))?grade(Number(valStr)/max*100):(savedM?savedM.Grade:"—");
+       const seatMeta=pInfo?(pInfo.byAdm.get(key(admK))||pInfo.byRoll.get(key(s["Roll No"]))):null;
+       const roomTxt=seatMeta?('Room '+esc(seatMeta.room)+' · Seat '+String(seatMeta.seat).padStart(2,"0")+(seatMeta.absent?' <span class="badge b-bad">ABSENT</span>':seatMeta.mp?' <span class="badge b-bad">MP</span>':'')):'<span style="color:#64748b">Not seated</span>';
+       return '<tr><td><b>'+esc(seatMeta?.roll||s["Roll No"])+'</b></td><td><b>'+esc(s["Student Name"])+'</b>'+(stuSess(s)!==normSess(x["Academic Session"])?' <span class="badge b-warn">'+esc(stuSess(s))+'</span>':'')+'</td><td>'+esc(admK)+'</td><td>'+roomTxt+'</td><td><span class="badge b-blue">'+esc(selPaper["Subject Name"])+'</span> <small style="color:#64748b">'+esc(fmtDmy(selPaper["Exam Date"]))+'</small></td><td><input type="number" class="xm-inline-inp" min="0" max="'+max+'" step="0.01" data-xm-inline-idx="'+i+'" data-max="'+max+'" value="'+esc(valStr)+'" placeholder="0-'+max+'"></td><td data-xm-inline-grd="'+i+'"><b>'+esc(grdTxt)+'</b></td><td>'+(savedM?'<span class="badge b-ok">Entered</span>':'<span class="badge b-warn">Pending</span>')+'</td><td><button class="btn btn-ok btn-sm" data-xm-action="edit" data-index="'+i+'">Popup</button> <button class="btn btn-sm" data-xm-action="preview" data-index="'+i+'">Marksheet</button></td></tr>';
+     }
+     const subs=subjects(s,x);
+     const subBadges=subs.map(sub=>{
+       const m=stuMarks.find(o=>key(o.Subject)===key(sub.name));
+       return m?'<span class="badge b-ok" style="margin:1px">'+esc(sub.name)+': '+esc(m["Marks Obtained"])+'/'+sub.max+'</span>'
+               :'<span class="badge b-blue" style="margin:1px">'+esc(sub.name)+'</span>';
+     }).join(" ")||'—';
+     const doneAll=subs.length>0&&subs.every(sub=>stuMarks.some(o=>key(o.Subject)===key(sub.name)));
+     const statusBadge=doneAll?'<span class="badge b-ok">Entered ('+stuMarks.length+'/'+subs.length+')</span>':(stuMarks.length?'<span class="badge b-blue">Partial ('+stuMarks.length+'/'+subs.length+')</span>':'<span class="badge b-warn">Pending</span>');
+     return '<tr><td><b>'+esc(s["Roll No"])+'</b></td><td><b>'+esc(s["Student Name"])+'</b></td><td>'+esc(s["Admission No"])+'</td><td>'+esc(s.Class)+' / '+esc(stuStream(s))+'</td><td>'+subBadges+'</td><td>'+statusBadge+'</td><td><button class="btn btn-ok btn-sm" data-xm-action="edit" data-index="'+i+'">Mark Entry</button> <button class="btn btn-sm" data-xm-action="preview" data-index="'+i+'">Marksheet</button></td></tr>';
+   }).join("")||'<tr><td colspan="'+colSpan+'">Is filter me Roll Chart wale candidates nahi mile. Candidate filter me "All Class / Stream Students" chunein ya filter badlein.</td></tr>';
+ }
+ async function saveInlineSubjectMarks(){
+   const x=exam(),selPaper=selectedPaperObj(x);
+   if(!x||!selPaper)return toast("Pehle Subject select karein.");
+   const subName=selPaper["Subject Name"];
+   const marks=[];
+   for(let i=0;i<loaded.length;i++){
+     const s=loaded[i],admK=String(s["Admission No"]||"");
+     const assigned=getAssignedSubsForStudent(s)||[];
+     const subMeta=assigned.find(a=>key(a["Subject Name"])===key(subName));
+     const {max,pass}=paperMaxPass(selPaper,subMeta);
+     const prior=marksFor(s,x).find(o=>key(o.Subject)===key(subName));
+     const raw=inlineDraft.has(admK)?inlineDraft.get(admK):(prior!==undefined?String(prior["Marks Obtained"]):"");
+     if(raw===""||raw===undefined)continue;
+     const num=Number(raw);
+     if(isNaN(num)||num<0||num>max){
+       return window.showCenterMessage({type:"warning",title:"Invalid Marks",message:s["Student Name"]+" ("+s["Roll No"]+") ke marks 0 se "+max+" ke beech hone chahiye."});
+     }
+     if(!inlineDraft.has(admK)&&prior!==undefined)continue; // unchanged
+     const pr=Math.min(Number(prior?.["Practical Marks"]||0),num);
+     marks.push({admission_no:admK,student_name:s["Student Name"],class_name:s.Class,subject:subName,max_marks:max,pass_marks:pass,theory_marks:num-pr,practical_marks:pr});
+   }
+   if(!marks.length)return toast("Save karne ke liye kam se kam 1 student ke naye marks enter karein.");
+   const btn=el("xmSaveInline");btn.disabled=true;const oldTxt=btn.textContent;btn.textContent="⏳ Saving "+marks.length+" marks...";
+   try{
+     const res=await apiPost({action:"save_marks",school_id:DB.school_id,academic_session:x["Academic Session"],exam_category:x["Exam Category"],exam_name:x["Exam Name"],marks});
+     if(!res.success)throw Error(res.error||"Save failed");
+     const updatedAdms=new Set(marks.map(m=>key(m.admission_no)));
+     DB.exams=(DB.exams||[]).filter(r=>!(normSess(r["Academic Session"])===normSess(x["Academic Session"])&&key(r["Exam Name"])===key(x["Exam Name"])&&key(r["Exam Category"])===key(x["Exam Category"])&&key(r.Subject)===key(subName)&&updatedAdms.has(key(r["Admission No"]))));
+     marks.forEach(m=>{
+       const obt=Number(m.theory_marks)+Number(m.practical_marks);
+       DB.exams.push({"Academic Session":x["Academic Session"],"Exam Category":x["Exam Category"],"Exam Name":x["Exam Name"],"Admission No":m.admission_no,"Student Name":m.student_name,Class:m.class_name,Subject:m.subject,"Max Marks":m.max_marks,"Theory Marks":m.theory_marks,"Practical Marks":m.practical_marks,"Marks Obtained":obt,Grade:grade(obt/m.max_marks*100),Result:obt>=m.pass_marks?"Pass":"Needs Improvement"});
+     });
+     inlineDraft.clear();
+     const pub=publication(x["Exam ID"]);if(pub.id)setPublication(x["Exam ID"],pub.id,false);
+     drawRows();
+     toast("✅ "+subName+" ke "+marks.length+" student marks save ho gaye!");
+   }catch(err){
+     window.showCenterMessage({type:"error",title:"Save Failed",message:err.message});
+   }finally{
+     btn.disabled=false;btn.textContent=oldTxt;
+   }
  }
  function subjects(s,x){
    const assigned=getAssignedSubsForStudent(s)||[];
-   return window.getScheduledStudentPapers(s,x,assigned).map(p=>{
-     const sub=assigned.find(a=>key(a["Subject Name"])===key(p["Subject Name"]));
-     const max=Number(p["Max Theory"]||0)+Number(p["Max Practical"]||0);
-     return {name:p["Subject Name"],code:sub?.["Subject Code"]||"",max:max||Number(sub?.["Max Marks"]||100),pass:Number(p["Pass Marks"]??Math.round((max||100)*.33))};
-   });
+   const selPaper=selectedPaperObj(x);
+   return window.getScheduledStudentPapers(s,x,assigned)
+     .filter(p=>!selPaper||String(p["Schedule ID"])===String(selPaper["Schedule ID"]))
+     .map(p=>{
+       const sub=assigned.find(a=>key(a["Subject Name"])===key(p["Subject Name"]));
+       const {max,pass}=paperMaxPass(p,sub);
+       return {name:p["Subject Name"],date:p["Exam Date"]||"",scheduleId:p["Schedule ID"]||"",code:p["Subject Code"]||sub?.["Subject Code"]||"",max,pass};
+     });
  }
  function closeEditor(){popup?.remove();popup=null;}
  function openEditor(s){
    const x=exam();if(!x)return;
-   const list=subjects(s,x),old=marksFor(s,x);
-   if(!list.length)return toast("No dated subject schedule for this student. Save the exam schedule first.");
+   const assigned=getAssignedSubsForStudent(s)||[];
+   const list=window.getScheduledStudentPapers(s,x,assigned).map(p=>{
+     const sub=assigned.find(a=>key(a["Subject Name"])===key(p["Subject Name"]));
+     const {max,pass}=paperMaxPass(p,sub);
+     return {name:p["Subject Name"],date:p["Exam Date"]||"",code:p["Subject Code"]||sub?.["Subject Code"]||"",max,pass};
+   });
+   const old=marksFor(s,x);
+   if(!list.length)return toast("Is student ke liye kisi scheduled subject par Roll Chart save nahi mila. Prepare Exam me Roll Chart banayein.");
    closeEditor();popup=document.createElement("div");popup.className="xm-overlay";
-   popup.innerHTML='<section class="xm-dialog" role="dialog" aria-modal="true"><header><b>'+esc(s["Student Name"])+' · Roll '+esc(s["Roll No"])+'</b><small>'+esc(x["Exam Name"])+' · '+esc(x["Academic Session"])+' · '+esc(stuStream(s))+'</small></header>'+
-     '<div class="xm-table"><table><thead><tr><th>Subject</th><th>Code</th><th>Max marks</th><th>Marks obtained</th><th>Grade</th></tr></thead><tbody>'+
-     list.map((r,i)=>{const m=old.find(o=>key(o.Subject)===key(r.name));return '<tr><td>'+esc(r.name)+'</td><td>'+esc(r.code)+'</td><td>'+r.max+'</td><td><input type="number" min="0" max="'+r.max+'" step="0.01" data-mark="'+i+'" value="'+(m?esc(m["Marks Obtained"]):"")+'"></td><td data-grade="'+i+'">'+(m?esc(m.Grade):"—")+'</td></tr>';}).join("")+'</tbody></table></div>'+
-     '<footer><span role="status" class="xm-message">Enter marks above.</span><button class="btn btn-ok" data-save="0">Save All Marks</button><button class="btn" data-save="1">Save & Preview Marksheet</button><button class="btn btn-out" data-close>Cancel</button></footer></section>';
+   popup.innerHTML='<section class="xm-dialog" role="dialog" aria-modal="true"><header><b>'+esc(s["Student Name"])+' · Roll '+esc(s["Roll No"])+'</b><small>'+esc(x["Exam Name"])+' · '+esc(x["Academic Session"])+' · '+esc(stuStream(s))+' (Roll-Chart Subjects: '+list.length+')</small></header>'+
+     '<div class="xm-table"><table><thead><tr><th>Exam Date</th><th>Subject</th><th>Code</th><th>Max marks</th><th>Marks obtained</th><th>Grade</th></tr></thead><tbody>'+
+     list.map((r,i)=>{const m=old.find(o=>key(o.Subject)===key(r.name));return '<tr><td>'+esc(fmtDmy(r.date))+'</td><td><b>'+esc(r.name)+'</b></td><td>'+esc(r.code||"—")+'</td><td>'+r.max+'</td><td><input type="number" min="0" max="'+r.max+'" step="0.01" data-mark="'+i+'" value="'+(m?esc(m["Marks Obtained"]):"")+'" placeholder="0-'+r.max+'"></td><td data-grade="'+i+'">'+(m?esc(m.Grade):"—")+'</td></tr>';}).join("")+'</tbody></table></div>'+
+     '<footer><span role="status" class="xm-message">Sirf Roll-Chart wale subjects dikh rahe hain.</span><button class="btn btn-ok" data-save="0">Save Marks</button><button class="btn" data-save="1">Save &amp; Preview Marksheet</button><button class="btn btn-out" data-close>Cancel</button></footer></section>';
    document.body.append(popup);
    popup.onclick=async e=>{
      if(e.target===popup||e.target.closest("[data-close]"))return closeEditor();
      const b=e.target.closest("[data-save]");if(!b)return;
      const inputs=[...popup.querySelectorAll("[data-mark]")],msg=popup.querySelector(".xm-message");
-     if(inputs.some((v,i)=>v.value===""||Number(v.value)<0||Number(v.value)>list[i].max)){msg.textContent="";window.showCenterMessage({type:"warning",title:"Invalid Marks",message:"Enter valid marks for every subject."});return;}
-     const marks=list.map((r,i)=>{
-       const prior=old.find(o=>key(o.Subject)===key(r.name)),obt=Number(inputs[i].value),pr=Math.min(Number(prior?.["Practical Marks"]||0),obt);
+     for(let i=0;i<inputs.length;i++){
+       const v=inputs[i].value.trim();
+       if(v!==""&&(isNaN(Number(v))||Number(v)<0||Number(v)>list[i].max)){
+         msg.textContent="";
+         window.showCenterMessage({type:"warning",title:"Invalid Marks",message:list[i].name+" ke marks 0 se "+list[i].max+" ke beech daalein."});
+         return;
+       }
+     }
+     const filledPairs=list.map((r,i)=>({r,val:inputs[i].value.trim()})).filter(x=>x.val!=="");
+     if(!filledPairs.length){
+       msg.textContent="";
+       window.showCenterMessage({type:"warning",title:"Enter Marks",message:"Kam se kam 1 subject ke marks enter karein."});
+       return;
+     }
+     const marks=filledPairs.map(({r,val})=>{
+       const prior=old.find(o=>key(o.Subject)===key(r.name)),obt=Number(val),pr=Math.min(Number(prior?.["Practical Marks"]||0),obt);
        return {admission_no:s["Admission No"],student_name:s["Student Name"],class_name:s.Class,subject:r.name,max_marks:r.max,pass_marks:r.pass,theory_marks:obt-pr,practical_marks:pr};
      });
      popup.querySelectorAll("button").forEach(b=>b.disabled=true);msg.textContent="Saving…";
      try{
        const res=await apiPost({action:"save_marks",school_id:DB.school_id,academic_session:x["Academic Session"],exam_category:x["Exam Category"],exam_name:x["Exam Name"],marks});
        if(!res.success)throw Error(res.error||"Save failed");
-       DB.exams=(DB.exams||[]).filter(r=>!old.includes(r));
+       const savedSubs=new Set(marks.map(m=>key(m.subject)));
+       DB.exams=(DB.exams||[]).filter(r=>!(old.includes(r)&&savedSubs.has(key(r.Subject))));
        marks.forEach(m=>{const obt=Number(m.theory_marks)+Number(m.practical_marks);DB.exams.push({"Academic Session":x["Academic Session"],"Exam Category":x["Exam Category"],"Exam Name":x["Exam Name"],"Admission No":m.admission_no,"Student Name":m.student_name,Class:m.class_name,Subject:m.subject,"Max Marks":m.max_marks,"Theory Marks":m.theory_marks,"Practical Marks":m.practical_marks,"Marks Obtained":obt,Grade:grade(obt/m.max_marks*100),Result:obt>=m.pass_marks?"Pass":"Needs Improvement"});});
        const pub=publication(x["Exam ID"]);if(pub.id)setPublication(x["Exam ID"],pub.id,false);
        const show=b.dataset.save==="1";closeEditor();drawRows();if(show)openPreview(s);
      }catch(err){msg.textContent="";window.showCenterMessage({type:"error",title:"Save Failed",message:err.message});popup?.querySelectorAll("button").forEach(b=>b.disabled=false);}
    };
    popup.oninput=e=>{if(e.target.dataset.mark===undefined)return;const i=Number(e.target.dataset.mark),v=e.target.value;popup.querySelector('[data-grade="'+i+'"]').textContent=v===""?"—":grade(Number(v)/list[i].max*100);};
-   popup.querySelector("input").focus();
+   popup.querySelector("input")?.focus();
  }
  async function publish(flag){
    const x=exam();if(!x)return toast("Select an examination.");
