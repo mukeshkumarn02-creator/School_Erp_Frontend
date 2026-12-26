@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#132c47">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ERP Admin">
+<link rel="manifest" href="./admin-manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+<title>School ERP — Admin Mobile App</title>
+<style>
+:root{
+  --bg:#f1f5f9;--card:#ffffff;--text:#0f172a;--muted:#64748b;--line:#e2e8f0;
+  --navy:#132c47;--blue:#1d4ed8;--ok:#059669;--warn:#d97706;--bad:#dc2626;
+  --safe-t:env(safe-area-inset-top,0px);--safe-b:env(safe-area-inset-bottom,0px);
+}
+body.dark{
+  --bg:#0b1220;--card:#141e30;--text:#f1f5f9;--muted:#94a3b8;--line:#26344a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);min-height:100vh}
+.hidden{display:none!important}
+.shell{max-width:520px;margin:0 auto;min-height:100vh;background:var(--bg);display:flex;flex-direction:column;position:relative;box-shadow:0 0 40px rgba(0,0,0,.18)}
+
+/* LOGIN VIEW */
+.login-wrap{min-height:100vh;display:flex;flex-direction:column;justify-content:center;padding:24px 18px;background:radial-gradient(circle at 20% 10%,#1e3a8a,#0f172a 70%)}
+.login-card{background:#fff;color:#0f172a;border-radius:20px;padding:24px 20px;box-shadow:0 24px 50px rgba(0,0,0,.45)}
+.login-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.login-head img{width:50px;height:50px;border-radius:12px}
+.login-head h1{margin:0;font-size:19px;color:#132c47}
+.login-head small{color:#64748b;font-weight:600;font-size:12px}
+label{display:block;font-size:12px;font-weight:700;color:var(--muted);margin:10px 0 4px}
+input,select,textarea{width:100%;padding:11px 12px;border-radius:10px;border:1.5px solid var(--line);background:var(--card);color:var(--text);font-size:14px;outline:none}
+.login-card input{background:#f8fafc;color:#0f172a;border-color:#cbd5e1}
+input:focus,select:focus,textarea:focus{border-color:#2563eb}
+.btn{border:0;border-radius:11px;padding:11px 14px;font-weight:800;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;transition:.15s}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:linear-gradient(135deg,#132c47,#1e3a8a);color:#fff}
+.btn-ok{background:#059669;color:#fff}
+.btn-bad{background:#dc2626;color:#fff}
+.btn-warn{background:#d97706;color:#fff}
+.btn-out{background:var(--card);color:var(--text);border:1.5px solid var(--line)}
+.btn-sm{padding:7px 11px;font-size:12px;border-radius:8px}
+
+/* APP HEADER */
+.app-hdr{position:sticky;top:0;z-index:20;background:linear-gradient(135deg,#0f172a,#1e3a8a);color:#fff;padding:calc(12px + var(--safe-t)) 14px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 4px 16px rgba(0,0,0,.22)}
+.hdr-left{display:flex;align-items:center;gap:10px;min-width:0}
+.hdr-logo{width:38px;height:38px;border-radius:10px;background:#fff;object-fit:contain;flex-shrink:0;padding:2px}
+.hdr-title{min-width:0}
+.hdr-title b{display:block;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hdr-title small{display:block;font-size:11px;color:#bae6fd;font-weight:600}
+.hdr-actions{display:flex;gap:6px;flex-shrink:0}
+.ico-btn{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:9px;width:36px;height:36px;font-size:16px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+
+/* BODY & CARDS */
+.app-body{flex:1;padding:12px 12px calc(78px + var(--safe-b))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin-bottom:11px;box-shadow:0 2px 8px rgba(15,23,42,.05)}
+.card h3{margin:0 0 8px;font-size:14.5px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:11px}
+.kpi{border-radius:14px;padding:12px 13px;color:#fff;display:flex;flex-direction:column;gap:3px;box-shadow:0 4px 12px rgba(0,0,0,.12)}
+.kpi small{font-size:11px;opacity:.9;font-weight:700;text-transform:uppercase;letter-spacing:.3px}
+.kpi strong{font-size:21px;font-weight:800}
+.kpi em{font-style:normal;font-size:11px;opacity:.88}
+.k-blue{background:linear-gradient(135deg,#1d4ed8,#0284c7)}
+.k-green{background:linear-gradient(135deg,#047857,#10b981)}
+.k-amber{background:linear-gradient(135deg,#b45309,#f59e0b)}
+.k-red{background:linear-gradient(135deg,#be123c,#ef4444)}
+
+.quick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.q-tile{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:12px 6px;text-align:center;color:var(--text);font-size:11.5px;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px}
+.q-tile span{font-size:22px}
+
+.list-item{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.list-item:last-child{border-bottom:none;padding-bottom:0}
+.stu-av{width:46px;height:56px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;color:var(--muted)}
+.stu-av img{width:100%;height:100%;object-fit:cover}
+.item-mid{flex:1;min-width:0}
+.item-mid b{display:block;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item-mid small{display:block;font-size:11.5px;color:var(--muted);line-height:1.35}
+.badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:800}
+.b-ok{background:#dcfce7;color:#166534}.b-warn{background:#fef3c7;color:#92400e}.b-bad{background:#fee2e2;color:#991b1b}.b-blue{background:#dbeafe;color:#1e40af}
+.row{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+
+.appr-card{border:1px solid var(--line);border-left:4px solid #d97706;border-radius:12px;padding:11px;margin-bottom:9px;background:var(--card)}
+.appr-card b{display:block;font-size:13.5px;margin-bottom:2px}
+.appr-card small{display:block;color:var(--muted);font-size:11.5px;margin-bottom:7px}
+
+/* BOTTOM NAVIGATION */
+.bot-nav{position:fixed;left:50%;transform:translateX(-50%);bottom:0;z-index:30;width:min(520px,100%);background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px calc(6px + var(--safe-b));box-shadow:0 -4px 18px rgba(0,0,0,.09)}
+.bot-nav button{background:none;border:0;color:var(--muted);font-size:10.5px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 2px;cursor:pointer;position:relative}
+.bot-nav button .ico{font-size:20px;line-height:1}
+.bot-nav button.active{color:#1d4ed8}
+body.dark .bot-nav button.active{color:#60a5fa}
+.nav-dot{position:absolute;top:0;right:14%;background:#dc2626;color:#fff;font-size:9.5px;font-weight:800;border-radius:99px;padding:1px 5px;min-width:16px}
+
+/* CENTERED POPUP MODAL */
+dialog.am-dlg{border:0;padding:0;background:transparent;max-width:none;max-height:none;width:100vw;height:100vh}
+dialog.am-dlg::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
+.am-wrap{width:100%;height:100%;display:flex;align-items:center;justify-content:center;padding:18px}
+.am-card{background:var(--card);color:var(--text);width:min(360px,94vw);border-radius:16px;padding:18px;box-shadow:0 22px 50px rgba(0,0,0,.4)}
+.am-card h3{margin:0 0 6px;font-size:16px}
+.am-card p{margin:0 0 14px;font-size:13px;color:var(--muted);white-space:pre-line;line-height:1.45}
+.am-foot{display:flex;justify-content:flex-end;gap:8px}
+</style>
+</head>
+<body>
+<div class="shell">
+  <!-- LOGIN SCREEN -->
+  <div id="loginView" class="login-wrap">
+    <div class="login-card">
+      <div class="login-head">
+        <img src="./icon-192.png" alt="ERP Admin">
+        <div>
+          <h1>School ERP Admin App</h1>
+          <small>Android &amp; Apple iOS · Principal &amp; Staff</small>
+        </div>
+      </div>
+      <label>School ID *</label>
+      <input id="lSchoolId" placeholder="e.g. SCH-2026-8843" autocapitalize="characters">
+      <label>Username *</label>
+      <input id="lUser" value="admin" autocapitalize="none">
+      <label>Password *</label>
+      <input id="lPass" type="password" placeholder="Enter password">
+      <button class="btn btn-primary" id="btnLogin" style="width:100%;margin-top:14px;padding:13px" onclick="doAdminLogin()">🔐 LOGIN TO ADMIN APP</button>
+      <button class="btn btn-out" id="btnInstallLogin" style="width:100%;margin-top:9px" onclick="installAdminApp()">📲 Install App Icon (Android / iPhone)</button>
+      <div style="text-align:center;margin-top:12px;font-size:11px;color:#64748b">
+        Powered by <b style="color:#dc2626">SoumyaInfotech</b> &amp; <b style="color:#0284c7">stardot</b>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN MOBILE APP VIEW -->
+  <div id="appView" class="hidden" style="display:flex;flex-direction:column;min-height:100vh">
+    <header class="app-hdr">
+      <div class="hdr-left">
+        <img id="hdrLogo" class="hdr-logo" src="./icon-192.png" alt="Logo">
+        <div class="hdr-title">
+          <b id="hdrSchool">School ERP</b>
+          <small id="hdrSub">Admin · 2026-27</small>
+        </div>
+      </div>
+      <div class="hdr-actions">
+        <button class="ico-btn" onclick="syncData(true)" title="Sync Now">🔄</button>
+        <button class="ico-btn" onclick="toggleTheme()" id="btnTheme" title="Dark/Light">🌙</button>
+      </div>
+    </header>
+
+    <main class="app-body">
+      <!-- TAB 1: DASHBOARD -->
+      <section id="tab-home">
+        <div class="kpi-grid">
+          <div class="kpi k-blue"><small>Active Students</small><strong id="kStu">0</strong><em id="kStuSub">Session —</em></div>
+          <div class="kpi k-green"><small>Today Fees</small><strong id="kFee">₹0</strong><em id="kFeeSub">Cash &amp; Bank</em></div>
+          <div class="kpi k-amber"><small>Attendance Today</small><strong id="kAtt">—</strong><em id="kAttSub">0 marked</em></div>
+          <div class="kpi k-red"><small>Pending Approvals</small><strong id="kAppr">0</strong><em>Tap Approvals tab</em></div>
+        </div>
+
+        <div class="card">
+          <h3>⚡ Quick Actions</h3>
+          <div class="quick-grid">
+            <button class="q-tile" onclick="switchTab('approvals')"><span>🛡️</span>Approvals</button>
+            <button class="q-tile" onclick="switchTab('students')"><span>🎓</span>Students</button>
+            <button class="q-tile" onclick="switchTab('fees')"><span>💳</span>Fees</button>
+            <button class="q-tile" onclick="openNoticeModal()"><span>📢</span>Send Notice</button>
+            <button class="q-tile" onclick="installAdminApp()"><span>📲</span>Install App</button>
+            <a class="q-tile" href="./index.html" style="text-decoration:none"><span>🖥️</span>Full ERP</a>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3>🧾 Recent Fee Receipts <small id="todayDateLbl" style="color:var(--muted)"></small></h3>
+          <div id="homeRecentFees"></div>
+        </div>
+      </section>
+
+      <!-- TAB 2: APPROVALS -->
+      <section id="tab-approvals" class="hidden">
+        <div class="card">
+          <h3>🛡️ Pending Approvals <span class="badge b-warn" id="apprCntBadge">0</span></h3>
+          <div id="approvalsList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 3: STUDENTS -->
+      <section id="tab-students" class="hidden">
+        <div class="card">
+          <input id="stuSearch" placeholder="🔍 Search Name, Roll No, Admission No..." oninput="renderStudents()">
+          <div class="row" style="margin-top:8px">
+            <select id="stuClsFilter" onchange="renderStudents()" style="flex:1"></select>
+            <select id="stuSessFilter" onchange="renderStudents()" style="flex:1"></select>
+          </div>
+        </div>
+        <div class="card">
+          <h3>🎓 Students <span class="badge b-blue" id="stuCntBadge">0</span></h3>
+          <div id="studentsList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 4: FEES & DAILY CASH -->
+      <section id="tab-fees" class="hidden">
+        <div class="kpi-grid">
+          <div class="kpi k-green"><small>Session Collected</small><strong id="fTotal">₹0</strong><em>Non-cancelled</em></div>
+          <div class="kpi k-red"><small>Pending Balance</small><strong id="fDue">₹0</strong><em>Allocated - Paid</em></div>
+        </div>
+        <div class="card">
+          <h3>💳 Today Cash vs Bank</h3>
+          <div class="row" style="justify-content:space-between;font-size:13.5px">
+            <span>💵 Cash: <b id="fCash" style="color:#059669">₹0</b></span>
+            <span>🏦 Bank/UPI: <b id="fBank" style="color:#1d4ed8">₹0</b></span>
+          </div>
+        </div>
+        <div class="card">
+          <h3>📋 Latest Receipts</h3>
+          <div id="feesList"></div>
+        </div>
+      </section>
+
+      <!-- TAB 5: MORE -->
+      <section id="tab-more" class="hidden">
+        <div class="card">
+          <h3>🏫 Active Session &amp; School</h3>
+          <p style="font-size:12.5px;color:var(--muted);margin:0 0 8px" id="moreSchoolInfo">—</p>
+          <label>Academic Session</label>
+          <select id="globalSess" onchange="changeSess()"></select>
+        </div>
+        <div class="card" style="display:grid;gap:9px">
+          <button class="btn btn-ok" onclick="openNoticeModal()">📢 Broadcast School Notice</button>
+          <button class="btn btn-primary" onclick="installAdminApp()">📲 Install Admin App (Android &amp; iOS)</button>
+          <a class="btn btn-out" href="./index.html" style="text-decoration:none">🖥️ Open Full Desktop ERP</a>
+          <button class="btn btn-bad" onclick="doLogout()">🚪 Sign Out</button>
+        </div>
+        <div class="card" style="font-size:12px;color:var(--muted);line-height:1.5">
+          <b style="color:var(--text)">📱 Install Guide:</b><br>
+          • <b>Android (Chrome):</b> Tap "Install Admin App" ya menu (⋮) → Install app.<br>
+          • <b>Apple iPhone / iPad (Safari):</b> Bottom Share icon (⬆️) → Add to Home Screen → Add.
+        </div>
+      </section>
+    </main>
+
+    <nav class="bot-nav">
+      <button class="active" data-tab="home" onclick="switchTab('home')"><span class="ico">🏠</span>Home</button>
+      <button data-tab="approvals" onclick="switchTab('approvals')"><span class="ico">🛡️</span>Approvals<span id="navApprDot" class="nav-dot hidden">0</span></button>
+      <button data-tab="students" onclick="switchTab('students')"><span class="ico">🎓</span>Students</button>
+      <button data-tab="fees" onclick="switchTab('fees')"><span class="ico">💳</span>Fees</button>
+      <button data-tab="more" onclick="switchTab('more')"><span class="ico">☰</span>More</button>
+    </nav>
+  </div>
+</div>
+
+<!-- CENTERED MODAL -->
+<dialog id="amDlg" class="am-dlg">
+  <div class="am-wrap">
+    <div class="am-card">
+      <h3 id="amTitle">Notice</h3>
+      <p id="amMsg"></p>
+      <div id="amExtra" class="hidden" style="margin-bottom:12px"></div>
+      <div class="am-foot">
+        <button class="btn btn-out btn-sm hidden" id="amCancel">Cancel</button>
+        <button class="btn btn-primary btn-sm" id="amOk">OK</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+const DEFAULT_API_URL = "https://script.google.com/macros/s/AKfycbyq64cahrKFX7bt4oq6NhUr42jsk8WwEkAxCROYoR16LN96t71sgA7oEAh81HgKcTGl/exec";
+const $ = id => document.getElementById(id);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => "₹" + Number(n || 0).toLocaleString("en-IN", { maximumFractionDigits: 0 });
+const todayIso = () => new Date().toISOString().slice(0, 10);
+function fmtDmy(v) {
+  const s = String(v || "").trim(); if (!s) return "—";
+  let m = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+  if (m) return `${String(m[3]).padStart(2,"0")}/${String(m[2]).padStart(2,"0")}/${m[1]}`;
+  m = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{4})$/);
+  if (m) return `${String(m[1]).padStart(2,"0")}/${String(m[2]).padStart(2,"0")}/${m[3]}`;
+  return s;
+}
+function normSess(s) {
+  const t = String(s || "").trim();
+  const m = t.match(/^(\d{4})-(\d{4})$/);
+  return m ? m[1] + "-" + m[2].slice(2) : t;
+}
+const getApiUrl = () => localStorage.getItem("soumya_custom_api_url") || DEFAULT_API_URL;
+async function apiPost(payload) {
+  const r = await fetch(getApiUrl(), { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+  return await r.json();
+}
+
+let DB = { school_id:"", school:{}, user:null, activeSession:"2026-27", sessions:["2026-27"], students:[], fees:[], fee_assignments:[], attendance:[], approvals:[] };
+let deferredInstall = null;
+
+function showModal(title, msg, { confirm = false, extraHtml = "" } = {}) {
+  return new Promise(resolve => {
+    const d = $("amDlg");
+    $("amTitle").textContent = title;
+    $("amMsg").textContent = msg;
+    const ex = $("amExtra");
+    if (extraHtml) { ex.innerHTML = extraHtml; ex.classList.remove("hidden"); } else { ex.innerHTML = ""; ex.classList.add("hidden"); }
+    $("amCancel").classList.toggle("hidden", !confirm);
+    const done = val => { d.close(); resolve(val); };
+    $("amOk").onclick = () => done(true);
+    $("amCancel").onclick = () => done(false);
+    d.showModal();
+  });
+}
+
+function toggleTheme() {
+  const isDark = document.body.classList.toggle("dark");
+  $("btnTheme").textContent = isDark ? "☀️" : "🌙";
+  localStorage.setItem("soumya_admin_dark", isDark ? "1" : "0");
+}
+
+function switchTab(name) {
+  ["home","approvals","students","fees","more"].forEach(t => $("tab-" + t)?.classList.toggle("hidden", t !== name));
+  document.querySelectorAll(".bot-nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+  if (name === "approvals") renderApprovals();
+  if (name === "students") renderStudents();
+  if (name === "fees") renderFees();
+}
+
+async function doAdminLogin() {
+  const sid = $("lSchoolId").value.trim().toUpperCase();
+  const username = $("lUser").value.trim();
+  const password = $("lPass").value;
+  if (!sid || !username || !password) return showModal("Required", "School ID, Username aur Password daalein.");
+  $("btnLogin").disabled = true; $("btnLogin").textContent = "⏳ Logging in...";
+  try {
+    const res = await apiPost({ action: "login", school_id: sid, username, password });
+    if (!res.success) return showModal("Login Failed", res.error || "Invalid credentials");
+    DB.school_id = sid; DB.school = res.school || {}; DB.user = res.user || {};
+    localStorage.setItem("soumya_erp_sid", sid);
+    localStorage.setItem("soumya_erp_school", JSON.stringify(DB.school));
+    localStorage.setItem("soumya_erp_user", JSON.stringify(DB.user));
+    openApp();
+  } catch (e) {
+    showModal("Network Error", e.message);
+  } finally {
+    $("btnLogin").disabled = false; $("btnLogin").textContent = "🔐 LOGIN TO ADMIN APP";
+  }
+}
+
+function doLogout() {
+  localStorage.removeItem("soumya_erp_sid");
+  localStorage.removeItem("soumya_erp_user");
+  $("appView").classList.add("hidden");
+  $("loginView").classList.remove("hidden");
+}
+
+async function openApp() {
+  $("loginView").classList.add("hidden");
+  $("appView").classList.remove("hidden");
+  $("hdrSchool").textContent = DB.school?.["School Name"] || "School ERP";
+  if (DB.school?.["School Logo Data"]) $("hdrLogo").src = DB.school["School Logo Data"];
+  $("todayDateLbl").textContent = fmtDmy(todayIso());
+  await syncData(false);
+  const startTab = new URLSearchParams(location.search).get("tab");
+  if (startTab && ["home","approvals","students","fees","more"].includes(startTab)) switchTab(startTab);
+}
+
+async function syncData(notify) {
+  try {
+    const res = await apiPost({ action: "get_all_data", school_id: DB.school_id });
+    if (!res.success) return showModal("Sync Failed", res.error || "Unable to fetch data");
+    DB = {
+      ...DB,
+      school: res.school || DB.school,
+      sessions: Array.isArray(res.sessions) && res.sessions.length ? res.sessions : ["2026-27"],
+      activeSession: localStorage.getItem("soumya_erp_sess") || res.default_session || "2026-27",
+      students: res.students || [],
+      fees: res.fees || [],
+      fee_assignments: res.fee_assignments || [],
+      attendance: res.attendance || [],
+      approvals: res.approvals || []
+    };
+    renderAll();
+    if (notify) showModal("Synced!", "Live cloud database updated.");
+  } catch (e) {
+    if (notify) showModal("Sync Error", e.message);
+  }
+}
+
+function changeSess() {
+  DB.activeSession = $("globalSess").value;
+  localStorage.setItem("soumya_erp_sess", DB.activeSession);
+  renderAll();
+}
+
+function renderAll() {
+  $("hdrSchool").textContent = DB.school?.["School Name"] || "School ERP";
+  if (DB.school?.["School Logo Data"]) $("hdrLogo").src = DB.school["School Logo Data"];
+  $("hdrSub").textContent = `${DB.user?.name || "Admin"} (${DB.user?.role || "ADMIN"}) · ${DB.activeSession}`;
+  $("moreSchoolInfo").textContent = `${DB.school?.["School Name"] || ""} (${DB.school_id}) · Login: ${DB.user?.name || "Admin"}`;
+  $("globalSess").innerHTML = DB.sessions.map(s => `<option ${s===DB.activeSession?"selected":""}>${esc(s)}</option>`).join("");
+  const classes = [...new Set(DB.students.map(s => s.Class).filter(Boolean))].sort();
+  $("stuClsFilter").innerHTML = '<option value="">All Classes</option>' + classes.map(c => `<option>${esc(c)}</option>`).join("");
+  $("stuSessFilter").innerHTML = '<option value="ALL">All Sessions</option>' + DB.sessions.map(s => `<option ${s===DB.activeSession?"selected":""}>${esc(s)}</option>`).join("");
+
+  const sessStu = DB.students.filter(s => normSess(s["Academic Session"]) === normSess(DB.activeSession) && String(s.Status || "Active") !== "TC Issued");
+  const todayFees = DB.fees.filter(f => f.Status !== "Cancelled" && String(f.Date || "").slice(0,10) === todayIso());
+  const todayFeeSum = todayFees.reduce((a, b) => a + Number(b["Paid (₹)"] || 0), 0);
+  const todayAtt = DB.attendance.filter(a => String(a.Date || "").slice(0,10) === todayIso());
+  const attPct = todayAtt.length ? Math.round((todayAtt.filter(a => a.Status === "P").length / todayAtt.length) * 100) + "%" : "—";
+  const pendingAppr = DB.approvals.filter(a => String(a.Status || "") === "Pending");
+
+  $("kStu").textContent = sessStu.length;
+  $("kStuSub").textContent = "Session " + DB.activeSession;
+  $("kFee").textContent = money(todayFeeSum);
+  $("kFeeSub").textContent = todayFees.length + " receipt(s)";
+  $("kAtt").textContent = attPct;
+  $("kAttSub").textContent = todayAtt.length + " marked";
+  $("kAppr").textContent = pendingAppr.length;
+  $("apprCntBadge").textContent = pendingAppr.length;
+  const dot = $("navApprDot");
+  dot.textContent = pendingAppr.length;
+  dot.classList.toggle("hidden", pendingAppr.length === 0);
+
+  $("homeRecentFees").innerHTML = DB.fees.filter(f => f.Status !== "Cancelled").slice(-5).reverse().map(f => `
+    <div class="list-item">
+      <div class="item-mid"><b>${esc(f["Student Name"])}</b><small>${esc(f["Receipt No"])} · ${esc(fmtDmy(f.Date))} · ${esc(f["Payment Mode"])}</small></div>
+      <b style="color:#059669">${money(f["Paid (₹)"])}</b>
+    </div>
+  `).join("") || '<small style="color:var(--muted)">No receipts yet.</small>';
+
+  renderApprovals();
+  renderStudents();
+  renderFees();
+}
+
+function renderApprovals() {
+  const pend = DB.approvals.filter(a => String(a.Status || "") === "Pending");
+  $("approvalsList").innerHTML = pend.map(a => `
+    <div class="appr-card">
+      <b>${esc(a.Title || a.Category)}</b>
+      <small>${esc(a.Category)} · Ref: ${esc(a["Ref ID"] || "—")} · By: ${esc(a["Requested By"] || "Staff")}<br>Date: ${esc(fmtDmy(a.Date))} ${Number(a["Amount (₹)"]) ? "· " + money(a["Amount (₹)"]) : ""}</small>
+      <div class="row">
+        <button class="btn btn-ok btn-sm" onclick="decideAppr('${esc(a["Approval ID"])}','Approved')">✅ Approve</button>
+        <button class="btn btn-bad btn-sm" onclick="decideAppr('${esc(a["Approval ID"])}','Rejected')">❌ Reject</button>
+      </div>
+    </div>
+  `).join("") || '<small style="color:var(--muted)">🎉 Koi pending approval nahi hai!</small>';
+}
+
+async function decideAppr(id, status) {
+  const role = String(DB.user?.role || "").toUpperCase();
+  if (role !== "ADMIN" && role !== "PRINCIPAL") return showModal("Permission Denied", "Sirf Admin ya Principal approve/reject kar sakte hain.");
+  const ok = await showModal(status + " Request?", `Approval ${id} ko ${status} mark karein?`, { confirm: true });
+  if (!ok) return;
+  try {
+    const res = await apiPost({ action: "action_approval", school_id: DB.school_id, approval_id: id, status, decided_by: DB.user?.name || "Admin", remarks: status + " via Admin Mobile App" });
+    if (res.success) { await syncData(false); showModal("Updated!", `Approval ${id} → ${status}`); }
+    else showModal("Failed", res.error || "Unable to update");
+  } catch (e) { showModal("Error", e.message); }
+}
+
+function renderStudents() {
+  const q = ($("stuSearch").value || "").trim().toLowerCase();
+  const cls = $("stuClsFilter").value || "";
+  const sess = $("stuSessFilter").value || "ALL";
+  const list = DB.students.filter(s => {
+    if (sess !== "ALL" && normSess(s["Academic Session"]) !== normSess(sess)) return false;
+    if (cls && s.Class !== cls) return false;
+    if (q && ![s["Student Name"], s["Admission No"], s["Roll No"], s["Mobile No"]].some(x => String(x || "").toLowerCase().includes(q))) return false;
+    return true;
+  }).slice(0, 120);
+  $("stuCntBadge").textContent = list.length;
+  $("studentsList").innerHTML = list.map(s => {
+    const ph = s["Student Photo"];
+    const mob = String(s["Mobile No"] || "").replace(/\D/g, "").slice(-10);
+    return `<div class="list-item">
+      <div class="stu-av">${ph ? `<img src="${esc(ph)}" alt="">` : esc(String(s["Student Name"]||"S").charAt(0))}</div>
+      <div class="item-mid">
+        <b>${esc(s["Student Name"])}</b>
+        <small>Roll: ${esc(s["Roll No"]||"—")} · ${esc(s.Class)} (${esc(s.Stream||"General")})<br>Adm: ${esc(s["Admission No"])} · DOB: ${esc(fmtDmy(s.DOB))}</small>
+      </div>
+      ${mob ? `<div class="row" style="flex-direction:column;gap:4px">
+        <a class="btn btn-out btn-sm" href="tel:${mob}" style="text-decoration:none;padding:4px 8px">📞</a>
+        <a class="btn btn-ok btn-sm" href="https://wa.me/91${mob}" target="_blank" style="text-decoration:none;padding:4px 8px">💬</a>
+      </div>` : ""}
+    </div>`;
+  }).join("") || '<small style="color:var(--muted)">No students matched.</small>';
+}
+
+function renderFees() {
+  const valid = DB.fees.filter(f => f.Status !== "Cancelled" && normSess(f["Academic Session"]) === normSess(DB.activeSession));
+  const alloc = DB.fee_assignments.filter(a => normSess(a["Academic Session"]) === normSess(DB.activeSession)).reduce((x, y) => x + Number(y.Amount || 0), 0);
+  const paid = valid.reduce((x, y) => x + Number(y["Paid (₹)"] || 0), 0);
+  const disc = valid.reduce((x, y) => x + Number(y["Discount (₹)"] || 0), 0);
+  const todayList = valid.filter(f => String(f.Date || "").slice(0,10) === todayIso());
+  const cash = todayList.reduce((x, y) => x + Number(y["Cash (₹)"] || (String(y["Payment Mode"]).toLowerCase()==="cash"?y["Paid (₹)"]:0)), 0);
+  const bank = todayList.reduce((x, y) => x + Number(y["Bank (₹)"] || (String(y["Payment Mode"]).toLowerCase()!=="cash"?y["Paid (₹)"]:0)), 0);
+  $("fTotal").textContent = money(paid);
+  $("fDue").textContent = money(Math.max(0, alloc - paid - disc));
+  $("fCash").textContent = money(cash);
+  $("fBank").textContent = money(bank);
+  $("feesList").innerHTML = valid.slice(-25).reverse().map(f => `
+    <div class="list-item">
+      <div class="item-mid"><b>${esc(f["Student Name"])}</b><small>${esc(f["Receipt No"])} · ${esc(fmtDmy(f.Date))} · ${esc(f["Fee Head"]||"Fee")} (${esc(f["Payment Mode"])})</small></div>
+      <b style="color:#059669">${money(f["Paid (₹)"])}</b>
+    </div>
+  `).join("") || '<small style="color:var(--muted)">No receipts in this session.</small>';
+}
+
+async function openNoticeModal() {
+  const ok = await showModal("Broadcast Notice", "Sabhi students ya selected class ko notice bhejein:", {
+    confirm: true,
+    extraHtml: '<input id="nTitle" placeholder="Notice Title" style="margin-bottom:8px"><textarea id="nMsg" rows="3" placeholder="Message..."></textarea>'
+  });
+  if (!ok) return;
+  const title = $("nTitle")?.value.trim(), message = $("nMsg")?.value.trim();
+  if (!title || !message) return showModal("Required", "Title aur Message dono daalein.");
+  try {
+    const res = await apiPost({ action: "save_notice", school_id: DB.school_id, notice: { target_class: "ALL", title, message, sender: DB.user?.name || "Principal", priority: "high" } });
+    if (res.success) showModal("Notice Sent!", "School notice cloud par publish ho gaya hai.");
+    else showModal("Failed", res.error);
+  } catch (e) { showModal("Error", e.message); }
+}
+
+// PWA INSTALL (ANDROID & APPLE iOS)
+window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferredInstall = e; });
+async function installAdminApp() {
+  const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+  if (isStandalone) return showModal("Installed!", "ERP Admin App pehle se installed hai.");
+  if (deferredInstall) {
+    deferredInstall.prompt();
+    const ch = await deferredInstall.userChoice;
+    deferredInstall = null;
+    if (ch?.outcome === "accepted") showModal("Installed!", "ERP Admin App aapke Home Screen par add ho gaya hai!");
+    return;
+  }
+  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
+  if (isIos) {
+    return showModal("Install on iPhone / iPad (Safari)", "1. Bottom toolbar me Share button (⬆️) dabayein\n2. 'Add to Home Screen' select karein\n3. Top-right 'Add' dabayein\n\nApp icon Home Screen par aa jayega!");
+  }
+  return showModal("Install on Android / Desktop", "Chrome menu (⋮) kholein → 'Install app' ya 'Add to Home screen' dabayein.");
+}
+
+window.addEventListener("DOMContentLoaded", () => {
+  if (localStorage.getItem("soumya_admin_dark") === "1") { document.body.classList.add("dark"); $("btnTheme").textContent = "☀️"; }
+  if ("serviceWorker" in navigator && /^https?:$/i.test(location.protocol)) {
+    navigator.serviceWorker.register("./admin-sw.js").catch(() => {});
+  }
+  const sid = localStorage.getItem("soumya_erp_sid");
+  if (sid) {
+    DB.school_id = sid;
+    try { DB.school = JSON.parse(localStorage.getItem("soumya_erp_school") || "{}"); } catch (_) {}
+    try { DB.user = JSON.parse(localStorage.getItem("soumya_erp_user") || "null"); } catch (_) {}
+    openApp();
+  }
+});
+</script>
+</body>
+</html>

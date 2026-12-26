@@ -1,0 +1,22 @@
+{
+  "name": "School ERP — Admin App",
+  "short_name": "ERP Admin",
+  "description": "Mobile Admin & Principal App for Android & Apple iOS — Live Dashboard, Approvals, Students, Fees & Notices",
+  "start_url": "./admin-app.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f172a",
+  "theme_color": "#132c47",
+  "lang": "en-IN",
+  "icons": [
+    { "src": "./icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "./icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Approvals", "short_name": "Approvals", "url": "./admin-app.html?tab=approvals", "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Students", "short_name": "Students", "url": "./admin-app.html?tab=students", "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }] },
+    { "name": "Fees & Cash", "short_name": "Fees", "url": "./admin-app.html?tab=fees", "icons": [{ "src": "./icon-192.png", "sizes": "192x192", "type": "image/png" }] }
+  ]
+}
