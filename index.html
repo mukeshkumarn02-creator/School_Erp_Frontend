@@ -12235,8 +12235,8 @@ window.addEventListener("DOMContentLoaded",()=>{
     savedMarks.forEach(m=>markByAdm.set(String(m["Admission No"]||"").trim().toLowerCase(),m));
 
     const colHead=hasPr
-      ?`<th style="width:52px">Theory<br>(/${maxTh})</th><th style="width:52px">Pract.<br>(/${maxPr})</th><th style="width:56px">Total<br>(/${maxTot})</th>`
-      :`<th style="width:86px">Marks Obtained<br>(/${maxTot})</th>`;
+      ?`<th style="width:58px">Theory<br>(/${maxTh})</th><th style="width:58px">Pract.<br>(/${maxPr})</th><th style="width:62px">Total<br>(/${maxTot})</th>`
+      :`<th style="width:98px">Marks Obtained<br>(/${maxTot})</th>`;
     const wordsHead=`<th class="col-words" style="width:128px">Marks in Words</th>`;
     const admHead=showAdm?`<th style="width:84px">Adm No.</th>`:"";
 
@@ -12266,6 +12266,7 @@ window.addEventListener("DOMContentLoaded",()=>{
           <h1>${esc(schName)}</h1>
           ${schAddr?`<div class="mf-addr">${esc(schAddr)}</div>`:""}
           <div class="mf-title">SUBJECT-WISE MARK FOIL (AWARD SHEET)</div>
+          <div class="mf-sub-note">For Teacher Handwritten Marks — Baad me isse dekh kar Software → Mark Entry me marks enter karein</div>
         </div>
       </header>
       <table class="mf-meta">
@@ -12316,8 +12317,8 @@ window.addEventListener("DOMContentLoaded",()=>{
     </article>`;
   }
 
-  function openSubjectMarkFoilPdf(papers){
-    const x=exam();
+  function openSubjectMarkFoilPdf(papers, overrideExam){
+    const x=overrideExam||exam();
     if(!x)return toast("Pehle Examination select karein.");
     const list=(papers||[]).filter(Boolean).slice().sort((a,b)=>String(a["Exam Date"]||"").localeCompare(String(b["Exam Date"]||"")));
     if(!list.length)return toast("Mark Foil print karne ke liye kam se kam 1 subject schedule karein.");
@@ -12340,6 +12341,7 @@ window.addEventListener("DOMContentLoaded",()=>{
         .mf-sch h1{margin:0;font-size:16.5px;color:#0f2544;letter-spacing:.3px}
         .mf-addr{font-size:10.5px;color:#334155;margin-top:1px}
         .mf-title{display:inline-block;margin-top:4px;background:#0f2544;color:#fff;padding:3px 16px;border-radius:99px;font-size:11px;font-weight:800;letter-spacing:.6px}
+        .mf-sub-note{font-size:9.5px;color:#475569;margin-top:3px;font-style:italic}
         .mf-meta{width:100%;border-collapse:collapse;margin-bottom:7px;font-size:10.5px}
         .mf-meta td{border:1px solid #334155;padding:4px 7px;background:#f8fafc}
         .mf-sub-hl{font-size:11.5px;font-weight:900;color:#0f2544;text-transform:uppercase}
@@ -12347,11 +12349,11 @@ window.addEventListener("DOMContentLoaded",()=>{
         .mf-tbl thead{display:table-header-group}
         .mf-tbl tr{break-inside:avoid;page-break-inside:avoid}
         .mf-tbl th{background:#dbeafe;color:#0f2544;border:1px solid #1e293b;padding:5px 4px;font-size:10px;text-transform:uppercase;text-align:center}
-        .mf-tbl td{border:1px solid #334155;padding:5px 6px;height:23px;vertical-align:middle}
+        .mf-tbl td{border:1px solid #334155;padding:5px 6px;height:27px;vertical-align:middle}
         .mf-tbl td.c{text-align:center}
         .mf-tbl td.name-cell{text-align:left;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .mf-tbl td.mark-box{text-align:center;background:#fff}
-        .mf-tbl td.words-box{background:#fff}
+        .mf-tbl td.mark-box{text-align:center;background:#fff;border:1.25px solid #0f172a}
+        .mf-tbl td.words-box{background:#fff;border:1.25px solid #0f172a}
         .mf-tbl td.rem-box{text-align:center;font-weight:800;color:#b91c1c;font-size:10px}
         .mf-tbl tbody tr:nth-child(even) td:not(.mark-box):not(.words-box){background:#f8fafc}
         .mf-summary{margin-top:9px;border:1px solid #334155;background:#f1f5f9;padding:6px 10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:10.5px;font-weight:600;break-inside:avoid}
@@ -12368,7 +12370,7 @@ window.addEventListener("DOMContentLoaded",()=>{
       </style>
     </head><body class="hide-saved">
       <div class="no-print">
-        <div><b>📋 ${esc(title)}</b> (${list.length} Subject${list.length>1?"s":""})</div>
+        <div><b>📋 ${esc(title)}</b> (${list.length} Subject${list.length>1?"s":""}) <span style="opacity:.8;font-weight:400">· Blank Handwritten Award Sheet</span></div>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
           <label><input type="checkbox" id="optWords" checked onchange="document.body.classList.toggle('no-words',!this.checked)"> Marks in Words col</label>
           <label><input type="checkbox" id="optSaved" onchange="document.body.classList.toggle('hide-saved',!this.checked)"> Pre-fill Saved Marks</label>
@@ -12381,11 +12383,12 @@ window.addEventListener("DOMContentLoaded",()=>{
     w.document.close();w.focus();
   }
 
+  window.openSubjectMarkFoilPdf=(examObj,papers)=>openSubjectMarkFoilPdf(papers,examObj);
   el("xcPrintAllMarkFoils").onclick=()=>{
     const x=exam();if(!x)return toast("Pehle Examination select karein.");
     const list=schedules(x["Exam ID"]);
     if(!list.length)return toast("Is exam me abhi koi subject schedule nahi hai. Pehle subject add karein.");
-    openSubjectMarkFoilPdf(list);
+    openSubjectMarkFoilPdf(list,x);
   };
   function updatePaperSubjects(){
     const cls=val("xcPaperClass"),stream=streamKey(val("xcPaperStream"));
@@ -15287,7 +15290,7 @@ window.addEventListener("DOMContentLoaded",()=>{
    pane.innerHTML='<section class="xm-banner"><h2>Class-wise &amp; Subject-wise Marks Entry</h2><p>Is examination me jitne bhi subjects schedule kiye gaye hain, wo sabhi yahan Mark Entry ke liye dikhte hain.</p></section>'+
    '<section class="xm-panel"><div class="xm-filters"><label>Academic session<select id="xmSession"></select></label><label>Class<select id="xmClass"></select></label><label>Stream<select id="xmStream"></select></label><label>Examination<select id="xmExam"></select></label><label>Scheduled Subject<select id="xmSubject"></select></label><label>Candidate filter<select id="xmSeatScope"><option value="all">All Class / Stream Students</option><option value="seated">Roll Chart Seated Only</option></select></label></div>'+
    '<div id="xmPaperChips" class="xm-sub-chips"></div>'+
-   '<div class="xm-actions"><button class="btn" id="xmLoad">Load Students</button><button class="btn btn-ok hidden" id="xmSaveInline">💾 Save Subject Marks</button><button class="btn btn-ok" id="xmPublish">Publish results</button><button class="btn btn-out" id="xmUnpublish">Unpublish</button><b id="xmStatus"></b></div><p id="xmExamHint" role="status" style="margin:6px 0 0;font-size:12px;color:#b45309;font-weight:600"></p></section>'+
+   '<div class="xm-actions"><button class="btn" id="xmLoad">Load Students</button><button type="button" class="btn btn-purple" id="xmPrintMarkFoil" title="Print blank Subject-wise Mark Foil PDF for teacher handwritten marks">📋 Print Mark Foil (PDF)</button><button class="btn btn-ok hidden" id="xmSaveInline">💾 Save Subject Marks</button><button class="btn btn-ok" id="xmPublish">Publish results</button><button class="btn btn-out" id="xmUnpublish">Unpublish</button><b id="xmStatus"></b></div><p id="xmExamHint" role="status" style="margin:6px 0 0;font-size:12px;color:#b45309;font-weight:600"></p></section>'+
    '<section class="xm-panel"><label>Search student<input id="xmSearch" placeholder="Name / roll / admission"></label><p id="xmCount"></p><div class="xm-table"><table><thead id="xmThead"><tr><th>Roll</th><th>Student</th><th>Admission</th><th>Class / Stream</th><th>Scheduled Subjects</th><th>Status</th><th>Actions</th></tr></thead><tbody id="xmRows"></tbody></table></div></section>';
    el("xcWorkspace").append(pane);
    el("xmSession").onchange=()=>{refreshExams();refreshSubjectFilter(true);load(true);};
@@ -15297,6 +15300,14 @@ window.addEventListener("DOMContentLoaded",()=>{
    el("xmSubject").onchange=()=>{inlineDraft.clear();load(true);};
    el("xmSeatScope").onchange=()=>{load(true);};
    el("xmLoad").onclick=()=>load(false);
+   el("xmPrintMarkFoil").onclick=()=>{
+     const x=exam();if(!x)return toast("Pehle Examination select karein.");
+     const allPapers=window.getExamScheduledPapers(x);
+     if(!allPapers.length)return toast("Is exam me abhi koi subject schedule nahi hua hai. Prepare Exam → Exam Schedule me subject add karein.");
+     const selPaper=selectedPaperObj(x);
+     if(typeof window.openSubjectMarkFoilPdf!=="function")return toast("Mark Foil generator load nahi hua.");
+     window.openSubjectMarkFoilPdf(x,selPaper?[selPaper]:allPapers);
+   };
    el("xmSaveInline").onclick=saveInlineSubjectMarks;
    el("xmSearch").oninput=drawRows;
    el("xmPaperChips").onclick=e=>{
@@ -15454,6 +15465,10 @@ window.addEventListener("DOMContentLoaded",()=>{
    }
    refreshSubjectFilter(false);
    const selPaper=selectedPaperObj(x);
+   const mfBtn=el("xmPrintMarkFoil");
+   if(mfBtn){
+     mfBtn.textContent=selPaper?("📋 "+selPaper["Subject Name"]+" Mark Foil (PDF)"):"📋 All Mark Foils (PDF)";
+   }
    const rcIdx=window.getExamRollChartIndex(x["Exam ID"]);
    const pInfo=selPaper?(rcIdx.byPaper.get(String(selPaper["Schedule ID"]||"").trim())||(!rcIdx.hasAnySpecificPaperRoom?rcIdx.byPaper.get("general"):null)):null;
    const q=key(el("xmSearch").value),pub=publication(x["Exam ID"]);
