@@ -1,5 +1,5 @@
 /* Soumya Smart School ERP — Admin Mobile App Service Worker (Android & iOS) */
-const ADMIN_CACHE = "soumya-admin-app-v5";
+const ADMIN_CACHE = "soumya-admin-app-v6";
 const SHELL = [
   "./admin-app.html",
   "./admin-manifest.json",

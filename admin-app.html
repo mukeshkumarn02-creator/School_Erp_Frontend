@@ -648,7 +648,7 @@ dialog.am-dlg::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
       <!-- ==================== TAB: EXAM-WISE MARK ENTRY (AUTHORIZED SUBJECTS ONLY) ==================== -->
       <section id="tab-marks" class="hidden">
         <div class="card">
-          <h3><span>📝 Exam-wise Mark Entry</span><span class="badge b-blue" id="mkProgBadge">0 / 0</span></h3>
+          <h3><span>📝 Exam-wise Mark Entry</span><div style="display:flex;align-items:center;gap:6px"><button type="button" class="btn btn-out btn-sm" style="padding:3px 8px;font-size:10.5px" onclick="syncData(true,true)">🔄 Load Exams</button><span class="badge b-blue" id="mkProgBadge">0 / 0</span></div></h3>
           <div id="mkAuthBanner" class="mk-auth-box">Checking authorized subjects...</div>
           <div id="mkControlsWrap">
             <label style="margin-top:0">1. Select Examination</label>
@@ -1031,24 +1031,95 @@ async function syncLiveTx(notify = false) {
   try { return await txInFlight; } finally { txInFlight = null; }
 }
 
-async function syncData(notify) {
+function applyCloudPayload(res) {
+  if (!res || !res.success) return;
+  DB = {
+    ...DB,
+    school: res.school || DB.school,
+    license: res.license || DB.license,
+    sessions: Array.isArray(res.sessions) && res.sessions.length ? res.sessions : (DB.sessions || ["2026-27"]),
+    activeSession: localStorage.getItem("soumya_erp_sess") || res.default_session || DB.activeSession || "2026-27",
+    students: Array.isArray(res.students) ? res.students : DB.students,
+    fees: Array.isArray(res.fees) ? res.fees : DB.fees,
+    fee_heads: Array.isArray(res.fee_heads) ? res.fee_heads : DB.fee_heads,
+    fee_assignments: Array.isArray(res.fee_assignments) ? res.fee_assignments : DB.fee_assignments,
+    expenditures: Array.isArray(res.expenditures) ? res.expenditures : DB.expenditures,
+    contra_entries: Array.isArray(res.contra_entries) ? res.contra_entries : DB.contra_entries,
+    salaries: Array.isArray(res.salaries) ? res.salaries : DB.salaries,
+    transport_expenses: Array.isArray(res.transport_expenses) ? res.transport_expenses : DB.transport_expenses,
+    store_items: Array.isArray(res.store_items) ? res.store_items : DB.store_items,
+    store_sales: Array.isArray(res.store_sales) ? res.store_sales : DB.store_sales,
+    store_purchases: Array.isArray(res.store_purchases) ? res.store_purchases : DB.store_purchases,
+    pocket_money: Array.isArray(res.pocket_money) ? res.pocket_money : DB.pocket_money,
+    classes: Array.isArray(res.classes) ? res.classes : DB.classes,
+    subjects: Array.isArray(res.subjects) ? res.subjects : DB.subjects,
+    student_subjects: Array.isArray(res.student_subjects) ? res.student_subjects : DB.student_subjects,
+    exam_setups: Array.isArray(res.exam_setups) ? res.exam_setups : DB.exam_setups,
+    exam_schedules: Array.isArray(res.exam_schedules) ? res.exam_schedules : DB.exam_schedules,
+    exam_work_records: Array.isArray(res.exam_work_records) ? res.exam_work_records : DB.exam_work_records,
+    exam_forms: Array.isArray(res.exam_forms) ? res.exam_forms : DB.exam_forms,
+    exams: Array.isArray(res.exams) ? res.exams : DB.exams,
+    attendance: Array.isArray(res.attendance) ? res.attendance : DB.attendance,
+    approvals: Array.isArray(res.approvals) ? res.approvals : DB.approvals
+  };
+  if (res.current_user_auth) {
+    DB.user = {
+      ...(DB.user || {}),
+      role: res.current_user_auth.role,
+      name: res.current_user_auth.name || DB.user?.name,
+      allowed_menus: res.current_user_auth.allowed_menus,
+      authorized_mark_subjects: res.current_user_auth.authorized_mark_subjects
+    };
+    try { localStorage.setItem("soumya_erp_user", JSON.stringify(DB.user)); } catch (_) {}
+  } else if (Array.isArray(res.users) && DB.user?.username) {
+    const me = res.users.find(u => String(u["Username"] || "").trim().toLowerCase() === String(DB.user.username).trim().toLowerCase());
+    if (me) {
+      const rl = String(me["Role"] || DB.user.role || "TEACHER").trim().toUpperCase();
+      let am = me["Allowed Menus JSON"];
+      if (typeof am === "string") { try { am = JSON.parse(am || "[]"); } catch (_) { am = ["dashboard"]; } }
+      if (rl === "ADMIN") am = ["ALL"];
+      let ma = me["Authorized Mark Subjects JSON"];
+      if (typeof ma === "string") { try { ma = JSON.parse(ma || "[]"); } catch (_) { ma = []; } }
+      if (rl === "ADMIN") ma = ["ALL"];
+      DB.user = { ...(DB.user || {}), role: rl, name: me["Display Name"] || DB.user.name, allowed_menus: Array.isArray(am) ? am : ["dashboard"], authorized_mark_subjects: Array.isArray(ma) ? ma : [] };
+      try { localStorage.setItem("soumya_erp_user", JSON.stringify(DB.user)); } catch (_) {}
+    }
+  }
+  if (res.license) try { localStorage.setItem("soumya_erp_license", JSON.stringify(res.license)); } catch (_) {}
+  saveLocalSnap();
+  applyMobileRolePermissions();
+  renderAll();
+}
+
+async function fetchCloudDataWithExamFallback(timeoutMs = 15000) {
+  let res = await apiPost({ action: "get_all_data", school_id: DB.school_id, username: DB.user?.username || "", lite_mobile: true }, timeoutMs);
+  // If live Google Apps Script is still on older version where lite_mobile omits exam_setups/exam_schedules,
+  // automatically fetch full get_all_data so Exams & Schedules still appear immediately!
+  if (res && res.success && (!Array.isArray(res.exam_setups) || !Array.isArray(res.exam_schedules))) {
+    const full = await apiPost({ action: "get_all_data", school_id: DB.school_id, username: DB.user?.username || "" }, 22000);
+    if (full && full.success) return full;
+  }
+  return res;
+}
+
+async function syncData(notify, forceFull = false) {
   if (!DB.school_id) return;
   if (syncInFlight) return syncInFlight;
   const btn = $("btnHdrSync");
   const t0 = performance.now();
   if (btn) btn.disabled = true;
   setSyncBadge("🔄 Syncing...", true);
-  // If Students already loaded in memory & user clicked manual Sync, run ultra-fast <2s transaction sync first!
-  if (notify && DB.students && DB.students.length > 0) {
+  // Fast path only when caller doesn't need exams refresh AND exams are already loaded
+  if (notify && !forceFull && DB.students && DB.students.length > 0 && Array.isArray(DB.exam_setups) && DB.exam_setups.length > 0 && Array.isArray(DB.exam_schedules) && DB.exam_schedules.length > 0) {
     try {
       const ok = await syncLiveTx(false);
       if (ok) {
         const sec = ((performance.now() - t0) / 1000).toFixed(1);
         setSyncBadge("✅ " + sec + "s", false);
         showModal("Fast Sync Complete ⚡", "All Fees, Cash, Canteen Stock & Approvals synced in " + sec + " sec!");
-        // Refresh full students quietly in background without blocking user
-        apiPost({ action: "get_all_data", school_id: DB.school_id, username: DB.user?.username || "", lite_mobile: true }, 12000).then(r => {
-          if (r && r.success && Array.isArray(r.students)) { DB.students = r.students; saveLocalSnap(); renderStudents(); }
+        // Refresh full payload (including exams, schedules, subjects, user auth!) quietly in background
+        fetchCloudDataWithExamFallback(15000).then(r => {
+          if (r && r.success) applyCloudPayload(r);
         }).catch(() => {});
         if (btn) btn.disabled = false;
         return;
@@ -1057,55 +1128,13 @@ async function syncData(notify) {
   }
   syncInFlight = (async () => {
     try {
-      const res = await apiPost({ action: "get_all_data", school_id: DB.school_id, username: DB.user?.username || "", lite_mobile: true }, 12000);
+      const res = await fetchCloudDataWithExamFallback(15000);
       if (!res.success) {
         setSyncBadge("⚠ Retry", false);
         if (notify) showModal("Sync Failed", res.error || "Unable to fetch data");
         return;
       }
-      DB = {
-        ...DB,
-        school: res.school || DB.school,
-        license: res.license || DB.license,
-        sessions: Array.isArray(res.sessions) && res.sessions.length ? res.sessions : ["2026-27"],
-        activeSession: localStorage.getItem("soumya_erp_sess") || res.default_session || "2026-27",
-        students: res.students || [],
-        fees: res.fees || [],
-        fee_heads: res.fee_heads || [],
-        fee_assignments: res.fee_assignments || [],
-        expenditures: res.expenditures || [],
-        contra_entries: res.contra_entries || [],
-        salaries: res.salaries || [],
-        transport_expenses: res.transport_expenses || [],
-        store_items: res.store_items || [],
-        store_sales: res.store_sales || [],
-        store_purchases: res.store_purchases || [],
-        pocket_money: res.pocket_money || [],
-        classes: res.classes || [],
-        subjects: res.subjects || [],
-        student_subjects: res.student_subjects || [],
-        exam_setups: res.exam_setups || [],
-        exam_schedules: res.exam_schedules || [],
-        exam_work_records: res.exam_work_records || [],
-        exam_forms: res.exam_forms || [],
-        exams: res.exams || [],
-        attendance: res.attendance || [],
-        approvals: res.approvals || []
-      };
-      if (res.current_user_auth) {
-        DB.user = {
-          ...(DB.user || {}),
-          role: res.current_user_auth.role,
-          name: res.current_user_auth.name || DB.user?.name,
-          allowed_menus: res.current_user_auth.allowed_menus,
-          authorized_mark_subjects: res.current_user_auth.authorized_mark_subjects
-        };
-        try { localStorage.setItem("soumya_erp_user", JSON.stringify(DB.user)); } catch (_) {}
-      }
-      if (res.license) try { localStorage.setItem("soumya_erp_license", JSON.stringify(res.license)); } catch (_) {}
-      saveLocalSnap();
-      applyMobileRolePermissions();
-      renderAll();
+      applyCloudPayload(res);
       const sec = ((performance.now() - t0) / 1000).toFixed(1);
       setSyncBadge("✅ " + sec + "s", false);
       if (notify) showModal("Synced ✅", "Cloud database synced in " + sec + " sec!");
@@ -1969,7 +1998,7 @@ function canEnterPaperMarks(examObj, paperObj) {
 function getAuthorizedPapersForExam(examObj) {
   if (!examObj) return [];
   return (DB.exam_schedules || [])
-    .filter(p => String(p["Exam ID"]) === String(examObj["Exam ID"]) && canEnterPaperMarks(examObj, p))
+    .filter(p => (mkKey(p["Exam ID"]) === mkKey(examObj["Exam ID"]) || (mkKey(p["Exam Name"]) && mkKey(p["Exam Name"]) === mkKey(examObj["Exam Name"]) && (!p["Academic Session"] || normSess(p["Academic Session"]) === normSess(examObj["Academic Session"])))) && canEnterPaperMarks(examObj, p))
     .sort((a, b) => String(a["Exam Date"] || "").localeCompare(String(b["Exam Date"] || "")) || String(a["Subject Name"] || "").localeCompare(String(b["Subject Name"] || "")));
 }
 function getMarkCandidates(examObj, paperObj, batchFilter = "AUTO") {
@@ -2120,12 +2149,28 @@ function renderMarksTab() {
     if (Array.from(bfSel.options).some(o => o.value === prevBf)) bfSel.value = prevBf;
   }
   const exSel = $("mkExamSel"), prevEx = exSel.value;
-  const authExams = (DB.exam_setups || []).filter(x => getAuthorizedPapersForExam(x).length > 0);
+  const allExams = DB.exam_setups || [];
+  const allScheds = DB.exam_schedules || [];
+  const authExams = allExams.filter(x => getAuthorizedPapersForExam(x).length > 0);
+  if (!allExams.length || !allScheds.length) {
+    exSel.innerHTML = '<option value="">⏳ Loading exams & schedules...</option>';
+    $("mkPaperSel").innerHTML = '<option value="">—</option>';
+    $("mkPaperMeta").innerHTML = syncInFlight
+      ? "⏳ Cloud se Exam Schedule load ho raha hai..."
+      : "Exam data abhi cache me nahi hai — upar <b>🔄 Load Exams</b> button dabayein.";
+    $("mkStudentsList").innerHTML = '<button type="button" class="btn btn-primary" style="width:100%" onclick="syncData(true,true)">🔄 Sync Exams &amp; Schedules from Cloud</button>';
+    $("mkProgBadge").textContent = "0 / 0";
+    if (!window._mkAutoSyncedOnce && !syncInFlight) {
+      window._mkAutoSyncedOnce = true;
+      syncData(false, true);
+    }
+    return;
+  }
   if (!authExams.length) {
     exSel.innerHTML = '<option value="">No authorized scheduled exam found</option>';
     $("mkPaperSel").innerHTML = '<option value="">—</option>';
-    $("mkPaperMeta").textContent = "Is account ke authorized subjects kisi scheduled exam me abhi nahi mile.";
-    $("mkStudentsList").innerHTML = '<small style="color:var(--muted)">Exam Schedule banne aur subject authorize hone ke baad list yahan dikhegi.</small>';
+    $("mkPaperMeta").innerHTML = "Loaded: <b>" + allExams.length + " exam(s), " + allScheds.length + " scheduled paper(s)</b> — lekin is account ke authorized subjects match nahi hue.";
+    $("mkStudentsList").innerHTML = '<small style="color:var(--muted)">Admin se Users &amp; Roles me subject authorization check karein aur 🔄 Load Exams dabayein.</small>';
     $("mkProgBadge").textContent = "0 / 0";
     return;
   }
