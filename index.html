@@ -4724,25 +4724,80 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
       </div>
     </div>
     <div class="xc-pane hidden" id="xc-expenses">
-      <div class="xc-panel"><h3>Exam Expense Register</h3>
-        <div class="xc-panel"><h3>Duty Remuneration Calculator</h3>
-          <div class="form-grid">
-            <div><label>Duty Role</label><select id="xcDutyRole"><option value="inv">Invigilator</option><option value="rel">Reliever</option></select></div>
-            <div><label>Employee</label><select id="xcDutyEmp"></select></div>
-            <div><label>Rate per Paper (₹)</label><input id="xcDutyRate" type="number" min="0" step="0.01" value="0"></div>
+      <div class="xc-panel">
+        <h3>💰 Exam Expenses &amp; CHSE Duty Remuneration Calculator (Auto &amp; Manual)</h3>
+
+        <!-- A. CHSE Fixed Rates Configuration -->
+        <div class="xc-panel" style="margin-bottom:10px">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+            <h3 style="margin:0;font-size:14px">1. CHSE Fixed Remuneration Rates (Per Sitting / Duty — Editable)</h3>
+            <button type="button" class="btn btn-ok btn-sm" id="xcSaveChseRates">💾 Save Fixed Rates</button>
           </div>
-          <p id="xcDutySummary"></p><button type="button" class="btn btn-out" id="xcDutyUse">Use Amount in Expense Form</button>
+          <div class="form-grid">
+            <div><label>Centre Superintendent (₹/day)</label><input id="xcRateCs" type="number" min="0" step="1" value="350"></div>
+            <div><label>Deputy Superintendent (₹/day)</label><input id="xcRateDycs" type="number" min="0" step="1" value="250"></div>
+            <div><label>Invigilator (₹/sitting)</label><input id="xcRateInv" type="number" min="0" step="1" value="200"></div>
+            <div><label>Reliever (₹/sitting)</label><input id="xcRateRel" type="number" min="0" step="1" value="150"></div>
+            <div><label>Ministerial Staff / Clerk (₹/day)</label><input id="xcRateMin" type="number" min="0" step="1" value="150"></div>
+          </div>
+          <small style="opacity:.75;display:block;margin-top:6px">Note: Rates apni CHSE guideline ke hisaab se edit karke Save kar sakte hain. Sabhi auto calculations inhi fixed rates se honge.</small>
         </div>
-        <form id="xcExpenseForm"><div class="form-grid">
-          <div><label>Expense Date *</label><input id="xcExpDate" type="date" required></div>
-          <div><label>Expense Head</label><select id="xcHead"><option>Invigilator Remuneration</option><option>Reliever Remuneration</option><option>Centre Superintendent</option><option>Deputy Superintendent</option><option>Practical TA / DA</option><option>Internal / External Remuneration</option><option>Contingencies & Purchasing</option><option>Other</option></select></div>
-          <div><label>Paid To *</label><input id="xcPayee" required></div>
-          <div><label>Amount (₹) *</label><input id="xcAmount" type="number" min="0.01" step="0.01" required></div>
-          <div><label>Payment Mode</label><select id="xcPayMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Other</option></select></div>
-          <div><label>Voucher / Reference</label><input id="xcRef"></div>
-        </div><div class="row-actions" style="margin-top:10px"><button class="btn btn-ok" type="submit">Save Expense</button><button class="btn btn-out" type="button" id="xcPrintExpenses">Print Register</button></div></form>
-        <div class="table-wrap"><table><thead><tr><th>Date</th><th>Head</th><th>Payee</th><th>Mode</th><th>Amount</th><th>Actions</th></tr></thead><tbody id="xcExpenseRows"></tbody></table></div>
-        <p id="xcExpenseTotal"></p>
+
+        <!-- B. Individual Auto / Manual Duty Calculator (All 5 Roles) -->
+        <div class="xc-panel" style="margin-bottom:10px">
+          <h3 style="margin:0 0 8px;font-size:14px">2. Single Staff Remuneration Calculator (Auto &amp; Manual — All Roles)</h3>
+          <div class="form-grid">
+            <div><label>Duty Role</label><select id="xcDutyRole">
+              <option value="inv">Invigilator</option>
+              <option value="rel">Reliever</option>
+              <option value="cs">Centre Superintendent</option>
+              <option value="dycs">Deputy Superintendent</option>
+              <option value="min">Ministerial Staff / Clerk / Peon</option>
+            </select></div>
+            <div><label>Employee / Staff</label><select id="xcDutyEmp"></select></div>
+            <div><label>Calc Mode</label><select id="xcDutyMode"><option value="auto">Auto (Dates/Rooms × Rate)</option><option value="manual">Manual Duties / Amount</option></select></div>
+            <div><label>Duties / Sittings</label><input id="xcDutyCount" type="number" min="0" step="0.5" value="0"></div>
+            <div><label>CHSE Rate (₹)</label><input id="xcDutyRate" type="number" min="0" step="0.01" value="200"></div>
+            <div><label>Final Amount (₹)</label><input id="xcDutyAmt" type="number" min="0" step="0.01" value="0" style="font-weight:800;color:#16a34a"></div>
+          </div>
+          <p id="xcDutySummary" style="font-size:12.5px;font-weight:700;margin:8px 0"></p>
+          <div class="row-actions">
+            <button type="button" class="btn btn-out" id="xcDutyUse">↓ Use in Expense Form</button>
+            <button type="button" class="btn btn-purple" id="xcDutyAddSheet">➕ Add / Update in Auto Remuneration Sheet</button>
+          </div>
+        </div>
+
+        <!-- C. Auto Date-wise Full CHSE Remuneration Sheet -->
+        <div class="xc-panel" style="margin-bottom:10px">
+          <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+            <h3 style="margin:0;font-size:14px">3. Date-wise Auto Remuneration Sheet (Invigilator, Reliever, CS, Dy. CS &amp; Ministerial)</h3>
+            <div class="row-actions">
+              <button type="button" class="btn btn-sm" id="xcRemBuildAuto">⚡ Auto-Load from Room Duties</button>
+              <button type="button" class="btn btn-ok btn-sm" id="xcRemSaveAll">💾 Save All to Exam Expenses</button>
+              <button type="button" class="btn btn-purple btn-sm" id="xcRemPrintBill">🖨️ Print CHSE Remuneration Bill</button>
+            </div>
+          </div>
+          <div id="xcRemMeta" style="font-size:12px;margin-bottom:6px;opacity:.85"></div>
+          <div class="table-wrap">
+            <table data-no-excel="true"><thead><tr><th>Sl.</th><th>Staff Name</th><th>Role</th><th>Exam Dates (DD/MM/YYYY)</th><th>Duties</th><th>Rate (₹)</th><th>Total (₹)</th><th>Mode</th><th>Action</th></tr></thead><tbody id="xcRemRows"></tbody></table>
+          </div>
+          <p id="xcRemTotal" style="font-weight:800;margin:8px 0 0"></p>
+        </div>
+
+        <!-- D. Manual / Direct Expense Entry Form -->
+        <div class="xc-panel">
+          <h3 style="margin:0 0 8px;font-size:14px">4. Direct Expense Voucher &amp; Saved Register</h3>
+          <form id="xcExpenseForm"><div class="form-grid">
+            <div><label>Expense Date *</label><input id="xcExpDate" type="date" required></div>
+            <div><label>Expense Head</label><select id="xcHead"><option>Invigilator Remuneration</option><option>Reliever Remuneration</option><option>Centre Superintendent</option><option>Deputy Superintendent</option><option>Ministerial Staff Remuneration</option><option>Practical TA / DA</option><option>Internal / External Remuneration</option><option>Contingencies &amp; Purchasing</option><option>Other</option></select></div>
+            <div><label>Paid To *</label><input id="xcPayee" required></div>
+            <div><label>Amount (₹) *</label><input id="xcAmount" type="number" min="0.01" step="0.01" required></div>
+            <div><label>Payment Mode</label><select id="xcPayMode"><option>Cash</option><option>UPI</option><option>Bank Transfer</option><option>Other</option></select></div>
+            <div><label>Voucher / Reference / Dates</label><input id="xcRef" placeholder="Dates / Ref"></div>
+          </div><div class="row-actions" style="margin-top:10px"><button class="btn btn-ok" type="submit">💾 Save Expense</button><button class="btn btn-out" type="button" id="xcPrintExpenses">🖨️ Print Expense Register</button></div></form>
+          <div class="table-wrap" style="margin-top:10px"><table><thead><tr><th>Date</th><th>Head</th><th>Payee</th><th>Mode</th><th>Amount</th><th>Ref / Dates</th><th>Actions</th></tr></thead><tbody id="xcExpenseRows"></tbody></table></div>
+          <p id="xcExpenseTotal" style="font-weight:800"></p>
+        </div>
       </div>
     </div>
   </div>
@@ -13664,32 +13719,271 @@ window.addEventListener("DOMContentLoaded",()=>{
     el("xcSubjectCode").value=sub?.["Subject Code"]||"";
     updatePaperCounts();
   });
+  const ROLE_META={
+    cs:{label:"Centre Superintendent",head:"Centre Superintendent",input:"xcRateCs",def:350},
+    dycs:{label:"Deputy Superintendent",head:"Deputy Superintendent",input:"xcRateDycs",def:250},
+    inv:{label:"Invigilator",head:"Invigilator Remuneration",input:"xcRateInv",def:200},
+    rel:{label:"Reliever",head:"Reliever Remuneration",input:"xcRateRel",def:150},
+    min:{label:"Ministerial Staff",head:"Ministerial Staff Remuneration",input:"xcRateMin",def:150}
+  };
+  let remSheetRows=[],remExamId="";
+  function getChseRates(){
+    try{
+      const saved=JSON.parse(localStorage.getItem("soumya_chse_rem_rates_"+(DB.school_id||"def"))||"{}");
+      return {
+        cs:Number(saved.cs??350),
+        dycs:Number(saved.dycs??250),
+        inv:Number(saved.inv??200),
+        rel:Number(saved.rel??150),
+        min:Number(saved.min??150)
+      };
+    }catch(_){return {cs:350,dycs:250,inv:200,rel:150,min:150};}
+  }
+  function loadChseRatesToInputs(){
+    const r=getChseRates();
+    Object.entries(ROLE_META).forEach(([k,m])=>{if(el(m.input))el(m.input).value=r[k];});
+  }
+  function readChseRatesFromInputs(){
+    const out={};
+    Object.entries(ROLE_META).forEach(([k,m])=>{out[k]=Math.max(0,Number(el(m.input)?.value??m.def)||0);});
+    return out;
+  }
+  if(el("xcSaveChseRates"))el("xcSaveChseRates").onclick=()=>{
+    const r=readChseRatesFromInputs();
+    try{localStorage.setItem("soumya_chse_rem_rates_"+(DB.school_id||"def"),JSON.stringify(r));}catch(_){}
+    calculateDuty();
+    if(remSheetRows.length){
+      remSheetRows.forEach(row=>{if(row.mode==="Auto"){row.rate=r[row.role]||0;row.total=Math.round(row.duties*row.rate*100)/100;}});
+      renderRemSheet();
+    }
+    toast("✅ CHSE Fixed Remuneration Rates saved!");
+  };
+  function getExamDateMap(x){
+    const map=new Map();
+    if(!x)return map;
+    schedules(x["Exam ID"]).forEach(s=>{if(s["Schedule ID"])map.set(String(s["Schedule ID"]),String(s["Exam Date"]||"").trim());});
+    return map;
+  }
+  function buildAutoRemSheetRows(x){
+    if(!x)return [];
+    const rates=readChseRatesFromInputs();
+    const dMap=getExamDateMap(x);
+    const examRooms=rooms(x["Exam ID"]);
+    const allDates=new Set([...dMap.values()].filter(Boolean));
+    const roomDates=new Set();
+    const byStaffRole=new Map();
+    const addDuty=(empCode,role,dateStr,schId)=>{
+      if(!empCode)return;
+      const k=empCode+"|"+role;
+      if(!byStaffRole.has(k)){
+        byStaffRole.set(k,{empCode,name:staffName(empCode),role,dates:new Set(),sittings:new Set(),mode:"Auto"});
+      }
+      const rec=byStaffRole.get(k);
+      if(dateStr)rec.dates.add(dateStr);
+      rec.sittings.add(dateStr||schId);
+    };
+    examRooms.forEach(r=>{
+      const ds=dMap.get(String(r.scheduleId))||"";
+      if(ds)roomDates.add(ds);
+      addDuty(r.inv1,"inv",ds,r.scheduleId);
+      addDuty(r.inv2,"inv",ds,r.scheduleId);
+      addDuty(r.rel,"rel",ds,r.scheduleId);
+    });
+    const out=[...byStaffRole.values()].map(rec=>{
+      const sortedDates=[...rec.dates].sort();
+      const cnt=rec.sittings.size;
+      const rate=rates[rec.role]||0;
+      return {
+        id:rec.empCode+"|"+rec.role,
+        empCode:rec.empCode,
+        name:rec.name,
+        role:rec.role,
+        dates:sortedDates,
+        duties:cnt,
+        rate,
+        total:Math.round(cnt*rate*100)/100,
+        mode:"Auto"
+      };
+    });
+    const roleOrder={cs:1,dycs:2,inv:3,rel:4,min:5};
+    out.sort((a,b)=>(roleOrder[a.role]||9)-(roleOrder[b.role]||9)||a.name.localeCompare(b.name));
+    const metaEl=el("xcRemMeta");
+    if(metaEl){
+      metaEl.innerHTML="Exam Dates: <b>"+allDates.size+"</b> (Rooms saved on <b>"+roomDates.size+"</b> date(s)) &nbsp;|&nbsp; Auto-detected Duties: <b>"+out.length+"</b> &nbsp;|&nbsp; <small>CS, Dy. CS &amp; Ministerial Staff ko upar Calculator #2 se 'Add / Update' karein.</small>";
+    }
+    return out;
+  }
+  function renderRemSheet(){
+    const tbody=el("xcRemRows");if(!tbody)return;
+    const tot=remSheetRows.reduce((s,r)=>s+Number(r.total||0),0);
+    tbody.innerHTML=remSheetRows.map((r,i)=>{
+      const dateTxt=r.dates&&r.dates.length?r.dates.map(d=>fmtDmy(d)).join(", "):"All Exam Dates";
+      return `<tr>
+        <td>${i+1}</td>
+        <td style="text-align:left"><b>${esc(r.name)}</b></td>
+        <td><span class="badge ${r.role==="cs"||r.role==="dycs"?"b-warn":(r.role==="min"?"b-blue":"b-ok")}">${esc(ROLE_META[r.role]?.label||r.role)}</span></td>
+        <td style="font-size:11px;text-align:left">${esc(dateTxt)}</td>
+        <td><input type="number" min="0" step="0.5" style="width:58px" value="${r.duties}" data-rem-dut="${i}"></td>
+        <td><input type="number" min="0" step="1" style="width:72px" value="${r.rate}" data-rem-rate="${i}"></td>
+        <td><input type="number" min="0" step="1" style="width:86px;font-weight:800;color:#16a34a" value="${r.total}" data-rem-tot="${i}"></td>
+        <td><span class="badge ${r.mode==="Manual"?"b-warn":"b-blue"}">${esc(r.mode)}</span></td>
+        <td style="white-space:nowrap"><button type="button" class="btn btn-bad btn-sm" data-rem-del="${i}">✕</button></td>
+      </tr>`;
+    }).join("")||'<tr><td colspan="9">Room Planning me Invigilator / Reliever assign karke ⚡ Auto-Load dabayein ya upar se CS / Dy. CS / Ministerial Staff add karein.</td></tr>';
+    if(el("xcRemTotal"))el("xcRemTotal").textContent="Remuneration Sheet Grand Total: ₹"+tot.toFixed(2)+" ("+remSheetRows.length+" staff rows)";
+  }
   function renderExpenses() {
+    loadChseRatesToInputs();
     const x=exam(), list=x?records("expense").filter(r=>r.examId===x["Exam ID"]):[];
     const old=val("xcDutyEmp");
     el("xcDutyEmp").innerHTML=staffOptions();el("xcDutyEmp").value=old;
+    if(x&&remExamId!==x["Exam ID"]){remExamId=x["Exam ID"];remSheetRows=buildAutoRemSheetRows(x);}
+    else if(!x){remExamId="";remSheetRows=[];}
+    renderRemSheet();
+    calculateDuty(true);
+    el("xcExpenseRows").innerHTML=list.map(r=>`<tr><td>${esc(fmtDmy(r.date))}</td><td>${esc(r.head)}</td><td><b>${esc(r.payee)}</b></td><td>${esc(r.mode)}</td><td><b>₹${Number(r.amount).toFixed(2)}</b></td><td><small>${esc(r.ref||"—")}</small></td><td style="white-space:nowrap"><button class="btn btn-sm" data-exp-edit="${esc(r.id)}">Edit</button> <button class="btn btn-bad btn-sm" data-exp-del="${esc(r.id)}">Delete</button></td></tr>`).join("") || '<tr><td colspan="7">No expenses recorded.</td></tr>';
+    el("xcExpenseTotal").textContent="Saved Exam Expenses Total: ₹"+list.reduce((n,r)=>n+Number(r.amount),0).toFixed(2);
+  }
+  function calculateDuty(fromInit) {
+    const x=exam(), id=val("xcDutyEmp"), role=val("xcDutyRole")||"inv", dMode=val("xcDutyMode")||"auto";
+    const rates=readChseRatesFromInputs();
+    if(fromInit||!Number(el("xcDutyRate")?.value)){if(el("xcDutyRate"))el("xcDutyRate").value=rates[role]||0;}
+    const dMap=getExamDateMap(x);
+    const allDates=new Set([...dMap.values()].filter(Boolean));
+    const dates=new Set();
+    if(x){
+      if(role==="inv"||role==="rel"){
+        if(id)rooms(x["Exam ID"]).forEach(r=>{
+          if(role==="inv"?(r.inv1===id||r.inv2===id):r.rel===id){
+            const ds=dMap.get(String(r.scheduleId))||String(r.scheduleId);
+            dates.add(ds);
+          }
+        });
+      }else{
+        allDates.forEach(d=>dates.add(d));
+      }
+    }
+    const autoCnt=dates.size;
+    if(dMode==="auto"&&el("xcDutyCount"))el("xcDutyCount").value=autoCnt;
+    const cnt=Math.max(0,Number(el("xcDutyCount")?.value||0));
+    const rate=Math.max(0,Number(el("xcDutyRate")?.value||0));
+    const amount=(dMode==="auto")?Math.round(cnt*rate*100)/100:Math.max(0,Number(el("xcDutyAmt")?.value||0));
+    if(dMode==="auto"&&el("xcDutyAmt"))el("xcDutyAmt").value=amount;
+    const datePreview=[...dates].filter(d=>/^\d{4}-\d{2}-\d{2}/.test(d)).sort().map(d=>fmtDmy(d)).join(", ");
+    if(el("xcDutySummary")){
+      el("xcDutySummary").textContent=(ROLE_META[role]?.label||role)+" · "+cnt+" duty/date(s) × ₹"+rate+" = ₹"+amount.toFixed(2)+(datePreview?"  [Dates: "+datePreview+"]":"");
+    }
+    return {role,count:cnt,rate,amount,dates:[...dates].filter(d=>/^\d{4}-\d{2}-\d{2}/.test(d)).sort()};
+  }
+  if(el("xcDutyRole"))el("xcDutyRole").addEventListener("change",()=>{
+    const r=readChseRatesFromInputs();
+    el("xcDutyRate").value=r[val("xcDutyRole")]||0;
     calculateDuty();
-    el("xcExpenseRows").innerHTML=list.map(r=>`<tr><td>${esc(fmtDmy(r.date))}</td><td>${esc(r.head)}</td><td>${esc(r.payee)}</td><td>${esc(r.mode)}</td><td>₹${Number(r.amount).toFixed(2)}</td><td><button class="btn btn-sm" data-exp-edit="${esc(r.id)}">Edit</button> <button class="btn btn-sm" data-exp-del="${esc(r.id)}">Delete</button></td></tr>`).join("") || '<tr><td colspan="6">No expenses recorded.</td></tr>';
-    el("xcExpenseTotal").textContent="Total ₹"+list.reduce((n,r)=>n+Number(r.amount),0).toFixed(2);
-  }
-  function calculateDuty() {
-    const x=exam(), id=val("xcDutyEmp"), role=val("xcDutyRole");
-    const papers=new Set();
-    if (x && id) rooms(x["Exam ID"]).forEach(r=>{
-      if (role==="inv" ? r.inv1===id || r.inv2===id : r.rel===id) papers.add(r.scheduleId);
-    });
-    const amount=Math.round(papers.size*Math.max(0,Number(val("xcDutyRate"))||0)*100)/100;
-    el("xcDutySummary").textContent=papers.size+" paper(s) · ₹"+amount.toFixed(2);
-    return {count:papers.size,amount};
-  }
-  ["xcDutyRole","xcDutyEmp","xcDutyRate"].forEach(id=>el(id).addEventListener("change",calculateDuty));
+  });
+  ["xcDutyEmp","xcDutyMode"].forEach(id=>el(id)?.addEventListener("change",()=>calculateDuty()));
+  ["xcDutyCount","xcDutyRate"].forEach(id=>el(id)?.addEventListener("input",()=>{
+    if(val("xcDutyMode")==="manual"&&id==="xcDutyCount"||id==="xcDutyRate"){
+      const cnt=Math.max(0,Number(val("xcDutyCount"))||0),rt=Math.max(0,Number(val("xcDutyRate"))||0);
+      if(val("xcDutyMode")==="auto"||id==="xcDutyCount")el("xcDutyAmt").value=Math.round(cnt*rt*100)/100;
+    }
+    calculateDuty();
+  }));
+  if(el("xcDutyAmt"))el("xcDutyAmt").addEventListener("input",()=>{el("xcDutyMode").value="manual";calculateDuty();});
+  ["xcRateCs","xcRateDycs","xcRateInv","xcRateRel","xcRateMin"].forEach(id=>el(id)?.addEventListener("input",()=>calculateDuty()));
   el("xcDutyUse").onclick=()=>{
     const d=calculateDuty(),id=val("xcDutyEmp");
-    if (!id || !d.count || !d.amount) return toast("Select an employee and enter a rate.");
-    editingExpense="";el("xcHead").value=val("xcDutyRole")==="inv"?"Invigilator Remuneration":"Reliever Remuneration";
+    if(!id||d.amount<=0)return toast("Employee select karein aur valid amount daalein.");
+    editingExpense="";el("xcHead").value=ROLE_META[d.role]?.head||"Other";
     el("xcPayee").value=staffName(id);el("xcAmount").value=d.amount;
-    if (!val("xcExpDate")) el("xcExpDate").value=todayIso();
+    el("xcRef").value=d.count+" duty × ₹"+d.rate+(d.dates.length?" ("+d.dates.map(fmtDmy).join(", ")+")":"");
+    if(!val("xcExpDate"))el("xcExpDate").value=todayIso();
     el("xcPayee").focus();
+  };
+  if(el("xcDutyAddSheet"))el("xcDutyAddSheet").onclick=()=>{
+    const d=calculateDuty(),id=val("xcDutyEmp");
+    if(!id)return toast("Pehle Employee / Staff select karein.");
+    if(d.amount<=0)return toast("Valid duty / amount daalein.");
+    const k=id+"|"+d.role;
+    const row={id:k,empCode:id,name:staffName(id),role:d.role,dates:d.dates,duties:d.count,rate:d.rate,total:d.amount,mode:val("xcDutyMode")==="manual"?"Manual":"Auto"};
+    const idx=remSheetRows.findIndex(r=>r.id===k);
+    if(idx>=0)remSheetRows[idx]=row;else remSheetRows.push(row);
+    const roleOrder={cs:1,dycs:2,inv:3,rel:4,min:5};
+    remSheetRows.sort((a,b)=>(roleOrder[a.role]||9)-(roleOrder[b.role]||9)||a.name.localeCompare(b.name));
+    renderRemSheet();
+    toast("✅ "+row.name+" ("+(ROLE_META[d.role]?.label||d.role)+") ₹"+d.amount.toFixed(2)+" added!");
+  };
+  if(el("xcRemBuildAuto"))el("xcRemBuildAuto").onclick=()=>{
+    const x=exam();if(!x)return toast("Pehle Examination select karein.");
+    remSheetRows=buildAutoRemSheetRows(x);
+    renderRemSheet();
+    toast("⚡ "+remSheetRows.length+" staff duties auto-loaded from saved rooms!");
+  };
+  if(el("xcRemRows")){
+    el("xcRemRows").addEventListener("input",e=>{
+      const di=e.target.dataset.remDut,ri=e.target.dataset.remRate,ti=e.target.dataset.remTot;
+      if(di!==undefined){const r=remSheetRows[Number(di)];if(r){r.duties=Math.max(0,Number(e.target.value)||0);r.total=Math.round(r.duties*r.rate*100)/100;r.mode="Manual";const tEl=el("xcRemRows").querySelector('[data-rem-tot="'+di+'"]');if(tEl)tEl.value=r.total;}}
+      else if(ri!==undefined){const r=remSheetRows[Number(ri)];if(r){r.rate=Math.max(0,Number(e.target.value)||0);r.total=Math.round(r.duties*r.rate*100)/100;r.mode="Manual";const tEl=el("xcRemRows").querySelector('[data-rem-tot="'+ri+'"]');if(tEl)tEl.value=r.total;}}
+      else if(ti!==undefined){const r=remSheetRows[Number(ti)];if(r){r.total=Math.max(0,Number(e.target.value)||0);r.mode="Manual";}}
+      const tot=remSheetRows.reduce((s,r)=>s+Number(r.total||0),0);
+      if(el("xcRemTotal"))el("xcRemTotal").textContent="Remuneration Sheet Grand Total: ₹"+tot.toFixed(2)+" ("+remSheetRows.length+" staff rows)";
+    });
+    el("xcRemRows").addEventListener("click",e=>{
+      const b=e.target.closest("[data-rem-del]");if(!b)return;
+      remSheetRows.splice(Number(b.dataset.remDel),1);renderRemSheet();
+    });
+  }
+  if(el("xcRemSaveAll"))el("xcRemSaveAll").onclick=async()=>{
+    const x=exam();if(!x)return toast("Pehle Examination select karein.");
+    const toSave=remSheetRows.filter(r=>Number(r.total)>0);
+    if(!toSave.length)return toast("Save karne ke liye kam se kam 1 staff remuneration row honi chahiye.");
+    const btn=el("xcRemSaveAll");btn.disabled=true;btn.textContent="⏳ Saving "+toSave.length+"...";
+    try{
+      const dt=val("xcExpDate")||todayIso();
+      let saved=0;
+      for(const r of toSave){
+        const refTxt=r.duties+" duty × ₹"+r.rate+(r.dates.length?" ("+r.dates.map(fmtDmy).join(", ")+")":"");
+        await work("expense",x["Exam ID"],{date:dt,head:ROLE_META[r.role]?.head||"Other",payee:r.name,amount:Number(r.total),mode:val("xcPayMode")||"Bank Transfer",ref:refTxt});
+        saved++;
+      }
+      await refreshData();
+      toast("✅ "+saved+" staff remuneration entries Exam Expenses me save ho gayi!");
+    }catch(err){message(err);}finally{btn.disabled=false;btn.textContent="💾 Save All to Exam Expenses";}
+  };
+  if(el("xcRemPrintBill"))el("xcRemPrintBill").onclick=()=>{
+    const x=exam();if(!x)return toast("Pehle Examination select karein.");
+    if(!remSheetRows.length)return toast("Print karne ke liye pehle Auto-Load ya staff rows add karein.");
+    const tot=remSheetRows.reduce((s,r)=>s+Number(r.total||0),0);
+    const words=typeof tadaNumWords==="function"?tadaNumWords(tot):"";
+    const w=window.open("","_blank","width=1020,height=760");
+    if(!w)return toast("Popup allow karein.");
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>CHSE Remuneration Bill</title><style>
+      @page{size:A4 landscape;margin:9mm}
+      body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;padding:10px;margin:0}
+      table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}
+      th,td{border:1px solid #334155;padding:6px 5px;text-align:center}
+      th{background:#dbeafe;color:#0f2544;font-weight:800}
+      td.l{text-align:left}td.r{text-align:right}
+      @media print{.no-print{display:none!important}body{padding:0}}
+    </style></head><body>
+      <div class="no-print" style="text-align:right;margin-bottom:8px"><button onclick="window.print()" style="padding:7px 14px;border:0;border-radius:6px;background:#16a34a;color:#fff;font-weight:800;cursor:pointer">🖨️ Print / Save PDF</button></div>
+      ${brandHdrHtml()}
+      <h3 style="text-align:center;margin:4px 0;text-decoration:underline">CHSE CENTRE REMUNERATION &amp; ACQUITTANCE ROLL</h3>
+      <p style="text-align:center;font-size:11.5px;margin:2px 0 8px"><b>${esc(x["Exam Name"])} (${esc(x["Academic Session"])})</b> &nbsp;|&nbsp; Printed: ${esc(fmtDmy(todayIso()))}</p>
+      <table>
+        <thead><tr><th style="width:32px">Sl.</th><th>Staff Name</th><th>Duty Role</th><th>Exam Dates (DD/MM/YYYY)</th><th>Duties</th><th>CHSE Rate (₹)</th><th>Amount (₹)</th><th style="width:125px">Payee Signature</th></tr></thead>
+        <tbody>
+          ${remSheetRows.map((r,i)=>`<tr><td>${i+1}</td><td class="l"><b>${esc(r.name)}</b></td><td>${esc(ROLE_META[r.role]?.label||r.role)}</td><td class="l" style="font-size:10px">${esc(r.dates.length?r.dates.map(fmtDmy).join(", "):"All Exam Dates")}</td><td>${r.duties}</td><td class="r">₹${Number(r.rate).toFixed(2)}</td><td class="r"><b>₹${Number(r.total).toFixed(2)}</b></td><td style="height:30px"></td></tr>`).join("")}
+          <tr style="background:#f1f5f9;font-weight:900;font-size:12px"><td colspan="6" class="r">GRAND TOTAL (${remSheetRows.length} Staff)</td><td class="r">₹${tot.toFixed(2)}</td><td></td></tr>
+        </tbody>
+      </table>
+      ${words?`<p style="font-size:12px;margin-top:8px"><b>Amount in Words:</b> Rupees ${esc(words)}</p>`:""}
+      <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:52px;font-weight:700;font-size:12px">
+        <span>Accountant / Clerk</span>
+        <span>Deputy Superintendent</span>
+        <span style="text-align:center">${sigHtml()}Centre Superintendent &amp; Seal</span>
+      </div>
+    </body></html>`);
+    w.document.close();w.focus();
   };
   el("xcExpenseForm").addEventListener("submit",async e=>{
     e.preventDefault(); const x=exam();if (!x) return toast("Select an examination.");
@@ -13710,7 +14004,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   el("xcPrintExpenses").onclick=()=>{
     const x=exam();if (!x) return toast("Select an examination.");
     const list=records("expense").filter(r=>r.examId===x["Exam ID"]);
-    printDoc("Exam Expenses",`<h3>EXAM EXPENSES</h3><p>${esc(x["Exam Name"])} · ${esc(x["Academic Session"])}</p><table><tr><th>Date</th><th>Head</th><th>Payee</th><th>Mode</th><th>Amount</th></tr>${list.map(r=>`<tr><td>${esc(fmtDmy(r.date))}</td><td>${esc(r.head)}</td><td>${esc(r.payee)}</td><td>${esc(r.mode)}</td><td>${Number(r.amount).toFixed(2)}</td></tr>`).join("")}</table><p>${esc(el("xcExpenseTotal").textContent)}</p>`);
+    printDoc("Exam Expenses",`<h3>EXAM EXPENSES REGISTER</h3><p>${esc(x["Exam Name"])} · ${esc(x["Academic Session"])} · Printed: ${esc(fmtDmy(todayIso()))}</p><table><tr><th>Sl</th><th>Date</th><th>Head</th><th>Payee</th><th>Mode</th><th>Ref / Dates</th><th>Amount (₹)</th></tr>${list.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(fmtDmy(r.date))}</td><td>${esc(r.head)}</td><td>${esc(r.payee)}</td><td>${esc(r.mode)}</td><td>${esc(r.ref||"—")}</td><td>${Number(r.amount).toFixed(2)}</td></tr>`).join("")}</table><p><b>${esc(el("xcExpenseTotal").textContent)}</b></p>`);
   };
   // ============================================================================
   // PROFORMA-III EXAM DAY ATTENDANCE, KHATA, ABSENTEE STATEMENT & DUAL MEMO FORM-6
