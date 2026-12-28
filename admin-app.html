@@ -152,7 +152,15 @@ body.dark .mode-pill.active{background:#065f46;color:#ecfdf5;border-color:#34d39
 .mk-stu-row:last-child{border-bottom:0}
 .mk-stu-inps{display:flex;align-items:center;gap:5px;flex-shrink:0}
 .mk-inp{width:64px!important;text-align:center;font-weight:800;font-size:14px!important;padding:7px 4px!important;border:1.5px solid var(--pri)!important}
-.mk-inp-sm{width:52px!important;text-align:center;font-weight:800;font-size:13px!important;padding:6px 3px!important;border:1.5px solid var(--pri)!important}
+.mk-inp-sm{width:48px!important;text-align:center;font-weight:800;font-size:13px!important;padding:6px 3px!important;border:1.5px solid var(--pri)!important}
+.mk-inp:disabled,.mk-inp-sm:disabled{opacity:.55;background:#e2e8f0!important;border-color:#94a3b8!important;cursor:not-allowed}
+body.dark .mk-inp:disabled,body.dark .mk-inp-sm:disabled{background:#1e293b!important;border-color:#475569!important}
+.mk-sub-btn{border:0;border-radius:8px;padding:7px 9px;font-size:11px;font-weight:800;color:#fff;cursor:pointer;white-space:nowrap}
+.mk-sub-btn.go{background:#059669}
+.mk-sub-btn.re{background:#d97706}
+.mk-sub-btn.unl{background:#4f46e5;padding:7px 7px}
+.mk-lock-pill{display:inline-flex;align-items:center;gap:3px;padding:5px 8px;border-radius:8px;background:#fee2e2;color:#991b1b;border:1px solid #fca5a5;font-size:10.5px;font-weight:800;white-space:nowrap}
+body.dark .mk-lock-pill{background:#450a0a;color:#fecaca;border-color:#b91c1c}
 .mk-auth-box{background:#eff6ff;border:1px solid #93c5fd;border-radius:10px;padding:9px 11px;font-size:11.5px;color:#1e3a8a;margin-bottom:10px}
 body.dark .mk-auth-box{background:#0f2544;border-color:#2563eb;color:#dbeafe}
 .mk-auth-warn{background:#fef2f2;border:1px solid #fca5a5;border-radius:10px;padding:11px;font-size:12px;color:#991b1b;font-weight:600}
@@ -660,14 +668,17 @@ dialog.am-dlg::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
             <select id="mkBatchFilter" onchange="onMkPaperChange(false)"></select>
             <div class="row2" style="margin-top:8px;align-items:center">
               <input id="mkSearch" placeholder="Search Roll No / Name..." oninput="renderMarksStudents()">
-              <button type="button" class="btn btn-ok" id="btnSaveMarksMob" onclick="saveMobileMarks()" style="width:100%;padding:10px 8px">💾 Save Marks</button>
+              <button type="button" class="btn btn-ok" id="btnSaveMarksMob" onclick="saveMobileMarks()" style="width:100%;padding:10px 8px">💾 Bulk Submit</button>
             </div>
           </div>
         </div>
         <div class="card" id="mkStudentsCard">
           <h3><span>Students List</span><span id="mkSourceBadge" class="badge b-blue">—</span></h3>
           <div id="mkStudentsList"></div>
-          <button type="button" class="btn btn-ok" id="btnSaveMarksMobBot" onclick="saveMobileMarks()" style="width:100%;margin-top:12px;padding:12px">💾 Save All Entered Marks</button>
+          <div style="display:flex;gap:8px;margin-top:12px;flex-wrap:wrap">
+            <button type="button" class="btn btn-ok" id="btnSaveMarksMobBot" onclick="saveMobileMarks()" style="flex:1;padding:12px">💾 Bulk Submit All Marks</button>
+            <button type="button" class="btn btn-out hidden" id="btnUnlockAllMob" onclick="unlockMobileMark('',true)" style="padding:12px">🔓 Unlock All Locked</button>
+          </div>
         </div>
       </section>
 
@@ -2229,8 +2240,19 @@ function onMkInput(idx, field, maxVal, raw) {
     gEl.style.color = num > maxVal ? "#dc2626" : "#2563eb";
   }
   const cnt = MK_DRAFT.size;
-  if ($("btnSaveMarksMob")) $("btnSaveMarksMob").textContent = cnt ? `💾 Save (${cnt})` : "💾 Save Marks";
-  if ($("btnSaveMarksMobBot")) $("btnSaveMarksMobBot").textContent = cnt ? `💾 Save ${cnt} Edited Student(s)` : "💾 Save All Entered Marks";
+  if ($("btnSaveMarksMob")) $("btnSaveMarksMob").textContent = cnt ? `💾 Bulk (${cnt})` : "💾 Bulk Submit";
+  if ($("btnSaveMarksMobBot")) $("btnSaveMarksMobBot").textContent = cnt ? `💾 Bulk Submit (${cnt} Edited)` : "💾 Bulk Submit All Marks";
+}
+function isMarkRowLocked(saved) {
+  if (!saved) return false;
+  const cnt = Number(saved["Submit Count"] || 0);
+  return String(saved["Teacher Locked"] || "").trim().toLowerCase() === "yes" || cnt >= 2;
+}
+function markSubmitCount(saved) {
+  return saved ? (Number(saved["Submit Count"] || 0) || 0) : 0;
+}
+function isMarkAdmin() {
+  return String(DB.user?.role || "").trim().toUpperCase() === "ADMIN";
 }
 function renderMarksStudents() {
   const ex = (DB.exam_setups || []).find(x => String(x["Exam ID"]) === $("mkExamSel").value);
@@ -2240,40 +2262,200 @@ function renderMarksStudents() {
   const maxTh = Number(p["Max Theory"] || 0), maxPr = Number(p["Max Practical"] || 0);
   const maxTot = (maxTh + maxPr) || 100;
   const hasPr = maxPr > 0;
+  const adminMode = isMarkAdmin();
   const q = mkKey($("mkSearch")?.value || "");
-  let entered = 0;
-  MK_LOADED.forEach(s => { if (findSavedMark(ex, p, s.admission_no)) entered++; });
-  $("mkProgBadge").textContent = entered + " / " + MK_LOADED.length + " Entered";
+  let entered = 0, lockedCnt = 0;
+  MK_LOADED.forEach(s => {
+    const sv = findSavedMark(ex, p, s.admission_no);
+    if (sv) { entered++; if (isMarkRowLocked(sv)) lockedCnt++; }
+  });
+  $("mkProgBadge").textContent = entered + "/" + MK_LOADED.length + (lockedCnt ? " · 🔒" + lockedCnt : "");
+  const uAllBtn = $("btnUnlockAllMob");
+  if (uAllBtn) {
+    uAllBtn.classList.toggle("hidden", !(adminMode && lockedCnt > 0));
+    uAllBtn.textContent = `🔓 Unlock All (${lockedCnt})`;
+  }
 
   const rows = MK_LOADED.map((s, i) => ({ s, i })).filter(({ s }) => !q || mkKey(s.roll_no).includes(q) || mkKey(s.student_name).includes(q) || mkKey(s.admission_no).includes(q));
   host.innerHTML = rows.map(({ s, i }) => {
     const saved = findSavedMark(ex, p, s.admission_no);
+    const sCnt = markSubmitCount(saved);
+    const locked = isMarkRowLocked(saved);
+    const readOnly = locked && !adminMode;
     const dr = MK_DRAFT.get(s.admission_no) || {};
     const thVal = dr.th !== undefined ? dr.th : (saved && saved["Theory Marks"] !== undefined ? String(saved["Theory Marks"]) : "");
     const prVal = dr.pr !== undefined ? dr.pr : (saved && saved["Practical Marks"] !== undefined ? String(saved["Practical Marks"]) : "");
     const totVal = dr.tot !== undefined ? dr.tot : (saved && saved["Marks Obtained"] !== undefined ? String(saved["Marks Obtained"]) : "");
     const flagHtml = (s.student_type === "Ex-Regular" ? ` <span class="badge b-warn">Ex-Reg ${esc(s.session||"")}</span>` : "") + (s.absent ? ' <span class="badge b-bad">AB</span>' : (s.mp ? ' <span class="badge b-bad">MP</span>' : ''));
-    const statusTxt = saved ? `Saved: ${saved["Marks Obtained"]}/${maxTot} (${saved.Grade || ""})` : "Pending";
-    const statusColor = saved ? "#059669" : "var(--muted)";
+    let statusTxt = "Pending (0/2)";
+    let statusColor = "var(--muted)";
+    if (saved) {
+      if (locked) { statusTxt = `🔒 ${saved["Marks Obtained"]}/${maxTot} (Locked 2/2)`; statusColor = "#dc2626"; }
+      else if (sCnt === 1) { statusTxt = `${saved["Marks Obtained"]}/${maxTot} (1/2 · 1 edit left)`; statusColor = "#d97706"; }
+      else { statusTxt = `Saved: ${saved["Marks Obtained"]}/${maxTot} (${saved.Grade || ""})`; statusColor = "#059669"; }
+    }
+    const disAttr = readOnly ? "disabled" : "";
     const inpHtml = hasPr
-      ? `<div class="mk-stu-inps">
-           <input type="number" inputmode="decimal" class="mk-inp-sm" min="0" max="${maxTh}" placeholder="Th" value="${esc(thVal)}" oninput="onMkInput(${i},'th',${maxTh},this.value)">
-           <input type="number" inputmode="decimal" class="mk-inp-sm" min="0" max="${maxPr}" placeholder="Pr" value="${esc(prVal)}" oninput="onMkInput(${i},'pr',${maxPr},this.value)">
-         </div>`
-      : `<div class="mk-stu-inps">
-           <input type="number" inputmode="decimal" class="mk-inp" min="0" max="${maxTot}" placeholder="0-${maxTot}" value="${esc(totVal)}" oninput="onMkInput(${i},'tot',${maxTot},this.value)">
-         </div>`;
+      ? `<input type="number" inputmode="decimal" class="mk-inp-sm" id="mkTh_${i}" min="0" max="${maxTh}" placeholder="Th" value="${esc(thVal)}" ${disAttr} oninput="onMkInput(${i},'th',${maxTh},this.value)">
+         <input type="number" inputmode="decimal" class="mk-inp-sm" id="mkPr_${i}" min="0" max="${maxPr}" placeholder="Pr" value="${esc(prVal)}" ${disAttr} oninput="onMkInput(${i},'pr',${maxPr},this.value)">`
+      : `<input type="number" inputmode="decimal" class="mk-inp" id="mkTot_${i}" min="0" max="${maxTot}" placeholder="0-${maxTot}" value="${esc(totVal)}" ${disAttr} oninput="onMkInput(${i},'tot',${maxTot},this.value)">`;
+    let actHtml = "";
+    if (readOnly) {
+      actHtml = `<span class="mk-lock-pill">🔒 Locked</span>`;
+    } else if (locked && adminMode) {
+      actHtml = `<button type="button" class="mk-sub-btn go" id="mkBtn_${i}" onclick="submitSingleMobileMark(${i})">Save</button><button type="button" class="mk-sub-btn unl" title="Unlock for teacher" onclick="unlockMobileMark('${esc(s.admission_no)}',false)">🔓</button>`;
+    } else if (sCnt === 1 && !adminMode) {
+      actHtml = `<button type="button" class="mk-sub-btn re" id="mkBtn_${i}" onclick="submitSingleMobileMark(${i})">Re-Sub</button>`;
+    } else {
+      actHtml = `<button type="button" class="mk-sub-btn go" id="mkBtn_${i}" onclick="submitSingleMobileMark(${i})">Submit</button>`;
+    }
     return `<div class="mk-stu-row">
       <div style="min-width:0;flex:1">
-        <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.roll_no || "—")} · ${esc(s.student_name)}${flagHtml}</div>
-        <div style="font-size:11px;color:var(--muted)">Adm: ${esc(s.admission_no)} · <span id="mkGrd_${i}" style="font-weight:700;color:${statusColor}">${esc(statusTxt)}</span></div>
+        <div style="font-size:12.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.roll_no || "—")} · ${esc(s.student_name)}${flagHtml}</div>
+        <div style="font-size:10.5px;color:var(--muted)">Adm: ${esc(s.admission_no)} · <span id="mkGrd_${i}" style="font-weight:700;color:${statusColor}">${esc(statusTxt)}</span></div>
       </div>
-      ${inpHtml}
+      <div class="mk-stu-inps">${inpHtml}${actHtml}</div>
     </div>`;
   }).join("") || '<small style="color:var(--muted)">Koi student nahi mila.</small>';
   const cnt = MK_DRAFT.size;
-  if ($("btnSaveMarksMob")) $("btnSaveMarksMob").textContent = cnt ? `💾 Save (${cnt})` : "💾 Save Marks";
-  if ($("btnSaveMarksMobBot")) $("btnSaveMarksMobBot").textContent = cnt ? `💾 Save ${cnt} Edited Student(s)` : "💾 Save All Entered Marks";
+  if ($("btnSaveMarksMob")) $("btnSaveMarksMob").textContent = cnt ? `💾 Bulk (${cnt})` : "💾 Bulk Submit";
+  if ($("btnSaveMarksMobBot")) $("btnSaveMarksMobBot").textContent = cnt ? `💾 Bulk Submit (${cnt} Edited)` : "💾 Bulk Submit All Marks";
+}
+function readSingleMarkRow(ex, p, i) {
+  const s = MK_LOADED[i]; if (!s) return null;
+  const maxTh = Number(p["Max Theory"] || 0), maxPr = Number(p["Max Practical"] || 0);
+  const maxTot = (maxTh + maxPr) || 100;
+  const passM = p["Pass Marks"] !== undefined && p["Pass Marks"] !== "" ? Number(p["Pass Marks"]) : Math.round(maxTot * 0.33);
+  const hasPr = maxPr > 0;
+  let th = 0, pr = 0;
+  if (hasPr) {
+    const rTh = document.getElementById("mkTh_" + i)?.value ?? "";
+    const rPr = document.getElementById("mkPr_" + i)?.value ?? "";
+    if (String(rTh).trim() === "" && String(rPr).trim() === "") return { empty: true, s };
+    th = Number(rTh || 0); pr = Number(rPr || 0);
+    if (isNaN(th) || th < 0 || th > maxTh || isNaN(pr) || pr < 0 || pr > maxPr) {
+      return { err: `${s.student_name} (${s.roll_no}): Theory 0–${maxTh} aur Practical 0–${maxPr} ke beech honi chahiye.` };
+    }
+  } else {
+    const rTot = document.getElementById("mkTot_" + i)?.value ?? "";
+    if (String(rTot).trim() === "") return { empty: true, s };
+    th = Number(rTot); pr = 0;
+    if (isNaN(th) || th < 0 || th > maxTot) {
+      return { err: `${s.student_name} (${s.roll_no}): Marks 0–${maxTot} ke beech hone chahiye.` };
+    }
+  }
+  return {
+    s,
+    item: {
+      admission_no: s.admission_no,
+      student_name: s.student_name,
+      class_name: s.class_name || p.Class || ex["Target Class"] || "",
+      stream: s.stream || p.Stream || ex.Stream || "",
+      subject: p["Subject Name"],
+      max_marks: maxTot,
+      pass_marks: passM,
+      theory_marks: th,
+      practical_marks: pr
+    }
+  };
+}
+function applySavedMarkRowsLocally(ex, p, savedRows) {
+  if (!Array.isArray(savedRows) || !savedRows.length) return;
+  const updSet = new Set(savedRows.map(r => mkKey(r["Admission No"])));
+  DB.exams = (DB.exams || []).filter(r => !(
+    normSess(r["Academic Session"]) === normSess(ex["Academic Session"]) &&
+    mkKey(r["Exam Name"]) === mkKey(ex["Exam Name"]) &&
+    mkKey(r["Exam Category"]) === mkKey(ex["Exam Category"]) &&
+    mkKey(r.Subject) === mkKey(p["Subject Name"]) &&
+    updSet.has(mkKey(r["Admission No"]))
+  ));
+  savedRows.forEach(r => DB.exams.push(r));
+  saveLocalSnap();
+}
+async function submitSingleMobileMark(i) {
+  const ex = (DB.exam_setups || []).find(x => String(x["Exam ID"]) === $("mkExamSel").value);
+  const p = (DB.exam_schedules || []).find(s => String(s["Schedule ID"]) === $("mkPaperSel").value);
+  if (!ex || !p) return showModal("Select Exam", "Pehle Examination aur Authorized Subject select karein.");
+  if (!canEnterPaperMarks(ex, p)) return showModal("Unauthorized 🔒", "Aapko is subject ka mark dene ki permission nahi hai.");
+  const read = readSingleMarkRow(ex, p, i);
+  if (!read) return;
+  if (read.err) return showModal("Invalid Marks", read.err);
+  if (read.empty) return showModal("Enter Marks", "Pehle " + read.s.student_name + " ka mark type karein.");
+  const saved = findSavedMark(ex, p, read.s.admission_no);
+  const adminMode = isMarkAdmin();
+  if (!adminMode && isMarkRowLocked(saved)) {
+    return showModal("Locked 🔒", read.s.student_name + " ka mark 2 baar submit ho chuka hai. Ab sirf Admin hi unlock ya edit kar sakta hai.");
+  }
+  const sCnt = markSubmitCount(saved);
+  if (!adminMode && sCnt === 1) {
+    const ok = await showModal(
+      "Final Submit (2/2) — Auto Lock",
+      `Yeh aapka 2nd (aakhiri) submit hai! Save hone ke baad ${read.s.student_name} (${p["Subject Name"]}) ka mark AUTO LOCK ho jayega — iske baad sirf Admin hi unlock/edit kar sakta hai. Proceed karein?`,
+      { confirm: true, okText: "Yes, Final Submit" }
+    );
+    if (!ok) return;
+  }
+  const btn = document.getElementById("mkBtn_" + i);
+  const oldTxt = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "⏳"; }
+  try {
+    const res = await apiPost({
+      action: "save_marks",
+      school_id: DB.school_id,
+      actor_username: DB.user?.username || "",
+      exam_id: ex["Exam ID"],
+      academic_session: ex["Academic Session"],
+      exam_category: ex["Exam Category"],
+      exam_name: ex["Exam Name"],
+      marks: [read.item]
+    }, 15000);
+    if (!res.success) return showModal(res.locked ? "Locked 🔒" : (res.unauthorized ? "Unauthorized 🔒" : "Save Failed"), res.error || "Unable to save mark");
+    if (res.saved_rows && res.saved_rows.length) {
+      applySavedMarkRowsLocally(ex, p, res.saved_rows);
+      MK_DRAFT.delete(read.s.admission_no);
+      const r0 = res.saved_rows[0];
+      const lckNow = isMarkRowLocked(r0);
+      showModal(
+        lckNow && !adminMode ? "Final Submit Done 🔒" : "Submitted ✅",
+        `${read.s.student_name}: ${r0["Marks Obtained"]}/${r0["Max Marks"]} (${r0.Grade}) saved!` +
+        (!adminMode ? (lckNow ? "\n\nAb yeh mark LOCK (2/2) ho gaya hai. Future changes sirf Admin hi kar sakta hai." : "\n\nAttempt 1/2 — galti hui ho to aap 1 aur baar Re-Submit kar sakte hain.") : "")
+      );
+    } else {
+      showModal("No Change", "Mark value pehle se same hai — koi attempt use nahi hua.");
+    }
+    renderMarksStudents();
+  } catch (err) {
+    showModal("Network Error", err.message);
+    if (btn) { btn.disabled = false; btn.textContent = oldTxt; }
+  }
+}
+async function unlockMobileMark(admNo, unlockAll) {
+  const ex = (DB.exam_setups || []).find(x => String(x["Exam ID"]) === $("mkExamSel").value);
+  const p = (DB.exam_schedules || []).find(s => String(s["Schedule ID"]) === $("mkPaperSel").value);
+  if (!ex || !p || !isMarkAdmin()) return showModal("Admin Only", "Sirf Admin hi locked marks unlock kar sakta hai.");
+  const msg = unlockAll
+    ? `${p["Subject Name"]} ke saare locked marks teacher ke liye dubara unlock karein?`
+    : `Student ${admNo} ka ${p["Subject Name"]} mark unlock karein taaki teacher dubara edit kar sake?`;
+  const ok = await showModal("Unlock Mark 🔓", msg, { confirm: true, okText: "Yes, Unlock" });
+  if (!ok) return;
+  try {
+    const res = await apiPost({
+      action: "unlock_teacher_mark",
+      school_id: DB.school_id,
+      actor_username: DB.user?.username || "",
+      academic_session: ex["Academic Session"],
+      exam_name: ex["Exam Name"],
+      subject: p["Subject Name"],
+      admission_no: admNo || "",
+      unlock_all: Boolean(unlockAll)
+    }, 15000);
+    if (!res.success) return showModal("Unlock Failed", res.error || "Unable to unlock");
+    if (Array.isArray(res.updated_rows) && res.updated_rows.length) applySavedMarkRowsLocally(ex, p, res.updated_rows);
+    renderMarksStudents();
+    showModal("Unlocked 🔓", (res.unlocked || 0) + " mark record(s) unlock ho gaye! Ab teacher edit karke dubara submit kar sakta hai.");
+  } catch (err) {
+    showModal("Network Error", err.message);
+  }
 }
 async function saveMobileMarks() {
   const ex = (DB.exam_setups || []).find(x => String(x["Exam ID"]) === $("mkExamSel").value);
@@ -2286,11 +2468,15 @@ async function saveMobileMarks() {
   const maxTot = (maxTh + maxPr) || 100;
   const passM = p["Pass Marks"] !== undefined && p["Pass Marks"] !== "" ? Number(p["Pass Marks"]) : Math.round(maxTot * 0.33);
   const hasPr = maxPr > 0;
+  const adminMode = isMarkAdmin();
   const marks = [];
+  let lockedSkipped = 0, finalCount = 0;
   for (const [admNo, dr] of MK_DRAFT.entries()) {
     const s = MK_LOADED.find(x => x.admission_no === admNo);
     if (!s) continue;
     const saved = findSavedMark(ex, p, admNo);
+    if (!adminMode && isMarkRowLocked(saved)) { lockedSkipped++; continue; }
+    if (!adminMode && markSubmitCount(saved) === 1) finalCount++;
     let th = 0, pr = 0;
     if (hasPr) {
       const rTh = dr.th !== undefined ? dr.th : (saved?.["Theory Marks"] ?? "");
@@ -2320,7 +2506,15 @@ async function saveMobileMarks() {
       practical_marks: pr
     });
   }
-  if (!marks.length) return showModal("No Changes", "Save karne ke liye kam se kam 1 student ke marks enter karein.");
+  if (!marks.length) return showModal(lockedSkipped ? "Locked 🔒" : "No Changes", lockedSkipped ? (lockedSkipped + " edited student(s) pehle se LOCKED (2/2) hain. Admin se unlock karwayein.") : "Bulk submit karne ke liye kam se kam 1 student ke marks enter karein.");
+  if (!adminMode && finalCount > 0) {
+    const ok = await showModal(
+      "Bulk Submit — Final Lock Warning",
+      `Is batch me ${finalCount} student(s) ka yeh 2nd (final) submit hai. Save hone ke baad unka mark AUTO LOCK ho jayega (sirf Admin hi unlock/edit kar sakega). Continue karein?`,
+      { confirm: true, okText: "Yes, Bulk Submit" }
+    );
+    if (!ok) return;
+  }
   const b1 = $("btnSaveMarksMob"), b2 = $("btnSaveMarksMobBot");
   if (b1) { b1.disabled = true; b1.textContent = "⏳ Saving..."; }
   if (b2) { b2.disabled = true; b2.textContent = "⏳ Saving..."; }
@@ -2335,28 +2529,13 @@ async function saveMobileMarks() {
       exam_name: ex["Exam Name"],
       marks
     }, 20000);
-    if (!res.success) return showModal(res.unauthorized ? "Unauthorized 🔒" : "Save Failed", res.error || "Unable to save marks");
-    const updSet = new Set(marks.map(m => mkKey(m.admission_no)));
-    DB.exams = (DB.exams || []).filter(r => !(
-      normSess(r["Academic Session"]) === normSess(ex["Academic Session"]) &&
-      mkKey(r["Exam Name"]) === mkKey(ex["Exam Name"]) &&
-      mkKey(r["Exam Category"]) === mkKey(ex["Exam Category"]) &&
-      mkKey(r.Subject) === mkKey(p["Subject Name"]) &&
-      updSet.has(mkKey(r["Admission No"]))
-    ));
-    (res.saved_rows || marks.map(m => {
-      const obt = m.theory_marks + m.practical_marks;
-      return {
-        "Academic Session": ex["Academic Session"], "Exam Category": ex["Exam Category"], "Exam Name": ex["Exam Name"],
-        "Admission No": m.admission_no, "Student Name": m.student_name, Class: m.class_name, Subject: m.subject,
-        "Max Marks": m.max_marks, "Theory Marks": m.theory_marks, "Practical Marks": m.practical_marks,
-        "Marks Obtained": obt, Grade: mkGrade(obt / m.max_marks * 100), Result: obt >= m.pass_marks ? "Pass" : "Needs Improvement"
-      };
-    })).forEach(r => DB.exams.push(r));
+    if (!res.success) return showModal(res.locked ? "Locked 🔒" : (res.unauthorized ? "Unauthorized 🔒" : "Save Failed"), res.error || "Unable to save marks");
+    if (Array.isArray(res.saved_rows) && res.saved_rows.length) applySavedMarkRowsLocally(ex, p, res.saved_rows);
     MK_DRAFT.clear();
-    saveLocalSnap();
     renderMarksStudents();
-    showModal("Marks Saved ✅", `${p["Subject Name"]} ke ${marks.length} student marks turant save ho gaye!`);
+    const sCntMsg = (res.count || 0) + " student marks submit ho gaye!";
+    const lckSk = (res.skipped_locked || []).length + lockedSkipped;
+    showModal("Bulk Submit Done ✅", sCntMsg + (lckSk ? `\n🔒 ${lckSk} locked (2/2) student(s) skip kiye gaye.` : ""));
   } catch (err) {
     showModal("Network Error", err.message);
   } finally {

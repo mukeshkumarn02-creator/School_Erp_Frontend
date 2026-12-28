@@ -15524,7 +15524,7 @@ window.addEventListener("DOMContentLoaded",()=>{
    pane.innerHTML='<section class="xm-banner"><h2>Class-wise &amp; Subject-wise Marks Entry</h2><p>Is examination me jitne bhi subjects schedule kiye gaye hain, wo sabhi yahan Mark Entry ke liye dikhte hain.</p></section>'+
    '<section class="xm-panel"><div class="xm-filters"><label>Academic session<select id="xmSession"></select></label><label>Class<select id="xmClass"></select></label><label>Stream<select id="xmStream"></select></label><label>Examination<select id="xmExam"></select></label><label>Scheduled Subject<select id="xmSubject"></select></label><label>Candidate filter<select id="xmSeatScope"><option value="all">All Class / Stream Students</option><option value="seated">Roll Chart Seated Only</option></select></label></div>'+
    '<div id="xmPaperChips" class="xm-sub-chips"></div>'+
-   '<div class="xm-actions"><button class="btn" id="xmLoad">Load Students</button><button type="button" class="btn btn-purple" id="xmPrintMarkFoil" title="Print blank Subject-wise Mark Foil PDF for teacher handwritten marks">📋 Print Mark Foil (PDF)</button><button class="btn btn-ok hidden" id="xmSaveInline">💾 Save Subject Marks</button><button class="btn btn-ok" id="xmPublish">Publish results</button><button class="btn btn-out" id="xmUnpublish">Unpublish</button><b id="xmStatus"></b></div><p id="xmExamHint" role="status" style="margin:6px 0 0;font-size:12px;color:#b45309;font-weight:600"></p></section>'+
+   '<div class="xm-actions"><button class="btn" id="xmLoad">Load Students</button><button type="button" class="btn btn-purple" id="xmPrintMarkFoil" title="Print blank Subject-wise Mark Foil PDF for teacher handwritten marks">📋 Print Mark Foil (PDF)</button><button class="btn btn-ok hidden" id="xmSaveInline">💾 Save Subject Marks</button><button type="button" class="btn btn-out hidden" id="xmUnlockAll" title="Admin: Unlock all teacher-locked marks for this subject">🔓 Unlock Locked</button><button class="btn btn-ok" id="xmPublish">Publish results</button><button class="btn btn-out" id="xmUnpublish">Unpublish</button><b id="xmStatus"></b></div><p id="xmExamHint" role="status" style="margin:6px 0 0;font-size:12px;color:#b45309;font-weight:600"></p></section>'+
    '<section class="xm-panel"><label>Search student<input id="xmSearch" placeholder="Name / roll / admission"></label><p id="xmCount"></p><div class="xm-table"><table><thead id="xmThead"><tr><th>Roll</th><th>Student</th><th>Admission</th><th>Class / Stream</th><th>Scheduled Subjects</th><th>Status</th><th>Actions</th></tr></thead><tbody id="xmRows"></tbody></table></div></section>';
    el("xcWorkspace").append(pane);
    el("xmSession").onchange=()=>{refreshExams();refreshSubjectFilter(true);load(true);};
@@ -15546,6 +15546,7 @@ window.addEventListener("DOMContentLoaded",()=>{
      window.openSubjectMarkFoilPdf(x,selPaper?[selPaper]:allPapers,mfBatch);
    };
    el("xmSaveInline").onclick=saveInlineSubjectMarks;
+   if(el("xmUnlockAll"))el("xmUnlockAll").onclick=()=>unlockTeacherMarks("",true);
    el("xmSearch").oninput=drawRows;
    el("xmPaperChips").onclick=e=>{
      const chip=e.target.closest("[data-xm-sub]");if(!chip)return;
@@ -15555,7 +15556,9 @@ window.addEventListener("DOMContentLoaded",()=>{
    };
    el("xmRows").onclick=e=>{const b=e.target.closest("[data-xm-action]");if(!b)return;
      const s=loaded[Number(b.dataset.index)];if(!s)return;
-     if(b.dataset.xmAction==="edit")openEditor(s);else openPreview(s);
+     if(b.dataset.xmAction==="unlock")unlockTeacherMarks(s["Admission No"],false);
+     else if(b.dataset.xmAction==="edit")openEditor(s);
+     else openPreview(s);
    };
    el("xmRows").oninput=e=>{
      const inp=e.target.closest("[data-xm-inline-idx]");if(!inp)return;
@@ -15738,6 +15741,14 @@ window.addEventListener("DOMContentLoaded",()=>{
    el("xmStatus").textContent=pub.published?"Published":"Unpublished";
    el("xmPublish").disabled=pub.published;el("xmUnpublish").disabled=!pub.published;
 
+   const isAdmUser=isAdminOrPrincipal(DB.user?.role||"");
+   const isMarkLocked=(m)=>Boolean(m&&(String(m["Teacher Locked"]||"").trim().toLowerCase()==="yes"||Number(m["Submit Count"]||0)>=2));
+   const lockedInPaper=selPaper?loaded.filter(s=>isMarkLocked(marksFor(s,x).find(o=>key(o.Subject)===key(selPaper["Subject Name"])))).length:0;
+   const uAllBtn=el("xmUnlockAll");
+   if(uAllBtn){
+     uAllBtn.classList.toggle("hidden",!(selPaper&&isAdmUser&&lockedInPaper>0));
+     uAllBtn.textContent='🔓 Unlock Locked ('+lockedInPaper+')';
+   }
    if(selPaper){
      const {max}=paperMaxPass(selPaper);
      if(saveBtn){saveBtn.classList.remove("hidden");saveBtn.textContent='💾 Save '+selPaper["Subject Name"]+' Marks';}
@@ -15770,7 +15781,12 @@ window.addEventListener("DOMContentLoaded",()=>{
        const grdTxt=(valStr!==""&&!isNaN(Number(valStr)))?grade(Number(valStr)/max*100):(savedM?savedM.Grade:"—");
        const seatMeta=pInfo?(pInfo.byAdm.get(key(admK))||pInfo.byRoll.get(key(s["Roll No"]))):null;
        const roomTxt=seatMeta?('Room '+esc(seatMeta.room)+' · Seat '+String(seatMeta.seat).padStart(2,"0")+(seatMeta.absent?' <span class="badge b-bad">ABSENT</span>':seatMeta.mp?' <span class="badge b-bad">MP</span>':'')):'<span style="color:#64748b">Not seated</span>';
-       return '<tr><td><b>'+esc(seatMeta?.roll||s["Roll No"])+'</b></td><td><b>'+esc(s["Student Name"])+'</b>'+(stuSess(s)!==normSess(x["Academic Session"])?' <span class="badge b-warn">'+esc(stuSess(s))+'</span>':'')+'</td><td>'+esc(admK)+'</td><td>'+roomTxt+'</td><td><span class="badge b-blue">'+esc(selPaper["Subject Name"])+'</span> <small style="color:#64748b">'+esc(fmtDmy(selPaper["Exam Date"]))+'</small></td><td><input type="number" class="xm-inline-inp" min="0" max="'+max+'" step="0.01" data-xm-inline-idx="'+i+'" data-max="'+max+'" value="'+esc(valStr)+'" placeholder="0-'+max+'"></td><td data-xm-inline-grd="'+i+'"><b>'+esc(grdTxt)+'</b></td><td>'+(savedM?'<span class="badge b-ok">Entered</span>':'<span class="badge b-warn">Pending</span>')+'</td><td><button class="btn btn-ok btn-sm" data-xm-action="edit" data-index="'+i+'">Popup</button> <button class="btn btn-sm" data-xm-action="preview" data-index="'+i+'">Marksheet</button></td></tr>';
+       const rowLocked=isMarkLocked(savedM);
+       const sCnt=savedM?(Number(savedM["Submit Count"]||0)||0):0;
+       const disInp=(rowLocked&&!isAdmUser)?' disabled':'';
+       const stBadge=rowLocked?'<span class="badge b-bad">🔒 Locked (2/2)</span>':(savedM?(sCnt===1?'<span class="badge b-blue">Entered (1/2)</span>':'<span class="badge b-ok">Entered</span>'):'<span class="badge b-warn">Pending</span>');
+       const unlBtn=(rowLocked&&isAdmUser)?'<button class="btn btn-out btn-sm" data-xm-action="unlock" data-index="'+i+'" title="Unlock so teacher can edit again">🔓 Unlock</button> ':'';
+       return '<tr><td><b>'+esc(seatMeta?.roll||s["Roll No"])+'</b></td><td><b>'+esc(s["Student Name"])+'</b>'+(stuSess(s)!==normSess(x["Academic Session"])?' <span class="badge b-warn">'+esc(stuSess(s))+'</span>':'')+'</td><td>'+esc(admK)+'</td><td>'+roomTxt+'</td><td><span class="badge b-blue">'+esc(selPaper["Subject Name"])+'</span> <small style="color:#64748b">'+esc(fmtDmy(selPaper["Exam Date"]))+'</small></td><td><input type="number" class="xm-inline-inp" min="0" max="'+max+'" step="0.01" data-xm-inline-idx="'+i+'" data-max="'+max+'" value="'+esc(valStr)+'" placeholder="0-'+max+'"'+disInp+'></td><td data-xm-inline-grd="'+i+'"><b>'+esc(grdTxt)+'</b></td><td>'+stBadge+'</td><td>'+unlBtn+'<button class="btn btn-ok btn-sm" data-xm-action="edit" data-index="'+i+'"'+disInp+'>Popup</button> <button class="btn btn-sm" data-xm-action="preview" data-index="'+i+'">Marksheet</button></td></tr>';
      }
      const subs=subjects(s,x);
      const subBadges=subs.map(sub=>{
@@ -15811,10 +15827,10 @@ window.addEventListener("DOMContentLoaded",()=>{
      if(!res.success)throw Error(res.error||"Save failed");
      const updatedAdms=new Set(marks.map(m=>key(m.admission_no)));
      DB.exams=(DB.exams||[]).filter(r=>!(normSess(r["Academic Session"])===normSess(x["Academic Session"])&&key(r["Exam Name"])===key(x["Exam Name"])&&key(r["Exam Category"])===key(x["Exam Category"])&&key(r.Subject)===key(subName)&&updatedAdms.has(key(r["Admission No"]))));
-     marks.forEach(m=>{
+     (Array.isArray(res.saved_rows)&&res.saved_rows.length?res.saved_rows:marks.map(m=>{
        const obt=Number(m.theory_marks)+Number(m.practical_marks);
-       DB.exams.push({"Academic Session":x["Academic Session"],"Exam Category":x["Exam Category"],"Exam Name":x["Exam Name"],"Admission No":m.admission_no,"Student Name":m.student_name,Class:m.class_name,Subject:m.subject,"Max Marks":m.max_marks,"Theory Marks":m.theory_marks,"Practical Marks":m.practical_marks,"Marks Obtained":obt,Grade:grade(obt/m.max_marks*100),Result:obt>=m.pass_marks?"Pass":"Needs Improvement"});
-     });
+       return {"Academic Session":x["Academic Session"],"Exam Category":x["Exam Category"],"Exam Name":x["Exam Name"],"Admission No":m.admission_no,"Student Name":m.student_name,Class:m.class_name,Subject:m.subject,"Max Marks":m.max_marks,"Theory Marks":m.theory_marks,"Practical Marks":m.practical_marks,"Marks Obtained":obt,Grade:grade(obt/m.max_marks*100),Result:obt>=m.pass_marks?"Pass":"Needs Improvement"};
+     })).forEach(r=>DB.exams.push(r));
      inlineDraft.clear();
      const pub=publication(x["Exam ID"]);if(pub.id)setPublication(x["Exam ID"],pub.id,false);
      drawRows();
@@ -15823,6 +15839,37 @@ window.addEventListener("DOMContentLoaded",()=>{
      window.showCenterMessage({type:"error",title:"Save Failed",message:err.message});
    }finally{
      btn.disabled=false;btn.textContent=oldTxt;
+   }
+ }
+ async function unlockTeacherMarks(admNo,unlockAll){
+   const x=exam(),selPaper=selectedPaperObj(x);
+   if(!x||!selPaper)return toast("Pehle Examination aur Subject select karein.");
+   if(!isAdminOrPrincipal(DB.user?.role||""))return toast("Sirf Admin / Principal hi locked marks unlock kar sakte hain.");
+   const msg=unlockAll
+     ? (selPaper["Subject Name"]+" ke saare locked marks teacher ke liye unlock karein?")
+     : ("Student "+admNo+" ka "+selPaper["Subject Name"]+" mark unlock karein taaki teacher dubara edit karke submit kar sake?");
+   if(!(await showCenterConfirm(msg,"Unlock Teacher Mark")))return;
+   try{
+     const res=await apiPost({
+       action:"unlock_teacher_mark",
+       school_id:DB.school_id,
+       actor_username:DB.user?.username||"",
+       academic_session:x["Academic Session"],
+       exam_name:x["Exam Name"],
+       subject:selPaper["Subject Name"],
+       admission_no:admNo||"",
+       unlock_all:Boolean(unlockAll)
+     });
+     if(!res.success)throw Error(res.error||"Unlock failed");
+     if(Array.isArray(res.updated_rows)&&res.updated_rows.length){
+       const updSet=new Set(res.updated_rows.map(r=>key(r["Admission No"])));
+       DB.exams=(DB.exams||[]).filter(r=>!(normSess(r["Academic Session"])===normSess(x["Academic Session"])&&key(r["Exam Name"])===key(x["Exam Name"])&&key(r.Subject)===key(selPaper["Subject Name"])&&updSet.has(key(r["Admission No"]))));
+       res.updated_rows.forEach(r=>DB.exams.push(r));
+     }
+     drawRows();
+     toast("🔓 "+(res.unlocked||0)+" mark record(s) unlock ho gaye!");
+   }catch(err){
+     window.showCenterMessage({type:"error",title:"Unlock Failed",message:err.message});
    }
  }
  function subjects(s,x){
