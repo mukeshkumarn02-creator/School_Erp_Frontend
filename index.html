@@ -7658,7 +7658,7 @@ function go(page,btn){
   if(page!=="photo_studio" && window.stopPhotoStudioCamera)window.stopPhotoStudioCamera();
   if(page==="photo_studio" && window.renderPhotoStudio)window.renderPhotoStudio();
   if(page==="id_cards")renderIdCardStudio();
-  if(["dashboard","fees","cashbook","store","pocket_money","approvals"].includes(page)&&window.officeSync?.syncTransactions){
+  if(["dashboard","fees","cashbook","store","pocket_money","approvals","exams"].includes(page)&&window.officeSync?.syncTransactions){
     window.officeSync.syncTransactions(false);
   }
   if(page==="cashbook")renderDoubleColumnCashBook();
@@ -12284,6 +12284,24 @@ window.addEventListener("DOMContentLoaded",()=>{
   function naturalRollCompare(a,b){
     return String(a||"").localeCompare(String(b||""),undefined,{numeric:true,sensitivity:"base"});
   }
+  function markNumToWords(v){
+    if(v===undefined||v===null||String(v).trim()==="")return "";
+    const n=Number(v);
+    if(isNaN(n)||n<0)return "";
+    const ones=["ZERO","ONE","TWO","THREE","FOUR","FIVE","SIX","SEVEN","EIGHT","NINE","TEN","ELEVEN","TWELVE","THIRTEEN","FOURTEEN","FIFTEEN","SIXTEEN","SEVENTEEN","EIGHTEEN","NINETEEN"];
+    const tens=["","","TWENTY","THIRTY","FORTY","FIFTY","SIXTY","SEVENTY","EIGHTY","NINETY"];
+    const intWords=(num)=>{
+      num=Math.floor(num);
+      if(num<20)return ones[num];
+      if(num<100)return tens[Math.floor(num/10)]+(num%10?" "+ones[num%10]:"");
+      if(num<1000)return ones[Math.floor(num/100)]+" HUNDRED"+(num%100?" "+intWords(num%100):"");
+      return String(num);
+    };
+    const intPart=Math.floor(n);
+    const fracStr=String(n).includes(".")?String(n).split(".")[1].replace(/0+$/,""):"";
+    if(!fracStr)return intWords(intPart);
+    return intWords(intPart)+" POINT "+fracStr.split("").map(d=>ones[Number(d)]).join(" ");
+  }
   function getStudentsForMarkFoil(x,p,batchMode){
     const paperId=String(p["Schedule ID"]||"");
     const subKey=streamKey(p["Subject Name"]||"");
@@ -12425,16 +12443,23 @@ window.addEventListener("DOMContentLoaded",()=>{
     const wordsHead=`<th class="col-words" style="width:128px">Marks in Words</th>`;
     const admHead=showAdm?`<th style="width:84px">Adm No.</th>`:"";
 
+    let filledCnt=0,absCnt=0,mpCnt=0;const markNums=[];
     const rowsHtml=renderList.map((st,i)=>{
       const m=markByAdm.get(st.admission_no.toLowerCase())||null;
+      const hasMark=Boolean(m&&m["Marks Obtained"]!==undefined&&m["Marks Obtained"]!=="");
+      const inAuto=(st.is_seated||st.is_form||st.is_auto_reg||(st.student_type==="Regular"&&!hasRooms&&!hasForms))?"1":"0";
+      if(hasMark){filledCnt++;markNums.push(Number(m["Marks Obtained"]));}
+      if(st.absent)absCnt++;
+      if(st.mp)mpCnt++;
       const thVal=m&&m["Theory Marks"]!==undefined&&m["Theory Marks"]!==""?esc(m["Theory Marks"]):"";
       const prVal=m&&m["Practical Marks"]!==undefined&&m["Practical Marks"]!==""?esc(m["Practical Marks"]):"";
-      const totVal=m&&m["Marks Obtained"]!==undefined&&m["Marks Obtained"]!==""?esc(m["Marks Obtained"]):"";
+      const totRaw=hasMark?m["Marks Obtained"]:"";
+      const totVal=hasMark?esc(totRaw):"";
+      const wordsTxt=hasMark?esc(markNumToWords(totRaw)):"";
       const remTxt=st.absent?"AB":(st.mp?"MP":"");
-      const inAuto=(st.is_seated||st.is_form||st.is_auto_reg||(st.student_type==="Regular"&&!hasRooms&&!hasForms))?"1":"0";
       const isEx=st.student_type==="Ex-Regular";
       const exTag=isEx?` <span class="ex-tag">EX-REG ${esc(st.session||"")}</span>`:"";
-      return `<tr class="mf-row" data-stype="${isEx?"ex":"reg"}" data-sess="${esc(st.session||"")}" data-seated="${st.is_seated?"1":"0"}" data-auto="${inAuto}">
+      return `<tr class="mf-row" data-stype="${isEx?"ex":"reg"}" data-sess="${esc(st.session||"")}" data-seated="${st.is_seated?"1":"0"}" data-auto="${inAuto}" data-mark="${hasMark?esc(totRaw):""}" data-abs="${st.absent?"1":"0"}" data-mp="${st.mp?"1":"0"}">
         <td class="c sl-cell">${i+1}</td>
         <td class="c"><b>${esc(st.roll_no||"—")}</b></td>
         ${admHead?`<td class="c" style="font-size:10px">${esc(st.admission_no||"—")}</td>`:""}
@@ -12442,10 +12467,12 @@ window.addEventListener("DOMContentLoaded",()=>{
         ${hasPr
           ?`<td class="mark-box">${thVal?`<span class="sv">${thVal}</span>`:""}</td><td class="mark-box">${prVal?`<span class="sv">${prVal}</span>`:""}</td><td class="mark-box">${totVal?`<b class="sv">${totVal}</b>`:""}</td>`
           :`<td class="mark-box">${totVal?`<b class="sv">${totVal}</b>`:""}</td>`}
-        <td class="words-box col-words"></td>
+        <td class="words-box col-words" style="font-size:9.5px;font-weight:700;color:#0f2544;text-align:center">${wordsTxt?`<span class="sv">${wordsTxt}</span>`:""}</td>
         <td class="rem-box">${remTxt}</td>
       </tr>`;
     }).join("") || `<tr class="mf-empty"><td colspan="${7+(hasPr?2:0)+(showAdm?1:0)}" class="c" style="padding:18px;color:#555">No active students found for ${esc(clsLbl)} / ${esc(strLbl)}.</td></tr>`;
+    const hiMark=markNums.length?Math.max(...markNums):"";
+    const loMark=markNums.length?Math.min(...markNums):"";
 
     return `<article class="mf-sheet">
       <header class="mf-hdr">
@@ -12491,11 +12518,11 @@ window.addEventListener("DOMContentLoaded",()=>{
       </table>
       <div class="mf-summary">
         <span>Total Students: <b class="mf-tot-cnt">${list.length}</b></span>
-        <span>Present: _______</span>
-        <span>Absent: _______</span>
-        <span>MP: _______</span>
-        <span>Highest: _______</span>
-        <span>Lowest: _______</span>
+        <span>Present: <b class="sv mf-sum-pres">${list.length-absCnt}</b><span class="bl">_______</span></span>
+        <span>Absent: <b class="sv mf-sum-abs">${absCnt}</b><span class="bl">_______</span></span>
+        <span>MP: <b class="sv mf-sum-mp">${mpCnt}</b><span class="bl">_______</span></span>
+        <span>Highest: <b class="sv mf-sum-hi">${hiMark!==""?hiMark:"—"}</b><span class="bl">_______</span></span>
+        <span>Lowest: <b class="sv mf-sum-lo">${loMark!==""?loMark:"—"}</b><span class="bl">_______</span></span>
       </div>
       <div class="mf-signs">
         <div><div class="sig-line"></div><b>Subject Teacher / Examiner</b><small>Name: ___________________<br>Date: ____/____/______</small></div>
@@ -12514,6 +12541,13 @@ window.addEventListener("DOMContentLoaded",()=>{
     if(!w)return toast("Print / PDF kholne ke liye browser me popup allow karein.");
     const title=(list.length===1?("Mark Foil — "+list[0]["Subject Name"]):("All Subject Mark Foils — "+x["Exam Name"]))+" ("+x["Academic Session"]+")";
     const initBatch=String(initialBatch||"AUTO");
+    const savedTotalForPapers=(DB.exams||[]).filter(m=>
+      normSess(m["Academic Session"])===normSess(x["Academic Session"]) &&
+      streamKey(m["Exam Name"])===streamKey(x["Exam Name"]) &&
+      streamKey(m["Exam Category"])===streamKey(x["Exam Category"]) &&
+      list.some(p=>streamKey(m.Subject)===streamKey(p["Subject Name"]))
+    ).length;
+    const autoFillOn=savedTotalForPapers>0;
     const sheetsHtml=list.map(p=>buildMarkFoilSheetHtml(x,p,{showAdm:true,batchMode:initBatch})).join("");
     const allSessions=[...new Set([...(DB.sessions||[]),...(DB.students||[]).map(s=>normSess(s["Academic Session"]))].filter(Boolean))].sort().reverse();
     const batchOpts='<option value="AUTO">Regular + Seated/Form Ex-Reg</option>'+
@@ -12560,19 +12594,20 @@ window.addEventListener("DOMContentLoaded",()=>{
         .mf-signs small{display:block;color:#475569;font-size:9.5px;margin-top:2px;line-height:1.4}
         body.no-words .col-words{display:none!important}
         body.hide-saved .sv{display:none!important}
+        body:not(.hide-saved) .bl{display:none!important}
         @media print{
           body{background:#fff}
           .no-print{display:none!important}
           .mf-sheet{width:100%;min-height:auto;margin:0;padding:0;box-shadow:none}
         }
       </style>
-    </head><body class="hide-saved">
+    </head><body class="${autoFillOn?"":"hide-saved"}">
       <div class="no-print">
-        <div><b>📋 ${esc(title)}</b> (${list.length} Subject${list.length>1?"s":""}) <span style="opacity:.8;font-weight:400">· Blank Handwritten Award Sheet</span></div>
+        <div><b>📋 ${esc(title)}</b> (${list.length} Subject${list.length>1?"s":""}) ${autoFillOn?`<span style="background:#16a34a;color:#fff;padding:2px 8px;border-radius:99px;font-size:10.5px;font-weight:800;margin-left:5px">✅ ${savedTotalForPapers} Mark(s) Auto-Filled</span>`:`<span style="opacity:.8;font-weight:400">· Blank Handwritten Award Sheet</span>`}</div>
         <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
           <select id="optBatch" onchange="applyBatch()" style="padding:5px 8px;border-radius:6px;border:0;font-weight:700;font-size:11.5px;color:#0f172a;background:#fff">${batchOpts}</select>
           <label><input type="checkbox" id="optWords" checked onchange="document.body.classList.toggle('no-words',!this.checked)"> Marks in Words col</label>
-          <label><input type="checkbox" id="optSaved" onchange="document.body.classList.toggle('hide-saved',!this.checked)"> Pre-fill Saved Marks</label>
+          <label><input type="checkbox" id="optSaved" ${autoFillOn?"checked":""} onchange="document.body.classList.toggle('hide-saved',!this.checked)"> Pre-fill Saved Marks</label>
           <button style="background:#16a34a;color:#fff" onclick="window.print()">🖨️ Print / Save PDF</button>
           <button style="background:#475569;color:#fff" onclick="window.close()">✕ Close</button>
         </div>
@@ -12584,7 +12619,7 @@ window.addEventListener("DOMContentLoaded",()=>{
           var mode=sel?sel.value:'AUTO';
           document.querySelectorAll('.mf-sheet').forEach(function(sheet){
             var rows=sheet.querySelectorAll('tr.mf-row');
-            var vis=0;
+            var vis=0,abs=0,mp=0,nums=[];
             rows.forEach(function(r){
               var st=r.getAttribute('data-stype')||'reg';
               var ss=r.getAttribute('data-sess')||'';
@@ -12602,9 +12637,18 @@ window.addEventListener("DOMContentLoaded",()=>{
                 vis++;
                 var sl=r.querySelector('.sl-cell');
                 if(sl)sl.textContent=vis;
+                if(r.getAttribute('data-abs')==='1')abs++;
+                if(r.getAttribute('data-mp')==='1')mp++;
+                var mk=r.getAttribute('data-mark');
+                if(mk!==null&&mk!==''){var mn=Number(mk);if(!isNaN(mn))nums.push(mn);}
               }
             });
             sheet.querySelectorAll('.mf-tot-cnt').forEach(function(el){el.textContent=vis;});
+            var pr=sheet.querySelector('.mf-sum-pres');if(pr)pr.textContent=Math.max(0,vis-abs);
+            var ab=sheet.querySelector('.mf-sum-abs');if(ab)ab.textContent=abs;
+            var mm=sheet.querySelector('.mf-sum-mp');if(mm)mm.textContent=mp;
+            var hi=sheet.querySelector('.mf-sum-hi');if(hi)hi.textContent=nums.length?Math.max.apply(null,nums):'—';
+            var lo=sheet.querySelector('.mf-sum-lo');if(lo)lo.textContent=nums.length?Math.min.apply(null,nums):'—';
           });
         }
         (function(){
@@ -15385,14 +15429,15 @@ window.addEventListener("DOMContentLoaded",()=>{
  }
  let txFlight=null,lastTxAt=0;
  function txDigest(obj){
-   const keys=["fees","fee_assignments","fee_heads","expenditures","contra_entries","store_items","store_sales","store_purchases","pocket_money","approvals","notices"];
+   const keys=["fees","fee_assignments","fee_heads","expenditures","contra_entries","store_items","store_sales","store_purchases","pocket_money","approvals","notices","exams"];
    return keys.map(k=>{
      const arr=obj[k];
      if(!Array.isArray(arr))return k+":0";
      const last=arr[arr.length-1];
      const stockSum=k==="store_items"?arr.reduce((a,b)=>a+Number(b["Stock Quantity"]||0),0):"";
      const statSum=(k==="fees"||k==="approvals"||k==="store_sales")?arr.map(r=>r.Status||"").join(""):"";
-     return k+":"+arr.length+":"+stockSum+":"+statSum+":"+(last?JSON.stringify(last).slice(0,120):"");
+     const exSum=k==="exams"?arr.reduce((a,b)=>a+Number(b["Marks Obtained"]||0)+Number(b["Submit Count"]||0)*0.001,0).toFixed(3):"";
+     return k+":"+arr.length+":"+stockSum+":"+statSum+":"+exSum+":"+(last?JSON.stringify(last).slice(0,120):"");
    }).join("|");
  }
  function isUserTypingInForm(){
@@ -15421,7 +15466,7 @@ window.addEventListener("DOMContentLoaded",()=>{
        if(DB.school_id!==sid||identity()!==key)return false;
        lastTxAt=Date.now();
        const before=txDigest(DB);
-       const txKeys=["fee_heads","fee_assignments","fees","expenditures","contra_entries","store_items","store_sales","store_purchases","pocket_money","approvals","notices"];
+       const txKeys=["fee_heads","fee_assignments","fees","expenditures","contra_entries","store_items","store_sales","store_purchases","pocket_money","approvals","notices","exams"];
        txKeys.forEach(k=>{if(Array.isArray(res[k]))DB[k]=res[k];});
        if(res.license){
          DB.license=res.license;
