@@ -4091,7 +4091,9 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
             <span>📁</span><span class="folder-title">Employee Management</span><span class="folder-arrow">▾</span>
           </button>
           <div class="nav-folder-items">
-            <button type="button" class="nav" data-page="employees" onclick="go('employees',this)"><span>👔</span> Employee Management</button>
+            <button type="button" class="nav" data-page="employees" data-nav-subtab="tab-emp-directory" onclick="openEmpSubmenu('tab-emp-directory',this)"><span>👔</span> Staff Directory</button>
+            <button type="button" class="nav" data-page="employees" data-nav-subtab="tab-emp-salary" onclick="openEmpSubmenu('tab-emp-salary',this)"><span>💰</span> Salary Payroll</button>
+            <button type="button" class="nav" data-page="employees" data-nav-subtab="tab-emp-tada" onclick="openEmpSubmenu('tab-emp-tada',this)"><span>🧳</span> TA / DA Bills</button>
           </div>
         </div>
 
@@ -7566,6 +7568,7 @@ function applyLicenseUI(){
   if(f.allow_bulk_import===false)hideRules.push('[data-page="import"]{display:none!important}');
   if(f.allow_id_cards===false)hideRules.push('[data-page="id_cards"],button[onclick*="go(\'id_cards\')"],[data-sp-idcard]{display:none!important}');
   if(f.allow_pocket_money===false)hideRules.push('[data-page="pocket_money"],[data-sp-tab="pocket"]{display:none!important}');
+  if(f.allow_tada_bills===false)hideRules.push('[data-nav-subtab="tab-emp-tada"],#tab-emp-tada,[onclick*="tab-emp-tada"]{display:none!important;pointer-events:none!important}');
   if(f.allow_qr_portal===false)hideRules.push('[data-page="student_app_login"]{display:none!important}');
   if(!licCanAccessPage("photo_studio"))hideRules.push('[data-page="photo_studio"],button[onclick*="go(\'photo_studio\')"]{display:none!important}');
   if(!licCanAccessPage("approvals"))hideRules.push('button[onclick*="openChangeRequestModal"]{display:none!important}');
@@ -7577,9 +7580,12 @@ function applyLicenseUI(){
   if(f.allow_backup_restore===false)hideRules.push('[data-page="backup"]{display:none!important}');
   if(f.allow_whatsapp_sms===false)hideRules.push('[data-page="messaging"],button[onclick*="WhatsApp" i],button[onclick*="WaAlert" i],[data-sp-sms]{display:none!important}');
 
-  // Sub-tab / sub-menu restrictions
+  // Sub-tab / sub-menu restrictions (also hide matching sidebar/horizontal submenu links!)
   const subs=Array.isArray(lic.allowed_subtabs)?lic.allowed_subtabs:["ALL"];
   if(!subs.includes("ALL")){
+    ["tab-emp-directory","tab-emp-salary","tab-emp-tada"].forEach(id=>{
+      if(!subs.includes(id))hideRules.push('[data-nav-subtab="'+id+'"],[onclick*="'+id+'"]{display:none!important;pointer-events:none!important}');
+    });
     const knownSubtabs=[
       "tab-student-register","tab-admission-form","tab-admission-register",
       "tab-issue-tc","tab-tc-register","tab-classes-list","tab-subjects-list","tab-student-subjects",
@@ -10436,6 +10442,15 @@ function tadaNumWords(num){
     return conv(Math.floor(x/10000000))+" Crore"+(x%10000000?" "+conv(x%10000000):"");
   };
   return conv(n)+" Rupees Only";
+}
+function openEmpSubmenu(subTabId, btn){
+  if(subTabId==="tab-emp-tada"&&DB.license?.features?.allow_tada_bills===false){
+    return window.showCenterMessage({type:"warning",title:"Module Locked",message:"TA / DA Bills module aapke current plan me disabled hai. Developer Admin se enable karwayein."});
+  }
+  go("employees", btn);
+  const tabBtn=document.querySelector('#page-employees .tabs-nav button[onclick*="'+subTabId+'"]');
+  switchSubTab("page-employees", subTabId, tabBtn || undefined);
+  if(subTabId==="tab-emp-tada"&&typeof renderTaDaBills==="function")renderTaDaBills();
 }
 function setTaDaMode(mode){
   CURRENT_TADA_MODE=mode==="Manual"?"Manual":"Auto";
