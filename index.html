@@ -4576,6 +4576,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
         <label><input type="checkbox" id="xcPrintInv" checked> Include Invigilator / Staff signatures</label>
         <label><input type="checkbox" id="xcPrintSets" checked> Include Question Paper Set</label>
         <label><input type="checkbox" id="xcPrintKhata" checked> Fill saved Khata Sl. No. &amp; Absent/MP on Proforma III</label>
+        <label><input type="checkbox" id="xcPrintRollNo" checked> Show Admit Card Roll No. (untick to print blank)</label>
         <label>Paper Size <select id="xcPaperSize" style="width:auto"><option value="A4">A4 (210×297mm)</option><option value="Legal">Legal (216×356mm)</option><option value="Letter">Letter (216×279mm)</option><option value="A3">A3 (297×420mm)</option></select></label>
         <label>Orientation <select id="xcOrientation" style="width:auto"><option value="portrait">Portrait</option><option value="landscape">Landscape</option></select></label>
         <label>Alignment <select id="xcPrintAlign" style="width:auto"><option value="top-center">Top-Center (Top First)</option><option value="top-left">Top-Left (Top First)</option><option value="top-right">Top-Right (Top First)</option><option value="center">Center</option></select></label>
@@ -4882,14 +4883,19 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
         <div id="etab-forms" class="card hidden">
           <h3>🎫 Nominal Roll, Application Forms &amp; Bulk Admit Cards</h3>
           <div class="form-grid">
-            <div><label>Select Exam Name</label><select id="fgExamSel" onchange="renderExamFormsTable()"></select></div>
-            <div><label>Student Type</label><select id="fgTypeSel" onchange="renderExamFormsTable()"><option value="">All</option><option value="Regular">Regular</option><option value="Ex-Regular">Ex-Regular</option></select></div>
+            <div><label>Select Exam Name</label><select id="fgExamSel" onchange="populateExamFormSubFilters();renderExamFormsTable()"></select></div>
+            <div><label>Stream</label><select id="fgStreamSel" onchange="populateExamFormSubFilters(true);renderExamFormsTable()"><option value="">All Streams</option><option value="Arts">Arts</option><option value="Science">Science</option><option value="Commerce">Commerce</option><option value="Vocational">Vocational</option><option value="General">General</option></select></div>
+            <div><label>Student Type</label><select id="fgTypeSel" onchange="renderExamFormsTable()"><option value="">All (Regular + Ex-Regular)</option><option value="Regular">Regular</option><option value="Ex-Regular">Ex-Regular</option></select></div>
+            <div><label>Subject</label><select id="fgSubjectSel" onchange="renderExamFormsTable()"><option value="">All Subjects</option></select></div>
             <div><label>Eligibility</label><select id="fgEligSel" onchange="renderExamFormsTable()"><option value="">All</option><option value="Eligible">Eligible</option><option value="Hold">Hold</option><option value="Not Eligible">Not Eligible</option></select></div>
           </div>
-          <div class="row-actions" style="margin-top:10px">
-            <button class="btn btn-ok" onclick="bulkPrintAdmitCards()">🎫 Bulk Print All Filtered Admit Cards</button>
+          <div id="fgSummaryStrip" style="margin-top:8px;display:flex;flex-wrap:wrap;gap:6px;font-size:12px"></div>
+          <div class="row-actions" style="margin-top:10px;flex-wrap:wrap">
+            <button class="btn btn-purple" onclick="printFormFillupSummary()">📊 Print Total Summary (Stream &amp; Subject)</button>
+            <button class="btn btn-ok" onclick="printFormFillupSubjectWise()">📚 Print Subject-wise Form Fillup</button>
             <button class="btn" onclick="printNominalRoll()">🖨️ Print Nominal Roll</button>
-            <button class="btn btn-out" onclick="exportNominalRollExcel()">📤 Export Nominal Roll (.xlsx)</button>
+            <button class="btn btn-ok" onclick="bulkPrintAdmitCards()">🎫 Bulk Print Admit Cards</button>
+            <button class="btn btn-out" onclick="exportNominalRollExcel()">📤 Export (.xlsx)</button>
           </div>
           <div class="table-wrap">
             <table data-excel-title="Exam Forms & Nominal Roll"><thead><tr><th>Form No</th><th>Type</th><th>Adm No</th><th>Student Name</th><th>Class / Stream</th><th>Att%</th><th>Fee</th><th>Payment</th><th>Eligibility</th><th>Generate</th></tr></thead><tbody id="tblExamForms"></tbody></table>
@@ -8828,7 +8834,7 @@ function renderExamModule(){
   $("tblExamSetups").innerHTML=allSetups.map(e=>`<tr><td>${esc(e["Exam ID"])}</td><td><span class="badge b-blue">${esc(e["Exam Category"])}</span></td><td><b>${esc(e["Exam Name"])}</b></td><td>${esc(e["Academic Session"])}</td><td>${esc(e["Target Class"])} (${esc(e["Stream"])})</td><td>₹${esc(e["Regular Fee"])}/₹${esc(e["Ex-Regular Fee"])}</td><td>${esc(e["Min Attendance %"])}%</td><td><span class="badge ${e["Status"]==="Open"?"b-ok":"b-bad"}">${esc(e["Status"])}</span></td><td><button class="btn btn-bad btn-sm" onclick="delRecord('Exam_Setup','Exam ID','${esc(e["Exam ID"])}')">Del</button></td></tr>`).join("")||`<tr><td colspan="9">Abhi koi Exam Term setup nahi hai.</td></tr>`;
   const opts=pool.map(e=>`<option value="${esc(e["Exam ID"])}">${esc(e["Exam Name"])} (${esc(e["Academic Session"])} • ${esc(e["Target Class"])} ${esc(e["Stream"])})</option>`).join("")||`<option value="">Pehle Exam Terms tab me Setup banayein</option>`;
   ["efExamSel","fgExamSel","mkExamSel","rcExamSel","schExamSel"].forEach(id=>fillSelectKeep(id,opts));
-  onEfExamChange();renderExamSchedules();renderExamFormsTable();renderReportCardList();
+  onEfExamChange();renderExamSchedules();populateExamFormSubFilters();renderExamFormsTable();renderReportCardList();
 }
 async function saveExamSetup(){
   if(!$("exName").value.trim())return toast("Exam Name zaroori hai.");
@@ -8905,9 +8911,59 @@ async function bulkFillRegularEligible(){
   });
   try{const res=await apiPost({action:"bulk_save_exam_forms",school_id:DB.school_id,forms});if(res.success){toast(`Added: ${res.added}, Skipped: ${res.skipped}`);loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
 }
-function getFilteredExamForms(){const exId=$("fgExamSel").value,typ=$("fgTypeSel").value,el=$("fgEligSel").value;return DB.exam_forms.filter(f=>(!exId||f["Exam ID"]===exId)&&(!typ||f["Student Type"]===typ)&&(!el||f["Eligibility Status"]===el));}
+function parseFormSubjects_(f){
+  let subs=[];try{subs=JSON.parse(f["Subjects JSON"]||"[]");}catch(_){}
+  if(!Array.isArray(subs))return [];
+  return subs.map(x=>typeof x==="string"?{subject_name:x.trim(),subject_code:""}:{subject_name:String(x.subject_name||x["Subject Name"]||"").trim(),subject_code:String(x.subject_code||x["Subject Code"]||"").trim()}).filter(x=>x.subject_name);
+}
+function populateExamFormSubFilters(keepStream){
+  const exId=$("fgExamSel")?.value||"";
+  const base=(DB.exam_forms||[]).filter(f=>!exId||String(f["Exam ID"])===String(exId));
+  const stSel=$("fgStreamSel");
+  if(stSel&&!keepStream){
+    const prev=stSel.value;
+    const streams=[...new Set(["Arts","Science","Commerce","Vocational","General",...base.map(f=>String(f.Stream||"").trim()).filter(Boolean)])];
+    stSel.innerHTML='<option value="">All Streams</option>'+streams.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
+    if(prev&&streams.includes(prev))stSel.value=prev;
+  }
+  const stVal=(stSel?.value||"").toLowerCase();
+  const subSel=$("fgSubjectSel");
+  if(subSel){
+    const prevSub=subSel.value;
+    const names=new Set();
+    base.filter(f=>!stVal||String(f.Stream||"").trim().toLowerCase()===stVal).forEach(f=>parseFormSubjects_(f).forEach(s=>names.add(s.subject_name)));
+    const sorted=[...names].sort((a,b)=>a.localeCompare(b));
+    subSel.innerHTML='<option value="">All Subjects ('+sorted.length+')</option>'+sorted.map(n=>`<option value="${esc(n)}">${esc(n)}</option>`).join("");
+    if(prevSub&&sorted.includes(prevSub))subSel.value=prevSub;
+  }
+}
+function getFilteredExamForms(){
+  const exId=$("fgExamSel")?.value||"";
+  const strm=($("fgStreamSel")?.value||"").trim().toLowerCase();
+  const typ=$("fgTypeSel")?.value||"";
+  const sub=($("fgSubjectSel")?.value||"").trim().toLowerCase();
+  const el=$("fgEligSel")?.value||"";
+  return (DB.exam_forms||[]).filter(f=>{
+    if(exId&&String(f["Exam ID"])!==String(exId))return false;
+    if(strm&&String(f.Stream||"").trim().toLowerCase()!==strm)return false;
+    if(typ&&String(f["Student Type"]||"")!==typ)return false;
+    if(el&&String(f["Eligibility Status"]||"")!==el)return false;
+    if(sub&&!parseFormSubjects_(f).some(s=>s.subject_name.toLowerCase()===sub))return false;
+    return true;
+  });
+}
 function renderExamFormsTable(){
+  if($("fgSubjectSel")&&$("fgSubjectSel").options.length<=1)populateExamFormSubFilters(true);
   const list=getFilteredExamForms();
+  const regCnt=list.filter(f=>f["Student Type"]!=="Ex-Regular").length;
+  const exCnt=list.filter(f=>f["Student Type"]==="Ex-Regular").length;
+  const byStr={};
+  list.forEach(f=>{const s=String(f.Stream||"General").trim()||"General";byStr[s]=(byStr[s]||0)+1;});
+  const strip=$("fgSummaryStrip");
+  if(strip){
+    strip.innerHTML=`<span class="badge b-ok">Total: ${list.length}</span><span class="badge b-blue">Regular: ${regCnt}</span><span class="badge b-warn">Ex-Regular: ${exCnt}</span>`+
+      Object.entries(byStr).sort((a,b)=>a[0].localeCompare(b[0])).map(([k,v])=>`<span class="badge b-blue">${esc(k)}: ${v}</span>`).join("");
+  }
   $("tblExamForms").innerHTML=list.map(f=>`<tr><td><b>${esc(f["Form No"])}</b></td><td><span class="badge ${f["Student Type"]==="Ex-Regular"?"b-warn":"b-blue"}">${esc(f["Student Type"])}</span></td><td>${esc(f["Admission No"])}</td><td><b>${esc(f["Student Name"])}</b></td><td>${esc(f["Class"])} (${esc(f["Stream"])})</td><td>${f["Attendance %"]!==""?esc(f["Attendance %"])+"%":"—"}</td><td>₹${esc(f["Total Fee"])}</td><td><span class="badge ${f["Payment Status"]==="Paid"?"b-ok":"b-warn"}" style="cursor:pointer" onclick="toggleExamFormPay('${esc(f["Form No"])}','${f["Payment Status"]==="Paid"?"Pending":"Paid"}')">${esc(f["Payment Status"])}</span></td><td><span class="badge ${f["Eligibility Status"]==="Eligible"?"b-ok":"b-warn"}">${esc(f["Eligibility Status"])}</span></td><td class="row-actions"><button class="btn btn-out btn-sm" onclick="printExamFormByNo('${esc(f["Form No"])}')">📄 Form</button><button class="btn btn-sm" onclick="printAdmitCardByNo('${esc(f["Form No"])}')">🎫 Admit</button><button class="btn btn-bad btn-sm" onclick="deleteExamFormByNo('${esc(f["Form No"])}')">🗑 Remove</button></td></tr>`).join("")||`<tr><td colspan="10">No exam forms found.</td></tr>`;
 }
 async function deleteExamFormByNo(no){
@@ -8930,10 +8986,154 @@ function printExamFormByNo(no){
   w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:24px"><div style="border:2px solid #1e3a8a;padding:18px"><div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1e3a8a;padding-bottom:8px"><div>${brandHdrHtml()}<div style="margin-top:4px;text-align:center">Board Code: <b>${esc(ex["Center/Board Code"]||"-")}</b> | <b>${esc(f["Exam Category"])} — ${esc(f["Exam Name"])} (${esc(f["Academic Session"])})</b></div></div><div style="width:92px;height:110px;border:1px solid #334155;display:flex;align-items:center;justify-content:center;font-size:11px">Photo</div></div><p><b>Form No:</b> ${esc(f["Form No"])} | <b>Type:</b> ${esc(f["Student Type"])} | <b>Eligibility:</b> ${esc(f["Eligibility Status"])}</p><table style="width:100%;border-collapse:collapse;font-size:12px" border="1" cellpadding="6"><tr><td><b>Adm No</b></td><td>${esc(f["Admission No"])}</td><td><b>Roll No</b></td><td>${esc(f["Roll No"])}</td></tr><tr><td><b>Name</b></td><td><b>${esc(f["Student Name"])}</b></td><td><b>Gender / Cat</b></td><td>${esc(f["Gender"])} / ${esc(f["Category"])}</td></tr><tr><td><b>Father</b></td><td>${esc(f["Father Name"])}</td><td><b>Mother</b></td><td>${esc(f["Mother Name"])}</td></tr><tr><td><b>DOB</b></td><td>${esc(fmtDmy(f["DOB"]))}</td><td><b>Mobile</b></td><td>${esc(f["Mobile No"])}</td></tr><tr><td><b>Class / Stream</b></td><td>${esc(f["Class"])} (${esc(f["Stream"])})</td><td><b>PEN / APAAR</b></td><td>${esc(f["PEN No"])} / ${esc(f["APAAR ID"])}</td></tr></table><h4>Subjects</h4><table style="width:100%;border-collapse:collapse;font-size:12px" border="1" cellpadding="5"><tr><th>#</th><th>Subject</th><th>Code</th></tr>${subs.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s.subject_name)}</td><td>${esc(s.subject_code||"-")}</td></tr>`).join("")}</table><p><b>Fee:</b> Base ₹${esc(f["Base Fee"])} + Practical ₹${esc(f["Practical Fee"])} + Late ₹${esc(f["Late Fine"])} = <b>₹${esc(f["Total Fee"])}</b> (${esc(f["Payment Status"])})</p><div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:50px;font-weight:bold;font-size:12px"><span>Student Signature</span><span>Parent Signature</span><span style="text-align:center">${sigHtml()}Principal Signature &amp; Seal</span></div></div><script>window.print();<\/script></body></html>`);
   w.document.close();
 }
+function formFilterLabel_(){
+  const exId=$("fgExamSel")?.value||"";
+  const ex=(DB.exam_setups||[]).find(x=>String(x["Exam ID"])===String(exId));
+  const parts=[
+    ex?(ex["Exam Name"]+" ("+(ex["Academic Session"]||"")+")"):"All Exams",
+    $("fgStreamSel")?.value||"All Streams",
+    $("fgTypeSel")?.value||"Regular + Ex-Regular",
+    $("fgSubjectSel")?.value||"All Subjects"
+  ];
+  return parts.join(" · ");
+}
+function printFormFillupSummary(){
+  const list=getFilteredExamForms();
+  if(!list.length)return toast("Print karne ke liye koi form fillup record nahi mila.");
+  const streams=[...new Set(["Arts","Science","Commerce","Vocational",...list.map(f=>String(f.Stream||"General").trim()||"General")])];
+  const stRows=streams.map(st=>{
+    const sub=list.filter(f=>(String(f.Stream||"General").trim()||"General").toLowerCase()===st.toLowerCase());
+    const reg=sub.filter(f=>f["Student Type"]!=="Ex-Regular").length;
+    const ex=sub.filter(f=>f["Student Type"]==="Ex-Regular").length;
+    return {st,reg,ex,tot:reg+ex};
+  }).filter(r=>r.tot>0||["Arts","Science","Vocational"].includes(r.st));
+  const totReg=list.filter(f=>f["Student Type"]!=="Ex-Regular").length;
+  const totEx=list.filter(f=>f["Student Type"]==="Ex-Regular").length;
+
+  // Subject-wise count matrix
+  const subMap=new Map();
+  list.forEach(f=>{
+    const st=String(f.Stream||"General").trim()||"General";
+    const isEx=f["Student Type"]==="Ex-Regular";
+    const seenSub=new Set();
+    parseFormSubjects_(f).forEach(s=>{
+      const sk=s.subject_name.toUpperCase();
+      if(seenSub.has(sk))return;seenSub.add(sk);
+      if(!subMap.has(sk))subMap.set(sk,{name:s.subject_name,reg:0,ex:0,arts:0,sci:0,com:0,voc:0,oth:0});
+      const rec=subMap.get(sk);
+      if(isEx)rec.ex++;else rec.reg++;
+      const sl=st.toLowerCase();
+      if(sl.includes("art"))rec.arts++;
+      else if(sl.includes("sci"))rec.sci++;
+      else if(sl.includes("com"))rec.com++;
+      else if(sl.includes("voc"))rec.voc++;
+      else rec.oth++;
+    });
+  });
+  const subList=[...subMap.values()].sort((a,b)=>a.name.localeCompare(b.name));
+  const w=window.open("","_blank","width=980,height=820");
+  if(!w)return toast("Please allow popups for Print / PDF.");
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Form Fill-up Summary Report</title><style>
+    @page{size:A4 portrait;margin:9mm 10mm}
+    body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;margin:0;padding:12px}
+    h3,h4{text-align:center;margin:4px 0}
+    .sub-hdr{text-align:center;font-size:11.5px;color:#334155;margin-bottom:10px}
+    table{width:100%;border-collapse:collapse;font-size:11.5px;margin:8px 0 16px}
+    th,td{border:1px solid #334155;padding:6px 7px;text-align:center}
+    th{background:#dbeafe;color:#0f2544;font-weight:800;font-size:10.5px;text-transform:uppercase}
+    td.l{text-align:left;font-weight:700}
+    tr.tot td{background:#f1f5f9;font-weight:900;font-size:12px}
+    .no-print{display:flex;justify-content:flex-end;gap:8px;margin-bottom:10px}
+    .no-print button{padding:7px 14px;border:0;border-radius:6px;font-weight:800;cursor:pointer;background:#16a34a;color:#fff}
+    @media print{.no-print{display:none!important}body{padding:0}}
+  </style></head><body>
+    <div class="no-print"><button onclick="window.print()">🖨️ Print / Save PDF</button><button style="background:#475569" onclick="window.close()">✕ Close</button></div>
+    ${brandHdrHtml()}
+    <h3>FORM FILL-UP SUMMARY REPORT (STREAM &amp; SUBJECT WISE)</h3>
+    <div class="sub-hdr"><b>${esc(formFilterLabel_())}</b> &nbsp;|&nbsp; Printed: ${esc(fmtDmy(todayIso()))}</div>
+    <h4 style="text-align:left;margin-top:8px">1. Stream-wise Total Form Fill-up Summary</h4>
+    <table>
+      <thead><tr><th>Sl.</th><th>Stream</th><th>Regular</th><th>Ex-Regular</th><th>Total Candidates</th></tr></thead>
+      <tbody>
+        ${stRows.map((r,i)=>`<tr><td>${i+1}</td><td class="l">${esc(r.st)}</td><td>${r.reg}</td><td>${r.ex}</td><td><b>${r.tot}</b></td></tr>`).join("")}
+        <tr class="tot"><td colspan="2" class="l">GRAND TOTAL</td><td>${totReg}</td><td>${totEx}</td><td>${list.length}</td></tr>
+      </tbody>
+    </table>
+    <h4 style="text-align:left">2. Subject-wise Total Form Fill-up Summary</h4>
+    <table>
+      <thead><tr><th>Sl.</th><th>Subject Name</th><th>Arts</th><th>Science</th><th>Commerce</th><th>Vocational</th><th>Regular</th><th>Ex-Regular</th><th>Total</th></tr></thead>
+      <tbody>
+        ${subList.map((r,i)=>`<tr><td>${i+1}</td><td class="l">${esc(r.name)}</td><td>${r.arts}</td><td>${r.sci}</td><td>${r.com}</td><td>${r.voc}</td><td>${r.reg}</td><td>${r.ex}</td><td><b>${r.reg+r.ex}</b></td></tr>`).join("")||`<tr><td colspan="9">No subject data found.</td></tr>`}
+      </tbody>
+    </table>
+    <div style="display:flex;justify-content:space-between;margin-top:40px;font-weight:700;font-size:11.5px">
+      <span>Exam In-Charge / Clerk</span>
+      <span>${sigHtml()}Principal &amp; Official Seal</span>
+    </div>
+  </body></html>`);
+  w.document.close();w.focus();
+}
+function printFormFillupSubjectWise(){
+  const list=getFilteredExamForms();
+  if(!list.length)return toast("Print karne ke liye koi form fillup record nahi mila.");
+  const selSub=($("fgSubjectSel")?.value||"").trim().toLowerCase();
+  const bySub=new Map();
+  list.forEach(f=>{
+    const seen=new Set();
+    parseFormSubjects_(f).forEach(s=>{
+      const sk=s.subject_name.toLowerCase();
+      if(selSub&&sk!==selSub)return;
+      if(seen.has(sk))return;seen.add(sk);
+      if(!bySub.has(sk))bySub.set(sk,{name:s.subject_name,rows:[]});
+      bySub.get(sk).rows.push(f);
+    });
+  });
+  const sections=[...bySub.values()].sort((a,b)=>a.name.localeCompare(b.name));
+  if(!sections.length)return toast("Selected filter me koi subject-wise student nahi mila.");
+  const natCmp=(a,b)=>String(a||"").localeCompare(String(b||""),undefined,{numeric:true,sensitivity:"base"});
+  const html=sections.map(sec=>{
+    const rows=sec.rows.slice().sort((a,b)=>(a["Student Type"]===b["Student Type"]?0:(a["Student Type"]==="Regular"?-1:1))||natCmp(a["Admit Card No"]||a["Roll No"],b["Admit Card No"]||b["Roll No"])||String(a["Student Name"]||"").localeCompare(String(b["Student Name"]||"")));
+    const reg=rows.filter(f=>f["Student Type"]!=="Ex-Regular").length;
+    const ex=rows.filter(f=>f["Student Type"]==="Ex-Regular").length;
+    return `<article class="sw-sheet">
+      ${brandHdrHtml()}
+      <h3>SUBJECT-WISE FORM FILL-UP LIST — ${esc(sec.name.toUpperCase())}</h3>
+      <div class="sub-hdr"><b>${esc(formFilterLabel_())}</b> &nbsp;|&nbsp; Regular: <b>${reg}</b> &nbsp; Ex-Regular: <b>${ex}</b> &nbsp; Total: <b>${rows.length}</b> &nbsp;|&nbsp; Printed: ${esc(fmtDmy(todayIso()))}</div>
+      <table>
+        <thead><tr><th style="width:32px">Sl.</th><th>Form No</th><th>Type</th><th>Roll / Admit No</th><th>Adm No</th><th>Student Name</th><th>Father Name</th><th>Stream</th><th>Fee</th><th>Elig</th></tr></thead>
+        <tbody>${rows.map((f,i)=>`<tr><td>${i+1}</td><td>${esc(f["Form No"])}</td><td><b>${f["Student Type"]==="Ex-Regular"?"EX-REG":"REG"}</b></td><td><b>${esc(f["Admit Card No"]||f["Roll No"]||"—")}</b></td><td>${esc(f["Admission No"])}</td><td class="l"><b>${esc(f["Student Name"])}</b></td><td class="l">${esc(f["Father Name"])}</td><td>${esc(f["Stream"])}</td><td>${esc(f["Payment Status"])}</td><td>${esc(f["Eligibility Status"])}</td></tr>`).join("")}</tbody>
+      </table>
+      <div style="display:flex;justify-content:space-between;margin-top:30px;font-weight:700;font-size:11px"><span>Prepared By</span><span>${sigHtml()}Principal &amp; Seal</span></div>
+    </article>`;
+  }).join("");
+  const w=window.open("","_blank","width=1020,height=840");
+  if(!w)return toast("Please allow popups for Print / PDF.");
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Subject-wise Form Fill-up List</title><style>
+    @page{size:A4 landscape;margin:7mm 8mm}
+    body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;margin:0;padding:12px}
+    .sw-sheet{page-break-after:always}.sw-sheet:last-child{page-break-after:auto}
+    h3{text-align:center;margin:4px 0;font-size:14px}
+    .sub-hdr{text-align:center;font-size:11px;color:#334155;margin-bottom:8px}
+    table{width:100%;border-collapse:collapse;font-size:10.5px}
+    thead{display:table-header-group}tr{break-inside:avoid}
+    th,td{border:1px solid #334155;padding:4px 5px;text-align:center}
+    th{background:#dbeafe;color:#0f2544;font-weight:800;font-size:10px}
+    td.l{text-align:left}
+    .no-print{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:12px}
+    .no-print button{padding:7px 14px;border:0;border-radius:6px;font-weight:800;cursor:pointer;background:#16a34a;color:#fff}
+    @media print{.no-print{display:none!important}body{padding:0}}
+  </style></head><body>
+    <div class="no-print"><b>📚 Subject-wise Form Fill-up (${sections.length} Subject${sections.length>1?"s":""})</b><div><button onclick="window.print()">🖨️ Print / Save PDF</button> <button style="background:#475569" onclick="window.close()">✕ Close</button></div></div>
+    ${html}
+  </body></html>`);
+  w.document.close();w.focus();
+}
 function printNominalRoll(){
   const list=getFilteredExamForms();if(!list.length)return toast("No forms.");
-  const w=window.open("","_blank","width=1000,height=720");
-  w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:18px">${brandHdrHtml()}<h3 style="text-align:center">NOMINAL ROLL (Total: ${list.length})</h3><table style="width:100%;border-collapse:collapse;font-size:11.5px" border="1" cellpadding="5"><tr><th>#</th><th>Form</th><th>Type</th><th>Adm</th><th>Roll</th><th>Name</th><th>Father</th><th>Class/Stream</th><th>Subjects</th><th>Fee</th><th>Elig</th></tr>${list.map((f,i)=>{let sb="";try{sb=JSON.parse(f["Subjects JSON"]||"[]").map(x=>x.subject_code||x.subject_name).join(", ");}catch(_){}return`<tr><td>${i+1}</td><td>${esc(f["Form No"])}</td><td>${esc(f["Student Type"])}</td><td>${esc(f["Admission No"])}</td><td>${esc(f["Roll No"])}</td><td><b>${esc(f["Student Name"])}</b></td><td>${esc(f["Father Name"])}</td><td>${esc(f["Class"])} ${esc(f["Stream"])}</td><td>${esc(sb)}</td><td>₹${esc(f["Total Fee"])}</td><td>${esc(f["Eligibility Status"])}</td></tr>`;}).join("")}</table><script>window.print();<\/script></body></html>`);
+  const regCnt=list.filter(f=>f["Student Type"]!=="Ex-Regular").length;
+  const exCnt=list.filter(f=>f["Student Type"]==="Ex-Regular").length;
+  const w=window.open("","_blank","width=1020,height=740");
+  w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:18px">${brandHdrHtml()}<h3 style="text-align:center;margin:4px 0">NOMINAL ROLL</h3><p style="text-align:center;font-size:11.5px;margin:2px 0 8px"><b>${esc(formFilterLabel_())}</b> | Regular: <b>${regCnt}</b> | Ex-Regular: <b>${exCnt}</b> | Total: <b>${list.length}</b> | Printed: ${esc(fmtDmy(todayIso()))}</p><table style="width:100%;border-collapse:collapse;font-size:11px" border="1" cellpadding="4"><tr><th>#</th><th>Form</th><th>Type</th><th>Adm</th><th>Roll / Admit</th><th>Name</th><th>Father</th><th>Class/Stream</th><th>Subjects</th><th>Fee</th><th>Elig</th></tr>${list.map((f,i)=>{const sb=parseFormSubjects_(f).map(x=>x.subject_code||x.subject_name).join(", ");return`<tr><td>${i+1}</td><td>${esc(f["Form No"])}</td><td>${esc(f["Student Type"])}</td><td>${esc(f["Admission No"])}</td><td>${esc(f["Admit Card No"]||f["Roll No"])}</td><td><b>${esc(f["Student Name"])}</b></td><td>${esc(f["Father Name"])}</td><td>${esc(f["Class"])} ${esc(f["Stream"])}</td><td>${esc(sb)}</td><td>₹${esc(f["Total Fee"])}</td><td>${esc(f["Eligibility Status"])}</td></tr>`;}).join("")}</table><script>window.print();${"<"+"/script>"}</body></html>`);
   w.document.close();
 }
 function exportNominalRollExcel(){const ws=XLSX.utils.json_to_sheet(getFilteredExamForms()),wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"NominalRoll");XLSX.writeFile(wb,`Nominal_Roll_${ACTIVE_EXAM_CAT.replace(/\s+/g,"_")}.xlsx`);}
@@ -11897,7 +12097,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   })();
   function renderPrintPreview(){
     const frame=el("xcPrintFrame"),x=exam(),paper=val("xcChartPaper"),room=val("xcChartRoom");
-    const inv=el("xcPrintInv").checked,setsOn=el("xcPrintSets").checked;
+    const inv=el("xcPrintInv").checked,setsOn=el("xcPrintSets").checked,showRollNo=!el("xcPrintRollNo")||el("xcPrintRollNo").checked;
     const po=getXcPrintOpts();
     const paperDims={A4:[210,297],Legal:[215.9,355.6],Letter:[215.9,279.4],A3:[297,420]};
     const [pwRaw,phRaw]=paperDims[po.paper]||paperDims.A4;
@@ -11934,7 +12134,7 @@ window.addEventListener("DOMContentLoaded",()=>{
         const showKhataOnP3=!el("xcPrintKhata")||el("xcPrintKhata").checked;
         const body=Array.from({length:12},(_,i)=>{
           const student=chunk[i],set=student&&setsOn?(resolveSeatSet((student.seat||part*12+i+1)-1,cap,sets,student,r.seatSets)||""):"";
-          const effRoll=student?effectiveCandidateRoll(x,student):"";
+          const effRoll=(student&&showRollNo)?effectiveCandidateRoll(x,student):"";
           const mainKhata=student&&showKhataOnP3?String(student.answerBook||""):"";
           const addlKhata=student&&showKhataOnP3?String(student.addlBook||""):"";
           const sigNote=student&&showKhataOnP3?(student.absent?'<b style="color:#b91c1c;letter-spacing:.5px">ABSENT</b>':(student.mp?'<b style="color:#be123c">MP CASE</b>':"")):"";
@@ -11953,7 +12153,7 @@ window.addEventListener("DOMContentLoaded",()=>{
           '<th colspan="2">Sl. No. of the Answer Book Used</th><th rowspan="2">Full Name / Signature of the Candidate</th><th rowspan="2" style="width:12%">Time*</th>'+
           (inv?'<th rowspan="2">Signature of Invigilator</th>':'')+'</tr><tr><th>Main</th><th>Add.</th></tr><tr>'+
           Array.from({length:columns},(_,i)=>'<th>'+(i+1)+'</th>').join("")+'</tr></thead><tbody>'+
-          chunk.map((s,i)=>'<tr><td>'+esc(s.roll)+'</td>'+(hasSet?'<td>'+esc(resolveSeatSet((s.seat||part*14+i+1)-1,cap,sets,s,r.seatSets))+'</td>':'')+
+          chunk.map((s,i)=>'<tr><td>'+esc(showRollNo?(s.roll||""):"")+'</td>'+(hasSet?'<td>'+esc(resolveSeatSet((s.seat||part*14+i+1)-1,cap,sets,s,r.seatSets))+'</td>':'')+
             '<td></td><td></td><td></td><td></td>'+(inv?'<td></td>':'')+'</tr>').join("")+
           '</tbody></table><p class="pro-note">* Time in Column '+(hasSet?6:5)+' should be noted when the candidate hands over the answer book before the warning bell is given.</p>';
       }else{
@@ -11961,7 +12161,7 @@ window.addEventListener("DOMContentLoaded",()=>{
           Array.from({length:rows},(_,row)=>'<tr>'+Array.from({length:4},(_,col)=>{
             const i=col*rows+row,s=at(i),set=resolveSeatSet(i,cap,sets,s,r.seatSets);
             if(i>=cap)return '<td></td>';
-            return '<td><div class="seat-top"><span>Seat '+String(i+1).padStart(2,"0")+'</span>'+(setsOn&&set?'<b>SET-'+esc(set)+'</b>':'')+'</div><strong>'+esc(s?effectiveCandidateRoll(x,s):"Empty")+'</strong><small>'+esc(s?.name||"")+'</small></td>';
+            return '<td><div class="seat-top"><span>Seat '+String(i+1).padStart(2,"0")+'</span>'+(setsOn&&set?'<b>SET-'+esc(set)+'</b>':'')+'</div><strong>'+esc(s?(showRollNo?effectiveCandidateRoll(x,s):""):"Empty")+'</strong><small>'+esc(s?.name||"")+'</small></td>';
           }).join("")+'</tr>').join("")+'</tbody></table>';
       }
       const signatures=inv&&chartType!=="pro"?'<div class="sign roll-duty-sign">'+["inv1","inv2","rel"].map((k,i)=>'<div class="roll-duty-row"><span>'+["Invigilator 1","Invigilator 2","Reliever"][i]+': <b>'+esc(r[k]?staffName(r[k]):"________________")+'</b></span><span>Signature: ________________________</span></div>').join("")+'</div>':"";
@@ -11979,7 +12179,7 @@ window.addEventListener("DOMContentLoaded",()=>{
       "\n.roll-head{padding:0 25mm 0 0;font-size:15px;font-weight:900;line-height:1.18}\n.roll-head aside{width:24mm;max-width:none;padding:3px;text-align:center;border:1px solid #222;font-size:9px}\n.roll-head aside span,.roll-head aside b{display:block}.roll-head h2,.pro-head h2{font-size:14.5px;margin:3px 0;font-weight:900;letter-spacing:.4px}\n.roll-info{line-height:1.5;margin:8px 0 5px;font-size:11.5px;color:#000}\n.centre-line{font-size:12.5px;font-weight:bold;color:#000}\n.exam-meta-line{font-size:13px;font-weight:700;color:#000;margin:1.5px 0}\n.exam-meta-line .em-hi{font-size:13.5px;font-weight:900;color:#000}\n.room-line{font-size:12.5px;font-weight:800;color:#000;margin-top:2px}\n.roll{border-collapse:separate;border-spacing:2px}.roll td{border:1px solid #333;height:12mm;padding:2px 4px;vertical-align:middle}\n.roll .seat-top{font-size:8px;line-height:1}.roll strong{font-size:11px}.roll small{font-size:8px;text-transform:uppercase}\n.sign{font-size:10px;line-height:1.5;max-width:65%;font-weight:bold}.sign div{white-space:nowrap}\nfooter{font-size:10px;line-height:1.2}.page-no{font-size:9px}\n.pro-head{font-size:13px;line-height:1.2}.pro-head .exam-label{text-align:left;font-size:10px}.pro-head h2 small{font-size:10px;text-decoration:underline}\n.roll-sign,.pro-sign{display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px}.roll-sign footer{margin-left:auto}.pro-sign{font-size:10px;margin-top:20px}.pro-note{font-size:9px}.pro-info{font-size:10px;line-height:1.7}.pro th,.pro td{border:1px solid #333}.pro td{height:12mm}.pro th{font-size:9px}\n" +
       ".sheet.p3-sheet{width:210mm;height:297mm;min-height:297mm;padding:0;position:relative;background:white;color:#111;font-family:Arial,sans-serif;overflow:hidden;break-after:page}"+
       ".p3-heading{position:absolute;top:12mm;left:12mm;right:12mm;text-align:center;line-height:1.15}.p3-label{text-align:left;font:bold 10pt/1.05 Arial,sans-serif}.p3-school{font:bold 16pt/1.15 Arial,sans-serif;margin-top:1mm}.p3-title{font:bold 11pt Arial,sans-serif;margin-top:0}.p3-subtitle{font:bold 10.5pt Arial,sans-serif;margin-top:0.5mm}"+
-      ".p3-info{position:absolute;top:54mm;left:12mm;right:11mm;font:11pt/1.75 Arial,sans-serif}.p3-info div{white-space:nowrap}.p3-info>div:first-child,.p3-info-pair>span{overflow:hidden;white-space:nowrap}.p3-info>div:first-child span,.p3-info-pair i{font-style:normal;border-bottom:1px dotted #444}.p3-info-pair{display:flex;gap:2mm}.p3-info-pair>span:first-child{flex:3;min-width:0}.p3-info-pair>span:last-child{flex:2;min-width:0}.p3-info-pair:last-child>span:first-child{flex:4}.p3-info-pair:last-child>span:last-child{flex:1}.p3-info-pair i{font-size:9pt}"+
+      ".p3-info{position:absolute;top:54mm;left:12mm;right:11mm;font:11pt/1.75 Arial,sans-serif}.p3-info div{white-space:nowrap}.p3-info>div:first-child,.p3-info-pair>span{overflow:hidden;white-space:nowrap}.p3-info>div:first-child span,.p3-info-pair i{font-style:normal;border-bottom:1px dotted #444}.p3-info-pair{display:flex;justify-content:space-between;align-items:baseline;gap:4mm}.p3-info-pair>span:first-child{flex:1 1 auto;min-width:0}.p3-info-pair>span:last-child{flex:0 0 auto;white-space:nowrap;text-align:right;overflow:visible}.p3-info-pair:last-child>span:first-child{flex:1 1 auto;min-width:0}.p3-info-pair:last-child>span:last-child{flex:0 0 auto;white-space:nowrap;overflow:visible}.p3-info-pair i{font-size:9.5pt;font-weight:bold}"+
       ".p3-table{position:absolute;left:11mm;right:11mm;top:80mm}.p3-cont .p3-table{top:16mm}"+
       ".p3-table table{width:100%;border-collapse:collapse;table-layout:fixed}.p3-table th,.p3-table td{border:0.6pt solid #333;border-left:0;border-right:0;padding:0;text-align:center;vertical-align:middle;color:#111;background:white}.p3-table th:not(:last-child),.p3-table td:not(:last-child){border-right:0.6pt solid #333}.p3-table th{font:normal 11pt/1.12 Arial,sans-serif}.p3-table thead tr:nth-child(1){height:9mm}.p3-table thead tr:nth-child(2){height:7mm}.p3-table thead tr:nth-child(3){height:7mm}.p3-table tbody tr{height:13.6mm}.p3-table .p3-roll{font:bold 10pt 'Times New Roman',Times,serif}.p3-roll small{display:block;font:7pt Arial,sans-serif}.p3-note{font:10.5pt/1.35 Arial,sans-serif;margin:3mm 2mm 0}.p3-sign{position:absolute;bottom:18mm;left:12mm;right:12mm;display:flex;justify-content:space-between;align-items:flex-start;font:11pt/1.3 Arial,sans-serif}.p3-sign span:last-child{width:40mm}.p3-first .p3-sign{bottom:3mm;font-size:9pt}"+
       ".roll-sign{margin-top:8mm;gap:6mm;align-items:flex-end}.roll-duty-sign{margin-top:0;max-width:72%;flex:1}.roll-duty-row{display:grid;grid-template-columns:minmax(38mm,1fr) minmax(42mm,1fr);align-items:end;gap:4mm;min-height:9mm;padding:2mm 0;font-size:10pt}.roll-duty-row span{white-space:normal}.roll-sign footer{font-size:9pt;min-width:38mm;margin:0 0 2mm;text-align:right}"+
@@ -11992,7 +12192,7 @@ window.addEventListener("DOMContentLoaded",()=>{
   }
   el("xcChartPaper").onchange=renderChartRows;
   el("xcChartRoom").onchange=renderPrintPreview;
-  ["xcPrintInv","xcPrintSets","xcPrintKhata","xcPaperSize","xcOrientation","xcPrintAlign","xcMarginTop","xcMarginSide","xcPrintScale","xcPrintFlip"].forEach(id=>{if(el(id))el(id).onchange=()=>{saveXcPrintOpts();renderPrintPreview();if(!el("xcExamdayPanel").classList.contains("hidden"))renderExamDayDocPreview();};});
+  ["xcPrintInv","xcPrintSets","xcPrintKhata","xcPrintRollNo","xcPaperSize","xcOrientation","xcPrintAlign","xcMarginTop","xcMarginSide","xcPrintScale","xcPrintFlip"].forEach(id=>{if(el(id))el(id).onchange=()=>{saveXcPrintOpts();renderPrintPreview();if(!el("xcExamdayPanel").classList.contains("hidden"))renderExamDayDocPreview();};});
   if(el("xcOpenExamDayFromChart"))el("xcOpenExamDayFromChart").onclick=()=>{if(el("xcDayPaper"))el("xcDayPaper").value=val("xcChartPaper");showPrep("examday");};
   el("xcPreviewRoll").onclick=()=>{chartType="roll";if(el("xcOrientation"))el("xcOrientation").value="landscape";saveXcPrintOpts();renderPrintPreview();};
   el("xcPreviewPro").onclick=()=>{chartType="pro";if(el("xcOrientation"))el("xcOrientation").value="portrait";saveXcPrintOpts();renderPrintPreview();};
