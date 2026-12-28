@@ -11852,6 +11852,11 @@ window.addEventListener("DOMContentLoaded",()=>{
     const rows=Math.ceil(cap/4),row=i%rows,col=Math.floor(i/rows);
     return sets?sets[(row+col*2)%sets.length]:"";
   }
+  function resolveSeatSet(i,cap,sets,seatObj,seatSetsObj){
+    const manual=String(seatObj?.manualSet||(seatSetsObj&&(seatSetsObj[i+1]||seatSetsObj[String(i+1)]))||"").trim().toUpperCase();
+    if(manual)return manual;
+    return questionSet(i,cap,sets);
+  }
   function getXcPrintOpts(){
     const saved=(()=>{try{return JSON.parse(localStorage.getItem("soumya_xc_print_opts_v1")||"{}");}catch(_){return {};}})();
     const paper=el("xcPaperSize")?.value||saved.paper||"A4";
@@ -11905,7 +11910,7 @@ window.addEventListener("DOMContentLoaded",()=>{
         : '<header class="roll-head"><aside><span>College / Centre<br>Code</span><b>'+esc(code||"")+'</b></aside><b>'+esc(name.toUpperCase())+'</b><div>'+esc(district?"DISTRICT: "+district.toUpperCase():school["Address"]||"")+'</div><h2>ROOM-WISE ROLL CHART</h2></header>';
       const info=chartType==="pro"
         ? '<section class="info pro-info"><div>Name of the Centre: <b>'+esc(name)+'</b></div><div>Date: <b>'+esc(p["Exam Date"]?fmtDmy(p["Exam Date"]):"")+'</b> &nbsp; Subject: <b>'+esc(p["Subject Name"]||"")+'</b> &nbsp; Sitting: <b>'+esc(p["Shift/Time"]||"")+'</b></div><div>Name of the Examination: <b>'+esc(x["Exam Name"])+'</b></div></section>'
-        : '<section class="info roll-info"><div class="centre-line"><b>Centre: '+esc(name.toUpperCase())+' &nbsp; '+esc(district?"District: "+district.toUpperCase():"")+'</b></div><div>Examination: '+esc(x["Exam Name"])+' &nbsp; Date: '+esc(p["Exam Date"]?fmtDmy(p["Exam Date"]):"—")+' &nbsp; Sitting: '+esc(p["Shift/Time"]||"—")+'</div><div>Stream: '+esc(p.Stream||x.Stream||"All")+' &nbsp; Subject &amp; Paper: '+esc(p["Subject Name"]||"—")+' &nbsp; Time: '+esc(p["Shift/Time"]||"—")+'</div><div class="room-line"><b>Room: '+esc(r.room)+' &nbsp; Capacity: '+cap+' &nbsp; Candidates: '+students.length+'</b></div><div class="room-line"><b>Layout: '+esc("(4×"+(cap===56?3:cap===24?1:2)+")+2 · Row-"+rows+" · Capacity "+cap)+'</b></div></section>';
+        : '<section class="info roll-info"><div class="centre-line"><b>Centre: '+esc(name.toUpperCase())+' &nbsp;&nbsp; '+esc(district?"District: "+district.toUpperCase():"")+'</b></div><div class="exam-meta-line"><b>Examination:</b> <b class="em-hi">'+esc(x["Exam Name"])+'</b> &nbsp;&nbsp; <b>Date:</b> <b class="em-hi">'+esc(p["Exam Date"]?fmtDmy(p["Exam Date"]):"—")+'</b> &nbsp;&nbsp; <b>Sitting:</b> <b class="em-hi">'+esc(p["Shift/Time"]||"—")+'</b></div><div class="exam-meta-line"><b>Stream:</b> <b class="em-hi">'+esc(p.Stream||x.Stream||"All")+'</b> &nbsp;&nbsp; <b>Subject &amp; Paper:</b> <b class="em-hi">'+esc(p["Subject Name"]||"—")+'</b> &nbsp;&nbsp; <b>Time:</b> <b class="em-hi">'+esc(p["Shift/Time"]||"—")+'</b></div><div class="room-line"><b>Room: '+esc(r.room)+' &nbsp;&nbsp; Capacity: '+cap+' &nbsp;&nbsp; Candidates: '+students.length+'</b> &nbsp;&nbsp;|&nbsp;&nbsp; <b>Layout: '+esc("(4×"+(cap===56?3:cap===24?1:2)+")+2 · Row-"+rows+" · Capacity "+cap)+'</b></div></section>';
       const chunks=chartType==="pro"?Array.from({length:Math.max(1,Math.ceil(students.length/24))*2},(_,i)=>students.slice(i*12,(i+1)*12)):[students];
       return chunks.map((chunk,part)=>{
       if(chartType==="pro"){
@@ -11918,7 +11923,7 @@ window.addEventListener("DOMContentLoaded",()=>{
           Array.from({length:inv?6:5},(_,i)=>'<th>'+String(last&&i===5?1:i+1)+'</th>').join("")+'</tr></thead>';
         const showKhataOnP3=!el("xcPrintKhata")||el("xcPrintKhata").checked;
         const body=Array.from({length:12},(_,i)=>{
-          const student=chunk[i],set=student&&setsOn&&sets?questionSet((student.seat||part*12+i+1)-1,cap,sets):"";
+          const student=chunk[i],set=student&&setsOn?(resolveSeatSet((student.seat||part*12+i+1)-1,cap,sets,student,r.seatSets)||""):"";
           const effRoll=student?effectiveCandidateRoll(x,student):"";
           const mainKhata=student&&showKhataOnP3?String(student.answerBook||""):"";
           const addlKhata=student&&showKhataOnP3?String(student.addlBook||""):"";
@@ -11938,13 +11943,13 @@ window.addEventListener("DOMContentLoaded",()=>{
           '<th colspan="2">Sl. No. of the Answer Book Used</th><th rowspan="2">Full Name / Signature of the Candidate</th><th rowspan="2" style="width:12%">Time*</th>'+
           (inv?'<th rowspan="2">Signature of Invigilator</th>':'')+'</tr><tr><th>Main</th><th>Add.</th></tr><tr>'+
           Array.from({length:columns},(_,i)=>'<th>'+(i+1)+'</th>').join("")+'</tr></thead><tbody>'+
-          chunk.map((s,i)=>'<tr><td>'+esc(s.roll)+'</td>'+(hasSet?'<td>'+esc(questionSet((s.seat||part*14+i+1)-1,cap,sets))+'</td>':'')+
+          chunk.map((s,i)=>'<tr><td>'+esc(s.roll)+'</td>'+(hasSet?'<td>'+esc(resolveSeatSet((s.seat||part*14+i+1)-1,cap,sets,s,r.seatSets))+'</td>':'')+
             '<td></td><td></td><td></td><td></td>'+(inv?'<td></td>':'')+'</tr>').join("")+
           '</tbody></table><p class="pro-note">* Time in Column '+(hasSet?6:5)+' should be noted when the candidate hands over the answer book before the warning bell is given.</p>';
       }else{
         table='<table class="roll"><tbody>'+
           Array.from({length:rows},(_,row)=>'<tr>'+Array.from({length:4},(_,col)=>{
-            const i=col*rows+row,s=at(i),set=questionSet(i,cap,sets);
+            const i=col*rows+row,s=at(i),set=resolveSeatSet(i,cap,sets,s,r.seatSets);
             if(i>=cap)return '<td></td>';
             return '<td><div class="seat-top"><span>Seat '+String(i+1).padStart(2,"0")+'</span>'+(setsOn&&set?'<b>SET-'+esc(set)+'</b>':'')+'</div><strong>'+esc(s?effectiveCandidateRoll(x,s):"Empty")+'</strong><small>'+esc(s?.name||"")+'</small></td>';
           }).join("")+'</tr>').join("")+'</tbody></table>';
@@ -11961,7 +11966,7 @@ window.addEventListener("DOMContentLoaded",()=>{
       '*{box-sizing:border-box}body{margin:0;background:#141e2e;color:#111;font-family:'+ "'Times New Roman',Times,serif" +';font-size:10px}'+
       `.sheet{width:${pageW-po.mSide*2}mm;min-height:${Math.max(120,pageH-po.mTop-po.mSide-8)}mm;margin:10px auto;background:white;padding:4mm;position:relative;box-shadow:0 2px 12px #0005;break-after:page;vertical-align:top}`+
       'header{text-align:center;position:relative;font-size:13px}header aside{position:absolute;right:0;top:0;border:1px solid;padding:4px;max-width:25%;font-size:9px}header h2{font-size:13px;margin:5px 0}.info{line-height:1.5;margin:9px 0}table{width:100%;border-collapse:collapse;table-layout:fixed}td,th{border:1px solid #333;padding:4px;text-align:center}.roll td{height:15mm}.seat-top{display:flex;justify-content:space-between;font-size:8px}.roll strong,.roll small{display:block}.roll small{font-size:8px}.pro td{height:12mm}.pro th{font-size:9px}.sign{margin-top:12px;line-height:1.7}footer{text-align:right;margin-top:8px;font-weight:bold}.page-no{text-align:center;margin-top:8px;font-size:9px}'+
-      "\n.roll-head{padding:0 25mm 0 0;font-size:13px;font-weight:bold;line-height:1.15}\n.roll-head aside{width:24mm;max-width:none;padding:3px;text-align:center;border:1px solid #222;font-size:9px}\n.roll-head aside span,.roll-head aside b{display:block}.roll-head h2,.pro-head h2{font-size:12px;margin:3px 0}\n.roll-info{line-height:1.4;margin:8px 0 4px;font-size:9px}.centre-line,.room-line{font-size:11px}\n.roll{border-collapse:separate;border-spacing:2px}.roll td{border:1px solid #333;height:12mm;padding:2px 4px;vertical-align:middle}\n.roll .seat-top{font-size:8px;line-height:1}.roll strong{font-size:11px}.roll small{font-size:8px;text-transform:uppercase}\n.sign{font-size:10px;line-height:1.5;max-width:65%;font-weight:bold}.sign div{white-space:nowrap}\nfooter{font-size:10px;line-height:1.2}.page-no{font-size:9px}\n.pro-head{font-size:13px;line-height:1.2}.pro-head .exam-label{text-align:left;font-size:10px}.pro-head h2 small{font-size:10px;text-decoration:underline}\n.roll-sign,.pro-sign{display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px}.roll-sign footer{margin-left:auto}.pro-sign{font-size:10px;margin-top:20px}.pro-note{font-size:9px}.pro-info{font-size:10px;line-height:1.7}.pro th,.pro td{border:1px solid #333}.pro td{height:12mm}.pro th{font-size:9px}\n" +
+      "\n.roll-head{padding:0 25mm 0 0;font-size:15px;font-weight:900;line-height:1.18}\n.roll-head aside{width:24mm;max-width:none;padding:3px;text-align:center;border:1px solid #222;font-size:9px}\n.roll-head aside span,.roll-head aside b{display:block}.roll-head h2,.pro-head h2{font-size:14.5px;margin:3px 0;font-weight:900;letter-spacing:.4px}\n.roll-info{line-height:1.5;margin:8px 0 5px;font-size:11.5px;color:#000}\n.centre-line{font-size:12.5px;font-weight:bold;color:#000}\n.exam-meta-line{font-size:13px;font-weight:700;color:#000;margin:1.5px 0}\n.exam-meta-line .em-hi{font-size:13.5px;font-weight:900;color:#000}\n.room-line{font-size:12.5px;font-weight:800;color:#000;margin-top:2px}\n.roll{border-collapse:separate;border-spacing:2px}.roll td{border:1px solid #333;height:12mm;padding:2px 4px;vertical-align:middle}\n.roll .seat-top{font-size:8px;line-height:1}.roll strong{font-size:11px}.roll small{font-size:8px;text-transform:uppercase}\n.sign{font-size:10px;line-height:1.5;max-width:65%;font-weight:bold}.sign div{white-space:nowrap}\nfooter{font-size:10px;line-height:1.2}.page-no{font-size:9px}\n.pro-head{font-size:13px;line-height:1.2}.pro-head .exam-label{text-align:left;font-size:10px}.pro-head h2 small{font-size:10px;text-decoration:underline}\n.roll-sign,.pro-sign{display:flex;justify-content:space-between;align-items:flex-end;margin-top:10px}.roll-sign footer{margin-left:auto}.pro-sign{font-size:10px;margin-top:20px}.pro-note{font-size:9px}.pro-info{font-size:10px;line-height:1.7}.pro th,.pro td{border:1px solid #333}.pro td{height:12mm}.pro th{font-size:9px}\n" +
       ".sheet.p3-sheet{width:210mm;height:297mm;min-height:297mm;padding:0;position:relative;background:white;color:#111;font-family:Arial,sans-serif;overflow:hidden;break-after:page}"+
       ".p3-heading{position:absolute;top:12mm;left:12mm;right:12mm;text-align:center;line-height:1.15}.p3-label{text-align:left;font:bold 10pt/1.05 Arial,sans-serif}.p3-school{font:bold 16pt/1.15 Arial,sans-serif;margin-top:1mm}.p3-title{font:bold 11pt Arial,sans-serif;margin-top:0}.p3-subtitle{font:bold 10.5pt Arial,sans-serif;margin-top:0.5mm}"+
       ".p3-info{position:absolute;top:54mm;left:12mm;right:11mm;font:11pt/1.75 Arial,sans-serif}.p3-info div{white-space:nowrap}.p3-info>div:first-child,.p3-info-pair>span{overflow:hidden;white-space:nowrap}.p3-info>div:first-child span,.p3-info-pair i{font-style:normal;border-bottom:1px dotted #444}.p3-info-pair{display:flex;gap:2mm}.p3-info-pair>span:first-child{flex:3;min-width:0}.p3-info-pair>span:last-child{flex:2;min-width:0}.p3-info-pair:last-child>span:first-child{flex:4}.p3-info-pair:last-child>span:last-child{flex:1}.p3-info-pair i{font-size:9pt}"+
@@ -12083,7 +12088,7 @@ window.addEventListener("DOMContentLoaded",()=>{
     el("xcSeatSession").value=normSess(x?.["Academic Session"])||DB.activeSession;
     el("xcRoomClass").value=x?.["Target Class"]==="All Classes"?"":x?.["Target Class"]||"";
     el("xcCrossStream").checked=false;setupSeatStream();
-    seatMap.clear();selected.clear();manualSeat=-1;renderCandidates();renderRoomTable();
+    seatMap.clear();if(typeof seatSetsMap!=="undefined")seatSetsMap.clear();selected.clear();manualSeat=-1;renderCandidates();renderRoomTable();
   }
   function renderCandidates() {
     const list=candidates(),taken=new Set([...seatMap.values()].map(seatKey)),cap=seatCap();
@@ -12092,16 +12097,94 @@ window.addEventListener("DOMContentLoaded",()=>{
     const rows=Math.ceil(cap/4),sets=val("xcSets");
     el("xcPreview").innerHTML='<div class="xc-board">Blackboard / Front / Invigilator Desk</div><div class="xc-seat-matrix">'+
       Array.from({length:rows},(_,row)=>Array.from({length:4},(_,col)=>{
-        const i=col*rows+row,s=seatMap.get(i),set=sets?sets[(row+col*2)%sets.length]:"";
-        return i>=cap?"<div></div>":`<button type="button" data-seat-index="${i}" class="xc-seat-btn ${s?"filled":""}"><span><small>Seat ${String(i+1).padStart(2,"0")}</small><em>${set?"SET-"+set:""}</em></span><b>${esc(s?.roll||"Empty")}</b><small>${esc(s?.name||"")}</small></button>`;
+        const i=col*rows+row,s=seatMap.get(i),manSet=seatSetsMap.get(i)||s?.manualSet||"",autoSet=sets?sets[(row+col*2)%sets.length]:"",set=manSet||autoSet;
+        return i>=cap?"<div></div>":`<button type="button" data-seat-index="${i}" class="xc-seat-btn ${s?"filled":""}"><span><small>Seat ${String(i+1).padStart(2,"0")}</small><em>${set?"SET-"+esc(set)+(manSet?"★":""):""}</em></span><b>${esc(s?.roll||"Empty")}</b><small>${esc(s?.name||"")}</small></button>`;
       }).join("")).join("")+'</div>';
     if(manualSeat>=0)renderManual();
   }
+  let manualTypeFilter="All",manualQuery="",seatSetsMap=new Map();
+  function manualPool(){
+    const x=exam(),p=schedule()||{};
+    if(!x)return [];
+    const byK=new Map();
+    const put=(s,sType)=>{
+      if(!s||!s["Admission No"])return;
+      const k=seatKey(studentRecord(s));
+      if(!k||byK.has(k))return;
+      byK.set(k,{...s,"Student Type":sType||s["Student Type"]||"Regular"});
+    };
+    const xSess=normSess(x["Academic Session"]||"");
+    if(mode==="Class Exam"){
+      (DB.students||[]).forEach(s=>{
+        const stSess=stuSess(s);
+        const isEx=Boolean(stSess&&xSess&&stSess!==xSess&&stSess.localeCompare(xSess)<0);
+        put(s,isEx?"Ex-Regular":"Regular");
+      });
+    }else{
+      // Combine ALL eligible board form-fillup students (BOTH Regular AND Ex-Regular!)
+      (DB.exam_forms||[]).filter(f=>f["Exam ID"]===x["Exam ID"]&&f["Eligibility Status"]==="Eligible"&&boardHasSubject(f,p)).forEach(f=>{
+        const fType=String(f["Student Type"]||"").toLowerCase().includes("ex")?"Ex-Regular":"Regular";
+        put({...f,"Student Name":f["Student Name"]},fType);
+      });
+      // Also include any active DB.students from any session matching stream (fallback if form not yet filled)
+      (DB.students||[]).forEach(s=>{
+        if(String(s.Status||"Active")==="TC Issued")return;
+        const stSess=stuSess(s);
+        const isEx=Boolean(stSess&&xSess&&stSess!==xSess&&stSess.localeCompare(xSess)<0);
+        put(s,isEx?"Ex-Regular":"Regular");
+      });
+    }
+    return [...byK.values()];
+  }
+  function drawManualStudentOpts(){
+    const sel=el("xcManualStudent");if(!sel)return;
+    const used=usedSeats(),current=seatMap.get(manualSeat);
+    const q=String(manualQuery||"").trim().toLowerCase();
+    const list=manualPool().filter(s=>{
+      const k=seatKey(studentRecord(s));
+      if(used.has(k)&&(!current||seatKey(current)!==k))return false;
+      const st=String(s["Student Type"]||"Regular");
+      if(manualTypeFilter!=="All"&&st!==manualTypeFilter)return false;
+      if(q&&![s["Roll No"],s["Student Name"],s["Admission No"],stuSess(s),stuStream(s),st].some(v=>String(v||"").toLowerCase().includes(q)))return false;
+      return true;
+    }).sort((a,b)=>String(a["Student Type"]||"").localeCompare(String(b["Student Type"]||""))||String(a["Roll No"]||"").localeCompare(String(b["Roll No"]||""),undefined,{numeric:true}));
+    sel.innerHTML='<option value="">Select ANY student ('+list.length+' available)</option>'+list.map(s=>{
+      const k=seatKey(studentRecord(s));
+      const tag=String(s["Student Type"]||"Regular")==="Ex-Regular"?"[EX-REG]":"[REG]";
+      const xs=val("xcSeatStream")&&streamKey(stuStream(s))!==streamKey(val("xcSeatStream"))?" [Cross-Stream]":"";
+      return `<option value="${esc(k)}" ${current&&seatKey(current)===k?"selected":""}>${tag} ${esc(s["Roll No"])} · ${esc(s["Student Name"])} · ${esc(s.Class)} · ${esc(stuStream(s))} · ${esc(stuSess(s))}${xs}</option>`;
+    }).join("");
+  }
   function renderManual(){
-    const box=el("xcManual"),used=usedSeats(),current=seatMap.get(manualSeat);
-    const list=seatingPool().filter(s=>s["Admission No"]&&streamAllowed(s)&&
-      (mode==="Class Exam"||boardHasSubject(s,schedule()||{}))&&!used.has(seatKey(studentRecord(s))));
-    box.hidden=false;box.innerHTML=`<div class="xc-manual-panel"><b>Manual seat assignment</b><label>Seat number</label><select id="xcManualIndex">${Array.from({length:seatCap()},(_,i)=>`<option value="${i}" ${i===manualSeat?"selected":""}>Seat ${i+1} · ${esc(seatMap.get(i)?.roll||"Empty")}</option>`).join("")}</select><label>Student from any session</label><select id="xcManualStudent"><option value="">Select student</option>${list.map(s=>{const k=seatKey(studentRecord(s));return `<option value="${esc(k)}" ${current&&seatKey(current)===k?"selected":""}>${esc(s["Roll No"])} · ${esc(s["Student Name"])} · ${esc(s.Class)} · ${esc(stuStream(s))} · ${esc(stuSess(s))}</option>`;}).join("")}</select><div class="row-actions"><button type="button" data-manual="assign">Assign</button><button type="button" data-manual="clear">Clear seat</button><button type="button" data-manual="close">Close</button></div></div>`;
+    const box=el("xcManual");
+    const curStu=seatMap.get(manualSeat);
+    const curManSet=seatSetsMap.get(manualSeat)||curStu?.manualSet||"";
+    const autoSet=questionSet(manualSeat,seatCap(),val("xcSets"));
+    box.hidden=false;
+    box.innerHTML=`<div class="xc-manual-panel"><b>Manual Seat &amp; Question Set Assignment — Seat ${manualSeat+1}</b>
+      <label>Seat number</label>
+      <select id="xcManualIndex">${Array.from({length:seatCap()},(_,i)=>`<option value="${i}" ${i===manualSeat?"selected":""}>Seat ${i+1} · ${esc(seatMap.get(i)?.roll||"Empty")}${(seatSetsMap.get(i)||seatMap.get(i)?.manualSet)?" · SET-"+esc(seatSetsMap.get(i)||seatMap.get(i)?.manualSet):""}</option>`).join("")}</select>
+      <label>Question Set (Manual Override)</label>
+      <select id="xcManualSet">
+        <option value="" ${!curManSet?"selected":""}>Auto Formula${autoSet?" (SET-"+esc(autoSet)+")":""}</option>
+        <option value="A" ${curManSet==="A"?"selected":""}>SET-A</option>
+        <option value="B" ${curManSet==="B"?"selected":""}>SET-B</option>
+        <option value="C" ${curManSet==="C"?"selected":""}>SET-C</option>
+        <option value="D" ${curManSet==="D"?"selected":""}>SET-D</option>
+      </select>
+      <label>Candidate type (Regular / Ex-Regular)</label>
+      <select id="xcManualType">
+        <option value="All" ${manualTypeFilter==="All"?"selected":""}>All (Regular + Ex-Regular)</option>
+        <option value="Regular" ${manualTypeFilter==="Regular"?"selected":""}>Regular Only</option>
+        <option value="Ex-Regular" ${manualTypeFilter==="Ex-Regular"?"selected":""}>Ex-Regular Only</option>
+      </select>
+      <label>Search Roll No / Name / Session</label>
+      <input id="xcManualSearch" placeholder="Type Roll No, Name, 2024-25..." value="${esc(manualQuery)}">
+      <label>Student (any session · any stream · REG / EX-REG)</label>
+      <select id="xcManualStudent"></select>
+      <div class="row-actions"><button type="button" class="btn btn-ok btn-sm" data-manual="assign">Assign Student &amp; Set</button><button type="button" class="btn btn-purple btn-sm" data-manual="applyset">Save Set Only</button><button type="button" class="btn btn-out btn-sm" data-manual="clear">Clear seat</button><button type="button" class="btn btn-out btn-sm" data-manual="close">Close</button></div>
+    </div>`;
+    drawManualStudentOpts();
   }
   function closeManual(){manualSeat=-1;el("xcManual").hidden=true;el("xcManual").innerHTML="";}
   function renderRoomTable() {
@@ -12117,22 +12200,50 @@ window.addEventListener("DOMContentLoaded",()=>{
   });
   el("xcPreview").onclick=e=>{const b=e.target.closest("[data-seat-index]");if(b){manualSeat=Number(b.dataset.seatIndex);renderManual();}};
   el("xcManualOpen").onclick=()=>{manualSeat=0;while(seatMap.has(manualSeat)&&manualSeat<seatCap())manualSeat++;if(manualSeat>=seatCap())manualSeat=0;renderManual();};
-  el("xcManual").addEventListener("change",e=>{if(e.target.id==="xcManualIndex"){manualSeat=Number(e.target.value);renderManual();}});
-  el("xcManual").onclick=e=>{
+  el("xcManual").addEventListener("change",e=>{
+    if(e.target.id==="xcManualIndex"){manualSeat=Number(e.target.value);renderManual();}
+    else if(e.target.id==="xcManualType"){manualTypeFilter=e.target.value||"All";drawManualStudentOpts();}
+    else if(e.target.id==="xcManualSet"){
+      const chosen=String(e.target.value||"").trim().toUpperCase();
+      if(chosen)seatSetsMap.set(manualSeat,chosen);else seatSetsMap.delete(manualSeat);
+      const cs=seatMap.get(manualSeat);if(cs)cs.manualSet=chosen;
+      renderCandidates();
+    }
+  });
+  el("xcManual").addEventListener("input",e=>{
+    if(e.target.id==="xcManualSearch"){manualQuery=e.target.value||"";drawManualStudentOpts();}
+  });
+  el("xcManual").onclick=async e=>{
     const action=e.target.dataset.manual;if(!action)return;
+    const chosenSet=String(el("xcManualSet")?.value||"").trim().toUpperCase();
+    if(action==="applyset"){
+      if(chosenSet)seatSetsMap.set(manualSeat,chosenSet);else seatSetsMap.delete(manualSeat);
+      const cs=seatMap.get(manualSeat);if(cs)cs.manualSet=chosenSet;
+      closeManual();renderCandidates();
+      return toast("Seat "+(manualSeat+1)+" → "+(chosenSet?"SET-"+chosenSet:"Auto Formula")+" updated!");
+    }
     if(action==="assign"){
-      const k=el("xcManualStudent").value,s=seatingPool().map(studentRecord).find(s=>seatKey(s)===k);
-      if(!s||usedSeats().has(k))return toast("Select an available student.");
-      const source=seatingPool().find(t=>seatKey(studentRecord(t))===k);
-      if(!source||!streamAllowed(source))return toast("Select the paper stream or approve cross-stream seating.");
+      const k=el("xcManualStudent").value;
+      const pool=manualPool();
+      const source=pool.find(t=>seatKey(studentRecord(t))===k);
+      const s=source?studentRecord(source):null;
+      const curAtSeat=seatMap.get(manualSeat);
+      if(!s||(usedSeats().has(k)&&(!curAtSeat||seatKey(curAtSeat)!==k)))return toast("Select an available student.");
+      if(!streamAllowed(source)){
+        const ok=await showCenterConfirm("Yeh student ("+stuStream(source)+") is room stream ("+val("xcSeatStream")+") se alag hai. Cross-stream seating allow karke Seat "+(manualSeat+1)+" par baithayein?","Cross-Stream Seating");
+        if(!ok)return;
+        el("xcCrossStream").checked=true;
+      }
       for(const [i,t] of seatMap)if(seatKey(t)===k)seatMap.delete(i);
+      s.manualSet=chosenSet;
+      if(chosenSet)seatSetsMap.set(manualSeat,chosenSet);else seatSetsMap.delete(manualSeat);
       seatMap.set(manualSeat,s);
-    }else if(action==="clear")seatMap.delete(manualSeat);
+    }else if(action==="clear"){seatMap.delete(manualSeat);seatSetsMap.delete(manualSeat);}
     closeManual();renderCandidates();
   };
   el("xcAuto").onclick=fillSeats;el("xcFill").onclick=fillSeats;
-  el("xcNone").onclick=()=>{seatMap.clear();closeManual();renderCandidates();};
-  function resetSeats(){seatMap.clear();closeManual();renderCandidates();if(val("xcRoom")&&!editingRoom)fillSeats();}
+  el("xcNone").onclick=()=>{seatMap.clear();seatSetsMap.clear();closeManual();renderCandidates();};
+  function resetSeats(){seatMap.clear();seatSetsMap.clear();closeManual();renderCandidates();if(val("xcRoom")&&!editingRoom)fillSeats();}
   el("xcLayout").onchange=()=>{if(val("xcLayout")!=="custom")el("xcCapacity").value=val("xcLayout");resetSeats();};
   el("xcSets").onchange=()=>renderCandidates();
   el("xcCapacity").onchange=()=>{el("xcLayout").value=["40","56","24"].includes(val("xcCapacity"))?val("xcCapacity"):"custom";resetSeats();};el("xcRoomClass").onchange=resetSeats;
@@ -12158,12 +12269,13 @@ window.addEventListener("DOMContentLoaded",()=>{
     const prevByKey=new Map((prevRoom?.students||[]).map(ps=>[seatKey({...ps,session:ps.session||x["Academic Session"]}),ps]));
     const students=[...seatMap.entries()].sort((a,b)=>a[0]-b[0]).map(([i,s])=>{
       const oldSeat=prevByKey.get(seatKey({...s,session:s.session||x["Academic Session"]}))||{};
-      return {...oldSeat,...s,seat:i+1,answerBook:s.answerBook??oldSeat.answerBook??"",addlBook:s.addlBook??oldSeat.addlBook??"",absent:Boolean(s.absent??oldSeat.absent),mp:Boolean(s.mp??oldSeat.mp)};
+      return {...oldSeat,...s,seat:i+1,manualSet:seatSetsMap.get(i)||s.manualSet||"",answerBook:s.answerBook??oldSeat.answerBook??"",addlBook:s.addlBook??oldSeat.addlBook??"",absent:Boolean(s.absent??oldSeat.absent),mp:Boolean(s.mp??oldSeat.mp)};
     });
     const submit=el("xcRoomForm").querySelector('[type="submit"]');submit.disabled=true;
     try{
-      await work("room",x["Exam ID"],{scheduleId:p["Schedule ID"],studentType:mode==="Class Exam"?"":boardType,room,capacity:cap,questionSets:val("xcSets"),stream:val("xcSeatStream"),crossStreamApproved:el("xcCrossStream").checked,inv1,inv2,rel,students},editingRoom);
-      const next=String(Number(room)+1),keepSession=val("xcSeatSession"),keepClass=val("xcRoomClass"),keepPaper=val("xcPaper"),keepStream=val("xcSeatStream"),keepCross=el("xcCrossStream").checked;editingRoom="";seatMap.clear();closeManual();
+      const seatSetsObj={};seatSetsMap.forEach((v,k)=>{if(v)seatSetsObj[String(k+1)]=v;});
+      await work("room",x["Exam ID"],{scheduleId:p["Schedule ID"],studentType:mode==="Class Exam"?"":boardType,room,capacity:cap,questionSets:val("xcSets"),seatSets:seatSetsObj,stream:val("xcSeatStream"),crossStreamApproved:el("xcCrossStream").checked,inv1,inv2,rel,students},editingRoom);
+      const next=String(Number(room)+1),keepSession=val("xcSeatSession"),keepClass=val("xcRoomClass"),keepPaper=val("xcPaper"),keepStream=val("xcSeatStream"),keepCross=el("xcCrossStream").checked;editingRoom="";seatMap.clear();seatSetsMap.clear();closeManual();
       if(/^\d+$/.test(room))el("xcRoom").value=next;else el("xcRoom").value="";
       await refreshData();
       el("xcPaper").value=keepPaper;el("xcSeatSession").value=keepSession;el("xcRoomClass").value=keepClass;setupSeatStream(keepStream);el("xcCrossStream").checked=keepCross;
@@ -12178,7 +12290,10 @@ window.addEventListener("DOMContentLoaded",()=>{
     if (b.dataset.roomEdit) {
       editingRoom=id;if(r.studentType){boardType=r.studentType;el("xcBoardType").value=boardType;}setupSeatStream(r.stream||"");el("xcCrossStream").checked=Boolean(r.crossStreamApproved); el("xcRoom").value=r.room; el("xcCapacity").value=r.capacity;el("xcLayout").value=["40","56","24"].includes(String(r.capacity))?String(r.capacity):"custom";el("xcSets").value=r.questionSets??"";
       el("xcInv1").value=r.inv1||"";el("xcInv2").value=r.inv2||"";el("xcRel").value=r.rel||"";
-      seatMap=new Map(r.students.map((s,i)=>[(s.seat||i+1)-1,{...s,session:s.session||x["Academic Session"]}])); closeManual(); renderCandidates(); return;
+      seatSetsMap=new Map();
+      if(r.seatSets&&typeof r.seatSets==="object"){Object.entries(r.seatSets).forEach(([k,v])=>{const idx=Number(k)-1;if(idx>=0&&v)seatSetsMap.set(idx,String(v).toUpperCase());});}
+      seatMap=new Map(r.students.map((s,i)=>{const idx=(s.seat||i+1)-1;if(s.manualSet)seatSetsMap.set(idx,String(s.manualSet).toUpperCase());return [idx,{...s,session:s.session||x["Academic Session"]}];}));
+      closeManual(); renderCandidates(); return;
     }
     if (b.dataset.roomDel) {
       if (!(await showCenterConfirm("Delete this room allocation?","Delete Room Allocation"))) return;
