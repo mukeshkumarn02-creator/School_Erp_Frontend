@@ -1,5 +1,5 @@
 /* Soumya Smart School ERP — Always-Fresh Network-First Service Worker */
-const CACHE_NAME = "soumya-erp-pwa-v10";
+const CACHE_NAME = "soumya-erp-pwa-v11";
 const APP_SHELL = [
   "./",
   "./index.html",

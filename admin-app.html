@@ -656,7 +656,7 @@ dialog.am-dlg::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
       <!-- ==================== TAB: EXAM-WISE MARK ENTRY (AUTHORIZED SUBJECTS ONLY) ==================== -->
       <section id="tab-marks" class="hidden">
         <div class="card">
-          <h3><span>📝 Exam-wise Mark Entry</span><div style="display:flex;align-items:center;gap:6px"><button type="button" class="btn btn-out btn-sm" style="padding:3px 8px;font-size:10.5px" onclick="syncData(true,true)">🔄 Load Exams</button><span class="badge b-blue" id="mkProgBadge">0 / 0</span></div></h3>
+          <h3><span>📝 Exam-wise Mark Entry</span><div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;justify-content:flex-end"><span class="badge b-ok" id="mkSyncPill">✅ Synced</span><button type="button" class="btn btn-out btn-sm" style="padding:3px 8px;font-size:10.5px" onclick="syncData(true,true)">🔄 Load Exams</button><span class="badge b-blue" id="mkProgBadge">0 / 0</span></div></h3>
           <div id="mkAuthBanner" class="mk-auth-box">Checking authorized subjects...</div>
           <div id="mkControlsWrap">
             <label style="margin-top:0">1. Select Examination</label>
@@ -809,6 +809,93 @@ let DB = {
 let MK_DRAFT = new Map();
 let MK_LOADED = [];
 let MK_SOURCE = "";
+let MK_QUEUE_RUNNING = false;
+
+function mkQueueKey() { return "soumya_mk_queue_" + (DB.school_id || "default"); }
+function readMkQueue() {
+  try { const x = JSON.parse(localStorage.getItem(mkQueueKey()) || "[]"); return Array.isArray(x) ? x : []; }
+  catch (_) { return []; }
+}
+function writeMkQueue(q) {
+  try { localStorage.setItem(mkQueueKey(), JSON.stringify(q || [])); } catch (_) {}
+  updateMkQueuePill();
+}
+function updateMkQueuePill() {
+  const q = readMkQueue();
+  const p = $("mkSyncPill");
+  if (!p) return;
+  if (MK_QUEUE_RUNNING) { p.textContent = "🔄 Syncing (" + q.length + ")..."; p.className = "badge b-warn"; }
+  else if (q.length > 0) { p.textContent = "⏳ Pending Sync (" + q.length + ")"; p.className = "badge b-warn"; }
+  else { p.textContent = "✅ Synced"; p.className = "badge b-ok"; }
+}
+function enqueueMarkSync(job) {
+  const q = readMkQueue();
+  q.push(job);
+  writeMkQueue(q);
+  setSyncBadge("🔄 Syncing...", true);
+  setTimeout(flushMarkSyncQueue, 20);
+}
+async function flushMarkSyncQueue() {
+  if (MK_QUEUE_RUNNING || !DB.school_id) return;
+  const q = readMkQueue();
+  if (!q.length) { updateMkQueuePill(); return; }
+  MK_QUEUE_RUNNING = true;
+  updateMkQueuePill();
+  try {
+    while (true) {
+      const curQ = readMkQueue();
+      if (!curQ.length) break;
+      const job = curQ[0];
+      try {
+        const res = await apiPost(job.payload, 20000);
+        if (res && res.success) {
+          if (Array.isArray(res.saved_rows) && res.saved_rows.length) {
+            const ex = { "Academic Session": job.payload.academic_session, "Exam Name": job.payload.exam_name, "Exam Category": job.payload.exam_category };
+            const p = { "Subject Name": job.subject_name };
+            applySavedMarkRowsLocally(ex, p, res.saved_rows);
+          }
+          curQ.shift();
+          writeMkQueue(curQ);
+          if (!curQ.length) setSyncBadge("✅ Synced", false);
+          renderMarksStudents();
+        } else if (res && (res.locked || res.unauthorized)) {
+          // Hard server rejection -> rollback optimistic local snapshot & notify clearly
+          curQ.shift();
+          writeMkQueue(curQ);
+          if (Array.isArray(job.prev_rows)) {
+            const ex = { "Academic Session": job.payload.academic_session, "Exam Name": job.payload.exam_name, "Exam Category": job.payload.exam_category };
+            const adms = new Set((job.payload.marks || []).map(m => mkKey(m.admission_no)));
+            DB.exams = (DB.exams || []).filter(r => !(
+              normSess(r["Academic Session"]) === normSess(ex["Academic Session"]) &&
+              mkKey(r["Exam Name"]) === mkKey(ex["Exam Name"]) &&
+              mkKey(r["Exam Category"]) === mkKey(ex["Exam Category"]) &&
+              mkKey(r.Subject) === mkKey(job.subject_name) &&
+              adms.has(mkKey(r["Admission No"]))
+            ));
+            job.prev_rows.forEach(r => DB.exams.push(r));
+            saveLocalSnap();
+          }
+          renderMarksStudents();
+          setSyncBadge("⚠ Sync Rejected", false);
+          showModal(res.locked ? "Locked 🔒" : "Unauthorized 🔒", res.error || "Server ne yeh mark reject kiya.");
+        } else {
+          // Transient error -> stop loop and retry automatically later
+          setSyncBadge("⏳ Retry (" + curQ.length + ")", false);
+          break;
+        }
+      } catch (_) {
+        // Offline / timeout -> keep safe in queue & retry automatically
+        setSyncBadge("⏳ Offline Queue (" + curQ.length + ")", false);
+        break;
+      }
+    }
+  } finally {
+    MK_QUEUE_RUNNING = false;
+    updateMkQueuePill();
+  }
+}
+window.addEventListener("online", () => { flushMarkSyncQueue(); });
+setInterval(() => { if (DB.school_id && readMkQueue().length > 0 && !MK_QUEUE_RUNNING) flushMarkSyncQueue(); }, 8000);
 let deferredInstall = null;
 let SELECTED_FEE_STU = null;
 let SELECTED_POS_STU = null;
@@ -1004,7 +1091,8 @@ async function openApp() {
   if (hadSnap) renderAll();
   const startTab = new URLSearchParams(location.search).get("tab");
   if (startTab && ["home","fees","cash","store","students","marks","approvals","more"].includes(startTab)) switchTab(startTab);
-  // Run fast non-blocking cloud sync (<3s)
+  // Flush any pending offline mark submissions & run cloud sync
+  flushMarkSyncQueue();
   syncData(false);
 }
 
@@ -1069,7 +1157,7 @@ function applyCloudPayload(res) {
     exam_schedules: Array.isArray(res.exam_schedules) ? res.exam_schedules : DB.exam_schedules,
     exam_work_records: Array.isArray(res.exam_work_records) ? res.exam_work_records : DB.exam_work_records,
     exam_forms: Array.isArray(res.exam_forms) ? res.exam_forms : DB.exam_forms,
-    exams: Array.isArray(res.exams) ? res.exams : DB.exams,
+    exams: (Array.isArray(res.exams) && readMkQueue().length === 0) ? res.exams : DB.exams,
     attendance: Array.isArray(res.attendance) ? res.attendance : DB.attendance,
     approvals: Array.isArray(res.approvals) ? res.approvals : DB.approvals
   };
@@ -2270,6 +2358,7 @@ function renderMarksStudents() {
     if (sv) { entered++; if (isMarkRowLocked(sv)) lockedCnt++; }
   });
   $("mkProgBadge").textContent = entered + "/" + MK_LOADED.length + (lockedCnt ? " · 🔒" + lockedCnt : "");
+  updateMkQueuePill();
   const uAllBtn = $("btnUnlockAllMob");
   if (uAllBtn) {
     uAllBtn.classList.toggle("hidden", !(adminMode && lockedCnt > 0));
@@ -2395,12 +2484,47 @@ async function submitSingleMobileMark(i) {
     );
     if (!ok) return;
   }
-  const btn = document.getElementById("mkBtn_" + i);
-  const oldTxt = btn ? btn.textContent : "";
-  if (btn) { btn.disabled = true; btn.textContent = "⏳"; }
-  try {
-    const res = await apiPost({
+  // Skip burning an attempt if teacher submitted the exact same mark value
+  if (!adminMode && saved && Number(saved["Theory Marks"] || 0) === read.item.theory_marks && Number(saved["Practical Marks"] || 0) === read.item.practical_marks) {
+    MK_DRAFT.delete(read.s.admission_no);
+    renderMarksStudents();
+    return showModal("No Change", "Mark value pehle se same hai — koi attempt use nahi hua.");
+  }
+  // Build optimistic local row (instant UI feedback <50ms, cloud sync runs in background!)
+  const prevRows = saved ? [{ ...saved }] : [];
+  const nextCnt = adminMode ? sCnt : (sCnt + 1);
+  const nextLocked = adminMode ? (isMarkRowLocked(saved) ? "Yes" : "No") : (nextCnt >= 2 ? "Yes" : "No");
+  const obt = read.item.theory_marks + read.item.practical_marks;
+  const optRow = {
+    "Academic Session": ex["Academic Session"],
+    "Exam Category": ex["Exam Category"],
+    "Exam Name": ex["Exam Name"],
+    "Admission No": read.item.admission_no,
+    "Student Name": read.item.student_name,
+    "Class": read.item.class_name,
+    "Subject": read.item.subject,
+    "Max Marks": read.item.max_marks,
+    "Theory Marks": read.item.theory_marks,
+    "Practical Marks": read.item.practical_marks,
+    "Marks Obtained": obt,
+    "Grade": mkGrade(obt / read.item.max_marks * 100),
+    "Result": obt >= read.item.pass_marks ? "Pass" : "Needs Improvement",
+    "Pass Marks": read.item.pass_marks,
+    "Updated At": new Date().toISOString(),
+    "Submit Count": nextCnt,
+    "Teacher Locked": nextLocked,
+    "Updated By": DB.user?.username || "admin"
+  };
+  applySavedMarkRowsLocally(ex, p, [optRow]);
+  MK_DRAFT.delete(read.s.admission_no);
+  renderMarksStudents();
+  const reqId = "mk1-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+  enqueueMarkSync({
+    subject_name: p["Subject Name"],
+    prev_rows: prevRows,
+    payload: {
       action: "save_marks",
+      request_id: reqId,
       school_id: DB.school_id,
       actor_username: DB.user?.username || "",
       exam_id: ex["Exam ID"],
@@ -2408,26 +2532,14 @@ async function submitSingleMobileMark(i) {
       exam_category: ex["Exam Category"],
       exam_name: ex["Exam Name"],
       marks: [read.item]
-    }, 15000);
-    if (!res.success) return showModal(res.locked ? "Locked 🔒" : (res.unauthorized ? "Unauthorized 🔒" : "Save Failed"), res.error || "Unable to save mark");
-    if (res.saved_rows && res.saved_rows.length) {
-      applySavedMarkRowsLocally(ex, p, res.saved_rows);
-      MK_DRAFT.delete(read.s.admission_no);
-      const r0 = res.saved_rows[0];
-      const lckNow = isMarkRowLocked(r0);
-      showModal(
-        lckNow && !adminMode ? "Final Submit Done 🔒" : "Submitted ✅",
-        `${read.s.student_name}: ${r0["Marks Obtained"]}/${r0["Max Marks"]} (${r0.Grade}) saved!` +
-        (!adminMode ? (lckNow ? "\n\nAb yeh mark LOCK (2/2) ho gaya hai. Future changes sirf Admin hi kar sakta hai." : "\n\nAttempt 1/2 — galti hui ho to aap 1 aur baar Re-Submit kar sakte hain.") : "")
-      );
-    } else {
-      showModal("No Change", "Mark value pehle se same hai — koi attempt use nahi hua.");
     }
-    renderMarksStudents();
-  } catch (err) {
-    showModal("Network Error", err.message);
-    if (btn) { btn.disabled = false; btn.textContent = oldTxt; }
-  }
+  });
+  const lckNow = nextLocked === "Yes";
+  showModal(
+    lckNow && !adminMode ? "Submitted Successfully 🔒" : "Submitted Successfully ✅",
+    `${read.s.student_name}: ${obt}/${read.item.max_marks} (${optRow.Grade})\nBackground me cloud sync ho raha hai.` +
+    (!adminMode ? (lckNow ? "\n\nAttempt 2/2 — Ab yeh mark AUTO LOCK ho gaya hai." : "\n\nAttempt 1/2 — galti hui ho to 1 aur baar Re-Submit kar sakte hain.") : "")
+  );
 }
 async function unlockMobileMark(admNo, unlockAll) {
   const ex = (DB.exam_setups || []).find(x => String(x["Exam ID"]) === $("mkExamSel").value);
@@ -2515,34 +2627,54 @@ async function saveMobileMarks() {
     );
     if (!ok) return;
   }
-  const b1 = $("btnSaveMarksMob"), b2 = $("btnSaveMarksMobBot");
-  if (b1) { b1.disabled = true; b1.textContent = "⏳ Saving..."; }
-  if (b2) { b2.disabled = true; b2.textContent = "⏳ Saving..."; }
-  try {
-    const res = await apiPost({
+  // Build optimistic rows & filter out unchanged rows for teachers
+  const prevRows = [], finalMarks = [], optRows = [];
+  marks.forEach(m => {
+    const sv = findSavedMark(ex, p, m.admission_no);
+    if (!adminMode && sv && Number(sv["Theory Marks"] || 0) === m.theory_marks && Number(sv["Practical Marks"] || 0) === m.practical_marks) return;
+    if (sv) prevRows.push({ ...sv });
+    const sc = markSubmitCount(sv);
+    const nc = adminMode ? sc : (sc + 1);
+    const nl = adminMode ? (isMarkRowLocked(sv) ? "Yes" : "No") : (nc >= 2 ? "Yes" : "No");
+    const obt = m.theory_marks + m.practical_marks;
+    finalMarks.push(m);
+    optRows.push({
+      "Academic Session": ex["Academic Session"], "Exam Category": ex["Exam Category"], "Exam Name": ex["Exam Name"],
+      "Admission No": m.admission_no, "Student Name": m.student_name, "Class": m.class_name, "Subject": m.subject,
+      "Max Marks": m.max_marks, "Theory Marks": m.theory_marks, "Practical Marks": m.practical_marks,
+      "Marks Obtained": obt, "Grade": mkGrade(obt / m.max_marks * 100),
+      "Result": obt >= m.pass_marks ? "Pass" : "Needs Improvement", "Pass Marks": m.pass_marks,
+      "Updated At": new Date().toISOString(), "Submit Count": nc, "Teacher Locked": nl, "Updated By": DB.user?.username || "admin"
+    });
+  });
+  if (!finalMarks.length) {
+    MK_DRAFT.clear(); renderMarksStudents();
+    return showModal("No Change", "Entered marks pehle se same hain — koi attempt use nahi hua.");
+  }
+  applySavedMarkRowsLocally(ex, p, optRows);
+  MK_DRAFT.clear();
+  renderMarksStudents();
+  const reqId = "mkb-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+  enqueueMarkSync({
+    subject_name: p["Subject Name"],
+    prev_rows: prevRows,
+    payload: {
       action: "save_marks",
+      request_id: reqId,
       school_id: DB.school_id,
       actor_username: DB.user?.username || "",
       exam_id: ex["Exam ID"],
       academic_session: ex["Academic Session"],
       exam_category: ex["Exam Category"],
       exam_name: ex["Exam Name"],
-      marks
-    }, 20000);
-    if (!res.success) return showModal(res.locked ? "Locked 🔒" : (res.unauthorized ? "Unauthorized 🔒" : "Save Failed"), res.error || "Unable to save marks");
-    if (Array.isArray(res.saved_rows) && res.saved_rows.length) applySavedMarkRowsLocally(ex, p, res.saved_rows);
-    MK_DRAFT.clear();
-    renderMarksStudents();
-    const sCntMsg = (res.count || 0) + " student marks submit ho gaye!";
-    const lckSk = (res.skipped_locked || []).length + lockedSkipped;
-    showModal("Bulk Submit Done ✅", sCntMsg + (lckSk ? `\n🔒 ${lckSk} locked (2/2) student(s) skip kiye gaye.` : ""));
-  } catch (err) {
-    showModal("Network Error", err.message);
-  } finally {
-    if (b1) b1.disabled = false;
-    if (b2) b2.disabled = false;
-    renderMarksStudents();
-  }
+      marks: finalMarks
+    }
+  });
+  showModal(
+    "Submitted Successfully ✅",
+    finalMarks.length + " student mark(s) turant submit ho gaye!\nBackground me cloud sync ho raha hai." +
+    (lockedSkipped ? `\n🔒 ${lockedSkipped} locked (2/2) student(s) skip kiye gaye.` : "")
+  );
 }
 
 function renderStudents() {

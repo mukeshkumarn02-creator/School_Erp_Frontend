@@ -15467,7 +15467,10 @@ window.addEventListener("DOMContentLoaded",()=>{
        lastTxAt=Date.now();
        const before=txDigest(DB);
        const txKeys=["fee_heads","fee_assignments","fees","expenditures","contra_entries","store_items","store_sales","store_purchases","pocket_money","approvals","notices","exams"];
-       txKeys.forEach(k=>{if(Array.isArray(res[k]))DB[k]=res[k];});
+       txKeys.forEach(k=>{
+         if(k==="exams"&&typeof window.xmHasPendingMarkSync==="function"&&window.xmHasPendingMarkSync())return;
+         if(Array.isArray(res[k]))DB[k]=res[k];
+       });
        if(res.license){
          DB.license=res.license;
          try{localStorage.setItem("soumya_erp_license",JSON.stringify(res.license));}catch(_){}
@@ -15569,7 +15572,7 @@ window.addEventListener("DOMContentLoaded",()=>{
    pane.innerHTML='<section class="xm-banner"><h2>Class-wise &amp; Subject-wise Marks Entry</h2><p>Is examination me jitne bhi subjects schedule kiye gaye hain, wo sabhi yahan Mark Entry ke liye dikhte hain.</p></section>'+
    '<section class="xm-panel"><div class="xm-filters"><label>Academic session<select id="xmSession"></select></label><label>Class<select id="xmClass"></select></label><label>Stream<select id="xmStream"></select></label><label>Examination<select id="xmExam"></select></label><label>Scheduled Subject<select id="xmSubject"></select></label><label>Candidate filter<select id="xmSeatScope"><option value="all">All Class / Stream Students</option><option value="seated">Roll Chart Seated Only</option></select></label></div>'+
    '<div id="xmPaperChips" class="xm-sub-chips"></div>'+
-   '<div class="xm-actions"><button class="btn" id="xmLoad">Load Students</button><button type="button" class="btn btn-purple" id="xmPrintMarkFoil" title="Print blank Subject-wise Mark Foil PDF for teacher handwritten marks">📋 Print Mark Foil (PDF)</button><button class="btn btn-ok hidden" id="xmSaveInline">💾 Save Subject Marks</button><button type="button" class="btn btn-out hidden" id="xmUnlockAll" title="Admin: Unlock all teacher-locked marks for this subject">🔓 Unlock Locked</button><button class="btn btn-ok" id="xmPublish">Publish results</button><button class="btn btn-out" id="xmUnpublish">Unpublish</button><b id="xmStatus"></b></div><p id="xmExamHint" role="status" style="margin:6px 0 0;font-size:12px;color:#b45309;font-weight:600"></p></section>'+
+   '<div class="xm-actions"><button class="btn" id="xmLoad">Load Students</button><button type="button" class="btn btn-purple" id="xmPrintMarkFoil" title="Print blank Subject-wise Mark Foil PDF for teacher handwritten marks">📋 Print Mark Foil (PDF)</button><button class="btn btn-ok hidden" id="xmSaveInline">💾 Save Subject Marks</button><button type="button" class="btn btn-out hidden" id="xmUnlockAll" title="Admin: Unlock all teacher-locked marks for this subject">🔓 Unlock Locked</button><button class="btn btn-ok" id="xmPublish">Publish results</button><button class="btn btn-out" id="xmUnpublish">Unpublish</button><span class="badge b-ok" id="xmSyncPill">✅ Synced</span><b id="xmStatus"></b></div><p id="xmExamHint" role="status" style="margin:6px 0 0;font-size:12px;color:#b45309;font-weight:600"></p></section>'+
    '<section class="xm-panel"><label>Search student<input id="xmSearch" placeholder="Name / roll / admission"></label><p id="xmCount"></p><div class="xm-table"><table><thead id="xmThead"><tr><th>Roll</th><th>Student</th><th>Admission</th><th>Class / Stream</th><th>Scheduled Subjects</th><th>Status</th><th>Actions</th></tr></thead><tbody id="xmRows"></tbody></table></div></section>';
    el("xcWorkspace").append(pane);
    el("xmSession").onchange=()=>{refreshExams();refreshSubjectFilter(true);load(true);};
@@ -15601,7 +15604,8 @@ window.addEventListener("DOMContentLoaded",()=>{
    };
    el("xmRows").onclick=e=>{const b=e.target.closest("[data-xm-action]");if(!b)return;
      const s=loaded[Number(b.dataset.index)];if(!s)return;
-     if(b.dataset.xmAction==="unlock")unlockTeacherMarks(s["Admission No"],false);
+     if(b.dataset.xmAction==="submit")submitSingleInlineMark(Number(b.dataset.index));
+     else if(b.dataset.xmAction==="unlock")unlockTeacherMarks(s["Admission No"],false);
      else if(b.dataset.xmAction==="edit")openEditor(s);
      else openPreview(s);
    };
@@ -15784,6 +15788,7 @@ window.addEventListener("DOMContentLoaded",()=>{
    const pInfo=selPaper?(rcIdx.byPaper.get(String(selPaper["Schedule ID"]||"").trim())||(!rcIdx.hasAnySpecificPaperRoom?rcIdx.byPaper.get("general"):null)):null;
    const q=key(el("xmSearch").value),pub=publication(x["Exam ID"]);
    el("xmStatus").textContent=pub.published?"Published":"Unpublished";
+   updXmSyncPill();
    el("xmPublish").disabled=pub.published;el("xmUnpublish").disabled=!pub.published;
 
    const isAdmUser=isAdminOrPrincipal(DB.user?.role||"");
@@ -15831,7 +15836,8 @@ window.addEventListener("DOMContentLoaded",()=>{
        const disInp=(rowLocked&&!isAdmUser)?' disabled':'';
        const stBadge=rowLocked?'<span class="badge b-bad">🔒 Locked (2/2)</span>':(savedM?(sCnt===1?'<span class="badge b-blue">Entered (1/2)</span>':'<span class="badge b-ok">Entered</span>'):'<span class="badge b-warn">Pending</span>');
        const unlBtn=(rowLocked&&isAdmUser)?'<button class="btn btn-out btn-sm" data-xm-action="unlock" data-index="'+i+'" title="Unlock so teacher can edit again">🔓 Unlock</button> ':'';
-       return '<tr><td><b>'+esc(seatMeta?.roll||s["Roll No"])+'</b></td><td><b>'+esc(s["Student Name"])+'</b>'+(stuSess(s)!==normSess(x["Academic Session"])?' <span class="badge b-warn">'+esc(stuSess(s))+'</span>':'')+'</td><td>'+esc(admK)+'</td><td>'+roomTxt+'</td><td><span class="badge b-blue">'+esc(selPaper["Subject Name"])+'</span> <small style="color:#64748b">'+esc(fmtDmy(selPaper["Exam Date"]))+'</small></td><td><input type="number" class="xm-inline-inp" min="0" max="'+max+'" step="0.01" data-xm-inline-idx="'+i+'" data-max="'+max+'" value="'+esc(valStr)+'" placeholder="0-'+max+'"'+disInp+'></td><td data-xm-inline-grd="'+i+'"><b>'+esc(grdTxt)+'</b></td><td>'+stBadge+'</td><td>'+unlBtn+'<button class="btn btn-ok btn-sm" data-xm-action="edit" data-index="'+i+'"'+disInp+'>Popup</button> <button class="btn btn-sm" data-xm-action="preview" data-index="'+i+'">Marksheet</button></td></tr>';
+       const subBtn=(rowLocked&&!isAdmUser)?'':'<button class="btn btn-ok btn-sm" data-xm-action="submit" data-index="'+i+'" title="Instant submit &amp; background sync">'+(sCnt===1&&!isAdmUser?'Re-Submit':'Submit')+'</button> ';
+       return '<tr><td><b>'+esc(seatMeta?.roll||s["Roll No"])+'</b></td><td><b>'+esc(s["Student Name"])+'</b>'+(stuSess(s)!==normSess(x["Academic Session"])?' <span class="badge b-warn">'+esc(stuSess(s))+'</span>':'')+'</td><td>'+esc(admK)+'</td><td>'+roomTxt+'</td><td><span class="badge b-blue">'+esc(selPaper["Subject Name"])+'</span> <small style="color:#64748b">'+esc(fmtDmy(selPaper["Exam Date"]))+'</small></td><td><input type="number" class="xm-inline-inp" min="0" max="'+max+'" step="0.01" data-xm-inline-idx="'+i+'" data-max="'+max+'" value="'+esc(valStr)+'" placeholder="0-'+max+'"'+disInp+'></td><td data-xm-inline-grd="'+i+'"><b>'+esc(grdTxt)+'</b></td><td>'+stBadge+'</td><td style="white-space:nowrap">'+subBtn+unlBtn+'<button class="btn btn-out btn-sm" data-xm-action="edit" data-index="'+i+'"'+disInp+'>Popup</button> <button class="btn btn-sm" data-xm-action="preview" data-index="'+i+'">Marksheet</button></td></tr>';
      }
      const subs=subjects(s,x);
      const subBadges=subs.map(sub=>{
@@ -15844,47 +15850,154 @@ window.addEventListener("DOMContentLoaded",()=>{
      return '<tr><td><b>'+esc(s["Roll No"])+'</b></td><td><b>'+esc(s["Student Name"])+'</b></td><td>'+esc(s["Admission No"])+'</td><td>'+esc(s.Class)+' / '+esc(stuStream(s))+'</td><td>'+subBadges+'</td><td>'+statusBadge+'</td><td><button class="btn btn-ok btn-sm" data-xm-action="edit" data-index="'+i+'">Mark Entry</button> <button class="btn btn-sm" data-xm-action="preview" data-index="'+i+'">Marksheet</button></td></tr>';
    }).join("")||'<tr><td colspan="'+colSpan+'">Is filter me Roll Chart wale candidates nahi mile. Candidate filter me "All Class / Stream Students" chunein ya filter badlein.</td></tr>';
  }
+ // ==================== INSTANT MARK SUBMIT + SAFE BACKGROUND SYNC QUEUE ====================
+ let xmQueueRunning=false;
+ function xmQKey(){return "soumya_erp_mk_queue_"+(DB.school_id||"default");}
+ function readXmQ(){try{const q=JSON.parse(localStorage.getItem(xmQKey())||"[]");return Array.isArray(q)?q:[];}catch(_){return [];}}
+ function writeXmQ(q){try{localStorage.setItem(xmQKey(),JSON.stringify(q||[]));}catch(_){}updXmSyncPill();}
+ function updXmSyncPill(){
+   const p=el("xmSyncPill");if(!p)return;
+   const n=readXmQ().length;
+   if(xmQueueRunning){p.textContent="🔄 Syncing ("+n+")...";p.className="badge b-warn";}
+   else if(n>0){p.textContent="⏳ Pending Sync ("+n+")";p.className="badge b-warn";}
+   else{p.textContent="✅ Synced";p.className="badge b-ok";}
+ }
+ window.xmHasPendingMarkSync=()=>xmQueueRunning||readXmQ().length>0;
+ function applyXmRowsLocally(ex,subName,rows){
+   const adms=new Set(rows.map(r=>key(r["Admission No"])));
+   DB.exams=(DB.exams||[]).filter(r=>!(normSess(r["Academic Session"])===normSess(ex["Academic Session"])&&key(r["Exam Name"])===key(ex["Exam Name"])&&key(r["Exam Category"])===key(ex["Exam Category"])&&key(r.Subject)===key(subName)&&adms.has(key(r["Admission No"]))));
+   rows.forEach(r=>DB.exams.push(r));
+ }
+ function enqueueXmMarkJob(job){
+   const q=readXmQ();q.push(job);writeXmQ(q);
+   setTimeout(flushXmMarkQueue,25);
+ }
+ async function flushXmMarkQueue(){
+   if(xmQueueRunning||!DB.school_id)return;
+   if(!readXmQ().length){updXmSyncPill();return;}
+   xmQueueRunning=true;updXmSyncPill();
+   try{
+     while(true){
+       const q=readXmQ();if(!q.length)break;
+       const job=q[0];
+       try{
+         const res=await apiPost(job.payload);
+         if(res&&res.success){
+           if(Array.isArray(res.saved_rows)&&res.saved_rows.length){
+             applyXmRowsLocally({"Academic Session":job.payload.academic_session,"Exam Name":job.payload.exam_name,"Exam Category":job.payload.exam_category},job.subject_name,res.saved_rows);
+           }
+           q.shift();writeXmQ(q);
+           if(marksOpen&&!isAnyXmInputFocused())drawRows();
+         }else if(res&&(res.locked||res.unauthorized)){
+           q.shift();writeXmQ(q);
+           if(Array.isArray(job.prev_rows)){
+             const ex={"Academic Session":job.payload.academic_session,"Exam Name":job.payload.exam_name,"Exam Category":job.payload.exam_category};
+             const adms=new Set((job.payload.marks||[]).map(m=>key(m.admission_no)));
+             DB.exams=(DB.exams||[]).filter(r=>!(normSess(r["Academic Session"])===normSess(ex["Academic Session"])&&key(r["Exam Name"])===key(ex["Exam Name"])&&key(r["Exam Category"])===key(ex["Exam Category"])&&key(r.Subject)===key(job.subject_name)&&adms.has(key(r["Admission No"]))));
+             job.prev_rows.forEach(r=>DB.exams.push(r));
+           }
+           if(marksOpen)drawRows();
+           window.showCenterMessage({type:"error",title:res.locked?"Locked 🔒":"Unauthorized 🔒",message:res.error||"Mark rejected by server."});
+         }else{
+           break;
+         }
+       }catch(_){break;}
+     }
+   }finally{
+     xmQueueRunning=false;updXmSyncPill();
+   }
+ }
+ function isAnyXmInputFocused(){
+   const ae=document.activeElement;
+   return Boolean(ae&&ae.matches&&ae.matches("[data-xm-inline-idx]"));
+ }
+ window.addEventListener("online",()=>flushXmMarkQueue());
+ setInterval(()=>{if(DB.school_id&&readXmQ().length>0&&!xmQueueRunning)flushXmMarkQueue();},8000);
+
+ async function submitSingleInlineMark(i){
+   const x=exam(),selPaper=selectedPaperObj(x),s=loaded[i];
+   if(!x||!selPaper||!s)return toast("Pehle Examination aur Subject select karein.");
+   const isAdm=isAdminOrPrincipal(DB.user?.role||"");
+   const subName=selPaper["Subject Name"],admK=String(s["Admission No"]||"");
+   const assigned=getAssignedSubsForStudent(s)||[];
+   const subMeta=assigned.find(a=>key(a["Subject Name"])===key(subName));
+   const {max,pass}=paperMaxPass(selPaper,subMeta);
+   const prior=marksFor(s,x).find(o=>key(o.Subject)===key(subName));
+   const inp=el("xmRows")?.querySelector('[data-xm-inline-idx="'+i+'"]');
+   const raw=inp?inp.value.trim():(inlineDraft.has(admK)?inlineDraft.get(admK):(prior?String(prior["Marks Obtained"]):""));
+   if(raw===""||raw===undefined)return toast("Pehle "+s["Student Name"]+" ka mark enter karein.");
+   const num=Number(raw);
+   if(isNaN(num)||num<0||num>max)return window.showCenterMessage({type:"warning",title:"Invalid Marks",message:s["Student Name"]+" ("+s["Roll No"]+") ke marks 0 se "+max+" ke beech hone chahiye."});
+   const prevCnt=prior?(Number(prior["Submit Count"]||0)||0):0;
+   const prevLck=Boolean(prior&&(String(prior["Teacher Locked"]||"").toLowerCase()==="yes"||prevCnt>=2));
+   if(!isAdm&&prevLck)return window.showCenterMessage({type:"error",title:"Locked 🔒",message:s["Student Name"]+" ka mark 2 baar submit ho chuka hai. Sirf Admin hi unlock/edit kar sakta hai."});
+   const pr=Math.min(Number(prior?.["Practical Marks"]||0),num),th=num-pr;
+   if(!isAdm&&prior&&Number(prior["Theory Marks"]||0)===th&&Number(prior["Practical Marks"]||0)===pr){
+     inlineDraft.delete(admK);drawRows();
+     return toast("Mark value pehle se same hai — koi attempt use nahi hua.");
+   }
+   if(!isAdm&&prevCnt===1){
+     if(!(await showCenterConfirm("Yeh aapka 2nd (final) submit hai! Save hone ke baad "+s["Student Name"]+" ("+subName+") ka mark AUTO LOCK ho jayega — sirf Admin hi unlock/edit kar sakega. Proceed karein?","Final Submit (2/2) — Auto Lock")))return;
+   }
+   const nc=isAdm?prevCnt:(prevCnt+1),nl=isAdm?(prevLck?"Yes":"No"):(nc>=2?"Yes":"No");
+   const optRow={"Academic Session":x["Academic Session"],"Exam Category":x["Exam Category"],"Exam Name":x["Exam Name"],"Admission No":admK,"Student Name":s["Student Name"],Class:s.Class,Subject:subName,"Max Marks":max,"Theory Marks":th,"Practical Marks":pr,"Marks Obtained":num,Grade:grade(num/max*100),Result:num>=pass?"Pass":"Needs Improvement","Pass Marks":pass,"Updated At":new Date().toISOString(),"Submit Count":nc,"Teacher Locked":nl,"Updated By":DB.user?.username||"admin"};
+   applyXmRowsLocally(x,subName,[optRow]);
+   inlineDraft.delete(admK);
+   const pub=publication(x["Exam ID"]);if(pub.id)setPublication(x["Exam ID"],pub.id,false);
+   drawRows();
+   enqueueXmMarkJob({
+     subject_name:subName,
+     prev_rows:prior?[{...prior}]:[],
+     payload:{action:"save_marks",request_id:"xmk1-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,6),school_id:DB.school_id,actor_username:DB.user?.username||"",exam_id:x["Exam ID"],academic_session:x["Academic Session"],exam_category:x["Exam Category"],exam_name:x["Exam Name"],marks:[{admission_no:admK,student_name:s["Student Name"],class_name:s.Class,stream:stuStream(s),subject:subName,max_marks:max,pass_marks:pass,theory_marks:th,practical_marks:pr}]}
+   });
+   window.showCenterMessage({type:"success",title:(nl==="Yes"&&!isAdm)?"Submitted Successfully 🔒":"Submitted Successfully ✅",message:s["Student Name"]+": "+num+"/"+max+" ("+optRow.Grade+")\nBackground me cloud sync ho raha hai."});
+ }
+
  async function saveInlineSubjectMarks(){
    const x=exam(),selPaper=selectedPaperObj(x);
    if(!x||!selPaper)return toast("Pehle Subject select karein.");
+   const isAdm=isAdminOrPrincipal(DB.user?.role||"");
    const subName=selPaper["Subject Name"];
-   const marks=[];
+   const marks=[],prevRows=[],optRows=[];
+   let lockedSkip=0,finalCnt=0;
    for(let i=0;i<loaded.length;i++){
      const s=loaded[i],admK=String(s["Admission No"]||"");
      const assigned=getAssignedSubsForStudent(s)||[];
      const subMeta=assigned.find(a=>key(a["Subject Name"])===key(subName));
      const {max,pass}=paperMaxPass(selPaper,subMeta);
      const prior=marksFor(s,x).find(o=>key(o.Subject)===key(subName));
-     const raw=inlineDraft.has(admK)?inlineDraft.get(admK):(prior!==undefined?String(prior["Marks Obtained"]):"");
+     if(!inlineDraft.has(admK))continue;
+     const raw=inlineDraft.get(admK);
      if(raw===""||raw===undefined)continue;
      const num=Number(raw);
      if(isNaN(num)||num<0||num>max){
        return window.showCenterMessage({type:"warning",title:"Invalid Marks",message:s["Student Name"]+" ("+s["Roll No"]+") ke marks 0 se "+max+" ke beech hone chahiye."});
      }
-     if(!inlineDraft.has(admK)&&prior!==undefined)continue; // unchanged
-     const pr=Math.min(Number(prior?.["Practical Marks"]||0),num);
-     marks.push({admission_no:admK,student_name:s["Student Name"],class_name:s.Class,stream:stuStream(s),subject:subName,max_marks:max,pass_marks:pass,theory_marks:num-pr,practical_marks:pr});
+     const prevCnt=prior?(Number(prior["Submit Count"]||0)||0):0;
+     const prevLck=Boolean(prior&&(String(prior["Teacher Locked"]||"").toLowerCase()==="yes"||prevCnt>=2));
+     if(!isAdm&&prevLck){lockedSkip++;continue;}
+     const pr=Math.min(Number(prior?.["Practical Marks"]||0),num),th=num-pr;
+     if(!isAdm&&prior&&Number(prior["Theory Marks"]||0)===th&&Number(prior["Practical Marks"]||0)===pr)continue;
+     if(!isAdm&&prevCnt===1)finalCnt++;
+     if(prior)prevRows.push({...prior});
+     const nc=isAdm?prevCnt:(prevCnt+1),nl=isAdm?(prevLck?"Yes":"No"):(nc>=2?"Yes":"No");
+     marks.push({admission_no:admK,student_name:s["Student Name"],class_name:s.Class,stream:stuStream(s),subject:subName,max_marks:max,pass_marks:pass,theory_marks:th,practical_marks:pr});
+     optRows.push({"Academic Session":x["Academic Session"],"Exam Category":x["Exam Category"],"Exam Name":x["Exam Name"],"Admission No":admK,"Student Name":s["Student Name"],Class:s.Class,Subject:subName,"Max Marks":max,"Theory Marks":th,"Practical Marks":pr,"Marks Obtained":num,Grade:grade(num/max*100),Result:num>=pass?"Pass":"Needs Improvement","Pass Marks":pass,"Updated At":new Date().toISOString(),"Submit Count":nc,"Teacher Locked":nl,"Updated By":DB.user?.username||"admin"});
    }
-   if(!marks.length)return toast("Save karne ke liye kam se kam 1 student ke naye marks enter karein.");
-   const btn=el("xmSaveInline");btn.disabled=true;const oldTxt=btn.textContent;btn.textContent="⏳ Saving "+marks.length+" marks...";
-   try{
-     const res=await apiPost({action:"save_marks",school_id:DB.school_id,actor_username:DB.user?.username||"",exam_id:x["Exam ID"],academic_session:x["Academic Session"],exam_category:x["Exam Category"],exam_name:x["Exam Name"],marks});
-     if(!res.success)throw Error(res.error||"Save failed");
-     const updatedAdms=new Set(marks.map(m=>key(m.admission_no)));
-     DB.exams=(DB.exams||[]).filter(r=>!(normSess(r["Academic Session"])===normSess(x["Academic Session"])&&key(r["Exam Name"])===key(x["Exam Name"])&&key(r["Exam Category"])===key(x["Exam Category"])&&key(r.Subject)===key(subName)&&updatedAdms.has(key(r["Admission No"]))));
-     (Array.isArray(res.saved_rows)&&res.saved_rows.length?res.saved_rows:marks.map(m=>{
-       const obt=Number(m.theory_marks)+Number(m.practical_marks);
-       return {"Academic Session":x["Academic Session"],"Exam Category":x["Exam Category"],"Exam Name":x["Exam Name"],"Admission No":m.admission_no,"Student Name":m.student_name,Class:m.class_name,Subject:m.subject,"Max Marks":m.max_marks,"Theory Marks":m.theory_marks,"Practical Marks":m.practical_marks,"Marks Obtained":obt,Grade:grade(obt/m.max_marks*100),Result:obt>=m.pass_marks?"Pass":"Needs Improvement"};
-     })).forEach(r=>DB.exams.push(r));
-     inlineDraft.clear();
-     const pub=publication(x["Exam ID"]);if(pub.id)setPublication(x["Exam ID"],pub.id,false);
-     drawRows();
-     toast("✅ "+subName+" ke "+marks.length+" student marks save ho gaye!");
-   }catch(err){
-     window.showCenterMessage({type:"error",title:"Save Failed",message:err.message});
-   }finally{
-     btn.disabled=false;btn.textContent=oldTxt;
+   if(!marks.length)return toast(lockedSkip?("🔒 "+lockedSkip+" locked (2/2) student(s) skip kiye gaye."):"Save karne ke liye kam se kam 1 student ke naye marks enter karein.");
+   if(!isAdm&&finalCnt>0){
+     if(!(await showCenterConfirm("Is batch me "+finalCnt+" student(s) ka yeh 2nd (final) submit hai. Save hone ke baad unka mark AUTO LOCK ho jayega. Proceed karein?","Bulk Submit — Final Lock Warning")))return;
    }
+   applyXmRowsLocally(x,subName,optRows);
+   inlineDraft.clear();
+   const pub=publication(x["Exam ID"]);if(pub.id)setPublication(x["Exam ID"],pub.id,false);
+   drawRows();
+   enqueueXmMarkJob({
+     subject_name:subName,
+     prev_rows:prevRows,
+     payload:{action:"save_marks",request_id:"xmkb-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2,6),school_id:DB.school_id,actor_username:DB.user?.username||"",exam_id:x["Exam ID"],academic_session:x["Academic Session"],exam_category:x["Exam Category"],exam_name:x["Exam Name"],marks}
+   });
+   window.showCenterMessage({type:"success",title:"Submitted Successfully ✅",message:marks.length+" student mark(s) turant submit ho gaye!\nBackground me cloud sync ho raha hai."+(lockedSkip?"\n🔒 "+lockedSkip+" locked student(s) skip kiye gaye.":"")});
  }
  async function unlockTeacherMarks(admNo,unlockAll){
    const x=exam(),selPaper=selectedPaperObj(x);
