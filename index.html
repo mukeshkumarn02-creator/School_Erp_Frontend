@@ -3892,6 +3892,16 @@ body.dark-blue-theme .xc-preview-tools button{background:#0f172a!important;color
 body.dark-blue-theme dialog{background:#151d2a!important;color:#e2e8f0!important;border-color:#334155!important}
 body.dark-blue-theme #uMarkAuthCard{background:#111c2d!important;border-color:#263854!important}
 body.dark-blue-theme #uMarkAuthCard b,body.dark-blue-theme #uMarkAuthCard label{color:#e2e8f0!important}
+.xc-seat-btn.active-target{outline:3px solid #f59e0b!important;box-shadow:0 0 0 4px rgba(245,158,11,.35)!important;transform:scale(1.02)}
+#xcCandidates tr.xc-cand-row{cursor:pointer;transition:background .12s}
+#xcCandidates tr.xc-cand-row:hover{background:rgba(37,99,235,.16)!important}
+#xcCandidates tr.xc-cand-row.is-seated{opacity:.68}
+.xc-quick-pick-list{max-height:190px;overflow:auto;border:1px solid #cbd5e1;border-radius:8px;margin-top:6px;background:var(--card,#fff)}
+.xc-qp-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 9px;border-bottom:1px solid rgba(148,163,184,.25);cursor:pointer;font-size:12px}
+.xc-qp-item:last-child{border-bottom:0}
+.xc-qp-item:hover{background:rgba(37,99,235,.14)}
+.xc-qp-item b{font-weight:800}
+body.dark-blue-theme .xc-quick-pick-list{border-color:#334155;background:#0f172a}
 body.dark-blue-theme .v3-footer-bar{background:#0f172a!important;color:#94a3b8!important;border-top-color:#233554!important}
 body.dark-blue-theme #modalAdminAppQr .modal-card,body.dark-blue-theme #modalQuickPush .modal-box{background:#151d2a!important;color:#e2e8f0!important;border:1px solid #334155!important}
 body.dark-blue-theme #modalQuickPush input,body.dark-blue-theme #modalQuickPush select,body.dark-blue-theme #modalQuickPush textarea{background:#0f172a!important;color:#f1f5f9!important;border-color:#3b4d68!important}
@@ -12092,13 +12102,13 @@ window.addEventListener("DOMContentLoaded",()=>{
   }
   function renderCandidates() {
     const list=candidates(),taken=new Set([...seatMap.values()].map(seatKey)),cap=seatCap();
-    el("xcCandidates").innerHTML=list.map(s=>{const k=seatKey(studentRecord(s));return `<tr><td><input type="checkbox" data-student-key="${esc(k)}" ${taken.has(k)?"checked":""}></td><td>${esc(s["Roll No"])}</td><td>${esc(s["Student Name"])}</td><td>${esc(s.Class)} · ${esc(stuSess(s))}</td></tr>`;}).join("")||'<tr><td colspan="4">Select a stream and check the session, class and paper filters.</td></tr>';
+    el("xcCandidates").innerHTML=list.map(s=>{const k=seatKey(studentRecord(s));const onSeat=taken.has(k);return `<tr class="xc-cand-row ${onSeat?"is-seated":""}" data-cand-row="${esc(k)}" title="Click to assign directly to active Seat ${manualSeat>=0?manualSeat+1:"(first empty)"}"><td><input type="checkbox" data-student-key="${esc(k)}" ${onSeat?"checked":""}></td><td><b>${esc(s["Roll No"])}</b></td><td><b>${esc(s["Student Name"])}</b></td><td>${esc(s.Class)} · ${esc(stuSess(s))}</td></tr>`;}).join("")||'<tr><td colspan="4">Select a stream and check the session, class and paper filters.</td></tr>';
     el("xcSeatCount").textContent=`${seatMap.size} / ${cap} seats filled · ${list.length} candidates`;
     const rows=Math.ceil(cap/4),sets=val("xcSets");
     el("xcPreview").innerHTML='<div class="xc-board">Blackboard / Front / Invigilator Desk</div><div class="xc-seat-matrix">'+
       Array.from({length:rows},(_,row)=>Array.from({length:4},(_,col)=>{
         const i=col*rows+row,s=seatMap.get(i),manSet=seatSetsMap.get(i)||s?.manualSet||"",autoSet=sets?sets[(row+col*2)%sets.length]:"",set=manSet||autoSet;
-        return i>=cap?"<div></div>":`<button type="button" data-seat-index="${i}" class="xc-seat-btn ${s?"filled":""}"><span><small>Seat ${String(i+1).padStart(2,"0")}</small><em>${set?"SET-"+esc(set)+(manSet?"★":""):""}</em></span><b>${esc(s?.roll||"Empty")}</b><small>${esc(s?.name||"")}</small></button>`;
+        return i>=cap?"<div></div>":`<button type="button" data-seat-index="${i}" class="xc-seat-btn ${s?"filled":""} ${i===manualSeat?"active-target":""}"><span><small>Seat ${String(i+1).padStart(2,"0")}</small><em>${set?"SET-"+esc(set)+(manSet?"★":""):""}</em></span><b>${esc(s?.roll||"Empty")}</b><small>${esc(s?.name||"")}</small></button>`;
       }).join("")).join("")+'</div>';
     if(manualSeat>=0)renderManual();
   }
@@ -12136,8 +12146,44 @@ window.addEventListener("DOMContentLoaded",()=>{
     }
     return [...byK.values()];
   }
+  function assignStudentToActiveSeat(studentKeyStr){
+    return (async()=>{
+      if(!studentKeyStr)return;
+      const pool=manualPool();
+      let source=pool.find(t=>seatKey(studentRecord(t))===studentKeyStr);
+      if(!source)source=candidates().find(t=>seatKey(studentRecord(t))===studentKeyStr);
+      if(!source)return toast("Student nahi mila.");
+      const s=studentRecord(source);
+      const k=seatKey(s);
+      // Determine target seat: clicked seat if active, else first empty seat!
+      let targetIdx=manualSeat;
+      if(targetIdx<0||targetIdx>=seatCap()){
+        targetIdx=0;while(seatMap.has(targetIdx)&&targetIdx<seatCap())targetIdx++;
+        if(targetIdx>=seatCap())return toast("Room capacity reached.");
+      }
+      if(usedSeats().has(k)&&(!seatMap.get(targetIdx)||seatKey(seatMap.get(targetIdx))!==k)){
+        return toast(s.name+" pehle se kisi doosri seat/room me baithe hain.");
+      }
+      if(!streamAllowed(source)){
+        const ok=await showCenterConfirm("Yeh student ("+stuStream(source)+") is room stream ("+val("xcSeatStream")+") se alag hai. Cross-stream allow karke Seat "+(targetIdx+1)+" par baithayein?","Cross-Stream Seating");
+        if(!ok)return;
+        el("xcCrossStream").checked=true;
+      }
+      for(const [i,t] of seatMap)if(seatKey(t)===k)seatMap.delete(i);
+      const chosenSet=seatSetsMap.get(targetIdx)||el("xcManualSet")?.value||"";
+      if(chosenSet){s.manualSet=String(chosenSet).toUpperCase();seatSetsMap.set(targetIdx,s.manualSet);}
+      seatMap.set(targetIdx,s);
+      // Auto-advance active seat to the next empty seat for blazing-fast seating!
+      let nextEmpty=-1;
+      for(let i=targetIdx+1;i<seatCap();i++)if(!seatMap.has(i)){nextEmpty=i;break;}
+      if(nextEmpty<0)for(let i=0;i<seatCap();i++)if(!seatMap.has(i)){nextEmpty=i;break;}
+      manualSeat=nextEmpty>=0?nextEmpty:targetIdx;
+      renderCandidates();
+      toast("✅ "+s.name+" → Seat "+(targetIdx+1)+" allotted!"+(nextEmpty>=0?" (Next: Seat "+(nextEmpty+1)+")":""));
+    })();
+  }
   function drawManualStudentOpts(){
-    const sel=el("xcManualStudent");if(!sel)return;
+    const host=el("xcManualQuickList");if(!host)return;
     const used=usedSeats(),current=seatMap.get(manualSeat);
     const q=String(manualQuery||"").trim().toLowerCase();
     const list=manualPool().filter(s=>{
@@ -12148,12 +12194,17 @@ window.addEventListener("DOMContentLoaded",()=>{
       if(q&&![s["Roll No"],s["Student Name"],s["Admission No"],stuSess(s),stuStream(s),st].some(v=>String(v||"").toLowerCase().includes(q)))return false;
       return true;
     }).sort((a,b)=>String(a["Student Type"]||"").localeCompare(String(b["Student Type"]||""))||String(a["Roll No"]||"").localeCompare(String(b["Roll No"]||""),undefined,{numeric:true}));
-    sel.innerHTML='<option value="">Select ANY student ('+list.length+' available)</option>'+list.map(s=>{
+    const cnt=el("xcManualAvailCnt");if(cnt)cnt.textContent=list.length+" available — naam pe click karte hi Seat "+(manualSeat+1)+" allot hogi!";
+    host.innerHTML=list.slice(0,120).map(s=>{
       const k=seatKey(studentRecord(s));
-      const tag=String(s["Student Type"]||"Regular")==="Ex-Regular"?"[EX-REG]":"[REG]";
-      const xs=val("xcSeatStream")&&streamKey(stuStream(s))!==streamKey(val("xcSeatStream"))?" [Cross-Stream]":"";
-      return `<option value="${esc(k)}" ${current&&seatKey(current)===k?"selected":""}>${tag} ${esc(s["Roll No"])} · ${esc(s["Student Name"])} · ${esc(s.Class)} · ${esc(stuStream(s))} · ${esc(stuSess(s))}${xs}</option>`;
-    }).join("");
+      const isEx=String(s["Student Type"]||"Regular")==="Ex-Regular";
+      const tag=isEx?'<span class="badge b-warn" style="font-size:9px">EX-REG</span>':'<span class="badge b-blue" style="font-size:9px">REG</span>';
+      const xs=val("xcSeatStream")&&streamKey(stuStream(s))!==streamKey(val("xcSeatStream"))?' <span class="badge b-bad" style="font-size:9px">Cross</span>':"";
+      return `<div class="xc-qp-item" data-qp-key="${esc(k)}">
+        <div style="min-width:0"><b>${esc(s["Roll No"]||"—")} · ${esc(s["Student Name"])}</b><div style="font-size:10.5px;opacity:.75">${esc(s.Class)} · ${esc(stuStream(s))} · ${esc(stuSess(s))}</div></div>
+        <div style="flex-shrink:0">${tag}${xs}</div>
+      </div>`;
+    }).join("")||'<div style="padding:10px;font-size:12px;opacity:.7">Koi available student nahi mila.</div>';
   }
   function renderManual(){
     const box=el("xcManual");
@@ -12161,45 +12212,52 @@ window.addEventListener("DOMContentLoaded",()=>{
     const curManSet=seatSetsMap.get(manualSeat)||curStu?.manualSet||"";
     const autoSet=questionSet(manualSeat,seatCap(),val("xcSets"));
     box.hidden=false;
-    box.innerHTML=`<div class="xc-manual-panel"><b>Manual Seat &amp; Question Set Assignment — Seat ${manualSeat+1}</b>
-      <label>Seat number</label>
-      <select id="xcManualIndex">${Array.from({length:seatCap()},(_,i)=>`<option value="${i}" ${i===manualSeat?"selected":""}>Seat ${i+1} · ${esc(seatMap.get(i)?.roll||"Empty")}${(seatSetsMap.get(i)||seatMap.get(i)?.manualSet)?" · SET-"+esc(seatSetsMap.get(i)||seatMap.get(i)?.manualSet):""}</option>`).join("")}</select>
-      <label>Question Set (Manual Override)</label>
-      <select id="xcManualSet">
-        <option value="" ${!curManSet?"selected":""}>Auto Formula${autoSet?" (SET-"+esc(autoSet)+")":""}</option>
-        <option value="A" ${curManSet==="A"?"selected":""}>SET-A</option>
-        <option value="B" ${curManSet==="B"?"selected":""}>SET-B</option>
-        <option value="C" ${curManSet==="C"?"selected":""}>SET-C</option>
-        <option value="D" ${curManSet==="D"?"selected":""}>SET-D</option>
-      </select>
-      <label>Candidate type (Regular / Ex-Regular)</label>
-      <select id="xcManualType">
-        <option value="All" ${manualTypeFilter==="All"?"selected":""}>All (Regular + Ex-Regular)</option>
-        <option value="Regular" ${manualTypeFilter==="Regular"?"selected":""}>Regular Only</option>
-        <option value="Ex-Regular" ${manualTypeFilter==="Ex-Regular"?"selected":""}>Ex-Regular Only</option>
-      </select>
-      <label>Search Roll No / Name / Session</label>
-      <input id="xcManualSearch" placeholder="Type Roll No, Name, 2024-25..." value="${esc(manualQuery)}">
-      <label>Student (any session · any stream · REG / EX-REG)</label>
-      <select id="xcManualStudent"></select>
-      <div class="row-actions"><button type="button" class="btn btn-ok btn-sm" data-manual="assign">Assign Student &amp; Set</button><button type="button" class="btn btn-purple btn-sm" data-manual="applyset">Save Set Only</button><button type="button" class="btn btn-out btn-sm" data-manual="clear">Clear seat</button><button type="button" class="btn btn-out btn-sm" data-manual="close">Close</button></div>
+    box.innerHTML=`<div class="xc-manual-panel">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+        <b style="color:#f59e0b;font-size:13.5px">🎯 Active Seat: Seat ${manualSeat+1} (${esc(curStu?.name||"Empty")})</b>
+        <div class="row-actions">
+          <button type="button" class="btn btn-out btn-sm" data-manual="clear">Clear Seat</button>
+          <button type="button" class="btn btn-out btn-sm" data-manual="close">Done</button>
+        </div>
+      </div>
+      <div class="form-grid" style="grid-template-columns:1fr 1fr 1fr">
+        <div><label>Seat #</label><select id="xcManualIndex">${Array.from({length:seatCap()},(_,i)=>`<option value="${i}" ${i===manualSeat?"selected":""}>Seat ${i+1} · ${esc(seatMap.get(i)?.roll||"Empty")}${(seatSetsMap.get(i)||seatMap.get(i)?.manualSet)?" · SET-"+esc(seatSetsMap.get(i)||seatMap.get(i)?.manualSet):""}</option>`).join("")}</select></div>
+        <div><label>Question Set</label><select id="xcManualSet">
+          <option value="" ${!curManSet?"selected":""}>Auto${autoSet?" (SET-"+esc(autoSet)+")":""}</option>
+          <option value="A" ${curManSet==="A"?"selected":""}>SET-A</option>
+          <option value="B" ${curManSet==="B"?"selected":""}>SET-B</option>
+          <option value="C" ${curManSet==="C"?"selected":""}>SET-C</option>
+          <option value="D" ${curManSet==="D"?"selected":""}>SET-D</option>
+        </select></div>
+        <div><label>Type</label><select id="xcManualType">
+          <option value="All" ${manualTypeFilter==="All"?"selected":""}>All (Reg + Ex-Reg)</option>
+          <option value="Regular" ${manualTypeFilter==="Regular"?"selected":""}>Regular</option>
+          <option value="Ex-Regular" ${manualTypeFilter==="Ex-Regular"?"selected":""}>Ex-Regular</option>
+        </select></div>
+      </div>
+      <input id="xcManualSearch" name="xc_man_q_noautofill" autocomplete="off" placeholder="🔍 Search Roll No, Name, Session (e.g. 2024-25)..." value="${esc(manualQuery)}" style="margin-top:6px">
+      <small id="xcManualAvailCnt" style="display:block;margin-top:4px;opacity:.85;font-weight:700"></small>
+      <div id="xcManualQuickList" class="xc-quick-pick-list"></div>
     </div>`;
     drawManualStudentOpts();
   }
-  function closeManual(){manualSeat=-1;el("xcManual").hidden=true;el("xcManual").innerHTML="";}
+  function closeManual(){manualSeat=-1;el("xcManual").hidden=true;el("xcManual").innerHTML="";document.querySelectorAll(".xc-seat-btn.active-target").forEach(b=>b.classList.remove("active-target"));}
   function renderRoomTable() {
     const x=exam(),p=schedule(),list=x?rooms(x["Exam ID"]).filter(r=>!p||r.scheduleId===p["Schedule ID"]):[];
     el("xcRoomRows").innerHTML=list.map(r=>`<tr><td>${esc(r.room)}</td><td>${r.students.length} / ${esc(r.capacity)}</td><td>${esc([r.inv1,r.inv2,r.rel].filter(Boolean).map(staffName).join(", "))}</td><td><button type="button" class="btn btn-sm" data-room-edit="${esc(r.id)}">Edit</button> <button type="button" class="btn btn-sm btn-out" data-room-print="${esc(r.id)}">Roll Chart</button> <button type="button" class="btn btn-sm btn-out" data-room-pro="${esc(r.id)}">Proforma III</button> <button type="button" class="btn btn-sm" data-room-del="${esc(r.id)}">Delete</button></td></tr>`).join("")||'<tr><td colspan="4">No rooms saved for this paper.</td></tr>';
   }
   el("xcCandidates").addEventListener("change",e=>{
     const k=e.target.dataset.studentKey;if(!k)return;
-    if(!e.target.checked){for(const [i,s] of seatMap)if(seatKey(s)===k)seatMap.delete(i);}
-    else {const s=candidates().map(studentRecord).find(s=>seatKey(s)===k);let i=0;while(seatMap.has(i)&&i<seatCap())i++;
-      if(!s||i>=seatCap()){e.target.checked=false;return toast("Room capacity reached.");}seatMap.set(i,s);}
-    renderCandidates();
+    if(!e.target.checked){for(const [i,s] of seatMap)if(seatKey(s)===k)seatMap.delete(i);renderCandidates();}
+    else {assignStudentToActiveSeat(k);}
   });
-  el("xcPreview").onclick=e=>{const b=e.target.closest("[data-seat-index]");if(b){manualSeat=Number(b.dataset.seatIndex);renderManual();}};
-  el("xcManualOpen").onclick=()=>{manualSeat=0;while(seatMap.has(manualSeat)&&manualSeat<seatCap())manualSeat++;if(manualSeat>=seatCap())manualSeat=0;renderManual();};
+  el("xcCandidates").addEventListener("click",e=>{
+    if(e.target.matches("input[type=checkbox]"))return;
+    const tr=e.target.closest("tr[data-cand-row]");if(!tr)return;
+    assignStudentToActiveSeat(tr.dataset.candRow);
+  });
+  el("xcPreview").onclick=e=>{const b=e.target.closest("[data-seat-index]");if(b){manualSeat=Number(b.dataset.seatIndex);manualQuery="";renderCandidates();}};
+  el("xcManualOpen").onclick=()=>{manualQuery="";manualSeat=0;while(seatMap.has(manualSeat)&&manualSeat<seatCap())manualSeat++;if(manualSeat>=seatCap())manualSeat=0;renderCandidates();};
   el("xcManual").addEventListener("change",e=>{
     if(e.target.id==="xcManualIndex"){manualSeat=Number(e.target.value);renderManual();}
     else if(e.target.id==="xcManualType"){manualTypeFilter=e.target.value||"All";drawManualStudentOpts();}
@@ -12214,6 +12272,8 @@ window.addEventListener("DOMContentLoaded",()=>{
     if(e.target.id==="xcManualSearch"){manualQuery=e.target.value||"";drawManualStudentOpts();}
   });
   el("xcManual").onclick=async e=>{
+    const qp=e.target.closest("[data-qp-key]");
+    if(qp){await assignStudentToActiveSeat(qp.dataset.qpKey);return;}
     const action=e.target.dataset.manual;if(!action)return;
     const chosenSet=String(el("xcManualSet")?.value||"").trim().toUpperCase();
     if(action==="applyset"){
