@@ -4549,7 +4549,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
           <div><label>Max Theory</label><input id="xcTh" type="number" min="0" value="100" required></div>
           <div><label>Max Practical</label><input id="xcPr" type="number" min="0" value="0" required></div>
           <div><label>Pass Marks</label><input id="xcPass" type="number" min="0" value="33" required></div>
-        </div><div class="row-actions" style="margin-top:10px"><button class="btn btn-ok" type="submit">Save Paper to Schedule</button><button class="btn btn-out" type="button" id="xcImportSchedule">Import CHSE schedule</button><button class="btn btn-out" type="button" id="xcPreviewSchedule">Preview schedule</button><button class="btn btn-out" type="button" id="xcPrintSchedule">Print schedule</button></div></form>
+        </div><div class="row-actions" style="margin-top:10px"><button class="btn btn-ok" type="submit">Save Paper to Schedule</button><button class="btn btn-out" type="button" id="xcImportSchedule">Import CHSE schedule</button><button class="btn btn-out" type="button" id="xcPreviewSchedule">Preview schedule</button><button class="btn btn-out" type="button" id="xcPrintSchedule">Print schedule</button><button class="btn btn-purple" type="button" id="xcPrintAllMarkFoils" title="Auto-generate blank Subject-wise Mark Foil PDF sheets for all scheduled subjects">📋 All Mark Foils (PDF)</button></div></form>
         <div id="xcSchedulePreview" hidden style="background:#192334;padding:18px;overflow:auto;max-height:580px;margin:12px 0"></div>
         <div class="table-wrap"><table><thead><tr><th>Date</th><th>Subject</th><th>Stream</th><th>Regular</th><th>Ex-Regular</th><th>Total</th><th>Actions</th></tr></thead><tbody id="xcScheduleRows"></tbody></table></div>
       </div>
@@ -11628,13 +11628,14 @@ window.addEventListener("DOMContentLoaded",()=>{
     }
     el("xcImportSchedule").hidden=mode!=="CHSE Exam";
     renderChartRows();updatePaperSubjects();updatePaperCounts();
-    el("xcScheduleRows").innerHTML=list.map(s=>{const c=paperCounts(s);return `<tr><td>${esc(fmtDmy(s["Exam Date"]))}</td><td>${esc(s["Subject Name"])}</td><td>${esc(s.Stream)}</td><td>${c[0]}</td><td>${c[1]}</td><td>${c[0]+c[1]}</td><td><button type="button" class="btn btn-sm" data-paper-edit="${esc(s["Schedule ID"])}">Edit</button> <button type="button" class="btn btn-sm" data-paper-del="${esc(s["Schedule ID"])}">Delete</button></td></tr>`;}).join("") || '<tr><td colspan="7">No papers scheduled.</td></tr>';
+    el("xcScheduleRows").innerHTML=list.map(s=>{const c=paperCounts(s);return `<tr><td>${esc(fmtDmy(s["Exam Date"]))}</td><td>${esc(s["Subject Name"])}</td><td>${esc(s.Stream)}</td><td>${c[0]}</td><td>${c[1]}</td><td>${c[0]+c[1]}</td><td><button type="button" class="btn btn-purple btn-sm" data-paper-foil="${esc(s["Schedule ID"])}" title="Print blank Mark Foil PDF for ${esc(s["Subject Name"])}">📋 Mark Foil</button> <button type="button" class="btn btn-sm" data-paper-edit="${esc(s["Schedule ID"])}">Edit</button> <button type="button" class="btn btn-sm" data-paper-del="${esc(s["Schedule ID"])}">Delete</button></td></tr>`;}).join("") || '<tr><td colspan="7">No papers scheduled.</td></tr>';
     drawSchedulePreview();
     renderRoomTable();
   }
   el("xcScheduleRows").onclick=async e=>{
     const b=e.target.closest("button"),x=exam();if (!b || !x) return;
-    const id=b.dataset.paperEdit||b.dataset.paperDel,p=schedules(x["Exam ID"]).find(s=>s["Schedule ID"]===id);if (!p) return;
+    const id=b.dataset.paperFoil||b.dataset.paperEdit||b.dataset.paperDel,p=schedules(x["Exam ID"]).find(s=>s["Schedule ID"]===id);if (!p) return;
+    if (b.dataset.paperFoil) { openSubjectMarkFoilPdf([p]); return; }
     if (b.dataset.paperEdit) {
       editingPaper=id;
       Object.entries({xcDate:"Exam Date",xcPaperClass:"Class",xcPaperStream:"Stream",xcSubject:"Subject Name",xcTime:"Shift/Time",xcTh:"Max Theory",xcPr:"Max Practical",xcPass:"Pass Marks"}).forEach(([k,v])=>el(k).value=p[v]??"");
@@ -12105,6 +12106,286 @@ window.addEventListener("DOMContentLoaded",()=>{
     const w=window.open("","_blank");if(!w)return toast("Please allow print windows.");
     w.document.write(`<!doctype html><html><head><title>Examination Schedule</title><style>@page{size:A4 portrait;margin:6mm 8mm}body{font:12px 'Times New Roman',serif;color:#111;margin:0;padding:0}.schedule-paper h3,.schedule-paper h4{text-align:center;margin:4px 0}.schedule-paper table{border-collapse:collapse;width:100%;margin-top:8px}th,td{border:1px solid #555;padding:5px;text-align:left}th{background:#edf0f3}thead{display:table-header-group}tr{break-inside:avoid}small{font-size:10px}</style></head><body>${scheduleDocument()}</body></html>`);
     w.document.close();w.focus();setTimeout(()=>w.print(),300);
+  };
+
+  // ==================== AUTO SUBJECT-WISE MARK FOIL PDF PRINT ====================
+  function normClsForFoil(v){
+    const t=String(v??"").trim().toLowerCase().replace(/\s+/g," ").replace(/^(class|grade|standard|std\.?)\s*/,"");
+    const m=t.match(/^(xii|xi|x|ix|viii|vii|vi|v|iv|iii|ii|i|1[0-2]|[1-9])(?:st|nd|rd|th)?(?:$|\s|[-/])/);
+    const roman={i:1,ii:2,iii:3,iv:4,v:5,vi:6,vii:7,viii:8,ix:9,x:10,xi:11,xii:12};
+    return m?String(roman[m[1]]||Number(m[1])):t;
+  }
+  function isAllTokenFoil(v){return ["","all","all classes","all streams","*"].includes(String(v??"").trim().toLowerCase());}
+  function naturalRollCompare(a,b){
+    return String(a||"").localeCompare(String(b||""),undefined,{numeric:true,sensitivity:"base"});
+  }
+  function getStudentsForMarkFoil(x,p){
+    const paperId=String(p["Schedule ID"]||"");
+    const subKey=streamKey(p["Subject Name"]||"");
+    const xSess=normSess(x["Academic Session"]||"");
+    const clsTarget=isAllTokenFoil(p.Class)?x["Target Class"]:p.Class;
+    const strTarget=isAllTokenFoil(p.Stream)?x.Stream:p.Stream;
+    const matchStu=(s)=>{
+      if(!s)return false;
+      const st=String(s.Status||"Active").trim().toLowerCase();
+      if(st==="tc issued"||st==="inactive")return false;
+      if(xSess&&normSess(s["Academic Session"])!==xSess)return false;
+      if(!isAllTokenFoil(clsTarget)&&normClsForFoil(s.Class)!==normClsForFoil(clsTarget))return false;
+      if(!isAllTokenFoil(strTarget)&&streamKey(stuStream(s))!==streamKey(strTarget))return false;
+      return true;
+    };
+
+    // Priority 1: Saved Roll Chart / Room Seating candidates for this paper
+    const paperRooms=rooms(x["Exam ID"]).filter(r=>String(r.scheduleId)===paperId);
+    if(paperRooms.length){
+      const out=[],seen=new Set();
+      paperRooms.forEach(r=>{
+        (r.students||[]).forEach(st=>{
+          const adm=String(st.admission||st["Admission No"]||"").trim();
+          const rl=effectiveCandidateRoll(x,st)||String(st.roll||"");
+          const dk=(adm||rl).toLowerCase();
+          if(!dk||seen.has(dk))return;
+          seen.add(dk);
+          const fullStu=(DB.students||[]).find(s=>String(s["Admission No"]||"").trim().toLowerCase()===adm.toLowerCase());
+          out.push({
+            admission_no:adm,
+            roll_no:rl,
+            student_name:String(st.name||fullStu?.["Student Name"]||""),
+            class_name:String(fullStu?.Class||p.Class||x["Target Class"]||""),
+            stream:String(st.stream||fullStu?.Stream||p.Stream||""),
+            room:String(r.room||""),
+            absent:Boolean(st.absent),
+            source:"Roll Chart"
+          });
+        });
+      });
+      if(out.length){
+        out.sort((a,b)=>naturalRollCompare(a.roll_no,b.roll_no)||a.student_name.localeCompare(b.student_name));
+        return {list:out,source:"Saved Roll Chart Seating"};
+      }
+    }
+
+    // Priority 2: Board Exam Form-Fillup candidates for this paper (if any)
+    const formMatches=(DB.exam_forms||[]).filter(f=>{
+      if(String(f["Exam ID"])!==String(x["Exam ID"]))return false;
+      if(!isAllTokenFoil(clsTarget)&&normClsForFoil(f.Class)!==normClsForFoil(clsTarget))return false;
+      if(!isAllTokenFoil(strTarget)&&streamKey(f.Stream)!==streamKey(strTarget))return false;
+      let subs=[];try{subs=JSON.parse(f["Subjects JSON"]||"[]");}catch(_){}
+      return subs.some(a=>streamKey(typeof a==="string"?a:(a.subject_name||a["Subject Name"]))===subKey);
+    });
+    if(formMatches.length){
+      const out=[],seen=new Set();
+      formMatches.forEach(f=>{
+        const adm=String(f["Admission No"]||f["Form No"]||"").trim();
+        const dk=adm.toLowerCase();if(!dk||seen.has(dk))return;seen.add(dk);
+        out.push({
+          admission_no:adm,
+          roll_no:String(f["Admit Card No"]||f["Roll No"]||"").trim(),
+          student_name:String(f["Student Name"]||""),
+          class_name:String(f.Class||""),
+          stream:String(f.Stream||""),
+          room:"",
+          absent:false,
+          source:"Form Fill-up"
+        });
+      });
+      if(out.length){
+        out.sort((a,b)=>naturalRollCompare(a.roll_no,b.roll_no)||a.student_name.localeCompare(b.student_name));
+        return {list:out,source:"Exam Form Fill-up"};
+      }
+    }
+
+    // Priority 3: All active students of this Exam Session + Class + Stream
+    const allClass=(DB.students||[]).filter(matchStu).map(s=>({
+      admission_no:String(s["Admission No"]||"").trim(),
+      roll_no:String(s["Roll No"]||"").trim(),
+      student_name:String(s["Student Name"]||""),
+      class_name:String(s.Class||""),
+      stream:stuStream(s),
+      room:"",
+      absent:false,
+      source:"Class Register"
+    }));
+    allClass.sort((a,b)=>naturalRollCompare(a.roll_no,b.roll_no)||a.student_name.localeCompare(b.student_name));
+    return {list:allClass,source:"Class / Stream Register"};
+  }
+
+  function buildMarkFoilSheetHtml(x,p,opts){
+    const {list,source}=getStudentsForMarkFoil(x,p);
+    const sch=DB.school||{};
+    const schName=String(sch["School Name"]||"School").toUpperCase();
+    const schAddr=String(sch["Address"]||"");
+    const logoHtml=sch["School Logo Data"]
+      ?`<img src="${esc(sch["School Logo Data"])}" style="width:46px;height:46px;object-fit:contain;flex-shrink:0">`:"";
+    const maxTh=Number(p["Max Theory"]||0);
+    const maxPr=Number(p["Max Practical"]||0);
+    const maxTot=(maxTh+maxPr)||Number(meta(x["Exam ID"]).max||100);
+    const passM=p["Pass Marks"]!==undefined&&p["Pass Marks"]!==""?Number(p["Pass Marks"]):Math.round(maxTot*0.33);
+    const hasPr=maxPr>0;
+    const clsLbl=isAllTokenFoil(p.Class)?(x["Target Class"]||"All Classes"):p.Class;
+    const strLbl=isAllTokenFoil(p.Stream)?(x.Stream||"All Streams"):p.Stream;
+    const showAdm=opts?.showAdm!==false;
+    const savedMarks=(DB.exams||[]).filter(m=>
+      normSess(m["Academic Session"])===normSess(x["Academic Session"]) &&
+      streamKey(m["Exam Name"])===streamKey(x["Exam Name"]) &&
+      streamKey(m["Exam Category"])===streamKey(x["Exam Category"]) &&
+      streamKey(m.Subject)===streamKey(p["Subject Name"])
+    );
+    const markByAdm=new Map();
+    savedMarks.forEach(m=>markByAdm.set(String(m["Admission No"]||"").trim().toLowerCase(),m));
+
+    const colHead=hasPr
+      ?`<th style="width:52px">Theory<br>(/${maxTh})</th><th style="width:52px">Pract.<br>(/${maxPr})</th><th style="width:56px">Total<br>(/${maxTot})</th>`
+      :`<th style="width:86px">Marks Obtained<br>(/${maxTot})</th>`;
+    const wordsHead=`<th class="col-words" style="width:128px">Marks in Words</th>`;
+    const admHead=showAdm?`<th style="width:84px">Adm No.</th>`:"";
+
+    const rowsHtml=list.map((st,i)=>{
+      const m=markByAdm.get(st.admission_no.toLowerCase())||null;
+      const thVal=m&&m["Theory Marks"]!==undefined&&m["Theory Marks"]!==""?esc(m["Theory Marks"]):"";
+      const prVal=m&&m["Practical Marks"]!==undefined&&m["Practical Marks"]!==""?esc(m["Practical Marks"]):"";
+      const totVal=m&&m["Marks Obtained"]!==undefined&&m["Marks Obtained"]!==""?esc(m["Marks Obtained"]):"";
+      const remTxt=st.absent?"AB":"";
+      return `<tr>
+        <td class="c">${i+1}</td>
+        <td class="c"><b>${esc(st.roll_no||"—")}</b></td>
+        ${admHead?`<td class="c" style="font-size:10px">${esc(st.admission_no||"—")}</td>`:""}
+        <td class="name-cell">${esc(st.student_name)}</td>
+        ${hasPr
+          ?`<td class="mark-box">${thVal?`<span class="sv">${thVal}</span>`:""}</td><td class="mark-box">${prVal?`<span class="sv">${prVal}</span>`:""}</td><td class="mark-box">${totVal?`<b class="sv">${totVal}</b>`:""}</td>`
+          :`<td class="mark-box">${totVal?`<b class="sv">${totVal}</b>`:""}</td>`}
+        <td class="words-box col-words"></td>
+        <td class="rem-box">${remTxt}</td>
+      </tr>`;
+    }).join("") || `<tr><td colspan="${7+(hasPr?2:0)+(showAdm?1:0)}" class="c" style="padding:18px;color:#555">No active students found for ${esc(clsLbl)} / ${esc(strLbl)} (${esc(x["Academic Session"])}).</td></tr>`;
+
+    return `<article class="mf-sheet">
+      <header class="mf-hdr">
+        ${logoHtml}
+        <div class="mf-sch">
+          <h1>${esc(schName)}</h1>
+          ${schAddr?`<div class="mf-addr">${esc(schAddr)}</div>`:""}
+          <div class="mf-title">SUBJECT-WISE MARK FOIL (AWARD SHEET)</div>
+        </div>
+      </header>
+      <table class="mf-meta">
+        <tr>
+          <td colspan="2"><b>Examination:</b> ${esc(x["Exam Name"])}</td>
+          <td><b>Session:</b> ${esc(x["Academic Session"])}</td>
+          <td><b>Class / Stream:</b> ${esc(clsLbl)} · ${esc(strLbl)}</td>
+        </tr>
+        <tr>
+          <td colspan="2"><b>Subject / Paper:</b> <span class="mf-sub-hl">${esc(p["Subject Name"])}${p["Subject Code"]?" ("+esc(p["Subject Code"])+")":""}</span></td>
+          <td><b>Exam Date:</b> ${esc(p["Exam Date"]?fmtDmy(p["Exam Date"]):"___/___/______")}</td>
+          <td><b>Sitting:</b> ${esc(p["Shift/Time"]||"—")}</td>
+        </tr>
+        <tr>
+          <td><b>Max Marks:</b> ${hasPr?`Th ${maxTh} + Pr ${maxPr} = ${maxTot}`:maxTot}</td>
+          <td><b>Pass Marks:</b> ${passM}</td>
+          <td><b>Total Students:</b> ${list.length} <small>(${esc(source)})</small></td>
+          <td><b>Printed:</b> ${esc(fmtDmy(todayIso()))}</td>
+        </tr>
+      </table>
+      <table class="mf-tbl">
+        <thead>
+          <tr>
+            <th style="width:34px">Sl.</th>
+            <th style="width:82px">Roll No.</th>
+            ${admHead}
+            <th>Student Name</th>
+            ${colHead}
+            ${wordsHead}
+            <th style="width:74px">Remarks<br>(AB/MP)</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+      <div class="mf-summary">
+        <span>Total Students: <b>${list.length}</b></span>
+        <span>Present: _______</span>
+        <span>Absent: _______</span>
+        <span>MP: _______</span>
+        <span>Highest: _______</span>
+        <span>Lowest: _______</span>
+      </div>
+      <div class="mf-signs">
+        <div><div class="sig-line"></div><b>Subject Teacher / Examiner</b><small>Name: ___________________<br>Date: ____/____/______</small></div>
+        <div><div class="sig-line"></div><b>Checked By / Scrutinizer</b><small>Name: ___________________<br>Date: ____/____/______</small></div>
+        <div><div class="sig-line"></div><b>Principal / Exam In-Charge</b><small>School Seal &amp; Signature</small></div>
+      </div>
+    </article>`;
+  }
+
+  function openSubjectMarkFoilPdf(papers){
+    const x=exam();
+    if(!x)return toast("Pehle Examination select karein.");
+    const list=(papers||[]).filter(Boolean).slice().sort((a,b)=>String(a["Exam Date"]||"").localeCompare(String(b["Exam Date"]||"")));
+    if(!list.length)return toast("Mark Foil print karne ke liye kam se kam 1 subject schedule karein.");
+    const w=window.open("","_blank","width=920,height=860");
+    if(!w)return toast("Print / PDF kholne ke liye browser me popup allow karein.");
+    const title=(list.length===1?("Mark Foil — "+list[0]["Subject Name"]):("All Subject Mark Foils — "+x["Exam Name"]))+" ("+x["Academic Session"]+")";
+    const sheetsHtml=list.map(p=>buildMarkFoilSheetHtml(x,p,{showAdm:true})).join("");
+    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title>
+      <style>
+        @page{size:A4 portrait;margin:7mm 8mm}
+        *{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+        body{margin:0;padding:0;background:#cbd5e1;font-family:'Segoe UI',Arial,sans-serif;color:#0f172a}
+        .no-print{position:sticky;top:0;z-index:99;background:#0f172a;color:#fff;padding:9px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:12px;box-shadow:0 3px 12px rgba(0,0,0,.3)}
+        .no-print label{display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-weight:600}
+        .no-print button{border:0;border-radius:6px;padding:7px 14px;font-weight:800;cursor:pointer;font-size:12px}
+        .mf-sheet{width:210mm;min-height:282mm;margin:7mm auto;background:#fff;padding:8mm 9mm;box-shadow:0 6px 24px rgba(15,23,42,.22);page-break-after:always;display:flex;flex-direction:column}
+        .mf-sheet:last-child{page-break-after:auto}
+        .mf-hdr{display:flex;align-items:center;justify-content:center;gap:12px;border-bottom:2px solid #0f2544;padding-bottom:6px;margin-bottom:7px}
+        .mf-sch{text-align:center;flex:1}
+        .mf-sch h1{margin:0;font-size:16.5px;color:#0f2544;letter-spacing:.3px}
+        .mf-addr{font-size:10.5px;color:#334155;margin-top:1px}
+        .mf-title{display:inline-block;margin-top:4px;background:#0f2544;color:#fff;padding:3px 16px;border-radius:99px;font-size:11px;font-weight:800;letter-spacing:.6px}
+        .mf-meta{width:100%;border-collapse:collapse;margin-bottom:7px;font-size:10.5px}
+        .mf-meta td{border:1px solid #334155;padding:4px 7px;background:#f8fafc}
+        .mf-sub-hl{font-size:11.5px;font-weight:900;color:#0f2544;text-transform:uppercase}
+        .mf-tbl{width:100%;border-collapse:collapse;font-size:11px}
+        .mf-tbl thead{display:table-header-group}
+        .mf-tbl tr{break-inside:avoid;page-break-inside:avoid}
+        .mf-tbl th{background:#dbeafe;color:#0f2544;border:1px solid #1e293b;padding:5px 4px;font-size:10px;text-transform:uppercase;text-align:center}
+        .mf-tbl td{border:1px solid #334155;padding:5px 6px;height:23px;vertical-align:middle}
+        .mf-tbl td.c{text-align:center}
+        .mf-tbl td.name-cell{text-align:left;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+        .mf-tbl td.mark-box{text-align:center;background:#fff}
+        .mf-tbl td.words-box{background:#fff}
+        .mf-tbl td.rem-box{text-align:center;font-weight:800;color:#b91c1c;font-size:10px}
+        .mf-tbl tbody tr:nth-child(even) td:not(.mark-box):not(.words-box){background:#f8fafc}
+        .mf-summary{margin-top:9px;border:1px solid #334155;background:#f1f5f9;padding:6px 10px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;font-size:10.5px;font-weight:600;break-inside:avoid}
+        .mf-signs{margin-top:auto;padding-top:26px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px;text-align:center;font-size:10.5px;break-inside:avoid}
+        .mf-signs .sig-line{border-top:1.2px solid #0f172a;margin:0 8px 4px}
+        .mf-signs small{display:block;color:#475569;font-size:9.5px;margin-top:2px;line-height:1.4}
+        body.no-words .col-words{display:none!important}
+        body.hide-saved .sv{display:none!important}
+        @media print{
+          body{background:#fff}
+          .no-print{display:none!important}
+          .mf-sheet{width:100%;min-height:auto;margin:0;padding:0;box-shadow:none}
+        }
+      </style>
+    </head><body class="hide-saved">
+      <div class="no-print">
+        <div><b>📋 ${esc(title)}</b> (${list.length} Subject${list.length>1?"s":""})</div>
+        <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap">
+          <label><input type="checkbox" id="optWords" checked onchange="document.body.classList.toggle('no-words',!this.checked)"> Marks in Words col</label>
+          <label><input type="checkbox" id="optSaved" onchange="document.body.classList.toggle('hide-saved',!this.checked)"> Pre-fill Saved Marks</label>
+          <button style="background:#16a34a;color:#fff" onclick="window.print()">🖨️ Print / Save PDF</button>
+          <button style="background:#475569;color:#fff" onclick="window.close()">✕ Close</button>
+        </div>
+      </div>
+      <div id="mfHost">${sheetsHtml}</div>
+    </body></html>`);
+    w.document.close();w.focus();
+  }
+
+  el("xcPrintAllMarkFoils").onclick=()=>{
+    const x=exam();if(!x)return toast("Pehle Examination select karein.");
+    const list=schedules(x["Exam ID"]);
+    if(!list.length)return toast("Is exam me abhi koi subject schedule nahi hai. Pehle subject add karein.");
+    openSubjectMarkFoilPdf(list);
   };
   function updatePaperSubjects(){
     const cls=val("xcPaperClass"),stream=streamKey(val("xcPaperStream"));
