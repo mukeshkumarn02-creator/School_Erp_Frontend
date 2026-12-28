@@ -5864,74 +5864,119 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
         <div id="tab-emp-tada" class="subtab-pane hidden">
           <div class="card">
             <h3>
-              <span id="tadaFormTitle">🧳 TA / DA Bill Generator (Auto Calculate &amp; Manual Entry)</span>
+              <span id="tadaFormTitle">🚗 Odisha TA / DA Official Bill Form (Onward + Return Round Trip)</span>
               <div class="row-actions">
                 <button type="button" class="btn btn-out btn-sm" onclick="resetTaDaForm()">↺ Clear / New Bill</button>
                 <button type="button" class="btn btn-purple btn-sm" onclick="printTaDaSummaryRegister()">🖨️ Print TA/DA Register</button>
               </div>
             </h3>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center">
-              <label style="margin:0;display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:99px;border:1.5px solid #2563eb;cursor:pointer;font-weight:800;font-size:12.5px">
-                <input type="radio" name="tadaModeRadio" id="tadaModeAuto" value="Auto" checked style="width:auto" onchange="setTaDaMode('Auto')"> ⚡ Auto Calculate (km × Rate + Days × DA)
-              </label>
-              <label style="margin:0;display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:99px;border:1.5px solid #7c3aed;cursor:pointer;font-weight:800;font-size:12.5px">
-                <input type="radio" name="tadaModeRadio" id="tadaModeManual" value="Manual" style="width:auto" onchange="setTaDaMode('Manual')"> ✍️ Manual Direct Amount Entry
-              </label>
-            </div>
+            <p style="font-size:12px;color:var(--muted);margin:0 0 10px">Exact Odisha Govt. / CHSE Travelling Allowance Bill proforma — Onward &amp; Return dono journey ek hi bill me Auto (CAR ₹15/km, BIKE ₹7/km, BUS ₹2/km) ya Manual amount ke saath banayein.</p>
             <input type="hidden" id="tadaEditId" value="">
             <input type="hidden" id="tadaEditNo" value="">
-            <div class="form-grid">
-              <div><label>Select Employee *</label><select id="tadaEmpSel" onchange="fillTaDaEmpMeta()"></select></div>
-              <div><label>Staff Name *</label><input id="tadaStaffName" placeholder="Auto-filled or type name"></div>
-              <div><label>Designation</label><input id="tadaDesig" placeholder="e.g. Lecturer / Clerk"></div>
-              <div><label>Bill Date *</label><input id="tadaDate" type="date"></div>
-              <div><label>Purpose / Official Duty *</label><input id="tadaPurpose" placeholder="e.g. CHSE Meeting / Exam Duty / Bank Work"></div>
-              <div><label>From Place</label><input id="tadaFrom" placeholder="e.g. Kolabira"></div>
-              <div><label>To Place</label><input id="tadaTo" placeholder="e.g. Jharsuguda / Bhubaneswar"></div>
-              <div><label>Travel Date</label><input id="tadaTravelDate" type="date"></div>
-              <div><label>Return Date</label><input id="tadaReturnDate" type="date"></div>
-            </div>
-            <div id="tadaAutoBox" class="info-box" style="margin-top:10px">
+
+            <!-- 1. Establishment & Header -->
+            <div class="info-box" style="margin-bottom:10px">
+              <div style="font-weight:800;font-size:12px;margin-bottom:6px;color:#0284c7">1. ESTABLISHMENT &amp; BILL DETAILS</div>
               <div class="form-grid">
-                <div><label>Distance (km)</label><input id="tadaDist" type="number" min="0" step="0.1" value="0" oninput="recalcTaDa()"></div>
-                <div><label>TA Rate (₹ / km)</label><input id="tadaTaRate" type="number" min="0" step="0.1" value="8" oninput="recalcTaDa()"></div>
-                <div><label>Auto TA Amount (₹)</label><input id="tadaTaAutoOut" type="number" readonly style="font-weight:800;color:#2563eb"></div>
-                <div><label>Duty Days</label><input id="tadaDays" type="number" min="0" step="0.5" value="1" oninput="recalcTaDa()"></div>
-                <div><label>DA Rate (₹ / day)</label><input id="tadaDaRate" type="number" min="0" step="1" value="300" oninput="recalcTaDa()"></div>
-                <div><label>Auto DA Amount (₹)</label><input id="tadaDaAutoOut" type="number" readonly style="font-weight:800;color:#2563eb"></div>
+                <div style="grid-column:span 2"><label>Establishment of (School / College) *</label><input id="tadaEst" placeholder="Panchayat Samiti Higher Secondary School, Kolabira"></div>
+                <div><label>For the Month of *</label><input id="tadaMonth" placeholder="e.g. December 2026"></div>
+                <div><label>Bill Date *</label><input id="tadaDate" type="date"></div>
+                <div style="grid-column:span 2"><label>General Purpose of Journey / Duty *</label><input id="tadaPurpose" list="tadaPurposeList" placeholder="e.g. Submission of Answer Script CHSE, Odisha" oninput="if($('tadaOnPurpose')&&!$('tadaOnPurpose').value)$('tadaOnPurpose').value=this.value"><datalist id="tadaPurposeList"><option value="SUB COLLECTOR OFFICE SUBMITTING BUDGET FILE"><option value="Submission of Answer Script CHSE, Odisha, BHUBANESWAR"><option value="EPF OFFICE"><option value="COLLECTOR OFFICE FOR RTI RELATED"><option value="Submission of Practical Answer Script"><option value="DIST. TREASURY SUBMISSION OF BILL"><option value="CHSE Centre Superintendent Duty"><option value="CHSE Valuation Board Duty"><option value="Official Board / University Work"><option value="Official Training / Meeting"></datalist></div>
+                <div><label>Select Employee *</label><select id="tadaEmpSel" onchange="fillTaDaEmpMeta()"></select></div>
+                <div><label>Name of Claimant *</label><input id="tadaStaffName" placeholder="Auto-filled or type name"></div>
+                <div><label>Designation *</label><input id="tadaDesig" placeholder="e.g. Lecturer / Clerk"></div>
+                <div><label>Scale of Pay / Basic *</label><input id="tadaScale" list="tadaScaleList" value="Level 10 (Basic ₹44,900 - ₹1,42,400)"><datalist id="tadaScaleList"><option value="Level 10 (Basic ₹44,900 - ₹1,42,400)"><option value="Level 9 (Basic ₹35,400 - ₹1,12,400)"><option value="Level 12 (Basic ₹56,100 - ₹1,77,500)"><option value="Level 8 (Basic ₹31,000 - ₹99,800)"><option value="Level 7 (Basic ₹25,500 - ₹81,100)"><option value="Level 4 (Basic ₹19,900 - ₹63,200)"><option value="Level 1 to 3 (Basic < ₹21,700)"></datalist></div>
+                <div><label>Grade Pay / Level-Cell</label><input id="tadaGradePay" list="tadaGpList" value="5400"><datalist id="tadaGpList"><option value="5400"><option value="4600"><option value="4200"><option value="2800"><option value="2400"><option value="1900"><option value="Nil / 7th Pay"></datalist></div>
+                <div><label>Basic Pay (₹)</label><input id="tadaPay" type="number" min="0" value="0"></div>
               </div>
             </div>
-            <div id="tadaManualBox" class="info-box hidden" style="margin-top:10px">
+
+            <!-- 2. Onward Journey -->
+            <div class="info-box" style="margin-bottom:10px">
+              <div style="font-weight:800;font-size:12px;margin-bottom:6px;color:#0284c7">2. ONWARD JOURNEY (OUTWARD LEG)</div>
               <div class="form-grid">
-                <div><label>Manual TA Amount (₹)</label><input id="tadaTaManual" type="number" min="0" step="0.01" value="0" oninput="recalcTaDa()"></div>
-                <div><label>Manual DA Amount (₹)</label><input id="tadaDaManual" type="number" min="0" step="0.01" value="0" oninput="recalcTaDa()"></div>
+                <div><label>Departure Place *</label><input id="tadaFrom" list="tadaStations" value="KOLABIRA"><datalist id="tadaStations"><option value="KOLABIRA"><option value="JHARSUGUDA"><option value="SAMBALPUR"><option value="ROURKELA"><option value="BHUBANESWAR"><option value="CUTTACK"><option value="BARGARH"><option value="SUNDARGARH"><option value="BRAJARAJNAGAR"></datalist></div>
+                <div><label>Dep Date</label><input id="tadaOnDepDate" type="date"></div>
+                <div><label>Dep Time</label><input id="tadaOnDepTime" list="tadaTimes" value="11:00 AM"><datalist id="tadaTimes"><option value="06:00 AM"><option value="07:00 AM"><option value="08:00 AM"><option value="09:00 AM"><option value="10:00 AM"><option value="10:30 AM"><option value="11:00 AM"><option value="11:30 AM"><option value="12:30 PM"><option value="01:00 PM"><option value="02:00 PM"><option value="03:00 PM"><option value="04:00 PM"><option value="05:00 PM"><option value="06:15 PM"><option value="07:00 PM"><option value="09:00 PM"></datalist></div>
+                <div><label>Arrival Place *</label><input id="tadaTo" list="tadaStations" value="JHARSUGUDA"></div>
+                <div><label>Arr Date</label><input id="tadaOnArrDate" type="date"></div>
+                <div><label>Arr Time</label><input id="tadaOnArrTime" list="tadaTimes" value="11:30 AM"></div>
+                <div><label>Mode of Journey *</label><select id="tadaOnMode" onchange="tadaAutoModeFare('on')"><option value="CAR">CAR (@ ₹15/km)</option><option value="BIKE">BIKE (@ ₹7/km)</option><option value="BUS">BUS (@ ₹2/km)</option><option value="VEHICLE">VEHICLE (@ ₹7/km)</option><option value="TRAIN">TRAIN (Manual Fare)</option><option value="AUTO">Auto Rickshaw (Manual)</option></select></div>
+                <div><label>Distance (KM)</label><input id="tadaOnDist" type="number" min="0" step="0.1" value="19" oninput="tadaAutoModeFare('on')"></div>
+                <div><label>Fare Paid (₹)</label><input id="tadaOnPaid" type="number" min="0" step="0.01" value="285" oninput="$('tadaOnAdm').value=this.value;recalcTaDa()"></div>
+                <div><label>Fare Admissible (₹)</label><input id="tadaOnAdm" type="number" min="0" step="0.01" value="285" oninput="recalcTaDa()"></div>
+                <div style="grid-column:span 2"><label>Onward Purpose / Duty</label><input id="tadaOnPurpose" list="tadaPurposeList" placeholder="Same as general purpose if blank"></div>
               </div>
             </div>
-            <div class="form-grid" style="margin-top:10px">
-              <div><label>Other Expense (Ticket/Auto/Toll ₹)</label><input id="tadaOther" type="number" min="0" step="0.01" value="0" oninput="recalcTaDa()"></div>
-              <div><label>Total Payable Bill (₹)</label><input id="tadaTotalOut" type="number" readonly style="font-weight:900;font-size:15px;color:#16a34a"></div>
-              <div><label>Payment Mode</label><select id="tadaPayMode"><option>Cash</option><option>Bank</option><option>UPI</option><option>Cheque</option></select></div>
-              <div><label>UTR / Ref / Ticket No</label><input id="tadaRef" placeholder="Optional"></div>
-              <div><label>Status</label><select id="tadaStatus"><option value="Paid">Paid</option><option value="Pending">Pending</option><option value="Approved">Approved</option></select></div>
-              <div><label>Remarks</label><input id="tadaRemarks" placeholder="Optional notes"></div>
+
+            <!-- 3. Return Journey (Round Trip) -->
+            <div class="info-box" style="margin-bottom:10px;border-left:4px solid #0284c7">
+              <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+                <label style="margin:0;display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:12.5px;color:#0284c7;cursor:pointer">
+                  <input type="checkbox" id="tadaIncReturn" checked style="width:auto" onchange="toggleTaDaReturn()"> ✓ Include Return Journey in this Bill (Round Trip)
+                </label>
+                <button type="button" class="btn btn-sm" style="background:#0284c7" onclick="autoReverseTaDaReturn()">🔄 Auto-Reverse Route from Onward</button>
+              </div>
+              <div id="tadaReturnBox" class="form-grid">
+                <div><label>Return Departure Place *</label><input id="tadaRetFrom" list="tadaStations" value="JHARSUGUDA"></div>
+                <div><label>Return Dep Date</label><input id="tadaRetDepDate" type="date"></div>
+                <div><label>Return Dep Time</label><input id="tadaRetDepTime" list="tadaTimes" value="12:30 PM"></div>
+                <div><label>Return Arrival Place *</label><input id="tadaRetTo" list="tadaStations" value="KOLABIRA"></div>
+                <div><label>Return Arr Date</label><input id="tadaRetArrDate" type="date"></div>
+                <div><label>Return Arr Time</label><input id="tadaRetArrTime" list="tadaTimes" value="01:00 PM"></div>
+                <div><label>Return Mode *</label><select id="tadaRetMode" onchange="tadaAutoModeFare('ret')"><option value="CAR">CAR (@ ₹15/km)</option><option value="BIKE">BIKE (@ ₹7/km)</option><option value="BUS">BUS (@ ₹2/km)</option><option value="VEHICLE">VEHICLE (@ ₹7/km)</option><option value="TRAIN">TRAIN (Manual Fare)</option><option value="AUTO">Auto Rickshaw (Manual)</option></select></div>
+                <div><label>Return Distance (KM)</label><input id="tadaRetDist" type="number" min="0" step="0.1" value="19" oninput="tadaAutoModeFare('ret')"></div>
+                <div><label>Return Fare Paid (₹)</label><input id="tadaRetPaid" type="number" min="0" step="0.01" value="285" oninput="$('tadaRetAdm').value=this.value;recalcTaDa()"></div>
+                <div><label>Return Fare Admissible (₹)</label><input id="tadaRetAdm" type="number" min="0" step="0.01" value="285" oninput="recalcTaDa()"></div>
+                <div style="grid-column:span 2"><label>Return Purpose</label><input id="tadaRetPurpose" value="Return Journey"></div>
+              </div>
             </div>
-            <div class="row-actions" style="margin-top:12px">
-              <button type="button" class="btn btn-ok" id="btnSaveTaDa" onclick="saveTaDaBill()">💾 Save TA/DA Bill</button>
-              <button type="button" class="btn btn-out" onclick="resetTaDaForm()">↺ New Bill</button>
+
+            <!-- 4. Daily Allowance (DA), Accommodation & Financials -->
+            <div class="info-box" style="margin-bottom:10px">
+              <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+                <span style="font-weight:800;font-size:12px;color:#0284c7">3. DAILY ALLOWANCE (DA), ACCOMMODATION &amp; DEDUCTIONS</span>
+                <label style="margin:0;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;cursor:pointer">
+                  <input type="checkbox" id="tadaManualDaChk" style="width:auto" onchange="recalcTaDa()"> ✍️ Manual DA Amount Entry
+                </label>
+              </div>
+              <div class="form-grid">
+                <div><label>No. of Days / Hour</label><input id="tadaDaysText" list="tadaDaysPresets" value="1/2" oninput="recalcTaDa()" placeholder="e.g. 0, 1/2, 1, 2"><datalist id="tadaDaysPresets"><option value="0"><option value="1/2"><option value="1"><option value="1.5"><option value="2"><option value="3"></datalist></div>
+                <div><label>Rate of DA (₹ / day)</label><input id="tadaDaRate" list="tadaDaRateList" type="number" min="0" value="450" oninput="recalcTaDa()"><datalist id="tadaDaRateList"><option value="0"><option value="150"><option value="280"><option value="400"><option value="450"><option value="500"><option value="800"></datalist></div>
+                <div><label>Total DA Amount (₹)</label><input id="tadaDaAmt" type="number" min="0" step="0.01" value="0" oninput="if($('tadaManualDaChk'))$('tadaManualDaChk').checked=true;recalcTaDa()" style="font-weight:800;color:#2563eb"></div>
+                <div><label>Accommodation Paid (₹)</label><input id="tadaAccomPaid" type="number" min="0" step="0.01" value="0" oninput="$('tadaAccomAdm').value=this.value;recalcTaDa()"></div>
+                <div><label>Accom. Admissible (₹)</label><input id="tadaAccomAdm" type="number" min="0" step="0.01" value="0" oninput="recalcTaDa()"></div>
+                <div><label>Local Conv. / Toll (₹)</label><input id="tadaOther" type="number" min="0" step="0.01" value="0" oninput="recalcTaDa()"></div>
+                <div><label>Advance Drawn (₹)</label><input id="tadaAdvance" type="number" min="0" step="0.01" value="0" oninput="recalcTaDa()"></div>
+                <div><label>Payment Mode</label><select id="tadaPayMode"><option>Cash</option><option>Bank</option><option>UPI</option><option>Cheque</option></select></div>
+                <div><label>Ref / Ticket / UTR No</label><input id="tadaRef" placeholder="Optional"></div>
+                <div><label>Status</label><select id="tadaStatus"><option value="Paid">Paid</option><option value="Submitted">Submitted</option><option value="Approved">Approved</option></select></div>
+                <div style="grid-column:span 2"><label>Remarks</label><input id="tadaRemarks" placeholder="e.g. Official Duty Voucher / CHSE Claim"></div>
+              </div>
+            </div>
+
+            <!-- Live Summary + Actions -->
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 14px;border-radius:10px;border:1.5px solid #0284c7;background:rgba(2,132,199,.07)">
+              <div id="tadaLiveSummary" style="font-size:13px;font-weight:700;line-height:1.5">Total Fare: ₹570.00 | DA: ₹0.00 | Accom: ₹0.00 | Net Payable: ₹570.00</div>
+              <div class="row-actions">
+                <button type="button" class="btn btn-ok" id="btnSaveTaDa" onclick="saveTaDaBill()">💾 Save TA/DA Bill</button>
+                <button type="button" class="btn" style="background:#0284c7" onclick="printCurrentTaDaBill()">🖨️ Print Official TA Bill Form</button>
+                <button type="button" class="btn btn-out" onclick="resetTaDaForm()">↺ Clear Form</button>
+              </div>
             </div>
           </div>
 
           <div class="kpi-row" style="margin-bottom:10px">
             <div class="kpi blue"><small>Total TA/DA Bills</small><b id="kpiTaDaCnt">0</b></div>
-            <div class="kpi purple"><small>Total TA Amount</small><b id="kpiTaDaTa">₹0</b></div>
+            <div class="kpi purple"><small>Total Fare (TA)</small><b id="kpiTaDaTa">₹0</b></div>
             <div class="kpi warn"><small>Total DA Amount</small><b id="kpiTaDaDa">₹0</b></div>
-            <div class="kpi green"><small>Grand Total</small><b id="kpiTaDaTot">₹0</b></div>
+            <div class="kpi green"><small>Grand Net Total</small><b id="kpiTaDaTot">₹0</b></div>
           </div>
 
           <div class="card">
-            <h3><span>📒 TA / DA Bills Register</span></h3>
+            <h3><span>📒 Saved TA / DA Bills Register</span></h3>
             <div class="table-wrap">
-              <table id="tadaTable" data-excel-title="TA DA Bills Register"><thead><tr><th>Bill No</th><th>Date</th><th>Mode</th><th>Staff Name</th><th>Purpose / Route</th><th>TA (₹)</th><th>DA (₹)</th><th>Other (₹)</th><th>Total (₹)</th><th>Status</th><th>Actions</th></tr></thead><tbody id="tblTaDa"></tbody></table>
+              <table id="tadaTable" data-excel-title="TA DA Bills Register"><thead><tr><th>Bill No</th><th>Date</th><th>Claimant</th><th>Purpose / Route</th><th>Fare (₹)</th><th>DA (₹)</th><th>Accom/Oth</th><th>Net Total (₹)</th><th>Status</th><th>Actions</th></tr></thead><tbody id="tblTaDa"></tbody></table>
             </div>
           </div>
         </div>
@@ -10426,23 +10471,7 @@ function printAcquittanceRoll(){
   w.document.close();
 }
 
-// ==================== TA / DA BILLS (AUTO & MANUAL) ====================
-let CURRENT_TADA_MODE = "Auto";
-function tadaNumWords(num){
-  const n=Math.round(Number(num||0));
-  if(!n)return "Zero Only";
-  const a=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
-  const b=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
-  const seg=(x)=>x<20?a[x]:b[Math.floor(x/10)]+(x%10?" "+a[x%10]:"");
-  const conv=(x)=>{
-    if(x<100)return seg(x);
-    if(x<1000)return a[Math.floor(x/100)]+" Hundred"+(x%100?" "+seg(x%100):"");
-    if(x<100000)return conv(Math.floor(x/1000))+" Thousand"+(x%1000?" "+conv(x%1000):"");
-    if(x<10000000)return conv(Math.floor(x/100000))+" Lakh"+(x%100000?" "+conv(x%100000):"");
-    return conv(Math.floor(x/10000000))+" Crore"+(x%10000000?" "+conv(x%10000000):"");
-  };
-  return conv(n)+" Rupees Only";
-}
+// ==================== ODISHA TA / DA OFFICIAL BILL MODULE (ONWARD + RETURN) ====================
 function openEmpSubmenu(subTabId, btn){
   if(subTabId==="tab-emp-tada"&&DB.license?.features?.allow_tada_bills===false){
     return window.showCenterMessage({type:"warning",title:"Module Locked",message:"TA / DA Bills module aapke current plan me disabled hai. Developer Admin se enable karwayein."});
@@ -10452,63 +10481,200 @@ function openEmpSubmenu(subTabId, btn){
   switchSubTab("page-employees", subTabId, tabBtn || undefined);
   if(subTabId==="tab-emp-tada"&&typeof renderTaDaBills==="function")renderTaDaBills();
 }
-function setTaDaMode(mode){
-  CURRENT_TADA_MODE=mode==="Manual"?"Manual":"Auto";
-  if($("tadaAutoBox"))$("tadaAutoBox").classList.toggle("hidden",CURRENT_TADA_MODE!=="Auto");
-  if($("tadaManualBox"))$("tadaManualBox").classList.toggle("hidden",CURRENT_TADA_MODE!=="Manual");
-  if($("tadaModeAuto"))$("tadaModeAuto").checked=CURRENT_TADA_MODE==="Auto";
-  if($("tadaModeManual"))$("tadaModeManual").checked=CURRENT_TADA_MODE==="Manual";
+function tadaNumWords(num){
+  const n=Math.round(Number(num||0));
+  if(!n)return "Zero Only";
+  const a=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"];
+  const b=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
+  const seg=x=>x<20?a[x]:b[Math.floor(x/10)]+(x%10?" "+a[x%10]:"");
+  const conv=x=>{
+    if(x<100)return seg(x);
+    if(x<1000)return a[Math.floor(x/100)]+" Hundred"+(x%100?" "+seg(x%100):"");
+    if(x<100000)return conv(Math.floor(x/1000))+" Thousand"+(x%1000?" "+conv(x%1000):"");
+    if(x<10000000)return conv(Math.floor(x/100000))+" Lakh"+(x%100000?" "+conv(x%100000):"");
+    return conv(Math.floor(x/10000000))+" Crore"+(x%10000000?" "+conv(x%10000000):"");
+  };
+  return conv(n)+" Only";
+}
+function parseTaDaDays_(raw){
+  const t=String(raw??"").trim();
+  if(!t)return 0;
+  if(t==="1/2")return 0.5;
+  if(/^\d+\/\d+$/.test(t)){const [n,d]=t.split("/").map(Number);return d>0?n/d:0;}
+  const n=Number(t);return isNaN(n)?0:Math.max(0,n);
+}
+function tadaModeRate_(mode){
+  const m=String(mode||"").toUpperCase();
+  if(m.includes("CAR")||m.includes("TAXI"))return 15;
+  if(m.includes("BIKE")||m.includes("VEHICLE"))return 7;
+  if(m.includes("BUS"))return 2;
+  return 0;
+}
+function tadaAutoModeFare(leg){
+  const isOn=leg==="on";
+  const mode=($(isOn?"tadaOnMode":"tadaRetMode")?.value||"CAR");
+  const dist=Math.max(0,Number($(isOn?"tadaOnDist":"tadaRetDist")?.value||0));
+  const rate=tadaModeRate_(mode);
+  if(rate>0&&dist>0){
+    const fare=Math.round(dist*rate*100)/100;
+    if($(isOn?"tadaOnPaid":"tadaRetPaid"))$(isOn?"tadaOnPaid":"tadaRetPaid").value=fare;
+    if($(isOn?"tadaOnAdm":"tadaRetAdm"))$(isOn?"tadaOnAdm":"tadaRetAdm").value=fare;
+  }
   recalcTaDa();
+}
+function toggleTaDaReturn(){
+  const inc=Boolean($("tadaIncReturn")?.checked);
+  if($("tadaReturnBox"))$("tadaReturnBox").classList.toggle("hidden",!inc);
+  recalcTaDa();
+}
+function autoReverseTaDaReturn(){
+  if($("tadaIncReturn"))$("tadaIncReturn").checked=true;
+  if($("tadaReturnBox"))$("tadaReturnBox").classList.remove("hidden");
+  $("tadaRetFrom").value=$("tadaTo").value||"";
+  $("tadaRetTo").value=$("tadaFrom").value||"";
+  $("tadaRetMode").value=$("tadaOnMode").value||"CAR";
+  $("tadaRetDist").value=$("tadaOnDist").value||0;
+  $("tadaRetPaid").value=$("tadaOnPaid").value||0;
+  $("tadaRetAdm").value=$("tadaOnAdm").value||0;
+  $("tadaRetDepDate").value=$("tadaOnArrDate").value||$("tadaOnDepDate").value||todayIso();
+  $("tadaRetArrDate").value=$("tadaOnArrDate").value||$("tadaOnDepDate").value||todayIso();
+  if(!$("tadaRetPurpose").value)$("tadaRetPurpose").value="Return Journey";
+  recalcTaDa();
+  toast("✓ Return journey auto-reversed from Onward route!");
 }
 function fillTaDaEmpMeta(){
   const sel=$("tadaEmpSel");if(!sel)return;
   const e=(DB.employees||[]).find(x=>String(x["Emp Code"])===String(sel.value));
   if(e){
-    if($("tadaStaffName"))$("tadaStaffName").value=e["Full Name"]||"";
-    if($("tadaDesig"))$("tadaDesig").value=e["Designation"]||"";
+    $("tadaStaffName").value=e["Full Name"]||"";
+    $("tadaDesig").value=e["Designation"]||"";
+    $("tadaPay").value=e["Basic Salary (₹)"]||0;
+    const isTeach=String(e["Staff Type"]||e["Designation"]||"").toLowerCase().match(/teach|lect|prof|princ/);
+    $("tadaScale").value=isTeach?"Level 10 (Basic ₹44,900 - ₹1,42,400)":"Level 7 (Basic ₹25,500 - ₹81,100)";
+    $("tadaGradePay").value=isTeach?"5400":"4200";
+    $("tadaDaRate").value=isTeach?450:280;
+    recalcTaDa();
   }
 }
-function recalcTaDa(){
+function collectTaDaFormObj_(){
+  const incRet=Boolean($("tadaIncReturn")?.checked);
+  const onPaid=Math.max(0,Number($("tadaOnPaid")?.value||0));
+  const onAdm=Math.max(0,Number($("tadaOnAdm")?.value||0));
+  const retPaid=incRet?Math.max(0,Number($("tadaRetPaid")?.value||0)):0;
+  const retAdm=incRet?Math.max(0,Number($("tadaRetAdm")?.value||0)):0;
+  const totalFare=Math.round((onAdm+retAdm)*100)/100;
+  const daysRaw=String($("tadaDaysText")?.value||"0").trim();
+  const daysNum=parseTaDaDays_(daysRaw);
+  const daRate=Math.max(0,Number($("tadaDaRate")?.value||0));
+  const manualDa=Boolean($("tadaManualDaChk")?.checked);
+  const totalDa=manualDa?Math.max(0,Number($("tadaDaAmt")?.value||0)):Math.round(daysNum*daRate*100)/100;
+  const accomPaid=Math.max(0,Number($("tadaAccomPaid")?.value||0));
+  const accomAdm=Math.max(0,Number($("tadaAccomAdm")?.value||0));
   const other=Math.max(0,Number($("tadaOther")?.value||0));
-  let ta=0,da=0;
-  if(CURRENT_TADA_MODE==="Auto"){
-    ta=Math.round(Math.max(0,Number($("tadaDist")?.value||0))*Math.max(0,Number($("tadaTaRate")?.value||0))*100)/100;
-    da=Math.round(Math.max(0,Number($("tadaDays")?.value||0))*Math.max(0,Number($("tadaDaRate")?.value||0))*100)/100;
-    if($("tadaTaAutoOut"))$("tadaTaAutoOut").value=ta;
-    if($("tadaDaAutoOut"))$("tadaDaAutoOut").value=da;
-  }else{
-    ta=Math.max(0,Number($("tadaTaManual")?.value||0));
-    da=Math.max(0,Number($("tadaDaManual")?.value||0));
+  const advance=Math.max(0,Number($("tadaAdvance")?.value||0));
+  const gross=Math.round((totalFare+totalDa+accomAdm+other)*100)/100;
+  const net=Math.max(0,Math.round((gross-advance)*100)/100);
+  const est=($("tadaEst")?.value||"").trim()||(DB.school?.["School Name"]||"School");
+  return {
+    bill_id:$("tadaEditId")?.value||"",
+    bill_no:$("tadaEditNo")?.value||"",
+    establishment:est,
+    month:($("tadaMonth")?.value||"").trim(),
+    date:$("tadaDate")?.value||todayIso(),
+    emp_code:$("tadaEmpSel")?.value||"",
+    staff_name:($("tadaStaffName")?.value||"").trim(),
+    designation:($("tadaDesig")?.value||"").trim(),
+    scale_of_pay:($("tadaScale")?.value||"").trim(),
+    grade_pay:($("tadaGradePay")?.value||"").trim(),
+    basic_pay:Number($("tadaPay")?.value||0),
+    purpose:($("tadaPurpose")?.value||"").trim(),
+    include_return:incRet,
+    onward:{
+      from:($("tadaFrom")?.value||"").trim(),
+      dep_date:$("tadaOnDepDate")?.value||"",
+      dep_time:($("tadaOnDepTime")?.value||"").trim(),
+      to:($("tadaTo")?.value||"").trim(),
+      arr_date:$("tadaOnArrDate")?.value||"",
+      arr_time:($("tadaOnArrTime")?.value||"").trim(),
+      mode:$("tadaOnMode")?.value||"CAR",
+      dist:Math.max(0,Number($("tadaOnDist")?.value||0)),
+      paid:onPaid,admissible:onAdm,
+      purpose:($("tadaOnPurpose")?.value||$("tadaPurpose")?.value||"").trim()
+    },
+    ret:{
+      from:($("tadaRetFrom")?.value||"").trim(),
+      dep_date:$("tadaRetDepDate")?.value||"",
+      dep_time:($("tadaRetDepTime")?.value||"").trim(),
+      to:($("tadaRetTo")?.value||"").trim(),
+      arr_date:$("tadaRetArrDate")?.value||"",
+      arr_time:($("tadaRetArrTime")?.value||"").trim(),
+      mode:$("tadaRetMode")?.value||"CAR",
+      dist:Math.max(0,Number($("tadaRetDist")?.value||0)),
+      paid:retPaid,admissible:retAdm,
+      purpose:($("tadaRetPurpose")?.value||"Return Journey").trim()
+    },
+    days_text:daysRaw,days_num:daysNum,da_rate:daRate,manual_da:manualDa,total_da:totalDa,
+    accom_paid:accomPaid,accom_adm:accomAdm,other_exp:other,advance:advance,
+    total_fare:totalFare,gross_amount:gross,net_amount:net,
+    payment_mode:$("tadaPayMode")?.value||"Cash",
+    reference:($("tadaRef")?.value||"").trim(),
+    status:$("tadaStatus")?.value||"Paid",
+    remarks:($("tadaRemarks")?.value||"").trim()
+  };
+}
+function recalcTaDa(){
+  const d=collectTaDaFormObj_();
+  if($("tadaDaAmt")&&!d.manual_da)$("tadaDaAmt").value=d.total_da;
+  if($("tadaLiveSummary")){
+    $("tadaLiveSummary").innerHTML=`💰 Total Fare: <b>₹${d.total_fare.toFixed(2)}</b> &nbsp;|&nbsp; DA: <b>₹${d.total_da.toFixed(2)}</b> &nbsp;|&nbsp; Accom: <b>₹${d.accom_adm.toFixed(2)}</b> &nbsp;|&nbsp; Gross: <b>₹${d.gross_amount.toFixed(2)}</b>${d.advance>0?` &nbsp;|&nbsp; Adv: -₹${d.advance.toFixed(2)}`:""} &nbsp;|&nbsp; <span style="color:#16a34a">Net Payable: <b>₹${d.net_amount.toFixed(2)}</b></span><br><small style="opacity:.8">In Words: Rupees ${esc(tadaNumWords(d.net_amount))}</small>`;
   }
-  if($("tadaTotalOut"))$("tadaTotalOut").value=Math.round((ta+da+other)*100)/100;
 }
 function resetTaDaForm(){
   if($("tadaEditId"))$("tadaEditId").value="";
   if($("tadaEditNo"))$("tadaEditNo").value="";
-  if($("tadaFormTitle"))$("tadaFormTitle").textContent="🧳 TA / DA Bill Generator (Auto Calculate & Manual Entry)";
-  if($("tadaDate"))$("tadaDate").value=todayIso();
-  ["tadaPurpose","tadaFrom","tadaTo","tadaTravelDate","tadaReturnDate","tadaRef","tadaRemarks","tadaStaffName","tadaDesig"].forEach(id=>{if($(id))$(id).value="";});
-  if($("tadaDist"))$("tadaDist").value=0;
-  if($("tadaTaRate"))$("tadaTaRate").value=8;
-  if($("tadaDays"))$("tadaDays").value=1;
-  if($("tadaDaRate"))$("tadaDaRate").value=300;
-  if($("tadaTaManual"))$("tadaTaManual").value=0;
-  if($("tadaDaManual"))$("tadaDaManual").value=0;
-  if($("tadaOther"))$("tadaOther").value=0;
-  if($("tadaPayMode"))$("tadaPayMode").value="Cash";
-  if($("tadaStatus"))$("tadaStatus").value="Paid";
+  if($("tadaFormTitle"))$("tadaFormTitle").textContent="🚗 Odisha TA / DA Official Bill Form (Onward + Return Round Trip)";
+  if($("tadaEst"))$("tadaEst").value=DB.school?.["School Name"]||"";
+  if($("tadaMonth"))$("tadaMonth").value=new Date().toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+  const td=todayIso();
+  ["tadaDate","tadaOnDepDate","tadaOnArrDate","tadaRetDepDate","tadaRetArrDate"].forEach(id=>{if($(id))$(id).value=td;});
+  ["tadaPurpose","tadaOnPurpose","tadaRef","tadaRemarks","tadaStaffName","tadaDesig"].forEach(id=>{if($(id))$(id).value="";});
   if($("tadaEmpSel"))$("tadaEmpSel").value="";
-  setTaDaMode("Auto");
+  if($("tadaFrom"))$("tadaFrom").value="KOLABIRA";
+  if($("tadaTo"))$("tadaTo").value="JHARSUGUDA";
+  if($("tadaRetFrom"))$("tadaRetFrom").value="JHARSUGUDA";
+  if($("tadaRetTo"))$("tadaRetTo").value="KOLABIRA";
+  if($("tadaRetPurpose"))$("tadaRetPurpose").value="Return Journey";
+  if($("tadaOnDist"))$("tadaOnDist").value=19;
+  if($("tadaRetDist"))$("tadaRetDist").value=19;
+  if($("tadaOnPaid"))$("tadaOnPaid").value=285;
+  if($("tadaOnAdm"))$("tadaOnAdm").value=285;
+  if($("tadaRetPaid"))$("tadaRetPaid").value=285;
+  if($("tadaRetAdm"))$("tadaRetAdm").value=285;
+  if($("tadaIncReturn"))$("tadaIncReturn").checked=true;
+  if($("tadaReturnBox"))$("tadaReturnBox").classList.remove("hidden");
+  if($("tadaManualDaChk"))$("tadaManualDaChk").checked=false;
+  if($("tadaDaysText"))$("tadaDaysText").value="0";
+  if($("tadaDaRate"))$("tadaDaRate").value=450;
+  if($("tadaDaAmt"))$("tadaDaAmt").value=0;
+  if($("tadaAccomPaid"))$("tadaAccomPaid").value=0;
+  if($("tadaAccomAdm"))$("tadaAccomAdm").value=0;
+  if($("tadaOther"))$("tadaOther").value=0;
+  if($("tadaAdvance"))$("tadaAdvance").value=0;
+  recalcTaDa();
 }
 function renderTaDaBills(){
   const sel=$("tadaEmpSel");
   if(sel){
     const prev=sel.value;
-    sel.innerHTML='<option value="">-- Select Employee (or type manually) --</option>'+(DB.employees||[]).map(e=>`<option value="${esc(e["Emp Code"])}">${esc(e["Full Name"])} (${esc(e["Emp Code"])} · ${esc(e["Designation"]||"")})</option>`).join("");
+    sel.innerHTML='<option value="">-- Select Employee (or type name) --</option>'+(DB.employees||[]).map(e=>`<option value="${esc(e["Emp Code"])}">${esc(e["Full Name"])} (${esc(e["Emp Code"])} · ${esc(e["Designation"]||"")})</option>`).join("");
     if(prev&&Array.from(sel.options).some(o=>o.value===prev))sel.value=prev;
   }
-  if($("tadaDate")&&!$("tadaDate").value)$("tadaDate").value=todayIso();
+  if($("tadaEst")&&!$("tadaEst").value)$("tadaEst").value=DB.school?.["School Name"]||"";
+  if($("tadaMonth")&&!$("tadaMonth").value)$("tadaMonth").value=new Date().toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+  const td=todayIso();
+  ["tadaDate","tadaOnDepDate","tadaOnArrDate","tadaRetDepDate","tadaRetArrDate"].forEach(id=>{if($(id)&&!$(id).value)$(id).value=td;});
   recalcTaDa();
+
   const list=(DB.tada_bills||[]).slice().reverse();
   const sumTa=list.reduce((a,b)=>a+Number(b["TA Amount (₹)"]||0),0);
   const sumDa=list.reduce((a,b)=>a+Number(b["DA Amount (₹)"]||0),0);
@@ -10519,149 +10685,220 @@ function renderTaDaBills(){
   if($("kpiTaDaTot"))$("kpiTaDaTot").textContent="₹"+sumTot.toLocaleString("en-IN");
   if(!$("tblTaDa"))return;
   $("tblTaDa").innerHTML=list.map(b=>{
-    const route=[b["From Place"],b["To Place"]].filter(Boolean).join(" → ");
+    const route=[b["From Place"],b["To Place"]].filter(Boolean).join(" ⇄ ");
+    let bd={};try{bd=JSON.parse(b["Bill Data JSON"]||"{}");}catch(_){}
+    const accomOth=Number(bd.accom_adm||0)+Number(b["Other Exp (₹)"]||0);
     return `<tr>
       <td><b>${esc(b["Bill No"])}</b></td>
       <td>${esc(fmtDmy(b.Date))}</td>
-      <td><span class="badge ${b["Calc Mode"]==="Manual"?"b-warn":"b-blue"}">${esc(b["Calc Mode"]||"Auto")}</span></td>
       <td><b>${esc(b["Staff Name"])}</b><br><small>${esc(b["Designation"]||"")}</small></td>
-      <td>${esc(b["Purpose / Duty"]||"—")}${route?`<br><small>${esc(route)}</small>`:""}</td>
+      <td>${esc(b["Purpose / Duty"]||"—")}${route?`<br><small>${esc(route)}${bd.include_return?" (Round Trip)":""}</small>`:""}</td>
       <td>₹${esc(b["TA Amount (₹)"]||0)}</td>
       <td>₹${esc(b["DA Amount (₹)"]||0)}</td>
-      <td>₹${esc(b["Other Exp (₹)"]||0)}</td>
+      <td>₹${accomOth}</td>
       <td><b style="color:#16a34a">₹${esc(b["Total Amount (₹)"]||0)}</b></td>
       <td><span class="badge ${b.Status==="Paid"?"b-ok":"b-warn"}">${esc(b.Status||"Paid")}</span></td>
       <td class="row-actions" style="white-space:nowrap">
-        <button type="button" class="btn btn-out btn-sm" onclick="printTaDaBill('${esc(b["Bill ID"])}')">🖨️ Print</button>
+        <button type="button" class="btn btn-out btn-sm" onclick="printTaDaBill('${esc(b["Bill ID"])}')">🖨️ TA Bill</button>
         <button type="button" class="btn btn-sm" onclick="editTaDaBill('${esc(b["Bill ID"])}')">✏️</button>
         <button type="button" class="btn btn-bad btn-sm" onclick="delRecord('TA_DA_Bills','Bill ID','${esc(b["Bill ID"])}')">🗑️</button>
       </td>
     </tr>`;
-  }).join("")||'<tr><td colspan="11">Abhi koi TA/DA bill nahi bana hai.</td></tr>';
+  }).join("")||'<tr><td colspan="10">Abhi koi TA/DA bill nahi bana hai.</td></tr>';
 }
 function editTaDaBill(billId){
   const b=(DB.tada_bills||[]).find(x=>String(x["Bill ID"])===String(billId));
   if(!b)return;
+  let bd={};try{bd=JSON.parse(b["Bill Data JSON"]||"{}");}catch(_){}
   $("tadaEditId").value=b["Bill ID"]||"";
   $("tadaEditNo").value=b["Bill No"]||"";
+  $("tadaEst").value=bd.establishment||DB.school?.["School Name"]||"";
+  $("tadaMonth").value=bd.month||new Date().toLocaleDateString("en-GB",{month:"long",year:"numeric"});
+  $("tadaDate").value=b.Date||todayIso();
   $("tadaEmpSel").value=b["Emp Code"]||"";
   $("tadaStaffName").value=b["Staff Name"]||"";
   $("tadaDesig").value=b["Designation"]||"";
-  $("tadaDate").value=b.Date||todayIso();
+  $("tadaScale").value=bd.scale_of_pay||"";
+  $("tadaGradePay").value=bd.grade_pay||"";
+  $("tadaPay").value=bd.basic_pay||0;
   $("tadaPurpose").value=b["Purpose / Duty"]||"";
-  $("tadaFrom").value=b["From Place"]||"";
-  $("tadaTo").value=b["To Place"]||"";
-  $("tadaTravelDate").value=b["Travel Date"]||"";
-  $("tadaReturnDate").value=b["Return Date"]||"";
-  $("tadaDist").value=b["Distance (km)"]||0;
-  $("tadaTaRate").value=b["TA Rate (₹/km)"]||8;
-  $("tadaDays").value=b["Days"]||1;
-  $("tadaDaRate").value=b["DA Rate (₹/day)"]||300;
-  $("tadaTaManual").value=b["TA Amount (₹)"]||0;
-  $("tadaDaManual").value=b["DA Amount (₹)"]||0;
-  $("tadaOther").value=b["Other Exp (₹)"]||0;
-  $("tadaPayMode").value=b["Payment Mode"]||"Cash";
-  $("tadaRef").value=b.Reference||"";
-  $("tadaStatus").value=b.Status||"Paid";
-  $("tadaRemarks").value=b.Remarks||"";
-  setTaDaMode(b["Calc Mode"]==="Manual"?"Manual":"Auto");
+  if(bd.onward){
+    $("tadaFrom").value=bd.onward.from||"";$("tadaOnDepDate").value=bd.onward.dep_date||"";$("tadaOnDepTime").value=bd.onward.dep_time||"";
+    $("tadaTo").value=bd.onward.to||"";$("tadaOnArrDate").value=bd.onward.arr_date||"";$("tadaOnArrTime").value=bd.onward.arr_time||"";
+    $("tadaOnMode").value=bd.onward.mode||"CAR";$("tadaOnDist").value=bd.onward.dist||0;
+    $("tadaOnPaid").value=bd.onward.paid||0;$("tadaOnAdm").value=bd.onward.admissible||0;$("tadaOnPurpose").value=bd.onward.purpose||"";
+  }else{
+    $("tadaFrom").value=b["From Place"]||"";$("tadaTo").value=b["To Place"]||"";$("tadaOnDepDate").value=b["Travel Date"]||"";
+    $("tadaOnDist").value=b["Distance (km)"]||0;$("tadaOnPaid").value=b["TA Amount (₹)"]||0;$("tadaOnAdm").value=b["TA Amount (₹)"]||0;
+  }
+  const incRet=bd.include_return!==undefined?Boolean(bd.include_return):false;
+  $("tadaIncReturn").checked=incRet;$("tadaReturnBox").classList.toggle("hidden",!incRet);
+  if(bd.ret){
+    $("tadaRetFrom").value=bd.ret.from||"";$("tadaRetDepDate").value=bd.ret.dep_date||"";$("tadaRetDepTime").value=bd.ret.dep_time||"";
+    $("tadaRetTo").value=bd.ret.to||"";$("tadaRetArrDate").value=bd.ret.arr_date||"";$("tadaRetArrTime").value=bd.ret.arr_time||"";
+    $("tadaRetMode").value=bd.ret.mode||"CAR";$("tadaRetDist").value=bd.ret.dist||0;
+    $("tadaRetPaid").value=bd.ret.paid||0;$("tadaRetAdm").value=bd.ret.admissible||0;$("tadaRetPurpose").value=bd.ret.purpose||"Return Journey";
+  }
+  $("tadaDaysText").value=bd.days_text!==undefined?bd.days_text:(b["Days"]||"0");
+  $("tadaDaRate").value=bd.da_rate!==undefined?bd.da_rate:(b["DA Rate (₹/day)"]||450);
+  $("tadaManualDaChk").checked=Boolean(bd.manual_da);
+  $("tadaDaAmt").value=bd.total_da!==undefined?bd.total_da:(b["DA Amount (₹)"]||0);
+  $("tadaAccomPaid").value=bd.accom_paid||0;$("tadaAccomAdm").value=bd.accom_adm||0;
+  $("tadaOther").value=bd.other_exp!==undefined?bd.other_exp:(b["Other Exp (₹)"]||0);
+  $("tadaAdvance").value=bd.advance||0;
+  $("tadaPayMode").value=b["Payment Mode"]||"Cash";$("tadaRef").value=b.Reference||"";$("tadaStatus").value=b.Status||"Paid";$("tadaRemarks").value=b.Remarks||"";
+  recalcTaDa();
   $("tadaFormTitle").textContent="✏️ Editing TA/DA Bill: "+(b["Bill No"]||billId);
   $("tadaStaffName").scrollIntoView({behavior:"smooth",block:"center"});
 }
 async function saveTaDaBill(){
-  const name=($("tadaStaffName")?.value||"").trim();
-  if(!name)return toast("Employee select karein ya Staff Name daalein.");
-  recalcTaDa();
-  const total=Number($("tadaTotalOut")?.value||0);
-  if(total<=0)return toast("TA / DA / Other amount 0 se zyada hona chahiye.");
+  const d=collectTaDaFormObj_();
+  if(!d.staff_name)return toast("Employee select karein ya Claimant Name daalein.");
+  if(d.net_amount<=0&&d.gross_amount<=0)return toast("Bill total 0 se zyada hona chahiye.");
   const btn=$("btnSaveTaDa");if(btn)btn.disabled=true;
   try{
     const res=await apiPost({
       action:"save_tada_bill",
       school_id:DB.school_id,
       bill:{
-        bill_id:$("tadaEditId")?.value||"",
-        bill_no:$("tadaEditNo")?.value||"",
-        date:$("tadaDate")?.value||todayIso(),
-        academic_session:DB.activeSession,
-        calc_mode:CURRENT_TADA_MODE,
-        emp_code:$("tadaEmpSel")?.value||"",
-        staff_name:name,
-        designation:$("tadaDesig")?.value||"",
-        purpose:$("tadaPurpose")?.value||"",
-        from_place:$("tadaFrom")?.value||"",
-        to_place:$("tadaTo")?.value||"",
-        travel_date:$("tadaTravelDate")?.value||"",
-        return_date:$("tadaReturnDate")?.value||"",
-        distance_km:$("tadaDist")?.value||0,
-        ta_rate:$("tadaTaRate")?.value||0,
-        ta_amount:CURRENT_TADA_MODE==="Auto"?$("tadaTaAutoOut")?.value:$("tadaTaManual")?.value,
-        days:$("tadaDays")?.value||0,
-        da_rate:$("tadaDaRate")?.value||0,
-        da_amount:CURRENT_TADA_MODE==="Auto"?$("tadaDaAutoOut")?.value:$("tadaDaManual")?.value,
-        other_exp:$("tadaOther")?.value||0,
-        payment_mode:$("tadaPayMode")?.value||"Cash",
-        reference:$("tadaRef")?.value||"",
-        status:$("tadaStatus")?.value||"Paid",
-        remarks:$("tadaRemarks")?.value||""
+        bill_id:d.bill_id,bill_no:d.bill_no,date:d.date,academic_session:DB.activeSession,
+        calc_mode:d.manual_da?"Manual":"Auto",
+        emp_code:d.emp_code,staff_name:d.staff_name,designation:d.designation,
+        purpose:d.purpose||d.onward.purpose,
+        from_place:d.onward.from,to_place:d.onward.to,
+        travel_date:d.onward.dep_date,return_date:d.include_return?d.ret.arr_date:d.onward.arr_date,
+        distance_km:(d.onward.dist+(d.include_return?d.ret.dist:0)),
+        ta_rate:tadaModeRate_(d.onward.mode),
+        ta_amount:d.total_fare,
+        days:d.days_num,da_rate:d.da_rate,da_amount:d.total_da,
+        other_exp:d.other_exp,total_amount:d.net_amount,
+        payment_mode:d.payment_mode,reference:d.reference,status:d.status,remarks:d.remarks,
+        bill_data:d
       }
     });
     if(!res.success)return toast(res.error||"Save failed");
     if(Array.isArray(res.tada_bills))DB.tada_bills=res.tada_bills;
     else if(res.bill){DB.tada_bills=(DB.tada_bills||[]).filter(x=>x["Bill ID"]!==res.bill["Bill ID"]);DB.tada_bills.push(res.bill);}
     renderTaDaBills();
-    resetTaDaForm();
-    window.showCenterMessage({type:"success",title:"TA/DA Bill Saved ✅",message:"Bill No: "+res.bill_no+"\nTotal Amount: ₹"+res.total_amount});
+    window.showCenterMessage({type:"success",title:"TA/DA Bill Saved ✅",message:"Bill No: "+res.bill_no+"\nNet Payable: ₹"+Number(res.total_amount).toFixed(2)+(d.include_return?"\n(Onward + Return Round Trip)":"")});
   }catch(e){toast("Error: "+e.message);}finally{if(btn)btn.disabled=false;}
+}
+function printTaDaFormObj_(d,billNo){
+  const fmtDt=(dt,tm)=>dt?(esc(fmtDmy(dt))+(tm?"<br><small>"+esc(tm)+"</small>":"")):(tm?esc(tm):"");
+  const nameDesig=[d.staff_name,d.designation].filter(Boolean).join(", ");
+  const onTot=(d.onward.admissible||0);
+  const retTot=d.include_return?(d.ret.admissible||0):0;
+  const daTxt=d.days_text?(esc(d.days_text)+(Number(d.days_num)>0?" DAY"+(d.days_num>1?"S":""):"")):"";
+  const w=window.open("","_blank","width=1080,height=760");
+  if(!w)return toast("Please allow popups to print TA BILL.");
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>TA BILL — ${esc(billNo||d.staff_name||"Official")}</title><style>
+    @page{size:A4 landscape;margin:10mm 11mm}
+    *{box-sizing:border-box}
+    body{font-family:'Times New Roman',Times,serif;color:#000;background:#fff;margin:0;padding:12px}
+    .no-print{text-align:right;margin-bottom:10px;font-family:Arial,sans-serif}
+    .no-print button{padding:7px 14px;border:0;border-radius:6px;background:#16a34a;color:#fff;font-weight:800;cursor:pointer;margin-left:6px}
+    .tb-title{text-align:center;font-size:21px;font-weight:900;text-decoration:underline;letter-spacing:.6px;margin:2px 0 10px}
+    .tb-line{text-align:center;font-size:14px;font-weight:700;margin:6px 0;line-height:1.5}
+    .tb-line u,.tb-ul{display:inline-block;border-bottom:1px solid #000;min-width:110px;padding:0 6px;text-align:center;font-weight:700;text-decoration:none}
+    .tb-ul-lg{min-width:290px}
+    table.tada{width:100%;border-collapse:collapse;margin-top:12px;font-size:11.5px;table-layout:fixed}
+    table.tada th,table.tada td{border:1px solid #000;padding:5px 3px;text-align:center;vertical-align:middle;word-wrap:break-word}
+    table.tada thead th{font-weight:700;font-size:11px;line-height:1.2}
+    table.tada tbody td{height:44px;font-size:11px}
+    .vert{writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;display:inline-block;padding:4px 0}
+    .rupees-line{text-align:right;font-size:13.5px;font-weight:700;margin:10px 4px 0}
+    .rupees-line .dots{display:inline-block;border-bottom:1px dotted #000;min-width:440px;text-align:center;padding:0 8px}
+    .tb-signs{display:flex;justify-content:space-between;align-items:flex-end;margin-top:68px;padding:0 10px;font-size:13px;font-weight:700}
+    @media print{.no-print{display:none!important}body{padding:0}}
+  </style></head><body>
+    <div class="no-print"><button onclick="window.print()">🖨️ Print / Save PDF</button><button style="background:#475569" onclick="window.close()">✕ Close</button></div>
+    <div class="tb-title">TA BILL</div>
+    <div class="tb-line">Travelling Allowance Bill of the Establishment of <span class="tb-ul tb-ul-lg">${esc(d.establishment||DB.school?.["School Name"]||"")}</span> for the month of <span class="tb-ul">${esc(d.month||"")}</span></div>
+    <div class="tb-line">Name &amp; Designation <span class="tb-ul" style="min-width:210px">${esc(nameDesig)}</span> &nbsp; Scale of pay <span class="tb-ul" style="min-width:220px">${esc(d.scale_of_pay||"")}</span> &nbsp; Grade Pay <span class="tb-ul" style="min-width:95px">${esc(d.grade_pay||"")}</span></div>
+    <table class="tada">
+      <thead>
+        <tr>
+          <th colspan="2" style="width:15%">Departure</th>
+          <th colspan="2" style="width:15%">Arrival</th>
+          <th rowspan="2" style="width:4.5%"><span class="vert">Distance</span></th>
+          <th rowspan="2" style="width:7%">Mode of<br>Journey</th>
+          <th rowspan="2" style="width:10%">Purpose of<br>journey</th>
+          <th colspan="2" style="width:11%">fare</th>
+          <th colspan="3" style="width:14%">Daily Allowance</th>
+          <th colspan="2" style="width:9.5%">Accommod<br>ation</th>
+          <th rowspan="2" style="width:6.5%"><span class="vert">Total</span></th>
+          <th rowspan="2" style="width:7.5%">Remarks</th>
+        </tr>
+        <tr>
+          <th>Place</th><th>Date/Time</th>
+          <th>Place</th><th>Date/Time</th>
+          <th>Paid</th><th>Admi<br>ssible</th>
+          <th>No of<br>days/<br>hour</th><th>Rate of<br>DA</th><th><span class="vert">Amount</span></th>
+          <th>Paid</th><th><span class="vert">Admissible</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>${esc(d.onward.from||"")}</td>
+          <td>${fmtDt(d.onward.dep_date,d.onward.dep_time)}</td>
+          <td>${esc(d.onward.to||"")}</td>
+          <td>${fmtDt(d.onward.arr_date,d.onward.arr_time)}</td>
+          <td>${d.onward.dist?esc(d.onward.dist+" KM"):""}</td>
+          <td>${esc(d.onward.mode||"")}</td>
+          <td style="font-size:9.5px">${esc(d.onward.purpose||d.purpose||"")}</td>
+          <td>${d.onward.paid?Number(d.onward.paid).toFixed(0):""}</td>
+          <td>${d.onward.admissible?Number(d.onward.admissible).toFixed(0):""}</td>
+          <td>${daTxt}</td>
+          <td>${d.da_rate?esc("Rs."+d.da_rate+"/-"):""}</td>
+          <td>${d.total_da?Number(d.total_da).toFixed(0):""}</td>
+          <td>${d.accom_paid?Number(d.accom_paid).toFixed(0):""}</td>
+          <td>${d.accom_adm?Number(d.accom_adm).toFixed(0):""}</td>
+          <td><b>${Number(onTot+(d.total_da||0)+(d.accom_adm||0)+(d.other_exp||0)).toFixed(0)}</b></td>
+          <td style="font-size:9.5px">${esc(d.remarks||"")}</td>
+        </tr>
+        <tr>
+          <td>${d.include_return?esc(d.ret.from||""):""}</td>
+          <td>${d.include_return?fmtDt(d.ret.dep_date,d.ret.dep_time):""}</td>
+          <td>${d.include_return?esc(d.ret.to||""):""}</td>
+          <td>${d.include_return?fmtDt(d.ret.arr_date,d.ret.arr_time):""}</td>
+          <td>${d.include_return&&d.ret.dist?esc(d.ret.dist+" KM"):""}</td>
+          <td>${d.include_return?esc(d.ret.mode||""):""}</td>
+          <td style="font-size:9.5px">${d.include_return?esc(d.ret.purpose||"Return Journey"):""}</td>
+          <td>${d.include_return&&d.ret.paid?Number(d.ret.paid).toFixed(0):""}</td>
+          <td>${d.include_return&&d.ret.admissible?Number(d.ret.admissible).toFixed(0):""}</td>
+          <td></td><td></td><td></td><td></td><td></td>
+          <td><b>${d.include_return?Number(retTot).toFixed(0):""}</b></td>
+          <td style="font-size:9.5px">${d.advance>0?("Adv: -₹"+d.advance):""}</td>
+        </tr>
+      </tbody>
+    </table>
+    <div class="rupees-line">(Rupees <span class="dots">${esc(tadaNumWords(d.net_amount))} — Total ₹${Number(d.net_amount).toFixed(2)}</span> Only)</div>
+    <div class="tb-signs">
+      <span>Signature of Accountant</span>
+      <span>Receiver Signature</span>
+      <span style="text-align:center">${sigHtml()}Signature of Principal</span>
+    </div>
+  </body></html>`);
+  w.document.close();w.focus();
+}
+function printCurrentTaDaBill(){
+  const d=collectTaDaFormObj_();
+  printTaDaFormObj_(d,$("tadaEditNo")?.value||"DRAFT");
 }
 function printTaDaBill(billId){
   const b=(DB.tada_bills||[]).find(x=>String(x["Bill ID"])===String(billId));
   if(!b)return toast("Bill record nahi mila.");
-  const w=window.open("","_blank","width=860,height=720");
-  if(!w)return toast("Popup allow karein.");
-  const isAuto=String(b["Calc Mode"]||"Auto")!=="Manual";
-  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>TA/DA Bill — ${esc(b["Bill No"])}</title><style>
-    @page{size:A4 portrait;margin:10mm}
-    body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;margin:0;padding:12px}
-    .box{border:2px solid #0f2544;padding:18px}
-    h3{text-align:center;margin:6px 0 12px;text-decoration:underline;letter-spacing:.4px}
-    table{width:100%;border-collapse:collapse;font-size:12px;margin:10px 0}
-    th,td{border:1px solid #334155;padding:7px;text-align:left}
-    th{background:#dbeafe;color:#0f2544}
-    .r{text-align:right}.c{text-align:center}
-    .no-print{text-align:right;margin-bottom:10px}
-    .no-print button{padding:7px 14px;border:0;border-radius:6px;background:#16a34a;color:#fff;font-weight:800;cursor:pointer}
-    @media print{.no-print{display:none!important}body{padding:0}}
-  </style></head><body>
-    <div class="no-print"><button onclick="window.print()">🖨️ Print / Save PDF</button></div>
-    <div class="box">
-      ${brandHdrHtml()}
-      <h3>TRAVELLING &amp; DAILY ALLOWANCE (TA / DA) BILL</h3>
-      <table>
-        <tr><td><b>Bill No:</b> ${esc(b["Bill No"])}</td><td><b>Bill Date:</b> ${esc(fmtDmy(b.Date))}</td><td><b>Mode:</b> ${esc(b["Calc Mode"]||"Auto")}</td></tr>
-        <tr><td><b>Staff Name:</b> ${esc(b["Staff Name"])}</td><td><b>Emp Code:</b> ${esc(b["Emp Code"]||"—")}</td><td><b>Designation:</b> ${esc(b["Designation"]||"—")}</td></tr>
-        <tr><td colspan="2"><b>Purpose / Official Duty:</b> ${esc(b["Purpose / Duty"]||"—")}</td><td><b>Session:</b> ${esc(b["Academic Session"]||"")}</td></tr>
-        <tr><td><b>Route:</b> ${esc(b["From Place"]||"—")} → ${esc(b["To Place"]||"—")}</td><td><b>Travel Date:</b> ${esc(b["Travel Date"]?fmtDmy(b["Travel Date"]):"—")}</td><td><b>Return Date:</b> ${esc(b["Return Date"]?fmtDmy(b["Return Date"]):"—")}</td></tr>
-      </table>
-      <table>
-        <thead><tr><th>Particulars</th><th class="c">Calculation Details</th><th class="r" style="width:130px">Amount (₹)</th></tr></thead>
-        <tbody>
-          <tr><td><b>1. Travelling Allowance (TA)</b></td><td class="c">${isAuto?(esc(b["Distance (km)"]||0)+" km × ₹"+esc(b["TA Rate (₹/km)"]||0)+"/km"):"Manual Direct Entry"}</td><td class="r">₹${Number(b["TA Amount (₹)"]||0).toFixed(2)}</td></tr>
-          <tr><td><b>2. Daily Allowance (DA)</b></td><td class="c">${isAuto?(esc(b["Days"]||0)+" day(s) × ₹"+esc(b["DA Rate (₹/day)"]||0)+"/day"):"Manual Direct Entry"}</td><td class="r">₹${Number(b["DA Amount (₹)"]||0).toFixed(2)}</td></tr>
-          <tr><td><b>3. Other Expenses</b> (Auto / Ticket / Toll)</td><td class="c">${esc(b.Remarks||"—")}</td><td class="r">₹${Number(b["Other Exp (₹)"]||0).toFixed(2)}</td></tr>
-          <tr style="background:#f1f5f9;font-size:13.5px"><td colspan="2" class="r"><b>GRAND TOTAL PAYABLE</b></td><td class="r"><b>₹${Number(b["Total Amount (₹)"]||0).toFixed(2)}</b></td></tr>
-        </tbody>
-      </table>
-      <p style="font-size:12px"><b>Amount in Words:</b> ${esc(tadaNumWords(b["Total Amount (₹)"]))}</p>
-      <p style="font-size:12px"><b>Payment Mode:</b> ${esc(b["Payment Mode"]||"Cash")} &nbsp;|&nbsp; <b>Reference:</b> ${esc(b.Reference||"—")} &nbsp;|&nbsp; <b>Status:</b> ${esc(b.Status||"Paid")}</p>
-      <div style="display:flex;justify-content:space-between;align-items:flex-end;margin-top:58px;font-weight:700;font-size:12px">
-        <span>Claimant Signature</span>
-        <span>Accountant / Passed By</span>
-        <span style="text-align:center">${sigHtml()}Principal &amp; Official Seal</span>
-      </div>
-    </div>
-  </body></html>`);
-  w.document.close();w.focus();
+  let bd={};try{bd=JSON.parse(b["Bill Data JSON"]||"{}");}catch(_){}
+  if(bd&&bd.onward){printTaDaFormObj_(bd,b["Bill No"]);return;}
+  // Legacy fallback for simple bills
+  printTaDaFormObj_({
+    establishment:DB.school?.["School Name"]||"",month:fmtDmy(b.Date),
+    staff_name:b["Staff Name"],designation:b["Designation"],scale_of_pay:"",grade_pay:"",
+    purpose:b["Purpose / Duty"],include_return:false,
+    onward:{from:b["From Place"],dep_date:b["Travel Date"],dep_time:"",to:b["To Place"],arr_date:b["Return Date"],arr_time:"",mode:"",dist:Number(b["Distance (km)"]||0),paid:Number(b["TA Amount (₹)"]||0),admissible:Number(b["TA Amount (₹)"]||0),purpose:b["Purpose / Duty"]},
+    ret:{},days_text:String(b["Days"]||""),days_num:Number(b["Days"]||0),da_rate:Number(b["DA Rate (₹/day)"]||0),total_da:Number(b["DA Amount (₹)"]||0),
+    accom_paid:0,accom_adm:0,other_exp:Number(b["Other Exp (₹)"]||0),advance:0,net_amount:Number(b["Total Amount (₹)"]||0),remarks:b.Remarks||""
+  },b["Bill No"]);
 }
 function printTaDaSummaryRegister(){
   const list=DB.tada_bills||[];
@@ -10681,10 +10918,10 @@ function printTaDaSummaryRegister(){
   </style></head><body>
     <div class="no-print" style="text-align:right;margin-bottom:8px"><button onclick="window.print()" style="padding:7px 14px;border:0;border-radius:6px;background:#16a34a;color:#fff;font-weight:800;cursor:pointer">🖨️ Print / PDF</button></div>
     ${brandHdrHtml()}<h3 style="text-align:center">TA / DA BILLS REGISTER (Printed: ${esc(fmtDmy(todayIso()))})</h3>
-    <table><thead><tr><th>Sl</th><th>Bill No</th><th>Date</th><th>Mode</th><th>Staff Name</th><th>Purpose / Route</th><th>TA (₹)</th><th>DA (₹)</th><th>Other (₹)</th><th>Total (₹)</th><th>Status</th></tr></thead>
-    <tbody>${list.map((b,i)=>`<tr><td>${i+1}</td><td>${esc(b["Bill No"])}</td><td>${esc(fmtDmy(b.Date))}</td><td>${esc(b["Calc Mode"]||"Auto")}</td><td class="l"><b>${esc(b["Staff Name"])}</b></td><td class="l">${esc(b["Purpose / Duty"]||"")} (${esc(b["From Place"]||"")}→${esc(b["To Place"]||"")})</td><td class="r">${Number(b["TA Amount (₹)"]||0).toFixed(2)}</td><td class="r">${Number(b["DA Amount (₹)"]||0).toFixed(2)}</td><td class="r">${Number(b["Other Exp (₹)"]||0).toFixed(2)}</td><td class="r"><b>${Number(b["Total Amount (₹)"]||0).toFixed(2)}</b></td><td>${esc(b.Status||"Paid")}</td></tr>`).join("")}
-    <tr style="background:#f1f5f9;font-weight:900"><td colspan="6" class="l">GRAND TOTAL (${list.length} Bills)</td><td class="r">₹${sumTa.toFixed(2)}</td><td class="r">₹${sumDa.toFixed(2)}</td><td class="r">₹${sumOth.toFixed(2)}</td><td class="r">₹${sumTot.toFixed(2)}</td><td></td></tr></tbody></table>
-    <div style="display:flex;justify-content:space-between;margin-top:40px;font-weight:700;font-size:11.5px"><span>Accountant</span><span>${sigHtml()}Principal &amp; Seal</span></div>
+    <table><thead><tr><th>Sl</th><th>Bill No</th><th>Date</th><th>Claimant</th><th>Purpose / Route</th><th>Fare (₹)</th><th>DA (₹)</th><th>Other (₹)</th><th>Net Total (₹)</th><th>Status</th></tr></thead>
+    <tbody>${list.map((b,i)=>`<tr><td>${i+1}</td><td>${esc(b["Bill No"])}</td><td>${esc(fmtDmy(b.Date))}</td><td class="l"><b>${esc(b["Staff Name"])}</b></td><td class="l">${esc(b["Purpose / Duty"]||"")} (${esc(b["From Place"]||"")}⇄${esc(b["To Place"]||"")})</td><td class="r">${Number(b["TA Amount (₹)"]||0).toFixed(2)}</td><td class="r">${Number(b["DA Amount (₹)"]||0).toFixed(2)}</td><td class="r">${Number(b["Other Exp (₹)"]||0).toFixed(2)}</td><td class="r"><b>${Number(b["Total Amount (₹)"]||0).toFixed(2)}</b></td><td>${esc(b.Status||"Paid")}</td></tr>`).join("")}
+    <tr style="background:#f1f5f9;font-weight:900"><td colspan="5" class="l">GRAND TOTAL (${list.length} Bills)</td><td class="r">₹${sumTa.toFixed(2)}</td><td class="r">₹${sumDa.toFixed(2)}</td><td class="r">₹${sumOth.toFixed(2)}</td><td class="r">₹${sumTot.toFixed(2)}</td><td></td></tr></tbody></table>
+    <div style="display:flex;justify-content:space-between;margin-top:40px;font-weight:700;font-size:11.5px"><span>Signature of Accountant</span><span>${sigHtml()}Signature of Principal</span></div>
   </body></html>`);
   w.document.close();w.focus();
 }
