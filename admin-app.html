@@ -138,14 +138,25 @@ body.dark .mode-pill.active{background:#065f46;color:#ecfdf5;border-color:#34d39
   position:fixed;bottom:0;left:50%;transform:translateX(-50%);
   width:100%;max-width:540px;z-index:60;
   background:var(--card);border-top:1px solid var(--line);
-  display:grid;grid-template-columns:repeat(6,1fr);
+  display:flex;align-items:stretch;justify-content:space-around;
   padding:5px 2px calc(5px + var(--safe-bot));
   box-shadow:0 -4px 16px rgba(2,6,23,.08);
 }
 .bot-nav button{
-  background:none;border:0;color:var(--muted);font-size:10px;font-weight:700;
-  display:flex;flex-direction:column;align-items:center;gap:2px;padding:4px 1px;cursor:pointer;position:relative;
+  flex:1 1 0;min-width:0;
+  background:none;border:0;color:var(--muted);font-size:9.5px;font-weight:700;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px 1px;cursor:pointer;position:relative;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
 }
+.mk-stu-row{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 0;border-bottom:1px solid var(--line)}
+.mk-stu-row:last-child{border-bottom:0}
+.mk-stu-inps{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.mk-inp{width:64px!important;text-align:center;font-weight:800;font-size:14px!important;padding:7px 4px!important;border:1.5px solid var(--pri)!important}
+.mk-inp-sm{width:52px!important;text-align:center;font-weight:800;font-size:13px!important;padding:6px 3px!important;border:1.5px solid var(--pri)!important}
+.mk-auth-box{background:#eff6ff;border:1px solid #93c5fd;border-radius:10px;padding:9px 11px;font-size:11.5px;color:#1e3a8a;margin-bottom:10px}
+body.dark .mk-auth-box{background:#0f2544;border-color:#2563eb;color:#dbeafe}
+.mk-auth-warn{background:#fef2f2;border:1px solid #fca5a5;border-radius:10px;padding:11px;font-size:12px;color:#991b1b;font-weight:600}
+body.dark .mk-auth-warn{background:#450a0a;border-color:#b91c1c;color:#fecaca}
 .bot-nav button .ico{font-size:18px;line-height:1}
 .bot-nav button.active{color:var(--pri);font-weight:800}
 
@@ -221,6 +232,7 @@ dialog.am-dlg::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
             <button class="q-tile" data-role-menu="cashbook" onclick="switchTab('cash');setCashSub('add')"><span>💸</span>Add Expense</button>
             <button class="q-tile" data-role-menu="store" onclick="switchTab('store');setStoreSub('pos')"><span>🛒</span>Canteen POS</button>
             <button class="q-tile" data-role-menu="store" onclick="switchTab('store');setStoreSub('stock')"><span>📦</span>Store Stock</button>
+            <button class="q-tile" data-role-menu="exams" onclick="switchTab('marks')"><span>📝</span>Exam Marks</button>
             <button class="q-tile" data-role-menu="students" onclick="switchTab('students')"><span>🎓</span>Students</button>
             <button class="q-tile" data-role-menu="approvals" onclick="switchTab('approvals')"><span>🛡️</span>Approvals</button>
             <button class="q-tile" id="qTileNotice" onclick="openNoticeModal()"><span>📢</span>Send Notice</button>
@@ -633,6 +645,32 @@ dialog.am-dlg::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
         <div class="card" id="studentsList"></div>
       </section>
 
+      <!-- ==================== TAB: EXAM-WISE MARK ENTRY (AUTHORIZED SUBJECTS ONLY) ==================== -->
+      <section id="tab-marks" class="hidden">
+        <div class="card">
+          <h3><span>📝 Exam-wise Mark Entry</span><span class="badge b-blue" id="mkProgBadge">0 / 0</span></h3>
+          <div id="mkAuthBanner" class="mk-auth-box">Checking authorized subjects...</div>
+          <div id="mkControlsWrap">
+            <label style="margin-top:0">1. Select Examination</label>
+            <select id="mkExamSel" onchange="onMkExamChange()"></select>
+            <label>2. Select Authorized Subject / Paper</label>
+            <select id="mkPaperSel" onchange="onMkPaperChange()"></select>
+            <div id="mkPaperMeta" style="font-size:11.5px;color:var(--muted);margin-top:6px"></div>
+            <label>3. Student Batch (Regular / Ex-Regular Session)</label>
+            <select id="mkBatchFilter" onchange="onMkPaperChange(false)"></select>
+            <div class="row2" style="margin-top:8px;align-items:center">
+              <input id="mkSearch" placeholder="Search Roll No / Name..." oninput="renderMarksStudents()">
+              <button type="button" class="btn btn-ok" id="btnSaveMarksMob" onclick="saveMobileMarks()" style="width:100%;padding:10px 8px">💾 Save Marks</button>
+            </div>
+          </div>
+        </div>
+        <div class="card" id="mkStudentsCard">
+          <h3><span>Students List</span><span id="mkSourceBadge" class="badge b-blue">—</span></h3>
+          <div id="mkStudentsList"></div>
+          <button type="button" class="btn btn-ok" id="btnSaveMarksMobBot" onclick="saveMobileMarks()" style="width:100%;margin-top:12px;padding:12px">💾 Save All Entered Marks</button>
+        </div>
+      </section>
+
       <!-- ==================== APPROVALS VIEW (FROM TOP ICON / HOME / MORE) ==================== -->
       <section id="tab-approvals" class="hidden">
         <div class="card">
@@ -650,6 +688,7 @@ dialog.am-dlg::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
           <select id="globalSess" onchange="changeSess()"></select>
         </div>
         <div class="card" style="display:grid;gap:9px">
+          <button class="btn btn-primary" data-role-menu="exams" onclick="switchTab('marks')">📝 Exam-wise Mark Entry</button>
           <button class="btn btn-warn" data-role-menu="approvals" onclick="switchTab('approvals')">🛡️ Open Approvals Center</button>
           <button class="btn btn-ok" id="btnMoreNotice" onclick="openNoticeModal()">📢 Broadcast School Notice</button>
           <button class="btn btn-primary" onclick="installAdminApp()">📲 Install App Icon (Android &amp; iOS)</button>
@@ -669,6 +708,7 @@ dialog.am-dlg::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
       <button data-tab="fees" data-role-menu="fees" onclick="switchTab('fees')"><span class="ico">💳</span>Fees</button>
       <button data-tab="cash" data-role-menu="cashbook" onclick="switchTab('cash')"><span class="ico">💸</span>Cash</button>
       <button data-tab="store" data-role-menu="store" onclick="switchTab('store')"><span class="ico">🛒</span>Canteen</button>
+      <button data-tab="marks" data-role-menu="exams" onclick="switchTab('marks')"><span class="ico">📝</span>Marks</button>
       <button data-tab="students" data-role-menu="students" onclick="switchTab('students')"><span class="ico">🎓</span>Students</button>
       <button data-tab="more" onclick="switchTab('more')"><span class="ico">☰</span>More</button>
     </nav>
@@ -751,8 +791,13 @@ let DB = {
   students:[], fees:[], fee_heads:[], fee_assignments:[],
   expenditures:[], contra_entries:[], salaries:[], transport_expenses:[],
   store_items:[], store_sales:[], store_purchases:[], pocket_money:[],
+  classes:[], subjects:[], student_subjects:[],
+  exam_setups:[], exam_schedules:[], exam_work_records:[], exam_forms:[], exams:[],
   attendance:[], approvals:[]
 };
+let MK_DRAFT = new Map();
+let MK_LOADED = [];
+let MK_SOURCE = "";
 let deferredInstall = null;
 let SELECTED_FEE_STU = null;
 let SELECTED_POS_STU = null;
@@ -800,7 +845,7 @@ function userCanMenu(menuId) {
 }
 
 function applyMobileRolePermissions() {
-  ["fees","cashbook","store","students","approvals"].forEach(m => {
+  ["fees","cashbook","store","students","exams","approvals"].forEach(m => {
     const ok = m === "approvals" ? (isAdminOrPrincipal() && licAllowsMenu("approvals") || (isAdminOrPrincipal() && !DB.license)) : userCanMenu(m);
     document.querySelectorAll(`[data-role-menu="${m}"]`).forEach(el => el.classList.toggle("hidden", !ok));
   });
@@ -815,17 +860,18 @@ function applyMobileRolePermissions() {
 }
 
 function switchTab(name) {
-  const tabMenuMap = { fees:"fees", cash:"cashbook", store:"store", students:"students" };
+  const tabMenuMap = { fees:"fees", cash:"cashbook", store:"store", students:"students", marks:"exams" };
   if (tabMenuMap[name] && !userCanMenu(tabMenuMap[name])) {
     return showModal("Access Restricted", "Ye module aapke user role ya current school plan me enabled nahi hai.");
   }
   if (name === "approvals" && !isAdminOrPrincipal()) {
     return showModal("Admin / Principal Only", "Approvals sirf Admin ya Principal open kar sakte hain.");
   }
-  ["home","fees","cash","store","students","approvals","more"].forEach(t => $("tab-" + t)?.classList.toggle("hidden", t !== name));
+  ["home","fees","cash","store","students","marks","approvals","more"].forEach(t => $("tab-" + t)?.classList.toggle("hidden", t !== name));
   document.querySelectorAll(".bot-nav button").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
   if (name === "approvals") renderApprovals();
   if (name === "students") renderStudents();
+  if (name === "marks") renderMarksTab();
   if (name === "fees") { searchFeeStudents(); renderFees(); }
   if (name === "cash") renderCashSection();
   if (name === "store") { searchPosStudents(); renderPosItems(); renderStoreInventory(); renderStoreSales(); }
@@ -908,6 +954,14 @@ function saveLocalSnap() {
       store_sales: DB.store_sales,
       store_purchases: DB.store_purchases,
       pocket_money: DB.pocket_money,
+      classes: DB.classes,
+      subjects: DB.subjects,
+      student_subjects: DB.student_subjects,
+      exam_setups: DB.exam_setups,
+      exam_schedules: DB.exam_schedules,
+      exam_work_records: DB.exam_work_records,
+      exam_forms: DB.exam_forms,
+      exams: DB.exams,
       attendance: DB.attendance,
       approvals: DB.approvals
     };
@@ -938,7 +992,7 @@ async function openApp() {
   applyMobileRolePermissions();
   if (hadSnap) renderAll();
   const startTab = new URLSearchParams(location.search).get("tab");
-  if (startTab && ["home","fees","cash","store","students","approvals","more"].includes(startTab)) switchTab(startTab);
+  if (startTab && ["home","fees","cash","store","students","marks","approvals","more"].includes(startTab)) switchTab(startTab);
   // Run fast non-blocking cloud sync (<3s)
   syncData(false);
 }
@@ -993,7 +1047,7 @@ async function syncData(notify) {
         setSyncBadge("✅ " + sec + "s", false);
         showModal("Fast Sync Complete ⚡", "All Fees, Cash, Canteen Stock & Approvals synced in " + sec + " sec!");
         // Refresh full students quietly in background without blocking user
-        apiPost({ action: "get_all_data", school_id: DB.school_id, lite_mobile: true }, 12000).then(r => {
+        apiPost({ action: "get_all_data", school_id: DB.school_id, username: DB.user?.username || "", lite_mobile: true }, 12000).then(r => {
           if (r && r.success && Array.isArray(r.students)) { DB.students = r.students; saveLocalSnap(); renderStudents(); }
         }).catch(() => {});
         if (btn) btn.disabled = false;
@@ -1003,7 +1057,7 @@ async function syncData(notify) {
   }
   syncInFlight = (async () => {
     try {
-      const res = await apiPost({ action: "get_all_data", school_id: DB.school_id, lite_mobile: true }, 12000);
+      const res = await apiPost({ action: "get_all_data", school_id: DB.school_id, username: DB.user?.username || "", lite_mobile: true }, 12000);
       if (!res.success) {
         setSyncBadge("⚠ Retry", false);
         if (notify) showModal("Sync Failed", res.error || "Unable to fetch data");
@@ -1027,9 +1081,27 @@ async function syncData(notify) {
         store_sales: res.store_sales || [],
         store_purchases: res.store_purchases || [],
         pocket_money: res.pocket_money || [],
+        classes: res.classes || [],
+        subjects: res.subjects || [],
+        student_subjects: res.student_subjects || [],
+        exam_setups: res.exam_setups || [],
+        exam_schedules: res.exam_schedules || [],
+        exam_work_records: res.exam_work_records || [],
+        exam_forms: res.exam_forms || [],
+        exams: res.exams || [],
         attendance: res.attendance || [],
         approvals: res.approvals || []
       };
+      if (res.current_user_auth) {
+        DB.user = {
+          ...(DB.user || {}),
+          role: res.current_user_auth.role,
+          name: res.current_user_auth.name || DB.user?.name,
+          allowed_menus: res.current_user_auth.allowed_menus,
+          authorized_mark_subjects: res.current_user_auth.authorized_mark_subjects
+        };
+        try { localStorage.setItem("soumya_erp_user", JSON.stringify(DB.user)); } catch (_) {}
+      }
       if (res.license) try { localStorage.setItem("soumya_erp_license", JSON.stringify(res.license)); } catch (_) {}
       saveLocalSnap();
       applyMobileRolePermissions();
@@ -1174,6 +1246,7 @@ function renderAll() {
   renderStoreSales();
   renderApprovals();
   renderStudents();
+  if ($("tab-marks") && !$("tab-marks").classList.contains("hidden")) renderMarksTab();
 }
 
 // ==================== 1. FEE COLLECTION (RECEIVE FEE) ====================
@@ -1846,6 +1919,406 @@ async function decideAppr(id, decision) {
     }
     else showModal("Failed", res.error || "Unable to update");
   } catch (e) { showModal("Error", e.message); }
+}
+
+// ==================== 4B. EXAM-WISE MARK ENTRY (AUTHORIZED SUBJECTS ONLY) ====================
+function mkNormCls(v) {
+  const t = String(v ?? "").trim().toLowerCase().replace(/\s+/g, " ").replace(/^(class|grade|standard|std\.?)\s*/, "");
+  const m = t.match(/^(xii|xi|x|ix|viii|vii|vi|v|iv|iii|ii|i|1[0-2]|[1-9])(?:st|nd|rd|th)?(?:$|\s|[-/])/);
+  const roman = { i:1, ii:2, iii:3, iv:4, v:5, vi:6, vii:7, viii:8, ix:9, x:10, xi:11, xii:12 };
+  return m ? String(roman[m[1]] || Number(m[1])) : t;
+}
+function mkIsAll(v) {
+  const s = String(v ?? "").trim().toLowerCase();
+  return !s || ["all","all classes","all streams","all exams","*"].includes(s);
+}
+function mkKey(v) { return String(v ?? "").trim().toLowerCase(); }
+function mkGrade(pct) {
+  return pct >= 91 ? "A1" : pct >= 81 ? "A2" : pct >= 71 ? "B1" : pct >= 61 ? "B2" : pct >= 51 ? "C1" : pct >= 41 ? "C2" : pct >= 33 ? "D" : "E";
+}
+function getMyMarkAuthRules() {
+  const role = String(DB.user?.role || "TEACHER").trim().toUpperCase();
+  if (role === "ADMIN") return ["ALL"];
+  const raw = DB.user?.authorized_mark_subjects;
+  let arr = raw;
+  if (typeof arr === "string") { try { arr = JSON.parse(arr || "[]"); } catch (_) { arr = []; } }
+  if (!Array.isArray(arr)) return [];
+  if (arr.includes("ALL")) return ["ALL"];
+  return arr.filter(r => r && typeof r === "object" && String(r.subject_name || r.subject || "").trim());
+}
+function canEnterPaperMarks(examObj, paperObj) {
+  const rules = getMyMarkAuthRules();
+  if (!rules.length) return false;
+  if (rules.includes("ALL")) return true;
+  const exId = mkKey(examObj?.["Exam ID"]);
+  const exNm = mkKey(examObj?.["Exam Name"]);
+  const pCls = mkIsAll(paperObj?.Class) ? (examObj?.["Target Class"] || "") : paperObj.Class;
+  const pStr = mkIsAll(paperObj?.Stream) ? (examObj?.Stream || "") : paperObj.Stream;
+  const pSub = mkKey(paperObj?.["Subject Name"]);
+  return rules.some(r => {
+    const okSub = mkIsAll(r.subject_name) || mkKey(r.subject_name) === pSub;
+    if (!okSub) return false;
+    const okEx = mkIsAll(r.exam_id) || mkKey(r.exam_id) === exId || (r.exam_name && mkKey(r.exam_name) === exNm);
+    if (!okEx) return false;
+    const okCls = mkIsAll(r.class_name) || !mkNormCls(pCls) || mkNormCls(r.class_name) === mkNormCls(pCls);
+    if (!okCls) return false;
+    const okStr = mkIsAll(r.stream) || mkIsAll(pStr) || mkKey(r.stream) === mkKey(pStr);
+    return okStr;
+  });
+}
+function getAuthorizedPapersForExam(examObj) {
+  if (!examObj) return [];
+  return (DB.exam_schedules || [])
+    .filter(p => String(p["Exam ID"]) === String(examObj["Exam ID"]) && canEnterPaperMarks(examObj, p))
+    .sort((a, b) => String(a["Exam Date"] || "").localeCompare(String(b["Exam Date"] || "")) || String(a["Subject Name"] || "").localeCompare(String(b["Subject Name"] || "")));
+}
+function getMarkCandidates(examObj, paperObj, batchFilter = "AUTO") {
+  const paperId = String(paperObj["Schedule ID"] || "");
+  const subKey = mkKey(paperObj["Subject Name"] || "");
+  const xSess = normSess(examObj["Academic Session"] || "");
+  const clsTarget = mkIsAll(paperObj.Class) ? examObj["Target Class"] : paperObj.Class;
+  const strTarget = mkIsAll(paperObj.Stream) ? examObj.Stream : paperObj.Stream;
+  const natCmp = (a, b) => String(a || "").localeCompare(String(b || ""), undefined, { numeric:true, sensitivity:"base" });
+  const isEarlierSess = (s) => {
+    const ns = normSess(s);
+    return Boolean(ns && xSess && ns !== xSess && ns.localeCompare(xSess) < 0);
+  };
+  const matchesBatch = (stSess, stType) => {
+    const ns = normSess(stSess || "");
+    const isEx = String(stType || "").toLowerCase().includes("ex") || (ns && xSess && ns !== xSess);
+    if (batchFilter === "REG") return !isEx;
+    if (batchFilter === "EX") return isEx;
+    if (batchFilter.startsWith("SESS:")) return ns === normSess(batchFilter.slice(5));
+    return true;
+  };
+  const map = new Map();
+  const addCand = (c) => {
+    const dk = mkKey(c.admission_no || c.roll_no);
+    if (!dk) return;
+    if (map.has(dk)) {
+      const prev = map.get(dk);
+      if (c.absent) prev.absent = true;
+      if (c.mp) prev.mp = true;
+      if (c.student_type === "Ex-Regular") prev.student_type = "Ex-Regular";
+      if (c.source === "Roll Chart") prev.source = "Roll Chart";
+      return;
+    }
+    map.set(dk, c);
+  };
+
+  // Source 1: Saved Roll Chart room seating (includes multi-session Ex-Regular seated students)
+  const paperRooms = (DB.exam_work_records || [])
+    .filter(r => r["Record Type"] === "room" && String(r["Exam ID"]) === String(examObj["Exam ID"]))
+    .map(r => { try { return JSON.parse(r["Data JSON"] || "{}"); } catch (_) { return null; } })
+    .filter(r => r && String(r.scheduleId) === paperId);
+  const hasRooms = paperRooms.length > 0;
+  paperRooms.forEach(r => (r.students || []).forEach(st => {
+    const adm = String(st.admission || st["Admission No"] || "").trim();
+    const fs = (DB.students || []).find(s => mkKey(s["Admission No"]) === mkKey(adm));
+    const stSess = normSess(st.session || fs?.["Academic Session"] || xSess);
+    const stType = String(st.studentType || (isEarlierSess(stSess) ? "Ex-Regular" : "Regular"));
+    addCand({
+      admission_no: adm,
+      roll_no: String(st.roll || fs?.["Roll No"] || ""),
+      student_name: String(st.name || fs?.["Student Name"] || ""),
+      class_name: String(fs?.Class || clsTarget || ""),
+      stream: String(st.stream || fs?.Stream || strTarget || "General"),
+      session: stSess,
+      student_type: stType,
+      absent: Boolean(st.absent),
+      mp: Boolean(st.mp),
+      source: "Roll Chart"
+    });
+  }));
+
+  // Source 2: Exam Form Fill-up (includes both Regular and Ex-Regular)
+  const forms = (DB.exam_forms || []).filter(f => {
+    if (String(f["Exam ID"]) !== String(examObj["Exam ID"])) return false;
+    if (!mkIsAll(clsTarget) && mkNormCls(f.Class) !== mkNormCls(clsTarget)) return false;
+    if (!mkIsAll(strTarget) && mkKey(f.Stream) !== mkKey(strTarget)) return false;
+    let subs = []; try { subs = JSON.parse(f["Subjects JSON"] || "[]"); } catch (_) {}
+    return subs.some(x => mkKey(typeof x === "string" ? x : (x.subject_name || x["Subject Name"])) === subKey);
+  });
+  forms.forEach(f => {
+    const adm = String(f["Admission No"] || f["Form No"] || "").trim();
+    const fs = (DB.students || []).find(s => mkKey(s["Admission No"]) === mkKey(adm));
+    const stSess = normSess(fs?.["Academic Session"] || f["Academic Session"] || xSess);
+    const fType = String(f["Student Type"] || "").toLowerCase().includes("ex") ? "Ex-Regular" : "Regular";
+    addCand({
+      admission_no: adm,
+      roll_no: String(f["Admit Card No"] || f["Roll No"] || ""),
+      student_name: String(f["Student Name"] || ""),
+      class_name: String(f.Class || ""),
+      stream: String(f.Stream || "General"),
+      session: stSess,
+      student_type: fType,
+      absent: false, mp: false,
+      source: "Form Fill-up"
+    });
+  });
+
+  // Source 3: Active Class / Stream Register (Regular exam session, plus earlier sessions when requested)
+  const includeAllRegSessions = batchFilter === "ALL_SESSIONS" || batchFilter === "EX" || batchFilter.startsWith("SESS:");
+  if (!hasRooms || includeAllRegSessions) {
+    (DB.students || []).forEach(s => {
+      const st = mkKey(s.Status || "Active");
+      if (st === "tc issued" || st === "inactive") return;
+      const stSess = normSess(s["Academic Session"] || "");
+      if (!includeAllRegSessions && xSess && stSess !== xSess) return;
+      if (batchFilter === "EX" && !isEarlierSess(stSess)) return;
+      if (batchFilter.startsWith("SESS:") && stSess !== normSess(batchFilter.slice(5))) return;
+      if (!mkIsAll(clsTarget) && mkNormCls(s.Class) !== mkNormCls(clsTarget)) return;
+      if (!mkIsAll(strTarget) && mkKey(s.Stream || "General") !== mkKey(strTarget)) return;
+      const stType = (xSess && stSess && stSess !== xSess) ? "Ex-Regular" : "Regular";
+      addCand({
+        admission_no: String(s["Admission No"] || "").trim(),
+        roll_no: String(s["Roll No"] || "").trim(),
+        student_name: String(s["Student Name"] || ""),
+        class_name: String(s.Class || ""),
+        stream: String(s.Stream || "General"),
+        session: stSess,
+        student_type: stType,
+        absent: false, mp: false,
+        source: "Class Register"
+      });
+    });
+  }
+
+  const out = [...map.values()].filter(c => matchesBatch(c.session, c.student_type));
+  out.sort((a, b) => natCmp(a.roll_no, b.roll_no) || a.student_name.localeCompare(b.student_name));
+  const srcs = [...new Set(out.map(x => x.source))];
+  return { list: out, source: srcs.length ? srcs.join(" + ") : (hasRooms ? "Roll Chart" : "Class Register") };
+}
+function renderMarksTab() {
+  const rules = getMyMarkAuthRules();
+  const banner = $("mkAuthBanner"), ctrl = $("mkControlsWrap"), card = $("mkStudentsCard");
+  if (!rules.length) {
+    banner.className = "mk-auth-warn";
+    banner.innerHTML = "🔒 Abhi aapko kisi subject ka mark entry authorization nahi mila hai.<br><small>Desktop ERP → <b>Administration → Users &amp; Roles</b> me Admin se aapke username par subjects authorize karwayein, phir 🔄 Sync karein.</small>";
+    ctrl.classList.add("hidden");
+    card.classList.add("hidden");
+    $("mkProgBadge").textContent = "0 / 0";
+    return;
+  }
+  banner.className = "mk-auth-box";
+  banner.innerHTML = rules.includes("ALL")
+    ? "🔓 <b>Full Mark Entry Access:</b> Aap sabhi scheduled exams aur subjects ke marks enter kar sakte hain."
+    : "🔐 <b>Authorized Subjects:</b> " + rules.map(r => `<span class="badge b-blue" style="margin:1px 2px">${esc(r.subject_name)}${r.class_name!=="ALL"?" ("+esc(r.class_name)+(r.stream!=="ALL"?" "+esc(r.stream):"")+")":""}</span>`).join(" ");
+  ctrl.classList.remove("hidden");
+  card.classList.remove("hidden");
+
+  const bfSel = $("mkBatchFilter");
+  if (bfSel) {
+    const prevBf = bfSel.value || "AUTO";
+    const allSess = [...new Set([...(DB.sessions || []), ...(DB.students || []).map(s => normSess(s["Academic Session"]))].filter(Boolean))].sort().reverse();
+    bfSel.innerHTML =
+      '<option value="AUTO">Regular + Seated/Form Ex-Regular (Auto)</option>' +
+      '<option value="ALL_SESSIONS">All Sessions (Regular + 2024-25 / 2023-24 / 2022-23...)</option>' +
+      '<option value="REG">Regular Only (Exam Session)</option>' +
+      '<option value="EX">Ex-Regular Only (Earlier Sessions)</option>' +
+      allSess.map(ss => `<option value="SESS:${esc(ss)}">Session ${esc(ss)}</option>`).join("");
+    if (Array.from(bfSel.options).some(o => o.value === prevBf)) bfSel.value = prevBf;
+  }
+  const exSel = $("mkExamSel"), prevEx = exSel.value;
+  const authExams = (DB.exam_setups || []).filter(x => getAuthorizedPapersForExam(x).length > 0);
+  if (!authExams.length) {
+    exSel.innerHTML = '<option value="">No authorized scheduled exam found</option>';
+    $("mkPaperSel").innerHTML = '<option value="">—</option>';
+    $("mkPaperMeta").textContent = "Is account ke authorized subjects kisi scheduled exam me abhi nahi mile.";
+    $("mkStudentsList").innerHTML = '<small style="color:var(--muted)">Exam Schedule banne aur subject authorize hone ke baad list yahan dikhegi.</small>';
+    $("mkProgBadge").textContent = "0 / 0";
+    return;
+  }
+  exSel.innerHTML = authExams.map(x => `<option value="${esc(x["Exam ID"])}">${esc(x["Exam Name"])} (${esc(x["Academic Session"]||"")} · ${esc(x["Target Class"]||"All")})</option>`).join("");
+  if (prevEx && authExams.some(x => String(x["Exam ID"]) === prevEx)) exSel.value = prevEx;
+  onMkExamChange(true);
+}
+function onMkExamChange(keepPaper = false) {
+  const exId = $("mkExamSel").value;
+  const ex = (DB.exam_setups || []).find(x => String(x["Exam ID"]) === exId);
+  const pSel = $("mkPaperSel"), prevP = keepPaper ? pSel.value : "";
+  const papers = getAuthorizedPapersForExam(ex);
+  pSel.innerHTML = papers.map(p => {
+    const mx = (Number(p["Max Theory"] || 0) + Number(p["Max Practical"] || 0)) || 100;
+    const prLbl = Number(p["Max Practical"] || 0) > 0 ? `Th ${p["Max Theory"]}+Pr ${p["Max Practical"]}` : `Max ${mx}`;
+    return `<option value="${esc(p["Schedule ID"])}">${esc(p["Subject Name"])}${p["Exam Date"]?" · "+esc(fmtDmy(p["Exam Date"])):""} (${prLbl})</option>`;
+  }).join("");
+  if (prevP && papers.some(p => String(p["Schedule ID"]) === prevP)) pSel.value = prevP;
+  if (!keepPaper) MK_DRAFT.clear();
+  onMkPaperChange(keepPaper);
+}
+function onMkPaperChange(keepDraft = false) {
+  if (!keepDraft) MK_DRAFT.clear();
+  const ex = (DB.exam_setups || []).find(x => String(x["Exam ID"]) === $("mkExamSel").value);
+  const p = (DB.exam_schedules || []).find(s => String(s["Schedule ID"]) === $("mkPaperSel").value);
+  if (!ex || !p) { MK_LOADED = []; renderMarksStudents(); return; }
+  const maxTh = Number(p["Max Theory"] || 0), maxPr = Number(p["Max Practical"] || 0);
+  const maxTot = (maxTh + maxPr) || 100;
+  $("mkPaperMeta").innerHTML = `📅 <b>${esc(p["Exam Date"]?fmtDmy(p["Exam Date"]):"—")}</b> · ${esc(p.Class||ex["Target Class"]||"All")} (${esc(p.Stream||ex.Stream||"All")}) · <b>Max:</b> ${maxPr>0?`Th ${maxTh} + Pr ${maxPr} = ${maxTot}`:maxTot} · <b>Pass:</b> ${p["Pass Marks"]||Math.round(maxTot*0.33)}`;
+  const bfVal = $("mkBatchFilter")?.value || "AUTO";
+  const res = getMarkCandidates(ex, p, bfVal);
+  MK_LOADED = res.list;
+  MK_SOURCE = res.source;
+  $("mkSourceBadge").textContent = MK_SOURCE + " (" + MK_LOADED.length + ")";
+  renderMarksStudents();
+}
+function findSavedMark(ex, p, admNo) {
+  return (DB.exams || []).find(m =>
+    normSess(m["Academic Session"]) === normSess(ex["Academic Session"]) &&
+    mkKey(m["Exam Name"]) === mkKey(ex["Exam Name"]) &&
+    mkKey(m["Exam Category"]) === mkKey(ex["Exam Category"]) &&
+    mkKey(m.Subject) === mkKey(p["Subject Name"]) &&
+    mkKey(m["Admission No"]) === mkKey(admNo)
+  ) || null;
+}
+function onMkInput(idx, field, maxVal, raw) {
+  const s = MK_LOADED[idx]; if (!s) return;
+  const k = s.admission_no;
+  const prev = MK_DRAFT.get(k) || {};
+  prev[field] = raw;
+  MK_DRAFT.set(k, prev);
+  const num = Number(raw);
+  const gEl = document.getElementById("mkGrd_" + idx);
+  if (gEl && raw !== "" && !isNaN(num)) {
+    gEl.textContent = num > maxVal ? "MAX!" : "Edited";
+    gEl.style.color = num > maxVal ? "#dc2626" : "#2563eb";
+  }
+  const cnt = MK_DRAFT.size;
+  if ($("btnSaveMarksMob")) $("btnSaveMarksMob").textContent = cnt ? `💾 Save (${cnt})` : "💾 Save Marks";
+  if ($("btnSaveMarksMobBot")) $("btnSaveMarksMobBot").textContent = cnt ? `💾 Save ${cnt} Edited Student(s)` : "💾 Save All Entered Marks";
+}
+function renderMarksStudents() {
+  const ex = (DB.exam_setups || []).find(x => String(x["Exam ID"]) === $("mkExamSel").value);
+  const p = (DB.exam_schedules || []).find(s => String(s["Schedule ID"]) === $("mkPaperSel").value);
+  const host = $("mkStudentsList");
+  if (!ex || !p) { host.innerHTML = '<small style="color:var(--muted)">Exam aur Subject select karein.</small>'; return; }
+  const maxTh = Number(p["Max Theory"] || 0), maxPr = Number(p["Max Practical"] || 0);
+  const maxTot = (maxTh + maxPr) || 100;
+  const hasPr = maxPr > 0;
+  const q = mkKey($("mkSearch")?.value || "");
+  let entered = 0;
+  MK_LOADED.forEach(s => { if (findSavedMark(ex, p, s.admission_no)) entered++; });
+  $("mkProgBadge").textContent = entered + " / " + MK_LOADED.length + " Entered";
+
+  const rows = MK_LOADED.map((s, i) => ({ s, i })).filter(({ s }) => !q || mkKey(s.roll_no).includes(q) || mkKey(s.student_name).includes(q) || mkKey(s.admission_no).includes(q));
+  host.innerHTML = rows.map(({ s, i }) => {
+    const saved = findSavedMark(ex, p, s.admission_no);
+    const dr = MK_DRAFT.get(s.admission_no) || {};
+    const thVal = dr.th !== undefined ? dr.th : (saved && saved["Theory Marks"] !== undefined ? String(saved["Theory Marks"]) : "");
+    const prVal = dr.pr !== undefined ? dr.pr : (saved && saved["Practical Marks"] !== undefined ? String(saved["Practical Marks"]) : "");
+    const totVal = dr.tot !== undefined ? dr.tot : (saved && saved["Marks Obtained"] !== undefined ? String(saved["Marks Obtained"]) : "");
+    const flagHtml = (s.student_type === "Ex-Regular" ? ` <span class="badge b-warn">Ex-Reg ${esc(s.session||"")}</span>` : "") + (s.absent ? ' <span class="badge b-bad">AB</span>' : (s.mp ? ' <span class="badge b-bad">MP</span>' : ''));
+    const statusTxt = saved ? `Saved: ${saved["Marks Obtained"]}/${maxTot} (${saved.Grade || ""})` : "Pending";
+    const statusColor = saved ? "#059669" : "var(--muted)";
+    const inpHtml = hasPr
+      ? `<div class="mk-stu-inps">
+           <input type="number" inputmode="decimal" class="mk-inp-sm" min="0" max="${maxTh}" placeholder="Th" value="${esc(thVal)}" oninput="onMkInput(${i},'th',${maxTh},this.value)">
+           <input type="number" inputmode="decimal" class="mk-inp-sm" min="0" max="${maxPr}" placeholder="Pr" value="${esc(prVal)}" oninput="onMkInput(${i},'pr',${maxPr},this.value)">
+         </div>`
+      : `<div class="mk-stu-inps">
+           <input type="number" inputmode="decimal" class="mk-inp" min="0" max="${maxTot}" placeholder="0-${maxTot}" value="${esc(totVal)}" oninput="onMkInput(${i},'tot',${maxTot},this.value)">
+         </div>`;
+    return `<div class="mk-stu-row">
+      <div style="min-width:0;flex:1">
+        <div style="font-size:13px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(s.roll_no || "—")} · ${esc(s.student_name)}${flagHtml}</div>
+        <div style="font-size:11px;color:var(--muted)">Adm: ${esc(s.admission_no)} · <span id="mkGrd_${i}" style="font-weight:700;color:${statusColor}">${esc(statusTxt)}</span></div>
+      </div>
+      ${inpHtml}
+    </div>`;
+  }).join("") || '<small style="color:var(--muted)">Koi student nahi mila.</small>';
+  const cnt = MK_DRAFT.size;
+  if ($("btnSaveMarksMob")) $("btnSaveMarksMob").textContent = cnt ? `💾 Save (${cnt})` : "💾 Save Marks";
+  if ($("btnSaveMarksMobBot")) $("btnSaveMarksMobBot").textContent = cnt ? `💾 Save ${cnt} Edited Student(s)` : "💾 Save All Entered Marks";
+}
+async function saveMobileMarks() {
+  const ex = (DB.exam_setups || []).find(x => String(x["Exam ID"]) === $("mkExamSel").value);
+  const p = (DB.exam_schedules || []).find(s => String(s["Schedule ID"]) === $("mkPaperSel").value);
+  if (!ex || !p) return showModal("Select Exam", "Pehle Examination aur Authorized Subject select karein.");
+  if (!canEnterPaperMarks(ex, p)) {
+    return showModal("Unauthorized 🔒", "Aapko is subject ka mark dene ki permission nahi hai.");
+  }
+  const maxTh = Number(p["Max Theory"] || 0), maxPr = Number(p["Max Practical"] || 0);
+  const maxTot = (maxTh + maxPr) || 100;
+  const passM = p["Pass Marks"] !== undefined && p["Pass Marks"] !== "" ? Number(p["Pass Marks"]) : Math.round(maxTot * 0.33);
+  const hasPr = maxPr > 0;
+  const marks = [];
+  for (const [admNo, dr] of MK_DRAFT.entries()) {
+    const s = MK_LOADED.find(x => x.admission_no === admNo);
+    if (!s) continue;
+    const saved = findSavedMark(ex, p, admNo);
+    let th = 0, pr = 0;
+    if (hasPr) {
+      const rTh = dr.th !== undefined ? dr.th : (saved?.["Theory Marks"] ?? "");
+      const rPr = dr.pr !== undefined ? dr.pr : (saved?.["Practical Marks"] ?? "");
+      if (String(rTh).trim() === "" && String(rPr).trim() === "") continue;
+      th = Number(rTh || 0); pr = Number(rPr || 0);
+      if (isNaN(th) || th < 0 || th > maxTh || isNaN(pr) || pr < 0 || pr > maxPr) {
+        return showModal("Invalid Marks", `${s.student_name} (${s.roll_no}): Theory 0–${maxTh} aur Practical 0–${maxPr} ke beech honi chahiye.`);
+      }
+    } else {
+      const rTot = dr.tot !== undefined ? dr.tot : "";
+      if (String(rTot).trim() === "") continue;
+      th = Number(rTot); pr = 0;
+      if (isNaN(th) || th < 0 || th > maxTot) {
+        return showModal("Invalid Marks", `${s.student_name} (${s.roll_no}): Marks 0–${maxTot} ke beech hone chahiye.`);
+      }
+    }
+    marks.push({
+      admission_no: s.admission_no,
+      student_name: s.student_name,
+      class_name: s.class_name || p.Class || ex["Target Class"] || "",
+      stream: s.stream || p.Stream || ex.Stream || "",
+      subject: p["Subject Name"],
+      max_marks: maxTot,
+      pass_marks: passM,
+      theory_marks: th,
+      practical_marks: pr
+    });
+  }
+  if (!marks.length) return showModal("No Changes", "Save karne ke liye kam se kam 1 student ke marks enter karein.");
+  const b1 = $("btnSaveMarksMob"), b2 = $("btnSaveMarksMobBot");
+  if (b1) { b1.disabled = true; b1.textContent = "⏳ Saving..."; }
+  if (b2) { b2.disabled = true; b2.textContent = "⏳ Saving..."; }
+  try {
+    const res = await apiPost({
+      action: "save_marks",
+      school_id: DB.school_id,
+      actor_username: DB.user?.username || "",
+      exam_id: ex["Exam ID"],
+      academic_session: ex["Academic Session"],
+      exam_category: ex["Exam Category"],
+      exam_name: ex["Exam Name"],
+      marks
+    }, 20000);
+    if (!res.success) return showModal(res.unauthorized ? "Unauthorized 🔒" : "Save Failed", res.error || "Unable to save marks");
+    const updSet = new Set(marks.map(m => mkKey(m.admission_no)));
+    DB.exams = (DB.exams || []).filter(r => !(
+      normSess(r["Academic Session"]) === normSess(ex["Academic Session"]) &&
+      mkKey(r["Exam Name"]) === mkKey(ex["Exam Name"]) &&
+      mkKey(r["Exam Category"]) === mkKey(ex["Exam Category"]) &&
+      mkKey(r.Subject) === mkKey(p["Subject Name"]) &&
+      updSet.has(mkKey(r["Admission No"]))
+    ));
+    (res.saved_rows || marks.map(m => {
+      const obt = m.theory_marks + m.practical_marks;
+      return {
+        "Academic Session": ex["Academic Session"], "Exam Category": ex["Exam Category"], "Exam Name": ex["Exam Name"],
+        "Admission No": m.admission_no, "Student Name": m.student_name, Class: m.class_name, Subject: m.subject,
+        "Max Marks": m.max_marks, "Theory Marks": m.theory_marks, "Practical Marks": m.practical_marks,
+        "Marks Obtained": obt, Grade: mkGrade(obt / m.max_marks * 100), Result: obt >= m.pass_marks ? "Pass" : "Needs Improvement"
+      };
+    })).forEach(r => DB.exams.push(r));
+    MK_DRAFT.clear();
+    saveLocalSnap();
+    renderMarksStudents();
+    showModal("Marks Saved ✅", `${p["Subject Name"]} ke ${marks.length} student marks turant save ho gaye!`);
+  } catch (err) {
+    showModal("Network Error", err.message);
+  } finally {
+    if (b1) b1.disabled = false;
+    if (b2) b2.disabled = false;
+    renderMarksStudents();
+  }
 }
 
 function renderStudents() {
