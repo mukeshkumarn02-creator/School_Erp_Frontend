@@ -242,6 +242,7 @@ dialog.am-dlg::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
             <button class="q-tile" data-role-menu="store" onclick="switchTab('store');setStoreSub('stock')"><span>📦</span>Store Stock</button>
             <button class="q-tile" data-role-menu="exams" onclick="switchTab('marks')"><span>📝</span>Exam Marks</button>
             <button class="q-tile" data-role-menu="students" onclick="switchTab('students')"><span>🎓</span>Students</button>
+            <button class="q-tile" data-role-menu="students" onclick="switchTab('students');showModal('📸 Mobile Photo Upload','Kisi bhi student ke samne 📸 button dabayein → Camera ya Gallery se photo lein → 3:4 Passport auto-crop & Save!')"><span>📸</span>Photo Upload</button>
             <button class="q-tile" data-role-menu="approvals" onclick="switchTab('approvals')"><span>🛡️</span>Approvals</button>
             <button class="q-tile" id="qTileNotice" onclick="openNoticeModal()"><span>📢</span>Send Notice</button>
             <button class="q-tile" onclick="installAdminApp()"><span>📲</span>Install App</button>
@@ -736,6 +737,46 @@ dialog.am-dlg::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
       <div class="am-foot">
         <button class="btn btn-out hidden" id="amCancel">Cancel</button>
         <button class="btn btn-primary" id="amOk">OK</button>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<!-- STUDENT PASSPORT PHOTO CAPTURE & UPLOAD MODAL -->
+<dialog class="am-dlg" id="stuPhotoDlg">
+  <div class="am-wrap">
+    <div class="am-card" style="width:min(410px,95vw);max-height:92vh;overflow:auto">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px">
+        <div style="min-width:0">
+          <h3 id="spTitle" style="margin:0;font-size:15.5px">📸 Student Passport Photo</h3>
+          <small id="spSub" style="color:var(--muted);font-size:11.5px;display:block;margin-top:2px">—</small>
+        </div>
+        <button type="button" class="btn btn-out btn-sm" style="padding:4px 8px" onclick="closeStuPhotoModal()">✕</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:10px">
+        <button type="button" class="btn btn-primary" style="flex:1;padding:10px 8px;font-size:12.5px" onclick="$('spCamInp').click()">📷 Camera</button>
+        <button type="button" class="btn btn-out" style="flex:1;padding:10px 8px;font-size:12.5px" onclick="$('spGalInp').click()">🖼️ Gallery</button>
+        <input id="spCamInp" type="file" accept="image/*" capture="user" class="hidden" onchange="onSpFilePicked(this)">
+        <input id="spGalInp" type="file" accept="image/*" class="hidden" onchange="onSpFilePicked(this)">
+      </div>
+      <div style="display:flex;flex-direction:column;align-items:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px">
+        <canvas id="spCanvas" width="250" height="310" style="width:175px;height:217px;border-radius:8px;border:2px solid var(--pri);background:#e2e8f0;touch-action:none;cursor:grab"></canvas>
+        <small id="spSizeLbl" style="color:var(--muted);font-size:11px;margin-top:6px">Camera ya Gallery se photo lein (3:4 auto-crop)</small>
+        <div style="width:100%;margin-top:8px;display:grid;gap:6px">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px;font-weight:700">
+            <span>🔍 Zoom: <b id="spZoomLbl">1.00×</b></span>
+            <button type="button" class="btn btn-out btn-sm" style="padding:2px 7px;font-size:10.5px" onclick="resetSpCrop()">🎯 Auto Center</button>
+          </div>
+          <input id="spZoom" type="range" min="0.85" max="3.2" step="0.03" value="1" oninput="onSpZoom()" style="padding:0;border:0">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px">
+            <button type="button" class="btn btn-out btn-sm" onclick="rotateSp(90)">↻ Rotate 90°</button>
+            <label style="display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;margin:0;cursor:pointer"><input id="spBright" type="checkbox" style="width:auto" onchange="drawSpCanvas()"> ☀️ Brighten</label>
+          </div>
+        </div>
+      </div>
+      <div class="am-foot" style="margin-top:12px">
+        <button type="button" class="btn btn-out" onclick="closeStuPhotoModal()">Cancel</button>
+        <button type="button" class="btn btn-ok" id="spBtnSave" onclick="saveSpPhoto()" disabled>☁️ Save &amp; Upload Photo</button>
       </div>
     </div>
   </div>
@@ -2693,17 +2734,249 @@ function renderStudents() {
     const ph = s["Student Photo"];
     const mob = String(s["Mobile No"] || "").replace(/\D/g, "").slice(-10);
     return `<div class="list-item">
-      <div class="stu-av">${ph ? `<img src="${esc(ph)}" alt="">` : esc(String(s["Student Name"]||"S").charAt(0))}</div>
+      <div class="stu-av" style="cursor:pointer" title="Tap to capture/upload photo" onclick="openStuPhotoModal('${esc(s["Admission No"])}','${esc(normSess(s["Academic Session"]))}')">${ph ? `<img src="${esc(ph)}" alt="">` : esc(String(s["Student Name"]||"S").charAt(0))}</div>
       <div class="item-mid">
         <b>${esc(s["Student Name"])}</b>
         <small>Roll: ${esc(s["Roll No"]||"—")} · ${esc(s.Class)} (${esc(s.Stream||"General")})<br>Adm: ${esc(s["Admission No"])} · DOB: ${esc(fmtDmy(s.DOB))}</small>
       </div>
       <div class="row" style="gap:4px">
+        <button type="button" class="btn btn-out btn-sm" style="padding:5px 8px" onclick="openStuPhotoModal('${esc(s["Admission No"])}','${esc(normSess(s["Academic Session"]))}')" title="Upload / Capture Passport Photo">📸</button>
         ${canFee ? `<button type="button" class="btn btn-primary btn-sm" style="padding:5px 8px" onclick="switchTab('fees');setFeeSub('collect');selectFeeStudent('${esc(s["Admission No"])}','${esc(normSess(s["Academic Session"]))}')" title="Collect Fee">💳</button>` : ""}
         ${mob ? `<a class="btn btn-out btn-sm" href="tel:${mob}" style="text-decoration:none;padding:5px 8px">📞</a><a class="btn btn-ok btn-sm" href="https://wa.me/91${mob}" target="_blank" style="text-decoration:none;padding:5px 8px">💬</a>` : ""}
       </div>
     </div>`;
   }).join("") || '<small style="color:var(--muted)">No students matched.</small>';
+}
+
+// ==================== STUDENT PASSPORT PHOTO CAPTURE & UPLOAD (MOBILE) ====================
+let SP_STU = null;
+let SP_ST = { img: null, rot: 0, zoom: 1, offX: 0, offY: 0, baseScale: 1, bright: false };
+let SP_DRAG_BOUND = false;
+
+function drawSpCanvas() {
+  const cv = $("spCanvas");
+  if (!cv) return;
+  const ctx = cv.getContext("2d");
+  const cw = cv.width, ch = cv.height;
+  ctx.fillStyle = "#e2e8f0";
+  ctx.fillRect(0, 0, cw, ch);
+  if (!SP_ST.img) {
+    const existing = SP_STU && SP_STU["Student Photo"];
+    if (existing) {
+      const im = new Image();
+      im.onload = () => {
+        if (!SP_ST.img && SP_STU && SP_STU["Student Photo"] === existing) {
+          ctx.drawImage(im, 0, 0, cw, ch);
+        }
+      };
+      im.src = existing;
+    } else {
+      ctx.strokeStyle = "#94a3b8";
+      ctx.setLineDash([6, 5]);
+      ctx.lineWidth = 2;
+      ctx.strokeRect(12, 12, cw - 24, ch - 24);
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#475569";
+      ctx.font = "bold 14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("No Photo Yet", cw / 2, ch / 2 - 6);
+      ctx.font = "11px sans-serif";
+      ctx.fillStyle = "#64748b";
+      ctx.fillText("Tap Camera or Gallery", cw / 2, ch / 2 + 14);
+    }
+    return;
+  }
+  SP_ST.bright = Boolean($("spBright")?.checked);
+  ctx.save();
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, cw, ch);
+  if (SP_ST.bright) ctx.filter = "brightness(1.12) contrast(1.06)";
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  const nw = SP_ST.img.naturalWidth || SP_ST.img.width || 600;
+  const nh = SP_ST.img.naturalHeight || SP_ST.img.height || 800;
+  const sc = SP_ST.baseScale * SP_ST.zoom;
+  ctx.translate(cw / 2 + SP_ST.offX, ch / 2 + SP_ST.offY);
+  ctx.rotate((((SP_ST.rot % 360) + 360) % 360) * Math.PI / 180);
+  ctx.drawImage(SP_ST.img, (-nw * sc) / 2, (-nh * sc) / 2, nw * sc, nh * sc);
+  ctx.restore();
+  // subtle passport guide
+  ctx.save();
+  ctx.strokeStyle = "rgba(2,132,199,0.5)";
+  ctx.lineWidth = 1.2;
+  ctx.setLineDash([4, 4]);
+  ctx.beginPath();
+  ctx.moveTo(0, ch * 0.41); ctx.lineTo(cw, ch * 0.41);
+  ctx.moveTo(cw / 2, 0); ctx.lineTo(cw / 2, ch);
+  ctx.stroke();
+  ctx.restore();
+}
+
+function spExportJpeg(maxChars = 36000) {
+  const out = document.createElement("canvas");
+  out.width = 250; out.height = 310;
+  const ctx = out.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, 250, 310);
+  if (SP_ST.bright) ctx.filter = "brightness(1.12) contrast(1.06)";
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  const nw = SP_ST.img.naturalWidth || SP_ST.img.width || 600;
+  const nh = SP_ST.img.naturalHeight || SP_ST.img.height || 800;
+  const sc = SP_ST.baseScale * SP_ST.zoom;
+  ctx.translate(125 + SP_ST.offX, 155 + SP_ST.offY);
+  ctx.rotate((((SP_ST.rot % 360) + 360) % 360) * Math.PI / 180);
+  ctx.drawImage(SP_ST.img, (-nw * sc) / 2, (-nh * sc) / 2, nw * sc, nh * sc);
+  let url = "";
+  for (const q of [0.82, 0.72, 0.60, 0.48, 0.36]) {
+    url = out.toDataURL("image/jpeg", q);
+    if (url.length <= maxChars) return url;
+  }
+  return url;
+}
+
+function spBindDrag() {
+  if (SP_DRAG_BOUND) return;
+  const cv = $("spCanvas");
+  if (!cv) return;
+  SP_DRAG_BOUND = true;
+  let dragging = false, sx = 0, sy = 0, ox = 0, oy = 0;
+  cv.addEventListener("pointerdown", e => {
+    if (!SP_ST.img) return;
+    dragging = true;
+    sx = e.clientX; sy = e.clientY; ox = SP_ST.offX; oy = SP_ST.offY;
+    cv.setPointerCapture?.(e.pointerId);
+  });
+  cv.addEventListener("pointermove", e => {
+    if (!dragging || !SP_ST.img) return;
+    const r = cv.getBoundingClientRect();
+    SP_ST.offX = ox + (e.clientX - sx) * (cv.width / Math.max(1, r.width));
+    SP_ST.offY = oy + (e.clientY - sy) * (cv.height / Math.max(1, r.height));
+    drawSpCanvas();
+  });
+  const end = () => { dragging = false; };
+  cv.addEventListener("pointerup", end);
+  cv.addEventListener("pointercancel", end);
+}
+
+function resetSpCrop() {
+  if (!SP_ST.img) return;
+  const r = ((SP_ST.rot % 360) + 360) % 360;
+  const nw = SP_ST.img.naturalWidth || SP_ST.img.width || 600;
+  const nh = SP_ST.img.naturalHeight || SP_ST.img.height || 800;
+  const dw = (r === 90 || r === 270) ? nh : nw;
+  const dh = (r === 90 || r === 270) ? nw : nh;
+  SP_ST.baseScale = Math.max(250 / dw, 310 / dh);
+  SP_ST.zoom = 1;
+  SP_ST.offX = 0;
+  SP_ST.offY = Math.round(((dh * SP_ST.baseScale) - 310) * 0.28);
+  $("spZoom").value = "1";
+  $("spZoomLbl").textContent = "1.00×";
+  drawSpCanvas();
+  spUpdateSizeBadge();
+}
+
+function spUpdateSizeBadge() {
+  if (!SP_ST.img) { $("spSizeLbl").textContent = "Camera ya Gallery se photo lein (3:4 auto-crop)"; return; }
+  const url = spExportJpeg();
+  const kb = Math.max(1, Math.round((url.length * 0.75) / 1024));
+  $("spSizeLbl").textContent = `✅ 3:4 Passport Ready (~ ${kb} KB) · Finger se adjust karein`;
+}
+
+function onSpZoom() {
+  if (!SP_ST.img) return;
+  SP_ST.zoom = Number($("spZoom").value) || 1;
+  $("spZoomLbl").textContent = SP_ST.zoom.toFixed(2) + "×";
+  drawSpCanvas();
+  spUpdateSizeBadge();
+}
+
+function rotateSp(deg) {
+  if (!SP_ST.img) return;
+  SP_ST.rot = (SP_ST.rot + deg) % 360;
+  resetSpCrop();
+}
+
+function openStuPhotoModal(adm, sess) {
+  const s = (DB.students || []).find(x => String(x["Admission No"]||"").trim() === String(adm||"").trim() && (!sess || normSess(x["Academic Session"]) === normSess(sess)))
+    || (DB.students || []).find(x => String(x["Admission No"]||"").trim() === String(adm||"").trim());
+  if (!s) return showModal("Error", "Student record nahi mila.");
+  SP_STU = s;
+  SP_ST = { img: null, rot: 0, zoom: 1, offX: 0, offY: 0, baseScale: 1, bright: false };
+  $("spTitle").textContent = "📸 " + (s["Student Name"] || "Student");
+  $("spSub").textContent = `Roll: ${s["Roll No"]||"—"} · Class ${s.Class||"—"} (${s.Stream||"General"}) · Adm: ${s["Admission No"]}`;
+  $("spZoom").value = "1";
+  $("spZoomLbl").textContent = "1.00×";
+  if ($("spBright")) $("spBright").checked = false;
+  $("spBtnSave").disabled = true;
+  $("spBtnSave").textContent = "☁️ Save & Upload Photo";
+  $("spSizeLbl").textContent = s["Student Photo"] ? "Current photo loaded · Replace karne ke liye Camera/Gallery dabayein" : "Camera ya Gallery se photo lein (3:4 auto-crop)";
+  spBindDrag();
+  drawSpCanvas();
+  $("stuPhotoDlg").showModal();
+}
+
+function closeStuPhotoModal() {
+  try { $("stuPhotoDlg").close(); } catch (_) {}
+}
+
+function onSpFilePicked(inp) {
+  const f = inp.files && inp.files[0];
+  inp.value = "";
+  if (!f) return;
+  const objUrl = URL.createObjectURL(f);
+  const img = new Image();
+  img.onload = () => {
+    URL.revokeObjectURL(objUrl);
+    SP_ST.img = img;
+    SP_ST.rot = 0;
+    resetSpCrop();
+    $("spBtnSave").disabled = false;
+  };
+  img.onerror = () => {
+    URL.revokeObjectURL(objUrl);
+    showModal("Error", "Image load nahi ho payi. Dusri image try karein.");
+  };
+  img.src = objUrl;
+}
+
+async function saveSpPhoto() {
+  if (!SP_STU || !SP_ST.img) return;
+  const btn = $("spBtnSave");
+  btn.disabled = true;
+  btn.textContent = "⏳ Uploading...";
+  try {
+    const dataUrl = spExportJpeg(36000);
+    const res = await apiPost({
+      action: "save_student_photo",
+      school_id: DB.school_id,
+      admission_no: SP_STU["Admission No"],
+      academic_session: normSess(SP_STU["Academic Session"]),
+      student_name: SP_STU["Student Name"] || SP_STU["Admission No"],
+      photo_data: dataUrl,
+      request_approval_only: !isAdminOrPrincipal(),
+      requested_by: DB.user?.name || DB.user?.username || "Staff"
+    }, 20000);
+    if (!res || !res.success) {
+      btn.disabled = false;
+      btn.textContent = "☁️ Save & Upload Photo";
+      return showModal("Upload Failed", (res && res.error) || "Photo save nahi ho paya.");
+    }
+    if (res.pending_approval) {
+      closeStuPhotoModal();
+      showModal("Sent for Approval ⏳", SP_STU["Student Name"] + " ka photo Admin/Principal approval ke liye bhej diya gaya hai.");
+    } else {
+      SP_STU["Student Photo"] = dataUrl;
+      if (typeof saveLocalSnap === "function") saveLocalSnap();
+      renderStudents();
+      closeStuPhotoModal();
+      showModal("Photo Uploaded ✅", SP_STU["Student Name"] + " ka Passport Photo software & cloud me turant save ho gaya!");
+    }
+  } catch (e) {
+    btn.disabled = false;
+    btn.textContent = "☁️ Save & Upload Photo";
+    showModal("Network Error", e.message || "Internet check karke dubara try karein.");
+  }
 }
 
 async function openNoticeModal() {

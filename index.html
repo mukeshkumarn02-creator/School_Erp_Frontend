@@ -4071,6 +4071,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
             <button type="button" class="nav" data-page="student_app_login" onclick="go('student_app_login',this)"><span>🎓</span> Student Login &amp; App</button>
             <button type="button" class="nav" data-page="photo_studio" onclick="go('photo_studio',this)"><span>📷</span> Photo &amp; Camera Studio</button>
             <button type="button" class="nav" data-page="id_cards" onclick="go('id_cards',this)"><span>🪪</span> ID Card Maker Studio</button>
+            <button type="button" class="nav" data-page="udise" onclick="go('udise',this)"><span>🏛️</span> UDISE+ (S02 / S03)</button>
           </div>
         </div>
 
@@ -5199,6 +5200,137 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
         </div>
       </section>
 
+      <!-- ==================== PAGE 9C: UDISE+ OFFICIAL FORMS (FORM S02 & FORM S03) ==================== -->
+      <section id="page-udise" class="page hidden">
+        <div class="card">
+          <h3>
+            <span>🏛️ UDISE+ Official Forms — FORM S02/UDISE+ &amp; FORM S03/UDISE</span>
+            <div class="row-actions">
+              <button type="button" class="btn btn-ok btn-sm" onclick="printCurrentUdiseForm()">🖨️ Print / Save PDF (Exact A4)</button>
+            </div>
+          </h3>
+          <p style="font-size:12px;color:var(--muted);margin:0 0 10px">Student select karte hi School Profile + Student Master se exact <b>FORM S02/UDISE+ (v.04_17/08/2026)</b> aur <b>FORM S03/UDISE (v.02_09.10.2025)</b> auto-fill ho jate hain. Kisi bhi field ko print se pehle edit kar sakte hain.</p>
+          <div class="tabs-nav" style="margin-bottom:10px">
+            <button type="button" class="active" onclick="switchSubTab('page-udise','tab-udise-s02',this);renderUdiseForm('s02')">📄 FORM S02/UDISE+ (Add Missing Student: Class 2–12)</button>
+            <button type="button" onclick="switchSubTab('page-udise','tab-udise-s03',this);renderUdiseForm('s03')">✏️ FORM S03/UDISE (Update Active Student Details)</button>
+          </div>
+          <div class="info-box" style="margin-bottom:12px">
+            <div class="form-grid" style="align-items:end">
+              <div><label>Session</label><select id="udSess" onchange="populateUdiseStudents()"></select></div>
+              <div><label>Class</label><select id="udCls" onchange="populateUdiseStudents()"><option value="">All Classes</option></select></div>
+              <div><label>Search (Name / Roll / Adm / PEN / Aadhaar)</label><input id="udSearch" placeholder="Type to filter..." oninput="populateUdiseStudents()"></div>
+              <div style="grid-column:span 2"><label>Select Student to Auto-Fill *</label><select id="udStuSel" onchange="onUdiseStudentPick()"></select></div>
+              <div><button type="button" class="btn btn-out" style="width:100%" onclick="onUdiseStudentPick()">↺ Re-Fill from Record</button></div>
+            </div>
+          </div>
+
+          <!-- Shared School Details -->
+          <div class="info-box" style="margin-bottom:12px">
+            <div style="font-weight:800;font-size:11.5px;color:#1e3a8a;margin-bottom:6px">SCHOOL / SUBMITTED BY DETAILS (Auto-filled from School Profile)</div>
+            <div class="form-grid">
+              <div><label>UDISE Code</label><input id="udCode" oninput="saveUdiseSchoolMeta()"></div>
+              <div style="grid-column:span 2"><label>School Name</label><input id="udSchName" oninput="saveUdiseSchoolMeta()"></div>
+              <div><label>Academic Year</label><input id="udAcYear"></div>
+              <div><label>State</label><input id="udState" value="Odisha" oninput="saveUdiseSchoolMeta()"></div>
+              <div><label>District</label><input id="udDist" oninput="saveUdiseSchoolMeta()"></div>
+              <div><label>Block</label><input id="udBlock" oninput="saveUdiseSchoolMeta()"></div>
+              <div><label>HoS Contact Details</label><input id="udHosMob" oninput="saveUdiseSchoolMeta()"></div>
+              <div><label>Head of School Name</label><input id="udHosName" oninput="saveUdiseSchoolMeta()"></div>
+              <div><label>HoS Designation</label><input id="udHosDesig" value="Principal / Head of School" oninput="saveUdiseSchoolMeta()"></div>
+            </div>
+          </div>
+
+          <!-- TAB 1: FORM S02/UDISE+ -->
+          <div id="tab-udise-s02" class="subtab-pane">
+            <div class="info-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+                <b style="color:#0f2544">FORM S02/UDISE+ — Student Details (v.04_17/08/2026)</b>
+                <button type="button" class="btn btn-ok btn-sm" onclick="printUdiseS02()">🖨️ Print FORM S02/UDISE+</button>
+              </div>
+              <div class="form-grid">
+                <div><label>Student Name *</label><input id="s02Name"></div>
+                <div><label>Gender</label><input id="s02Gender"></div>
+                <div><label>Date of Birth (DD/MM/YYYY)</label><input id="s02Dob"></div>
+                <div><label>Is CWSN?</label><select id="s02Cwsn"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+                <div><label>Class</label><input id="s02Class"></div>
+                <div><label>Section</label><input id="s02Sec"></div>
+                <div><label>Admission Date (DD/MM/YYYY)</label><input id="s02Doa"></div>
+                <div><label>Father's Name</label><input id="s02Father"></div>
+                <div><label>Mother's Name</label><input id="s02Mother"></div>
+                <div><label>Mobile Number</label><input id="s02Mob"></div>
+                <div><label>Guardian's Name (if applicable)</label><input id="s02Guard"></div>
+                <div><label>AADHAAR Number</label><input id="s02Aadh"></div>
+                <div><label>Name as per AADHAAR</label><input id="s02AadhName"></div>
+                <div style="grid-column:span 2"><label>Reason of non-creation of Student profile in UDISE+ (1–5)</label><select id="s02Reason">
+                  <option value="3 - Profile Not Created by Current School in Previous Year">3 - Profile Not Created by Current School in Previous Year</option>
+                  <option value="1 - Student Rejoining After Dropping Out">1 - Student Rejoining After Dropping Out</option>
+                  <option value="2 - Student Admitted from Unrecognized/Open School">2 - Student Admitted from Unrecognized/Open School</option>
+                  <option value="4 - Profile Not Created by Previous School in Previous Year">4 - Profile Not Created by Previous School in Previous Year</option>
+                  <option value="5 - Student from Other Country">5 - Student from Other Country</option>
+                </select></div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:12px">
+                <label style="margin:0;display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="s02DocReg" checked style="width:auto"> Copy of School/Admission Register (Mandatory)</label>
+                <label style="margin:0;display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="s02DocBirth" style="width:auto"> Copy of Birth Certificate</label>
+                <label style="margin:0;display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="s02DocTc" style="width:auto"> Copy of TC / SLC (if applicable)</label>
+                <label style="margin:0;display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="s02ChkHos" checked style="width:auto"> HoS Undertaking Ticked</label>
+              </div>
+            </div>
+          </div>
+
+          <!-- TAB 2: FORM S03/UDISE -->
+          <div id="tab-udise-s03" class="subtab-pane hidden">
+            <div class="info-box">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+                <b style="color:#0f2544">FORM S03/UDISE — Active Student Demographic Update (v.02_09.10.2025)</b>
+                <div class="row-actions">
+                  <button type="button" class="btn btn-out btn-sm" onclick="copyS03ExistingToUpdated()">→ Copy Existing to Updated</button>
+                  <button type="button" class="btn btn-ok btn-sm" onclick="printUdiseS03()">🖨️ Print FORM S03/UDISE</button>
+                </div>
+              </div>
+              <div class="form-grid" style="margin-bottom:10px">
+                <div><label>Student's PEN</label><input id="s03Pen"></div>
+                <div><label>Student Name</label><input id="s03ForName"></div>
+                <div><label>Mobile Number</label><input id="s03ForMob"></div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <div style="border:1.5px solid #334155;border-radius:8px;padding:10px">
+                  <div style="text-align:center;font-weight:800;font-style:italic;margin-bottom:8px;border-bottom:1px solid #cbd5e1;padding-bottom:4px">Existing Details in UDISE Plus</div>
+                  <div class="form-grid" style="grid-template-columns:1fr">
+                    <div><label>Name</label><input id="s03ExName"></div>
+                    <div><label>Date of Birth (DD/MM/YYYY)</label><input id="s03ExDob"></div>
+                    <div><label>Gender</label><input id="s03ExGender"></div>
+                    <div><label>AADHAAR Number</label><input id="s03ExAadh"></div>
+                    <div><label>Name as per AADHAAR</label><input id="s03ExAadhName"></div>
+                    <div><label>Class &amp; Section</label><input id="s03ExClsSec"></div>
+                    <div><label>Mother's Name</label><input id="s03ExMother"></div>
+                    <div><label>Father's Name</label><input id="s03ExFather"></div>
+                  </div>
+                </div>
+                <div style="border:1.5px solid #1d4ed8;border-radius:8px;padding:10px">
+                  <div style="text-align:center;font-weight:800;font-style:italic;margin-bottom:8px;border-bottom:1px solid #93c5fd;padding-bottom:4px;color:#1d4ed8">Details to be Updated in UDISE Plus</div>
+                  <div class="form-grid" style="grid-template-columns:1fr">
+                    <div><label>Name</label><input id="s03UpName" placeholder="Only fill fields to change"></div>
+                    <div><label>Date of Birth (DD/MM/YYYY)</label><input id="s03UpDob"></div>
+                    <div><label>Gender</label><input id="s03UpGender"></div>
+                    <div><label>AADHAAR Number</label><input id="s03UpAadh"></div>
+                    <div><label>Name as per AADHAAR</label><input id="s03UpAadhName"></div>
+                    <div><label>Class &amp; Section</label><input id="s03UpClsSec"></div>
+                    <div><label>Mother's Name</label><input id="s03UpMother"></div>
+                    <div><label>Father's Name</label><input id="s03UpFather"></div>
+                  </div>
+                </div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:14px;margin-top:10px;font-size:12px">
+                <label style="margin:0;display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="s03DocReg" checked style="width:auto"> Copy of School Register</label>
+                <label style="margin:0;display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="s03DocBirth" style="width:auto"> Copy of Birth Certificate</label>
+                <label style="margin:0;display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="s03ChkSch" checked style="width:auto"> Undertaking by School</label>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <!-- ==================== PAGE 9B: STUDENT BULK PHOTO & MOBILE CAMERA PASSPORT STUDIO ==================== -->
       <section id="page-photo_studio" class="page hidden">
         <style>
@@ -5241,6 +5373,17 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
           .ps-gal-card.miss-ph{border-color:#fde68a;background:#fffbeb40}
           .ps-gal-photo{width:84px;height:108px;border-radius:8px;border:1.5px solid #94a3b8;background:#f1f5f9;overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:10.5px;font-weight:700;color:#94a3b8}
           .ps-gal-photo img{width:100%;height:100%;object-fit:cover}
+          .ps-sheet-layout{display:grid;grid-template-columns:minmax(320px,1.5fr) minmax(270px,.9fr);gap:14px;align-items:start}
+          @media(max-width:960px){.ps-sheet-layout{grid-template-columns:1fr}}
+          .ps-sheet-scroll{position:relative;overflow:auto;max-height:580px;border:2px solid #334155;border-radius:12px;background:#0f172a;padding:8px}
+          .ps-sheet-scroll canvas{display:block;cursor:crosshair;touch-action:none;max-width:none;border-radius:4px;background:#fff}
+          .ps-slice-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:12px}
+          .ps-slice-card{border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;padding:9px;display:flex;gap:10px;align-items:flex-start}
+          .ps-slice-card.saved{border-color:#0284c7;background:#f0f9ff}
+          .ps-slice-card.assigned{border-color:#4ade80;background:#f0fdf4}
+          .ps-slice-thumb{width:64px;height:80px;object-fit:cover;border-radius:6px;border:1.5px solid #334155;background:#f1f5f9;flex-shrink:0}
+          .ps-preset-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+          .ps-preset-row button{padding:4px 9px;font-size:11.5px}
         </style>
 
         <div class="ps-hero">
@@ -5249,6 +5392,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
             <small>Mobile Camera 1-by-1 Auto Passport Crop (35×45mm) &amp; Smart Bulk Photo Folder Loader (Auto-Compress ~14 KB)</small>
           </div>
           <div class="row-actions">
+            <button type="button" class="btn btn-ok" onclick="openMobilePhotoUploadGuide()">📱 Upload via Mobile App</button>
             <button type="button" class="btn btn-out" style="background:#fff;color:#0f172a" onclick="go('id_cards')">🪪 Open ID Card Studio →</button>
           </div>
         </div>
@@ -5274,6 +5418,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
         <div class="tabs-nav">
           <button type="button" class="active" id="psTabBtnCam" onclick="switchPhotoStudioTab('tab-ps-camera',this)">📱 Mobile Camera (1-by-1 Passport Auto-Crop)</button>
           <button type="button" id="psTabBtnBulk" onclick="switchPhotoStudioTab('tab-ps-bulk',this)">📁 Bulk Student Photo Loader (Folder / Multi-Select)</button>
+          <button type="button" id="psTabBtnSheet" onclick="switchPhotoStudioTab('tab-ps-sheet',this)">✂️ Multi-Passport Sheet Crop &amp; Assign (3/4/5/6+)</button>
           <button type="button" id="psTabBtnGal" onclick="switchPhotoStudioTab('tab-ps-gallery',this)">🖼️ Class Photo Gallery &amp; Missing List</button>
         </div>
 
@@ -5400,9 +5545,160 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
               <input type="file" id="psBulkFolderInp" accept="image/*" webkitdirectory directory multiple class="hidden" onchange="handleBulkPhotoFiles(this.files);this.value=''">
             </div>
 
+            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-top:10px;background:#fef3c7;border:1px solid #f59e0b;border-radius:8px;padding:8px 12px;font-size:12px;color:#92400e">
+              <span><b>✂️ Ek hi image me 3, 4, 5, 6 ya jyada passport photos hain?</b> Unhe scroll karke drag-crop ya auto-split karke student ko assign karne ke liye:</span>
+              <button type="button" class="btn btn-sm" style="background:#b45309;color:#fff" onclick="switchPhotoStudioTab('tab-ps-sheet',$('psTabBtnSheet'))">✂️ Open Multi-Passport Sheet Cropper →</button>
+            </div>
             <div id="psBulkProgressBar" class="hidden" style="margin-top:12px;background:#ecfdf5;border:1px solid #6ee7b7;border-radius:8px;padding:10px 14px;font-weight:700;color:#065f46"></div>
             <div id="psBulkSummaryBar" style="margin-top:10px;font-size:12.5px;font-weight:700;color:#1e3a8a"></div>
             <div id="psBulkGrid" class="ps-bulk-grid"></div>
+          </div>
+        </div>
+
+        <!-- ==================== SUB-TAB 2B: MULTI-PASSPORT SHEET CROP, AUTO-SPLIT & 3:4 BUILDER ==================== -->
+        <div id="tab-ps-sheet" class="subtab-pane hidden">
+          <div class="card">
+            <h3>
+              <span>✂️ Multi-Passport Sheet Crop &amp; Assign — Same Image Scroll, Drag-Crop &amp; Auto-Split</span>
+              <div class="row-actions">
+                <button type="button" class="btn" onclick="$('psSheetFileInp').click()">📂 Upload Photo Sheet (1 / 3 / 4 / 5 / 6+ Photos)</button>
+                <button type="button" class="btn btn-out btn-sm" onclick="clearPsSheet()">🧹 Clear</button>
+                <input type="file" id="psSheetFileInp" accept="image/*" class="hidden" onchange="onPsSheetFilePicked(this);this.value=''">
+              </div>
+            </h3>
+            <div style="background:#eff6ff;border:1px solid #93c5fd;border-radius:8px;padding:9px 12px;margin-bottom:10px;font-size:12px;color:#1e3a8a">
+              <b>💡 Kaise Use Karein:</b> Koi bhi photo ya <b>3 / 4 / 5 / 6+ passport photos wali ek sheet image</b> upload karein.
+              <br>• <b>Scroll &amp; Drag-Crop:</b> Neeche uploaded image par seedha mouse/finger se box kheenchein → Student chunein → <b>✅ Crop, Assign &amp; Save</b> dabayein. <b>Image wahi khuli rahegi!</b> Scroll karke agla photo crop &amp; save karein.
+              <br>• <b>Auto-Split:</b> 1-click me white gaps detect karke ya <code>1×3</code> / <code>1×4</code> / <code>2×2</code> / <code>2×3</code> / <code>3×2</code> grid me saare passports alag-alag cards me kaat kar assign &amp; save karein!
+            </div>
+
+            <!-- Controls Bar -->
+            <div class="info-box" style="margin-bottom:12px;padding:10px 12px">
+              <div class="ps-preset-row" style="margin-bottom:8px">
+                <b style="font-size:12px;color:#0f172a">⚡ Auto-Split Tools:</b>
+                <button type="button" class="btn btn-ok" id="psBtnAutoGap" onclick="autoDetectSheetPassports()" disabled>⚡ Auto-Detect White Gaps</button>
+                <button type="button" class="btn btn-out" onclick="splitSheetByGrid(1,2)">1×2</button>
+                <button type="button" class="btn btn-out" onclick="splitSheetByGrid(1,3)">1×3</button>
+                <button type="button" class="btn btn-out" onclick="splitSheetByGrid(1,4)">1×4</button>
+                <button type="button" class="btn btn-out" onclick="splitSheetByGrid(2,2)">2×2</button>
+                <button type="button" class="btn btn-out" onclick="splitSheetByGrid(2,3)">2×3</button>
+                <button type="button" class="btn btn-out" onclick="splitSheetByGrid(3,2)">3×2</button>
+                <button type="button" class="btn btn-out" onclick="splitSheetByGrid(2,4)">2×4</button>
+                <span style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;margin-left:4px">
+                  Rows <input type="number" id="psGridRows" value="2" min="1" max="10" style="width:48px;padding:3px 5px">
+                  × Cols <input type="number" id="psGridCols" value="3" min="1" max="10" style="width:48px;padding:3px 5px">
+                  Trim% <input type="number" id="psGridTrim" value="2" min="0" max="15" style="width:48px;padding:3px 5px">
+                  <button type="button" class="btn btn-sm" onclick="splitSheetByGrid(Number($('psGridRows').value)||2,Number($('psGridCols').value)||3)">🔪 Split Grid</button>
+                </span>
+              </div>
+              <div class="ps-preset-row">
+                <b style="font-size:12px;color:#0f172a">🔍 Sheet View Zoom:</b>
+                <input type="range" id="psSheetZoom" min="0.25" max="2.2" step="0.05" value="1" oninput="renderPsSheetCanvas()" style="width:140px;padding:0;border:0">
+                <span id="psSheetZoomLbl" style="font-size:11.5px;font-weight:700;min-width:44px">100%</span>
+                <button type="button" class="btn btn-out" onclick="fitPsSheetWidth()">↔ Fit Width</button>
+                <span style="margin-left:auto;font-size:11.5px;font-weight:700;color:#065f46" id="psSheetSavedCount">Saved from this sheet: 0</span>
+              </div>
+            </div>
+
+            <div class="ps-sheet-layout">
+              <!-- Left: Scrollable Uploaded Image Canvas -->
+              <div>
+                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;flex-wrap:wrap;gap:6px">
+                  <b style="font-size:12.5px">1️⃣ Drag Box Over Any Passport Photo (Scroll freely — stays loaded!)</b>
+                  <small id="psSheetImgInfo" style="color:#64748b">No sheet image loaded</small>
+                </div>
+                <div class="ps-sheet-scroll" id="psSheetScrollBox">
+                  <canvas id="psSheetCanvas" width="760" height="420"></canvas>
+                </div>
+              </div>
+
+              <!-- Right: Active Cropped Preview + Assign & Save Panel -->
+              <div class="ps-crop-stage" style="align-items:stretch">
+                <div style="text-align:center">
+                  <h4 style="margin:0;color:#0f172a">2️⃣ Active Crop → Assign &amp; Save</h4>
+                  <small style="color:#475569">35×45 mm auto-resized JPEG (~14 KB)</small>
+                </div>
+                <div style="display:flex;justify-content:center">
+                  <canvas id="psSheetPrevCanvas" width="250" height="310" style="width:170px;height:211px;border:2px solid #1e3a8a;border-radius:8px;background:#e2e8f0"></canvas>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;font-size:11.5px">
+                  <label style="display:inline-flex;align-items:center;gap:5px;margin:0;font-weight:700;cursor:pointer">
+                    <input type="checkbox" id="psSheetBrightChk" onchange="updatePsSheetCropPreview()" style="width:auto"> ☀️ Brighten
+                  </label>
+                  <span id="psSheetPrevSize" style="font-weight:700;color:#047857">Drag box on sheet</span>
+                </div>
+                <div>
+                  <label style="font-size:11.5px;font-weight:700">Search Student</label>
+                  <input id="psSheetStuSearch" placeholder="Type Roll No / Name / Adm No..." oninput="refreshPsSheetStudentOptions()">
+                </div>
+                <div>
+                  <label style="font-size:11.5px;font-weight:700">Select Student to Assign *</label>
+                  <select id="psSheetStuSel" style="font-weight:700"></select>
+                </div>
+                <button type="button" class="btn btn-ok" id="psBtnSaveSheetCrop" onclick="saveActivePsSheetCrop()" disabled style="padding:11px;font-size:13.5px;font-weight:800">
+                  ✅ Crop, Assign &amp; Save Photo
+                </button>
+                <button type="button" class="btn btn-out btn-sm" id="psBtnQueueSheetCrop" onclick="addActiveCropToSliceList()" disabled>
+                  ➕ Add Crop to Split List Below
+                </button>
+                <div id="psSheetStatusMsg" style="font-size:11.5px;font-weight:700;color:#065f46;text-align:center;min-height:16px"></div>
+              </div>
+            </div>
+
+            <!-- Auto-Split / Grid Sliced Passport Cards -->
+            <div style="margin-top:16px;border-top:1.5px solid #cbd5e1;padding-top:12px">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+                <div>
+                  <b style="font-size:13.5px">3️⃣ Auto-Split / Divided Passport Cards (<span id="psSliceCount">0</span>)</b>
+                  <small style="display:block;color:#64748b">Har photo ko dropdown se student assign karein — ek-ek save karein ya sab ek sath save karein!</small>
+                </div>
+                <div class="row-actions">
+                  <button type="button" class="btn btn-out btn-sm" onclick="clearPsSlices()">🧹 Clear Cards</button>
+                  <button type="button" class="btn btn-ok" id="psBtnSaveAllSlices" onclick="saveAllAssignedSlices()" disabled>☁️ Save All Assigned (0)</button>
+                </div>
+              </div>
+              <div id="psSliceGrid" class="ps-slice-grid"></div>
+            </div>
+          </div>
+
+          <!-- BONUS: 3:4 MULTI-PHOTO PASSPORT SHEET BUILDER (Combine 3 / 4 / 6 / 8 photos into 1 image) -->
+          <div class="card" style="margin-top:12px">
+            <h3>
+              <span>🧩 3:4 Multi-Photo Passport Sheet Builder (Ek Image Me 3 / 4 / 6 / 8 Photos Banayein)</span>
+              <div class="row-actions">
+                <button type="button" class="btn btn-ok" onclick="buildMultiPassportSheet('download')">⬇️ Download Sheet JPG</button>
+                <button type="button" class="btn btn-out" onclick="buildMultiPassportSheet('print')">🖨️ Print Sheet</button>
+              </div>
+            </h3>
+            <div class="form-grid" style="align-items:end">
+              <div><label>Source Mode</label>
+                <select id="psBuildMode" onchange="buildMultiPassportSheet('preview')">
+                  <option value="single">Same Student — 3 / 4 / 6 / 8 Copies</option>
+                  <option value="multi">Filtered Students (With Uploaded Photos)</option>
+                  <option value="slices">Auto-Split Cards Above</option>
+                </select>
+              </div>
+              <div><label>Copies / Photos Count</label>
+                <select id="psBuildCount" onchange="buildMultiPassportSheet('preview')">
+                  <option value="3">3 Photos (1×3 Strip)</option>
+                  <option value="4" selected>4 Photos (2×2 Grid)</option>
+                  <option value="6">6 Photos (2×3 Grid)</option>
+                  <option value="8">8 Photos (2×4 Grid)</option>
+                  <option value="12">12 Photos (3×4 Grid)</option>
+                </select>
+              </div>
+              <div><label>Student (for Same Student mode)</label><select id="psBuildStuSel" onchange="buildMultiPassportSheet('preview')"></select></div>
+              <div><label>Sheet Labels</label>
+                <select id="psBuildLabel" onchange="buildMultiPassportSheet('preview')">
+                  <option value="1">Show Name &amp; Roll Below Photo</option>
+                  <option value="0">Clean Passport Only (No Text)</option>
+                </select>
+              </div>
+              <div><button type="button" class="btn" style="width:100%" onclick="buildMultiPassportSheet('preview')">🔄 Generate 3:4 Preview</button></div>
+            </div>
+            <div style="margin-top:10px;text-align:center;background:#f8fafc;border:1px dashed #94a3b8;border-radius:10px;padding:12px;overflow:auto">
+              <canvas id="psBuildCanvas" width="700" height="520" style="max-width:100%;height:auto;border:1px solid #cbd5e1;background:#fff;box-shadow:0 4px 12px rgba(0,0,0,.08)"></canvas>
+            </div>
           </div>
         </div>
 
@@ -6997,6 +7293,7 @@ const ALL_MENU_PAGES = [
   {id:"student_app_login",label:"Student Login & App"},
   {id:"photo_studio",label:"Photo & Camera Studio"},
   {id:"id_cards",label:"ID Card Maker Studio"},
+  {id:"udise",label:"UDISE+ Forms (S02 / S03)"},
   {id:"fees",label:"Fee Collection"},
   {id:"cashbook",label:"Daily Cash Register"},
   {id:"employees",label:"Employee Management"},
@@ -7692,7 +7989,7 @@ function applyLicenseUI(){
       "tab-issue-tc","tab-tc-register","tab-classes-list","tab-subjects-list","tab-student-subjects",
       "tab-fee-collect","tab-fee-installments","tab-fee-assignment","tab-fee-ledger","tab-fee-heads","tab-receipt-master",
       "tab-dcr-book","tab-dcr-report","tab-dcr-contra","tab-dcr-expenses","tab-dcr-add",
-      "tab-emp-directory","tab-emp-salary","tab-emp-tada",
+      "tab-emp-directory","tab-emp-salary","tab-emp-tada","tab-udise-s02","tab-udise-s03",
       "tab-store-pos","tab-store-inventory","tab-store-sales","tab-store-register",
       "tab-trans-vehicles","tab-trans-assign","tab-trans-expenses",
       "tab-msg-whatsapp","tab-msg-fast2sms","tab-msg-msg91","tab-msg-settings",
@@ -7857,6 +8154,7 @@ function go(page,btn){
   if(page!=="photo_studio" && window.stopPhotoStudioCamera)window.stopPhotoStudioCamera();
   if(page==="photo_studio" && window.renderPhotoStudio)window.renderPhotoStudio();
   if(page==="id_cards")renderIdCardStudio();
+  if(page==="udise"&&typeof initUdisePage==="function")initUdisePage();
   if(["dashboard","fees","cashbook","store","pocket_money","approvals","exams"].includes(page)&&window.officeSync?.syncTransactions){
     window.officeSync.syncTransactions(false);
   }
@@ -10528,6 +10826,305 @@ function printAcquittanceRoll(){
 }
 
 // ==================== ODISHA TA / DA OFFICIAL BILL MODULE (ONWARD + RETURN) ====================
+// ==================== UDISE+ OFFICIAL FORMS (FORM S02 & FORM S03) ====================
+let ACTIVE_UDISE_FORM = "s02";
+function renderUdiseForm(which){ACTIVE_UDISE_FORM=which==="s03"?"s03":"s02";}
+function printCurrentUdiseForm(){if(ACTIVE_UDISE_FORM==="s03")printUdiseS03();else printUdiseS02();}
+function udiseMetaKey(){return "soumya_udise_meta_"+(DB.school_id||"def");}
+function saveUdiseSchoolMeta(){
+  try{
+    localStorage.setItem(udiseMetaKey(),JSON.stringify({
+      code:$("udCode")?.value||"",state:$("udState")?.value||"",dist:$("udDist")?.value||"",
+      block:$("udBlock")?.value||"",hosMob:$("udHosMob")?.value||"",hosName:$("udHosName")?.value||"",hosDesig:$("udHosDesig")?.value||""
+    }));
+  }catch(_){}
+}
+function initUdisePage(){
+  const sch=DB.school||{};
+  let saved={};try{saved=JSON.parse(localStorage.getItem(udiseMetaKey())||"{}");}catch(_){}
+  const addr=String(sch["Address"]||"");
+  const distAuto=(addr.match(/DIST(?:RICT)?[ .:-]+([^,\n]+)/i)||[])[1]||"";
+  if($("udCode")&&!$("udCode").value)$("udCode").value=saved.code||sch["School Code"]||"";
+  if($("udSchName")&&!$("udSchName").value)$("udSchName").value=sch["School Name"]||"";
+  if($("udAcYear")&&!$("udAcYear").value)$("udAcYear").value=DB.activeSession||"2026-27";
+  if($("udState")&&!$("udState").value)$("udState").value=saved.state||"Odisha";
+  if($("udDist")&&!$("udDist").value)$("udDist").value=saved.dist||distAuto.trim();
+  if($("udBlock")&&!$("udBlock").value)$("udBlock").value=saved.block||"";
+  if($("udHosMob")&&!$("udHosMob").value)$("udHosMob").value=saved.hosMob||sch["Mobile No"]||"";
+  if($("udHosName")&&!$("udHosName").value)$("udHosName").value=saved.hosName||sch["Principal Name"]||"";
+  if($("udHosDesig")&&!$("udHosDesig").value)$("udHosDesig").value=saved.hosDesig||"Principal / Head of School";
+
+  const sessSel=$("udSess");
+  if(sessSel){
+    const prev=sessSel.value;
+    const allSess=[...new Set([DB.activeSession,...(DB.sessions||[]),...(DB.students||[]).map(s=>normSess(s["Academic Session"]))].filter(Boolean))].sort().reverse();
+    sessSel.innerHTML='<option value="ALL">All Sessions</option>'+allSess.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join("");
+    sessSel.value=(prev&&Array.from(sessSel.options).some(o=>o.value===prev))?prev:(DB.activeSession||"ALL");
+  }
+  const clsSel=$("udCls");
+  if(clsSel){
+    const prev=clsSel.value;
+    const clss=[...new Set((DB.students||[]).map(s=>s.Class).filter(Boolean))].sort();
+    clsSel.innerHTML='<option value="">All Classes</option>'+clss.map(c=>`<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    if(prev&&clss.includes(prev))clsSel.value=prev;
+  }
+  populateUdiseStudents();
+}
+function populateUdiseStudents(){
+  const sel=$("udStuSel");if(!sel)return;
+  const sess=$("udSess")?.value||"ALL";
+  const cls=$("udCls")?.value||"";
+  const q=($("udSearch")?.value||"").trim().toLowerCase();
+  const prev=sel.value;
+  const list=(DB.students||[]).filter(s=>{
+    if(sess!=="ALL"&&normSess(s["Academic Session"])!==normSess(sess))return false;
+    if(cls&&s.Class!==cls)return false;
+    if(q&&![s["Student Name"],s["Roll No"],s["Admission No"],s["PEN No"],s["Aadhaar No"],s["Mobile No"]].some(v=>String(v||"").toLowerCase().includes(q)))return false;
+    return true;
+  }).sort((a,b)=>String(a["Roll No"]||"").localeCompare(String(b["Roll No"]||""),undefined,{numeric:true}));
+  sel.innerHTML='<option value="">-- Select Student ('+list.length+') --</option>'+list.map(s=>`<option value="${esc(s["Admission No"])}">${esc(s["Roll No"]||"—")} · ${esc(s["Student Name"])} · ${esc(s.Class||"")}-${esc(s.Section||"A")} (${esc(s["Admission No"])})</option>`).join("");
+  if(prev&&Array.from(sel.options).some(o=>o.value===prev))sel.value=prev;
+  else if(list.length===1){sel.value=list[0]["Admission No"];onUdiseStudentPick();}
+}
+function onUdiseStudentPick(){
+  const adm=$("udStuSel")?.value||"";
+  const s=(DB.students||[]).find(x=>String(x["Admission No"])===String(adm));
+  if(!s)return;
+  const dobDmy=s.DOB?fmtDmy(s.DOB):"";
+  const doaDmy=s["Date of Admission"]?fmtDmy(s["Date of Admission"]):"";
+  const clsSec=[s.Class||"",s.Section||""].filter(Boolean).join(" - ");
+  // Fill S02
+  $("s02Name").value=s["Student Name"]||"";
+  $("s02Gender").value=s.Gender||"";
+  $("s02Dob").value=dobDmy;
+  $("s02Class").value=s.Class||"";
+  $("s02Sec").value=s.Section||"A";
+  $("s02Doa").value=doaDmy;
+  $("s02Father").value=s["Father Name"]||"";
+  $("s02Mother").value=s["Mother Name"]||"";
+  $("s02Mob").value=s["Mobile No"]||"";
+  $("s02Guard").value="";
+  $("s02Aadh").value=s["Aadhaar No"]||"";
+  $("s02AadhName").value=s["Student Name"]||"";
+  // Fill S03
+  $("s03Pen").value=s["PEN No"]||"";
+  $("s03ForName").value=s["Student Name"]||"";
+  $("s03ForMob").value=s["Mobile No"]||"";
+  $("s03ExName").value=s["Student Name"]||"";
+  $("s03ExDob").value=dobDmy;
+  $("s03ExGender").value=s.Gender||"";
+  $("s03ExAadh").value=s["Aadhaar No"]||"";
+  $("s03ExAadhName").value=s["Student Name"]||"";
+  $("s03ExClsSec").value=clsSec;
+  $("s03ExMother").value=s["Mother Name"]||"";
+  $("s03ExFather").value=s["Father Name"]||"";
+  if(s["Academic Session"])$("udAcYear").value=s["Academic Session"];
+}
+function copyS03ExistingToUpdated(){
+  [["s03ExName","s03UpName"],["s03ExDob","s03UpDob"],["s03ExGender","s03UpGender"],["s03ExAadh","s03UpAadh"],["s03ExAadhName","s03UpAadhName"],["s03ExClsSec","s03UpClsSec"],["s03ExMother","s03UpMother"],["s03ExFather","s03UpFather"]].forEach(([a,b])=>{$(b).value=$(a).value;});
+  toast("Existing details copied to Updated column — edit only changed fields.");
+}
+function printUdiseS02(){
+  const v=id=>esc($(id)?.value||"");
+  const chk=id=>$(id)?.checked?"&#9745;":"&#9744;";
+  const w=window.open("","_blank","width=880,height=980");
+  if(!w)return toast("Please allow popups to print FORM S02/UDISE+.");
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>FORM S02/UDISE+ — ${v("s02Name")}</title><style>
+    @page{size:A4 portrait;margin:11mm 12mm}
+    *{box-sizing:border-box}
+    body{font-family:'Calibri','Segoe UI',Arial,sans-serif;color:#000;background:#fff;margin:0;padding:12px;font-size:11.5px;line-height:1.4}
+    .no-print{text-align:right;margin-bottom:10px}
+    .no-print button{padding:7px 14px;border:0;border-radius:6px;background:#16a34a;color:#fff;font-weight:800;cursor:pointer;margin-left:6px}
+    .top-title{text-align:center;font-size:16px;font-weight:800;text-decoration:underline;margin-bottom:6px}
+    .sub1{text-align:center;font-size:13px;font-weight:800}
+    .sub2{text-align:center;font-size:12px;font-weight:700;font-style:italic;text-decoration:underline;margin:2px 0}
+    .sub3{text-align:center;font-size:11.5px;font-style:italic;margin-bottom:12px}
+    .row{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin:6px 0;flex-wrap:wrap}
+    .fl{border-bottom:1px solid #000;display:inline-block;padding:0 5px;min-width:120px;font-weight:600}
+    table.s02{width:100%;border-collapse:collapse;margin:8px 0 10px;font-size:11.5px}
+    table.s02 td{border:1px solid #000;padding:7px 8px;vertical-align:middle}
+    table.s02 td.lbl{font-weight:700;width:16%}
+    .chk-row{margin:4px 0;font-size:11.2px}
+    .chk-box{font-size:15px;vertical-align:-1px;margin-right:4px}
+    .sigs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:16px;font-size:11px}
+    .sigs h4{margin:0 0 6px;font-size:11px;text-decoration:underline}
+    .sigs div.sl{margin:11px 0}
+    .ver{text-align:right;font-size:10px;font-style:italic;margin-top:14px}
+    @media print{.no-print{display:none!important}body{padding:0}}
+  </style></head><body>
+    <div class="no-print"><button onclick="window.print()">🖨️ Print / Save PDF</button><button style="background:#475569" onclick="window.close()">✕ Close</button></div>
+    <div class="top-title">FORM S02/UDISE+</div>
+    <div class="sub1">FORMAT TO ADD A STUDENT (ONLY FOR CLASS-2 TO CLASS-12)</div>
+    <div class="sub2">for a student whose profile was not yet created/missing in the UDISE+ SDMS</div>
+    <div class="sub3">(For School records and submission to the Block/District Education Officer or Equivalent authority)</div>
+
+    <div class="row"><div><b style="text-decoration:underline">SUBMITTED BY</b></div><div><b>Current Academic Year:</b> <span class="fl" style="min-width:100px">${v("udAcYear")}</span></div></div>
+    <div class="row"><div><b>UDISE Code:</b> <span class="fl" style="min-width:140px">${v("udCode")}</span></div><div style="flex:1"><b>School Name:</b> <span class="fl" style="min-width:260px;width:72%">${v("udSchName")}</span></div></div>
+    <div class="row"><div style="flex:1"><b>Head of the School (HoS) Contact Details:</b> <span class="fl" style="min-width:300px;width:58%">${v("udHosMob")}</span></div></div>
+    <div class="row">
+      <div><b>State:</b> <span class="fl" style="min-width:130px">${v("udState")}</span></div>
+      <div><b>District:</b> <span class="fl" style="min-width:140px">${v("udDist")}</span></div>
+      <div><b>Block:</b> <span class="fl" style="min-width:140px">${v("udBlock")}</span></div>
+    </div>
+
+    <div style="font-weight:800;text-decoration:underline;margin-top:12px">Student Details</div>
+    <table class="s02">
+      <tr><td class="lbl">Name</td><td colspan="5"><b>${v("s02Name")}</b></td></tr>
+      <tr><td class="lbl">Gender</td><td>${v("s02Gender")}</td><td class="lbl">Date of Birth</td><td>${v("s02Dob")}</td><td class="lbl">Is CWSN?</td><td>${v("s02Cwsn")}</td></tr>
+      <tr><td class="lbl">Class</td><td>${v("s02Class")}</td><td class="lbl">Section</td><td>${v("s02Sec")}</td><td class="lbl">Admission Date</td><td>${v("s02Doa")}</td></tr>
+      <tr><td class="lbl">Father’s Name</td><td colspan="2">${v("s02Father")}</td><td class="lbl">Mother’s Name</td><td colspan="2">${v("s02Mother")}</td></tr>
+      <tr><td class="lbl">Mobile Number</td><td colspan="2">${v("s02Mob")}</td><td class="lbl">Guardian’s Name (if applicable)</td><td colspan="2">${v("s02Guard")}</td></tr>
+      <tr><td class="lbl">AADHAAR Number</td><td colspan="2">${v("s02Aadh")}</td><td class="lbl">Name as per AADHAAR</td><td colspan="2">${v("s02AadhName")}</td></tr>
+    </table>
+
+    <div style="margin:6px 0">Reason of non-creation of Student profile in UDISE+ till date: <span class="fl" style="min-width:300px">${v("s02Reason")}</span></div>
+    <div style="font-size:10.3px;font-style:italic;font-weight:700;margin-bottom:10px">(1-Student Rejoining After Dropping Out, 2-Student Admitted from Unrecognized/Open School, 3-Profile Not Created by Current School in Previous Year, 4-Profile Not Created by Previous School in Previous Year, 5-Student from Other Country)</div>
+
+    <div style="font-weight:800;font-style:italic;margin-bottom:4px">Tick Document(s) Attached:</div>
+    <div class="chk-row"><span class="chk-box">${chk("s02DocReg")}</span> Copy of School Register/ Admission Register attested by HoS (for Verification of Enrolment, Student’s Name, Gender and Date of Birth as per School Record) – <b><i>MANDATORY DOCUMENT</i></b></div>
+    <div class="chk-row"><span class="chk-box">${chk("s02DocBirth")}</span> Copy of Birth Certificate attested by HoS (for Date of Birth)</div>
+    <div class="chk-row"><span class="chk-box">${chk("s02DocTc")}</span> Copy of Transfer Certificate/School Leaving Certificate (if applicable)</div>
+
+    <div style="font-weight:800;text-decoration:underline;margin:14px 0 6px;font-size:11px">Undertaking by Head of the School (HoS)/Block Level Education Officer or Equivalent/District level Education officer or Equivalent</div>
+    <p style="margin:4px 0;text-align:justify;font-size:10.8px">I hereby undertake that the information provided for creation of the student profile is correct and verified. I confirm that all applicable supporting documents, including School Records, Birth Certificate, and Transfer Certificate (where applicable) have been duly verified and attached. I further confirm that the student has been searched in the Global Search module of UDISE+ Student Module and no existing profile was found.</p>
+    <p style="margin:6px 0 8px;font-size:10.8px">I shall be responsible for the correctness and authenticity of the information and documents submitted.</p>
+
+    <div class="sigs">
+      <div>
+        <h4>Head of the School Details</h4>
+        <div class="chk-row"><span class="chk-box">${chk("s02ChkHos")}</span> I have read and agree to the above undertaking</div>
+        <div class="sl">Signature: ${sigHtml()}</div>
+        <div class="sl">Name: <b>${v("udHosName")}</b></div>
+        <div class="sl">Designation: ${v("udHosDesig")}</div>
+        <div class="sl">Date: ${esc(fmtDmy(todayIso()))}</div>
+        <div class="sl">Seal:</div>
+      </div>
+      <div>
+        <h4>Block Education Officer or Equivalent</h4>
+        <div class="chk-row"><span class="chk-box">&#9744;</span> I have read and agree to the above undertaking</div>
+        <div class="sl">Signature:</div>
+        <div class="sl">Name:</div>
+        <div class="sl">Designation:</div>
+        <div class="sl">Date:</div>
+        <div class="sl">Seal:</div>
+      </div>
+      <div>
+        <h4>District Education Officer or Equivalent</h4>
+        <div class="chk-row"><span class="chk-box">&#9744;</span> I have read and agree to the above undertaking</div>
+        <div class="sl">Signature:</div>
+        <div class="sl">Name:</div>
+        <div class="sl">Designation:</div>
+        <div class="sl">Date:</div>
+        <div class="sl">Seal:</div>
+      </div>
+    </div>
+    <div class="ver">v.04_17/08/2026</div>
+  </body></html>`);
+  w.document.close();w.focus();
+}
+function printUdiseS03(){
+  const v=id=>esc($(id)?.value||"");
+  const chk=id=>$(id)?.checked?"&#9745;":"&#9744;";
+  const w=window.open("","_blank","width=880,height=980");
+  if(!w)return toast("Please allow popups to print FORM S03/UDISE.");
+  const fieldRow=(lbl,id)=>`<div class="brow"><b>${lbl}:</b> <span class="bl">${v(id)}</span></div>`;
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>FORM S03/UDISE — ${v("s03ForName")}</title><style>
+    @page{size:A4 portrait;margin:11mm 12mm}
+    *{box-sizing:border-box}
+    body{font-family:'Calibri','Segoe UI',Arial,sans-serif;color:#000;background:#fff;margin:0;padding:12px;font-size:11.8px;line-height:1.45}
+    .no-print{text-align:right;margin-bottom:10px}
+    .no-print button{padding:7px 14px;border:0;border-radius:6px;background:#16a34a;color:#fff;font-weight:800;cursor:pointer;margin-left:6px}
+    .top-title{text-align:center;font-size:15px;font-weight:800;text-decoration:underline;margin-bottom:10px}
+    .sub1{text-align:center;font-size:15px;font-weight:800;margin-bottom:3px}
+    .sub2{text-align:center;font-size:11.5px;font-weight:700;margin-bottom:18px}
+    .row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:9px 0}
+    .fl{border-bottom:1px solid #000;display:inline-block;padding:0 5px;min-width:120px;font-weight:600}
+    .boxes{display:grid;grid-template-columns:1fr 1fr;gap:18px;margin:12px 0 18px}
+    .dbox{border:1.4px solid #1e3a8a;padding:10px 12px 14px}
+    .dbox h4{text-align:center;font-size:12px;font-style:italic;margin:0 0 12px}
+    .brow{margin:8px 0;font-size:11.5px;display:flex;align-items:baseline;gap:6px}
+    .brow b{white-space:nowrap}
+    .brow .bl{flex:1;border-bottom:1px solid #000;min-height:15px;padding:0 4px}
+    .chk-box{font-size:16px;vertical-align:-2px;margin-right:5px}
+    .sigs{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:26px;font-size:11.8px}
+    .sigs h4{margin:0 0 10px;font-size:12px}
+    .sigs div.sl{margin:14px 0}
+    .ver{text-align:right;font-size:10px;font-style:italic;margin-top:28px}
+    @media print{.no-print{display:none!important}body{padding:0}}
+  </style></head><body>
+    <div class="no-print"><button onclick="window.print()">🖨️ Print / Save PDF</button><button style="background:#475569" onclick="window.close()">✕ Close</button></div>
+    <div class="top-title">FORM S03/UDISE</div>
+    <div class="sub1">Format to update details of Active Student</div>
+    <div class="sub2">(To be filled by the Current School of the Student &amp; Submitted to Block/District Education Officer or Equivalent)</div>
+
+    <div class="row"><div><b style="text-decoration:underline">SUBMITTED BY</b></div><div><b>Academic Year:</b> <span class="fl" style="min-width:140px">${v("udAcYear")}</span></div></div>
+    <div class="row"><div><b>UDISE Code:</b> <span class="fl" style="min-width:140px">${v("udCode")}</span></div><div style="flex:1"><b>School Name:</b> <span class="fl" style="min-width:260px;width:72%">${v("udSchName")}</span></div></div>
+    <div class="row">
+      <div><b>State:</b> <span class="fl" style="min-width:130px">${v("udState")}</span></div>
+      <div><b>District:</b> <span class="fl" style="min-width:140px">${v("udDist")}</span></div>
+      <div><b>Block:</b> <span class="fl" style="min-width:140px">${v("udBlock")}</span></div>
+    </div>
+
+    <div style="font-weight:800;text-decoration:underline;margin:10px 0 4px">FOR</div>
+    <div class="row">
+      <div><b>Student’s PEN:</b> <span class="fl" style="min-width:135px">${v("s03Pen")}</span></div>
+      <div><b>Name:</b> <span class="fl" style="min-width:185px">${v("s03ForName")}</span></div>
+      <div><b>Mobile Number:</b> <span class="fl" style="min-width:120px">${v("s03ForMob")}</span></div>
+    </div>
+
+    <div style="font-weight:800;text-decoration:underline;margin:16px 0 6px">DEMOGRAPHIC DETAILS UPDATE</div>
+    <div class="boxes">
+      <div class="dbox">
+        <h4>Existing Details in UDISE Plus</h4>
+        ${fieldRow("Name","s03ExName")}
+        ${fieldRow("Date of Birth","s03ExDob")}
+        ${fieldRow("Gender","s03ExGender")}
+        ${fieldRow("AADHAAR Number","s03ExAadh")}
+        ${fieldRow("Name as per AADHAAR","s03ExAadhName")}
+        ${fieldRow("Class &amp; Section","s03ExClsSec")}
+        ${fieldRow("Mother’s Name","s03ExMother")}
+        ${fieldRow("Father’s Name","s03ExFather")}
+      </div>
+      <div class="dbox">
+        <h4>Details to be Updated in UDISE Plus</h4>
+        ${fieldRow("Name","s03UpName")}
+        ${fieldRow("Date of Birth","s03UpDob")}
+        ${fieldRow("Gender","s03UpGender")}
+        ${fieldRow("AADHAAR Number","s03UpAadh")}
+        ${fieldRow("Name as per AADHAAR","s03UpAadhName")}
+        ${fieldRow("Class &amp; Section","s03UpClsSec")}
+        ${fieldRow("Mother’s Name","s03UpMother")}
+        ${fieldRow("Father’s Name","s03UpFather")}
+      </div>
+    </div>
+
+    <div style="margin:14px 0"><b>Document Attached:</b> &nbsp;&nbsp; <span class="chk-box">${chk("s03DocReg")}</span> <b>Copy of School Register</b> &nbsp;&nbsp;&nbsp;&nbsp; <span class="chk-box">${chk("s03DocBirth")}</span> <b>Copy of Birth Certificate</b></div>
+    <div style="margin:14px 0 4px"><b>Undertaking by School</b></div>
+    <div style="margin-bottom:14px"><span class="chk-box">${chk("s03ChkSch")}</span> I hereby declare that the information filled and documents provided are correct to the best of my knowledge and belief.</div>
+    <div style="margin:12px 0 4px"><b>Undertaking by Block/ District level Officer</b></div>
+    <div style="margin-bottom:18px"><span class="chk-box">&#9744;</span> I hereby confirm that a copy of required documents for the above-mentioned changes is kept in the office file for record.</div>
+
+    <div class="sigs">
+      <div>
+        <h4>Head of the School</h4>
+        <div class="sl">Name: <b>${v("udHosName")}</b></div>
+        <div class="sl">Designation: ${v("udHosDesig")}</div>
+        <div class="sl">Signature: ${sigHtml()}</div>
+        <div class="sl">Seal:</div>
+      </div>
+      <div>
+        <h4>State/District/Block Education Officer or Equivalent</h4>
+        <div class="sl">Name:</div>
+        <div class="sl">Designation:</div>
+        <div class="sl">Signature:</div>
+        <div class="sl">Seal:</div>
+      </div>
+    </div>
+    <div class="ver">v.02_09.10.2025</div>
+  </body></html>`);
+  w.document.close();w.focus();
+}
+
 function openEmpSubmenu(subTabId, btn){
   if(subTabId==="tab-emp-tada"&&DB.license?.features?.allow_tada_bills===false){
     return window.showCenterMessage({type:"warning",title:"Module Locked",message:"TA / DA Bills module aapke current plan me disabled hai. Developer Admin se enable karwayein."});
@@ -17086,7 +17683,7 @@ window.addEventListener("DOMContentLoaded",()=>{
    pane.innerHTML='<section class="xm-banner"><h2>Class-wise &amp; Subject-wise Marks Entry</h2><p>Is examination me jitne bhi subjects schedule kiye gaye hain, wo sabhi yahan Mark Entry ke liye dikhte hain.</p></section>'+
    '<section class="xm-panel"><div class="xm-filters"><label>Academic session<select id="xmSession"></select></label><label>Class<select id="xmClass"></select></label><label>Stream<select id="xmStream"></select></label><label>Examination<select id="xmExam"></select></label><label>Scheduled Subject<select id="xmSubject"></select></label><label>Candidate filter<select id="xmSeatScope"><option value="all">All Class / Stream Students</option><option value="seated">Roll Chart Seated Only</option></select></label></div>'+
    '<div id="xmPaperChips" class="xm-sub-chips"></div>'+
-   '<div class="xm-actions"><button class="btn" id="xmLoad">Load Students</button><button type="button" class="btn btn-purple" id="xmPrintMarkFoil" title="Print blank Subject-wise Mark Foil PDF for teacher handwritten marks">📋 Print Mark Foil (PDF)</button><button class="btn btn-ok hidden" id="xmSaveInline">💾 Save Subject Marks</button><button type="button" class="btn btn-out hidden" id="xmUnlockAll" title="Admin: Unlock all teacher-locked marks for this subject">🔓 Unlock Locked</button><button class="btn btn-ok" id="xmPublish">Publish results</button><button class="btn btn-out" id="xmUnpublish">Unpublish</button><span class="badge b-ok" id="xmSyncPill">✅ Synced</span><b id="xmStatus"></b></div><p id="xmExamHint" role="status" style="margin:6px 0 0;font-size:12px;color:#b45309;font-weight:600"></p></section>'+
+   '<div class="xm-actions"><button class="btn" id="xmLoad">Load Students</button><button type="button" class="btn btn-purple" id="xmPrintMarkFoil" title="Print blank Subject-wise Mark Foil PDF for teacher handwritten marks">📋 Print Mark Foil (PDF)</button><button type="button" class="btn" style="background:#0284c7" id="xmOpenAbstract" title="View & Print ALL student marks across ALL subjects in exact bulk upload order">📊 Abstract Mark List</button><button class="btn btn-ok hidden" id="xmSaveInline">💾 Save Subject Marks</button><button type="button" class="btn btn-out hidden" id="xmUnlockAll" title="Admin: Unlock all teacher-locked marks for this subject">🔓 Unlock Locked</button><button class="btn btn-ok" id="xmPublish">Publish results</button><button class="btn btn-out" id="xmUnpublish">Unpublish</button><span class="badge b-ok" id="xmSyncPill">✅ Synced</span><b id="xmStatus"></b></div><p id="xmExamHint" role="status" style="margin:6px 0 0;font-size:12px;color:#b45309;font-weight:600"></p></section>'+
    '<section class="xm-panel"><label>Search student<input id="xmSearch" placeholder="Name / roll / admission"></label><p id="xmCount"></p><div class="xm-table"><table><thead id="xmThead"><tr><th>Roll</th><th>Student</th><th>Admission</th><th>Class / Stream</th><th>Scheduled Subjects</th><th>Status</th><th>Actions</th></tr></thead><tbody id="xmRows"></tbody></table></div></section>';
    el("xcWorkspace").append(pane);
    el("xmSession").onchange=()=>{refreshExams();refreshSubjectFilter(true);load(true);};
@@ -17108,6 +17705,7 @@ window.addEventListener("DOMContentLoaded",()=>{
      window.openSubjectMarkFoilPdf(x,selPaper?[selPaper]:allPapers,mfBatch);
    };
    el("xmSaveInline").onclick=saveInlineSubjectMarks;
+   if(el("xmOpenAbstract"))el("xmOpenAbstract").onclick=openAbstractMarkList;
    if(el("xmUnlockAll"))el("xmUnlockAll").onclick=()=>unlockTeacherMarks("",true);
    el("xmSearch").oninput=drawRows;
    el("xmPaperChips").onclick=e=>{
@@ -17543,6 +18141,162 @@ window.addEventListener("DOMContentLoaded",()=>{
    }catch(err){
      window.showCenterMessage({type:"error",title:"Unlock Failed",message:err.message});
    }
+ }
+ function getOrderedAbstractSubjects_(x,students){
+   // Preserve EXACT bulk-upload / student_subjects insertion order first!
+   const ord=[];const seen=new Set();
+   const addSub=(raw)=>{
+     const nm=String(raw||"").trim();
+     const k=nm.toLowerCase();
+     if(!nm||seen.has(k))return;
+     seen.add(k);ord.push(nm);
+   };
+   const admSet=new Set(students.map(s=>key(s["Admission No"])));
+   // 1. Exact order from DB.student_subjects (bulk uploaded / assigned order!)
+   (DB.student_subjects||[]).forEach(ss=>{
+     if(admSet.has(key(ss["Admission No"])))addSub(ss["Subject Name"]);
+   });
+   // 2. Exact order from DB.exam_schedules (scheduled papers for this exam)
+   (DB.exam_schedules||[]).filter(p=>String(p["Exam ID"])===String(x["Exam ID"])).forEach(p=>addSub(p["Subject Name"]));
+   // 3. Any saved marks subjects not yet listed
+   (DB.exams||[]).filter(m=>normSess(m["Academic Session"])===normSess(x["Academic Session"])&&key(m["Exam Name"])===key(x["Exam Name"])).forEach(m=>addSub(m.Subject));
+   return ord;
+ }
+ function buildAbstractRows_(x){
+   const students=loaded.slice();
+   const cols=getOrderedAbstractSubjects_(x,students);
+   const shortLbl=(s)=>{
+     const up=String(s||"").trim().toUpperCase();
+     return up.length>12?up.slice(0,11)+".":up;
+   };
+   const rows=students.map((s,idx)=>{
+     const stuMarks=marksFor(s,x);
+     const bySub=new Map();
+     stuMarks.forEach(m=>bySub.set(key(m.Subject),m));
+     let tot=0,maxTot=0,hasAny=false;
+     const cells=cols.map(subName=>{
+       const m=bySub.get(key(subName));
+       if(m&&m["Marks Obtained"]!==undefined&&m["Marks Obtained"]!==""){
+         const v=Number(m["Marks Obtained"]),mx=Number(m["Max Marks"]||100);
+         tot+=v;maxTot+=mx;hasAny=true;
+         return {val:v,max:mx,txt:String(v)};
+       }
+       return {val:null,max:0,txt:"—"};
+     });
+     const pct=maxTot>0?Math.round((tot/maxTot)*10000)/100:0;
+     const grd=hasAny?grade(pct):"—";
+     const resTxt=hasAny?(pct>=33?"Pass":"Fail"):"Pending";
+     return {
+       sl:idx+1,
+       roll:s["Roll No"]||"—",
+       name:s["Student Name"]||"",
+       adm:s["Admission No"]||"",
+       cls:s.Class||"",
+       stream:stuStream(s),
+       session:stuSess(s),
+       cells,tot:hasAny?Math.round(tot*100)/100:null,maxTot,pct,grd,resTxt
+     };
+   });
+   return {cols,shortLbl,rows};
+ }
+ function openAbstractMarkList(){
+   const x=exam();if(!x)return toast("Pehle Examination select karein.");
+   if(!loaded.length)return toast("Pehle Load Students karein.");
+   const {cols,shortLbl,rows}=buildAbstractRows_(x);
+   if(!cols.length)return toast("Is exam me koi subject nahi mila.");
+   const w=window.open("","_blank","width=1180,height=780");
+   if(!w)return toast("Please allow popups for Abstract Mark List.");
+   const title="Abstract Mark List — "+x["Exam Name"]+" ("+x["Academic Session"]+")";
+   const avgTot=rows.filter(r=>r.tot!==null);
+   const hi=avgTot.length?Math.max(...avgTot.map(r=>r.tot)):"—";
+   const avg=avgTot.length?(avgTot.reduce((a,r)=>a+r.tot,0)/avgTot.length).toFixed(1):"—";
+   const passCnt=rows.filter(r=>r.resTxt==="Pass").length;
+   const failCnt=rows.filter(r=>r.resTxt==="Fail").length;
+   const exObj={cols,rows,title};
+   const theadCols=cols.map(c=>`<th title="${esc(c)}">${esc(shortLbl(c))}</th>`).join("");
+   const tbodyRows=rows.map(r=>{
+     const subCells=r.cells.map(c=>`<td class="${c.val===null?"mu":""}">${esc(c.txt)}</td>`).join("");
+     return `<tr>
+       <td>${r.sl}</td>
+       <td><b>${esc(r.roll)}</b></td>
+       <td class="l"><b>${esc(r.name)}</b></td>
+       <td style="font-size:9.5px">${esc(r.adm)}</td>
+       ${subCells}
+       <td><b>${r.tot!==null?r.tot:"—"}</b></td>
+       <td>${r.tot!==null?(r.pct.toFixed(1)+"%"):"—"}</td>
+       <td><b>${esc(r.grd)}</b></td>
+       <td class="${r.resTxt==="Pass"?"ok":(r.resTxt==="Fail"?"bad":"mu")}"><b>${esc(r.resTxt)}</b></td>
+     </tr>`;
+   }).join("");
+   const xlsxRows=rows.map(r=>{
+     const o={"Sl.":r.sl,"Roll No":r.roll,"Student Name":r.name,"Admission No":r.adm,"Class":r.cls,"Stream":r.stream,"Session":r.session};
+     cols.forEach((c,i)=>o[c]=r.cells[i].val!==null?r.cells[i].val:"");
+     o["Total"]=r.tot!==null?r.tot:"";
+     o["Max Total"]=r.maxTot||"";
+     o["Percentage %"]=r.tot!==null?r.pct:"";
+     o["Grade"]=r.grd;
+     o["Result"]=r.resTxt;
+     return o;
+   });
+   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
+     @page{size:A4 landscape;margin:7mm 8mm}
+     *{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+     body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;margin:0;padding:12px;background:#e2e8f0}
+     .no-print{display:flex;justify-content:space-between;align-items:center;background:#0f172a;color:#fff;padding:9px 14px;border-radius:8px;margin-bottom:10px;gap:10px;flex-wrap:wrap;font-size:12px}
+     .no-print button{border:0;border-radius:6px;padding:7px 14px;font-weight:800;cursor:pointer;color:#fff}
+     .sheet{background:#fff;padding:10mm 8mm;box-shadow:0 4px 18px rgba(15,23,42,.18)}
+     h3{text-align:center;margin:4px 0;font-size:15px;color:#0f2544}
+     .sub-h{text-align:center;font-size:11px;color:#334155;margin-bottom:8px}
+     table{width:100%;border-collapse:collapse;font-size:10.5px}
+     thead{display:table-header-group}tr{break-inside:avoid}
+     th,td{border:1px solid #334155;padding:4px 5px;text-align:center}
+     th{background:#dbeafe;color:#0f2544;font-weight:800;font-size:9.5px;text-transform:uppercase}
+     td.l{text-align:left;white-space:nowrap}
+     td.mu{color:#94a3b8}td.ok{color:#15803d}td.bad{color:#b91c1c}
+     tbody tr:nth-child(even){background:#f8fafc}
+     .sum{margin-top:8px;display:flex;gap:14px;flex-wrap:wrap;font-size:11px;font-weight:700;background:#f1f5f9;padding:6px 10px;border:1px solid #cbd5e1}
+     .signs{display:flex;justify-content:space-between;margin-top:34px;font-weight:700;font-size:11px}
+     @media print{body{background:#fff;padding:0}.no-print{display:none!important}.sheet{box-shadow:none;padding:0}}
+   </style></head><body>
+     <div class="no-print">
+       <div><b>📊 ${esc(title)}</b> · ${rows.length} Students · ${cols.length} Subjects (Bulk Upload Order)</div>
+       <div style="display:flex;gap:8px">
+         <button style="background:#16a34a" onclick="window.print()">🖨️ Print / Save PDF</button>
+         <button style="background:#2563eb" onclick="dlCsv()">📥 Download CSV (Excel)</button>
+         <button style="background:#475569" onclick="window.close()">✕ Close</button>
+       </div>
+     </div>
+     <div class="sheet">
+       ${brandHdrHtml()}
+       <h3>ABSTRACT MARK LIST (SUBJECT-WISE MASTER TABULATION)</h3>
+       <div class="sub-h"><b>${esc(x["Exam Name"])}</b> &nbsp;|&nbsp; Session: <b>${esc(x["Academic Session"])}</b> &nbsp;|&nbsp; Class/Stream: <b>${esc(el("xmClass").value||x["Target Class"]||"All")} / ${esc(el("xmStream").value||x.Stream||"All")}</b> &nbsp;|&nbsp; Printed: ${esc(fmtDmy(todayIso()))}</div>
+       <table>
+         <thead><tr><th style="width:28px">Sl</th><th style="width:68px">Roll No</th><th>Student Name</th><th style="width:74px">Adm No</th>${theadCols}<th>Total</th><th>%</th><th>Grd</th><th>Result</th></tr></thead>
+         <tbody>${tbodyRows}</tbody>
+       </table>
+       <div class="sum">
+         <span>Total Students: ${rows.length}</span>
+         <span>With Marks: ${avgTot.length}</span>
+         <span style="color:#15803d">Pass: ${passCnt}</span>
+         <span style="color:#b91c1c">Fail: ${failCnt}</span>
+         <span>Highest Total: ${hi}</span>
+         <span>Avg Total: ${avg}</span>
+       </div>
+       <div class="signs"><span>Prepared By</span><span>Exam In-Charge / Tabulator</span><span>${sigHtml()}Principal &amp; Official Seal</span></div>
+     </div>
+     <script>
+       var CSV_DATA=${JSON.stringify(xlsxRows).replace(/<\//g,"<\\/")};
+       function dlCsv(){
+         if(!CSV_DATA.length)return;
+         var cols=Object.keys(CSV_DATA[0]);
+         var esc=function(v){var s=String(v===null||v===undefined?"":v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+         var csv=cols.map(esc).join(",")+"\n"+CSV_DATA.map(function(r){return cols.map(function(c){return esc(r[c]);}).join(",");}).join("\n");
+         var blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8;"});
+         var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Abstract_Mark_List.csv";a.click();
+       }
+     ${"<"+"/script>"}
+   </body></html>`);
+   w.document.close();w.focus();
  }
  function subjects(s,x){
    const assigned=getAssignedSubsForStudent(s)||[];
@@ -17996,12 +18750,13 @@ window.addEventListener("DOMContentLoaded",()=>{
 
   window.switchPhotoStudioTab = function(tabId, btn) {
     psActiveTab = tabId;
-    ["tab-ps-camera", "tab-ps-bulk", "tab-ps-gallery"].forEach(id => $(id)?.classList.toggle("hidden", id !== tabId));
+    ["tab-ps-camera", "tab-ps-bulk", "tab-ps-sheet", "tab-ps-gallery"].forEach(id => $(id)?.classList.toggle("hidden", id !== tabId));
     document.querySelectorAll("#page-photo_studio .tabs-nav button").forEach(b => b.classList.remove("active"));
     if (btn) btn.classList.add("active");
     if (tabId !== "tab-ps-camera") stopPhotoStudioCamera();
     if (tabId === "tab-ps-gallery") psRenderGallery();
     if (tabId === "tab-ps-bulk") psRenderBulkQueue();
+    if (tabId === "tab-ps-sheet") { refreshPsSheetStudentOptions(); refreshPsBuildStudentOptions(); renderPsSheetCanvas(); }
   };
 
   window.onPhotoStudioFilterChange = function() {
@@ -18011,6 +18766,7 @@ window.addEventListener("DOMContentLoaded",()=>{
     psUpdateKpis();
     psRefreshStudentPicker(psCurrentKey);
     if (psActiveTab === "tab-ps-gallery") psRenderGallery();
+    if (psActiveTab === "tab-ps-sheet") { refreshPsSheetStudentOptions(); refreshPsBuildStudentOptions(); renderPsSliceGrid(); }
   };
 
   window.renderPhotoStudio = function() {
@@ -18039,7 +18795,8 @@ window.addEventListener("DOMContentLoaded",()=>{
   // ==================== CAMERA CONTROLS ====================
   window.startPhotoStudioCamera = async function() {
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      return showCenterMessage({ type: "warning", title: "Live Camera Not Supported", message: "Is browser me live camera stream available nahi hai. Kripya '📱 Phone HD Camera' button dabayein — wo seedha mobile ka HD camera khol dega." });
+      if ($("psCamIdleOverlay")) $("psCamIdleOverlay").innerHTML = '<div style="font-size:36px;margin-bottom:8px">📷</div><div><b>Browser Live Camera Connect Nahi Hua</b></div><small style="color:#bae6fd;margin-top:6px;max-width:260px">HTTPS ya webcam permission na hone par aap turant neeche se upload karein:</small><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px"><button type="button" class="btn btn-ok btn-sm" onclick="$(\'psNativeCamInp\').click()">📱 Phone Camera</button><button type="button" class="btn btn-sm" onclick="$(\'psSingleFileInp\').click()">🖼️ Gallery</button><button type="button" class="btn btn-out btn-sm" style="background:#fff;color:#0f172a" onclick="openMobilePhotoUploadGuide()">📲 Mobile App</button></div>';
+      return showCenterMessage({ type: "warning", title: "Live Camera Not Connected", message: "Is browser me live camera stream available nahi hai.\n\nAasan Options:\n1. '📱 Phone HD Camera' ya '🖼️ Gallery' button se direct photo upload karein.\n2. '📱 Upload via Mobile App' se apna Mobile App khol kar seedha phone camera se photo upload karein!\n3. Multiple passport photos ki sheet ke liye '✂️ Multi-Passport Sheet Crop' tab kholein." });
     }
     stopPhotoStudioCamera();
     try {
@@ -18054,7 +18811,8 @@ window.addEventListener("DOMContentLoaded",()=>{
       $("psBtnFlipCam").disabled = false;
       $("psBtnStopCam").disabled = false;
     } catch (err) {
-      showCenterMessage({ type: "error", title: "Camera Permission / Error", message: (err.message || "Camera access nahi mila.") + "\n\nMobile par aap '📱 Phone HD Camera' button use kar sakte hain." });
+      if ($("psCamIdleOverlay")) $("psCamIdleOverlay").innerHTML = '<div style="font-size:34px;margin-bottom:8px">⚠️</div><div><b>Camera Connect Nahi Hua</b></div><small style="color:#fecaca;margin-top:4px;max-width:260px">' + esc(err.message || "Permission denied / Device not found") + '</small><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:10px"><button type="button" class="btn btn-ok btn-sm" onclick="$(\'psNativeCamInp\').click()">📱 Phone Camera</button><button type="button" class="btn btn-sm" onclick="$(\'psSingleFileInp\').click()">🖼️ Upload File</button><button type="button" class="btn btn-out btn-sm" style="background:#fff;color:#0f172a" onclick="openMobilePhotoUploadGuide()">📲 Mobile App</button></div>';
+      showCenterMessage({ type: "warning", title: "Camera Connect Nahi Hua", message: (err.message || "Camera access nahi mila.") + "\n\nTurant Upload Options:\n• '📱 Phone HD Camera' / '🖼️ Gallery' se direct photo upload karein\n• Ya '📱 Upload via Mobile App' se apne phone me Teacher/Admin App khol kar 1-by-1 camera photo upload karein!" });
     }
   };
 
@@ -18506,6 +19264,7 @@ window.addEventListener("DOMContentLoaded",()=>{
               ${curVal ? stuOptsHtml.replace(`value="${curVal}"`, `value="${curVal}" selected`) : stuOptsHtml}
             </select>
             <div class="row-actions" style="gap:5px">
+              <button type="button" class="btn btn-ok btn-sm" style="padding:3px 8px;font-size:11px" ${(item.status==="uploaded"||!item.matchAdm)?"disabled":""} onclick="saveSingleBulkPhotoItem('${item.id}')">✅ Save</button>
               <button type="button" class="btn btn-out btn-sm" style="padding:3px 8px;font-size:11px" ${item.status==="uploaded"?"disabled":""} onclick="openBulkCropModal('${item.id}')">✂️ Crop</button>
               <button type="button" class="btn btn-bad btn-sm" style="padding:3px 8px;font-size:11px" onclick="removeBulkPhotoItem('${item.id}')">✕</button>
             </div>
@@ -18715,6 +19474,724 @@ window.addEventListener("DOMContentLoaded",()=>{
     psCurrentKey = key;
     switchPhotoStudioTab("tab-ps-camera", $("psTabBtnCam"));
     onPhotoStudioFilterChange();
+  };
+
+  window.openMobilePhotoUploadGuide = function() {
+    if (typeof window.showTeacherAppQr === "function") {
+      try {
+        showCenterMessage({
+          type: "info",
+          title: "📱 Mobile App Se Photo Upload Karein",
+          message: "1. Apne phone me Teacher & Admin App (admin-app.html) kholein.\n2. Bottom tab 'Students' par jayein.\n3. Kisi bhi student ke samne '📸' button dabayein.\n4. Phone Camera ya Gallery se photo lein → 3:4 Auto-Crop → '☁️ Save & Upload Photo' dabayein!\n\nPhoto turant software aur cloud sheet me save ho jayega.",
+          confirmText: "Open App QR Link",
+          onConfirm: () => { try { window.showTeacherAppQr(); } catch (_) {} }
+        });
+        return;
+      } catch (_) {}
+    }
+    showCenterMessage({
+      type: "info",
+      title: "📱 Mobile App Se Photo Upload Karein",
+      message: "1. Apne phone me Teacher & Admin App (admin-app.html) kholein.\n2. Bottom tab 'Students' par jayein.\n3. Kisi bhi student ke samne '📸' button dabayein.\n4. Phone Camera ya Gallery se photo lein → 3:4 Auto-Crop → '☁️ Save & Upload Photo' dabayein!"
+    });
+  };
+
+  window.saveSingleBulkPhotoItem = async function(id) {
+    const it = psBulkQueue.find(x => x.id === id);
+    if (!it || !it.matchAdm || it.status === "uploaded") return;
+    const stu = (DB.students || []).find(s => String(s["Admission No"]||"").toLowerCase() === it.matchAdm.toLowerCase() && (!it.matchSess || stuSess(s) === it.matchSess))
+      || (DB.students || []).find(s => String(s["Admission No"]||"").toLowerCase() === it.matchAdm.toLowerCase());
+    try {
+      const res = await apiPost({
+        action: "save_student_photo",
+        school_id: DB.school_id,
+        admission_no: it.matchAdm,
+        academic_session: it.matchSess || (stu ? stuSess(stu) : ""),
+        student_name: stu?.["Student Name"] || it.matchAdm,
+        photo_data: it.dataUrl,
+        request_approval_only: !isAdminOrPrincipal(),
+        requested_by: DB.user?.name || DB.user?.username || "Staff"
+      });
+      if (!res || !res.success) return toast((res && res.error) || "Save failed");
+      it.status = "uploaded";
+      if (res.pending_approval) {
+        pushLocalApproval(res.approval);
+        toast("⏳ Approval ke liye bhej diya gaya!");
+      } else {
+        if (stu) stu["Student Photo"] = it.dataUrl;
+        if (typeof renderStudents === "function") renderStudents();
+        toast(`✅ ${stu?.["Student Name"] || it.matchAdm} ka photo save ho gaya!`);
+      }
+      onPhotoStudioFilterChange();
+      psRenderBulkQueue();
+    } catch (e) {
+      toast("Save Error: " + e.message);
+    }
+  };
+
+  // ==================== MULTI-PASSPORT SHEET CROP, AUTO-SPLIT & 3:4 BUILDER ====================
+  let psSheetImg = null;
+  let psSheetRect = null;        // { x, y, w, h } in natural image px
+  let psSheetSavedMarks = [];    // [{ x, y, w, h, label }]
+  let psSheetSavedCnt = 0;
+  let psSlices = [];             // [{ id, label, rect, dataUrl, matchAdm, matchSess, status }]
+  let psSheetDragBound = false;
+
+  function psSheetPool() {
+    const scoped = psGetScopedStudents();
+    const pool = scoped.length ? scoped : (DB.students || []);
+    return pool;
+  }
+
+  function psBuildStuOptionHtml(pool, q = "", selectedVal = "") {
+    const ql = String(q || "").trim().toLowerCase();
+    const list = pool.filter(s => !ql || [s["Student Name"], s["Roll No"], s["Admission No"]].some(v => String(v||"").toLowerCase().includes(ql)));
+    return '<option value="">-- Select Student --</option>' + list.map(s => {
+      const val = encodeURIComponent(s["Admission No"]||"") + "||" + encodeURIComponent(stuSess(s)||"");
+      const badge = psHasPhoto(s) ? "✅ " : "⏳ ";
+      const sel = val === selectedVal ? " selected" : "";
+      return `<option value="${val}"${sel}>${badge}${esc(s["Roll No"]||"—")} · ${esc(s["Student Name"])} (${esc(s["Class"])} · ${esc(s["Admission No"])})</option>`;
+    }).join("");
+  }
+
+  window.refreshPsSheetStudentOptions = function() {
+    const sel = $("psSheetStuSel");
+    if (!sel) return;
+    const prev = sel.value;
+    const q = $("psSheetStuSearch")?.value || "";
+    sel.innerHTML = psBuildStuOptionHtml(psSheetPool(), q, prev);
+    if (!sel.value && sel.options.length > 1) {
+      // Keep selection unset only if user cleared search; otherwise convenient default
+    }
+  };
+
+  window.refreshPsBuildStudentOptions = function() {
+    const sel = $("psBuildStuSel");
+    if (!sel) return;
+    const prev = sel.value;
+    const pool = psSheetPool();
+    sel.innerHTML = pool.map(s => {
+      const val = encodeURIComponent(s["Admission No"]||"") + "||" + encodeURIComponent(stuSess(s)||"");
+      return `<option value="${val}"${val===prev?" selected":""}>${psHasPhoto(s)?"📸":"—"} ${esc(s["Roll No"]||"—")} · ${esc(s["Student Name"])}</option>`;
+    }).join("");
+  };
+
+  function psSheetExtractPassportDataUrl(img, rect, bright = false, maxChars = 42000) {
+    const out = document.createElement("canvas");
+    out.width = PASSPORT_OUT_W;
+    out.height = PASSPORT_OUT_H;
+    const ctx = out.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, out.width, out.height);
+    if (bright) ctx.filter = "brightness(1.12) contrast(1.06)";
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    // Center-fit cover/contain cleanly into 250x310 preserving face without distortion
+    const sx = Math.max(0, Math.round(rect.x));
+    const sy = Math.max(0, Math.round(rect.y));
+    const sw = Math.max(10, Math.min(img.naturalWidth - sx, Math.round(rect.w)));
+    const sh = Math.max(10, Math.min(img.naturalHeight - sy, Math.round(rect.h)));
+    const targetAR = out.width / out.height;
+    const srcAR = sw / sh;
+    let dx = 0, dy = 0, dw = out.width, dh = out.height;
+    if (srcAR > targetAR * 1.18) {
+      // Wide crop -> fit cleanly inside with white border
+      dh = out.width / srcAR;
+      dy = (out.height - dh) / 2;
+    } else if (srcAR < targetAR * 0.82) {
+      dw = out.height * srcAR;
+      dx = (out.width - dw) / 2;
+    }
+    ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+    let url = "";
+    for (const q of [0.84, 0.74, 0.62, 0.50, 0.38]) {
+      url = out.toDataURL("image/jpeg", q);
+      if (url.length <= maxChars) return url;
+    }
+    return url;
+  }
+
+  window.onPsSheetFilePicked = async function(inp) {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    try {
+      const objUrl = URL.createObjectURL(f);
+      const img = await psLoadImageFromSrc(objUrl);
+      URL.revokeObjectURL(objUrl);
+      psSheetImg = img;
+      psSheetRect = null;
+      psSheetSavedMarks = [];
+      psSheetSavedCnt = 0;
+      psSlices = [];
+      $("psSheetImgInfo").textContent = `${f.name} · ${img.naturalWidth}×${img.naturalHeight} px`;
+      $("psSheetSavedCount").textContent = "Saved from this sheet: 0";
+      $("psSheetStatusMsg").textContent = "Drag rectangle over any photo to crop!";
+      $("psBtnAutoGap").disabled = false;
+      $("psBtnSaveSheetCrop").disabled = true;
+      $("psBtnQueueSheetCrop").disabled = true;
+      refreshPsSheetStudentOptions();
+      refreshPsBuildStudentOptions();
+      fitPsSheetWidth();
+      renderPsSliceGrid();
+      psBindSheetCanvasDrag();
+      toast(`📂 Sheet loaded (${img.naturalWidth}×${img.naturalHeight}px)! Drag-crop karein ya ⚡ Auto-Detect dabayein.`);
+    } catch (e) {
+      toast("Sheet Load Error: " + e.message);
+    }
+  };
+
+  window.clearPsSheet = function() {
+    psSheetImg = null;
+    psSheetRect = null;
+    psSheetSavedMarks = [];
+    psSheetSavedCnt = 0;
+    psSlices = [];
+    $("psSheetImgInfo").textContent = "No sheet image loaded";
+    $("psSheetSavedCount").textContent = "Saved from this sheet: 0";
+    $("psSheetStatusMsg").textContent = "";
+    $("psBtnAutoGap").disabled = true;
+    $("psBtnSaveSheetCrop").disabled = true;
+    $("psBtnQueueSheetCrop").disabled = true;
+    renderPsSheetCanvas();
+    updatePsSheetCropPreview();
+    renderPsSliceGrid();
+  };
+
+  window.fitPsSheetWidth = function() {
+    if (!psSheetImg) { renderPsSheetCanvas(); return; }
+    const box = $("psSheetScrollBox");
+    const availW = Math.max(280, (box?.clientWidth || 720) - 22);
+    const z = Math.min(1.5, Math.max(0.25, availW / psSheetImg.naturalWidth));
+    $("psSheetZoom").value = String(z.toFixed(2));
+    renderPsSheetCanvas();
+  };
+
+  window.renderPsSheetCanvas = function() {
+    const cv = $("psSheetCanvas");
+    if (!cv) return;
+    const z = Number($("psSheetZoom")?.value || 1);
+    if ($("psSheetZoomLbl")) $("psSheetZoomLbl").textContent = Math.round(z * 100) + "%";
+    const ctx = cv.getContext("2d");
+    if (!psSheetImg) {
+      cv.width = 760; cv.height = 360;
+      ctx.fillStyle = "#1e293b";
+      ctx.fillRect(0, 0, cv.width, cv.height);
+      ctx.strokeStyle = "#64748b";
+      ctx.setLineDash([8, 6]);
+      ctx.lineWidth = 2;
+      ctx.strokeRect(20, 20, cv.width - 40, cv.height - 40);
+      ctx.setLineDash([]);
+      ctx.fillStyle = "#e2e8f0";
+      ctx.font = "bold 16px 'Segoe UI',sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("Upload a Multi-Passport Sheet Image (1 / 3 / 4 / 5 / 6+ Photos)", cv.width / 2, cv.height / 2 - 8);
+      ctx.font = "12.5px 'Segoe UI',sans-serif";
+      ctx.fillStyle = "#94a3b8";
+      ctx.fillText("Drag to crop 1-by-1 without re-uploading, OR click Auto-Detect White Gaps / Grid Split", cv.width / 2, cv.height / 2 + 18);
+      return;
+    }
+    const dw = Math.max(100, Math.round(psSheetImg.naturalWidth * z));
+    const dh = Math.max(100, Math.round(psSheetImg.naturalHeight * z));
+    cv.width = dw; cv.height = dh;
+    ctx.drawImage(psSheetImg, 0, 0, dw, dh);
+
+    // Draw saved check badges so user sees which photos on the sheet are already done!
+    psSheetSavedMarks.forEach((m, idx) => {
+      const rx = m.x * z, ry = m.y * z, rw = m.w * z, rh = m.h * z;
+      ctx.save();
+      ctx.fillStyle = "rgba(16,185,129,0.22)";
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.strokeStyle = "#10b981";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(rx, ry, rw, rh);
+      ctx.fillStyle = "#065f46";
+      const tag = `#${idx + 1} ✅ ${m.label}`.slice(0, 24);
+      ctx.font = "bold 11px sans-serif";
+      const tw = ctx.measureText(tag).width + 10;
+      ctx.fillRect(rx, ry, tw, 18);
+      ctx.fillStyle = "#fff";
+      ctx.fillText(tag, rx + 5, ry + 13);
+      ctx.restore();
+    });
+
+    // Draw active crop box
+    if (psSheetRect && psSheetRect.w > 8 && psSheetRect.h > 8) {
+      const rx = psSheetRect.x * z, ry = psSheetRect.y * z, rw = psSheetRect.w * z, rh = psSheetRect.h * z;
+      ctx.save();
+      ctx.strokeStyle = "#facc15";
+      ctx.lineWidth = 3;
+      ctx.setLineDash([7, 4]);
+      ctx.strokeRect(rx, ry, rw, rh);
+      ctx.setLineDash([]);
+      ctx.fillStyle = "rgba(56,189,248,0.16)";
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.restore();
+    }
+  };
+
+  window.updatePsSheetCropPreview = function() {
+    const pv = $("psSheetPrevCanvas");
+    if (!pv) return;
+    const ctx = pv.getContext("2d");
+    if (!psSheetImg || !psSheetRect || psSheetRect.w < 12 || psSheetRect.h < 12) {
+      psDrawCropPlaceholder(pv);
+      if ($("psSheetPrevSize")) $("psSheetPrevSize").textContent = "Drag box on sheet";
+      if ($("psBtnSaveSheetCrop")) $("psBtnSaveSheetCrop").disabled = true;
+      if ($("psBtnQueueSheetCrop")) $("psBtnQueueSheetCrop").disabled = true;
+      return;
+    }
+    const bright = Boolean($("psSheetBrightChk")?.checked);
+    const dataUrl = psSheetExtractPassportDataUrl(psSheetImg, psSheetRect, bright);
+    const im = new Image();
+    im.onload = () => {
+      ctx.clearRect(0, 0, pv.width, pv.height);
+      ctx.drawImage(im, 0, 0, pv.width, pv.height);
+    };
+    im.src = dataUrl;
+    const kb = Math.max(1, Math.round((dataUrl.length * 0.75) / 1024));
+    if ($("psSheetPrevSize")) $("psSheetPrevSize").textContent = `✅ Ready (~ ${kb} KB)`;
+    if ($("psBtnSaveSheetCrop")) $("psBtnSaveSheetCrop").disabled = false;
+    if ($("psBtnQueueSheetCrop")) $("psBtnQueueSheetCrop").disabled = false;
+  };
+
+  function psBindSheetCanvasDrag() {
+    if (psSheetDragBound) return;
+    const cv = $("psSheetCanvas");
+    if (!cv) return;
+    psSheetDragBound = true;
+    let dragging = false, sx = 0, sy = 0;
+    const toNat = e => {
+      const r = cv.getBoundingClientRect();
+      const z = Number($("psSheetZoom")?.value || 1);
+      const px = (e.clientX - r.left) * (cv.width / Math.max(1, r.width));
+      const py = (e.clientY - r.top) * (cv.height / Math.max(1, r.height));
+      return {
+        x: Math.max(0, Math.min(psSheetImg.naturalWidth, px / z)),
+        y: Math.max(0, Math.min(psSheetImg.naturalHeight, py / z))
+      };
+    };
+    cv.addEventListener("pointerdown", e => {
+      if (!psSheetImg) return;
+      dragging = true;
+      const p = toNat(e);
+      sx = p.x; sy = p.y;
+      psSheetRect = { x: sx, y: sy, w: 0, h: 0 };
+      cv.setPointerCapture?.(e.pointerId);
+    });
+    cv.addEventListener("pointermove", e => {
+      if (!dragging || !psSheetImg) return;
+      const p = toNat(e);
+      psSheetRect = { x: Math.min(sx, p.x), y: Math.min(sy, p.y), w: Math.abs(p.x - sx), h: Math.abs(p.y - sy) };
+      renderPsSheetCanvas();
+    });
+    const end = () => {
+      if (!dragging) return;
+      dragging = false;
+      updatePsSheetCropPreview();
+    };
+    cv.addEventListener("pointerup", end);
+    cv.addEventListener("pointercancel", end);
+  }
+
+  window.saveActivePsSheetCrop = async function() {
+    if (!psSheetImg || !psSheetRect || psSheetRect.w < 12 || psSheetRect.h < 12) return toast("Pehle image par crop box drag karein.");
+    const enc = $("psSheetStuSel")?.value || "";
+    if (!enc) return toast("Dropdown se Student select karein.");
+    const [a, s] = enc.split("||");
+    const adm = decodeURIComponent(a || ""), sess = decodeURIComponent(s || "");
+    const stu = (DB.students || []).find(x => String(x["Admission No"]||"").toLowerCase() === adm.toLowerCase() && (!sess || stuSess(x) === sess))
+      || (DB.students || []).find(x => String(x["Admission No"]||"").toLowerCase() === adm.toLowerCase());
+    if (!stu) return toast("Student record nahi mila.");
+
+    const btn = $("psBtnSaveSheetCrop");
+    btn.disabled = true;
+    const oldTxt = btn.textContent;
+    btn.textContent = "⏳ Saving...";
+    try {
+      const dataUrl = psSheetExtractPassportDataUrl(psSheetImg, psSheetRect, Boolean($("psSheetBrightChk")?.checked));
+      const res = await apiPost({
+        action: "save_student_photo",
+        school_id: DB.school_id,
+        admission_no: stu["Admission No"],
+        academic_session: stuSess(stu),
+        student_name: stu["Student Name"] || stu["Admission No"],
+        photo_data: dataUrl,
+        request_approval_only: !isAdminOrPrincipal(),
+        requested_by: DB.user?.name || DB.user?.username || "Staff"
+      });
+      if (!res || !res.success) {
+        toast((res && res.error) || "Save failed");
+        btn.disabled = false; btn.textContent = oldTxt; return;
+      }
+      if (res.pending_approval) {
+        pushLocalApproval(res.approval);
+        $("psSheetStatusMsg").textContent = `⏳ ${stu["Student Name"]} sent for approval!`;
+      } else {
+        stu["Student Photo"] = dataUrl;
+        if (typeof renderStudents === "function") renderStudents();
+        $("psSheetStatusMsg").textContent = `✅ Saved: ${stu["Student Name"]}! Scroll karke agla photo crop karein.`;
+      }
+      psSheetSavedMarks.push({ ...psSheetRect, label: stu["Roll No"] || stu["Student Name"] });
+      psSheetSavedCnt++;
+      $("psSheetSavedCount").textContent = "Saved from this sheet: " + psSheetSavedCnt;
+      // Keep the EXACT same sheet image open & scroll position untouched!
+      psSheetRect = null;
+      renderPsSheetCanvas();
+      updatePsSheetCropPreview();
+      onPhotoStudioFilterChange();
+      // Auto-move dropdown to next student if available
+      const sel = $("psSheetStuSel");
+      if (sel && sel.selectedIndex > 0 && sel.selectedIndex + 1 < sel.options.length) sel.selectedIndex += 1;
+      toast(`✅ ${stu["Student Name"]} saved! Same image par scroll karke next photo crop karein.`);
+    } catch (e) {
+      toast("Save Error: " + e.message);
+    } finally {
+      btn.textContent = oldTxt;
+      btn.disabled = !psSheetRect;
+    }
+  };
+
+  window.addActiveCropToSliceList = function() {
+    if (!psSheetImg || !psSheetRect || psSheetRect.w < 12 || psSheetRect.h < 12) return;
+    const dataUrl = psSheetExtractPassportDataUrl(psSheetImg, psSheetRect, Boolean($("psSheetBrightChk")?.checked));
+    const enc = $("psSheetStuSel")?.value || "";
+    const [a, s] = enc ? enc.split("||") : ["", ""];
+    psSlices.push({
+      id: "SL-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+      label: "Crop #" + (psSlices.length + 1),
+      rect: { ...psSheetRect },
+      dataUrl,
+      matchAdm: decodeURIComponent(a || ""),
+      matchSess: decodeURIComponent(s || ""),
+      status: "ready"
+    });
+    renderPsSliceGrid();
+    toast(`➕ Added Crop #${psSlices.length} to Split List below!`);
+  };
+
+  // --- AUTO-DETECT WHITE/BRIGHT GAPS (Row & Column Brightness Projection) ---
+  function psFindContiguousRanges(flags, minLen) {
+    const ranges = [];
+    let start = -1;
+    for (let i = 0; i < flags.length; i++) {
+      if (flags[i] && start < 0) start = i;
+      else if (!flags[i] && start >= 0) {
+        if (i - start >= minLen) ranges.push([start, i]);
+        start = -1;
+      }
+    }
+    if (start >= 0 && flags.length - start >= minLen) ranges.push([start, flags.length]);
+    return ranges;
+  }
+
+  window.autoDetectSheetPassports = function() {
+    if (!psSheetImg) return toast("Pehle ek sheet image upload karein.");
+    // Downscale to <=600px wide for ultra-fast pixel projection
+    const maxW = 560;
+    const scale = Math.min(1, maxW / psSheetImg.naturalWidth);
+    const sw = Math.max(40, Math.round(psSheetImg.naturalWidth * scale));
+    const sh = Math.max(40, Math.round(psSheetImg.naturalHeight * scale));
+    const tmp = document.createElement("canvas");
+    tmp.width = sw; tmp.height = sh;
+    const ctx = tmp.getContext("2d");
+    ctx.drawImage(psSheetImg, 0, 0, sw, sh);
+    const px = ctx.getImageData(0, 0, sw, sh).data;
+
+    const isInk = (x, y) => {
+      const idx = (y * sw + x) * 4;
+      const r = px[idx], g = px[idx + 1], b = px[idx + 2];
+      // Treat near-white / very light paper margins as background gap
+      return !(r > 236 && g > 236 && b > 236);
+    };
+
+    const rowRatio = new Float32Array(sh);
+    for (let y = 0; y < sh; y++) {
+      let c = 0;
+      for (let x = 0; x < sw; x++) if (isInk(x, y)) c++;
+      rowRatio[y] = c / sw;
+    }
+    const rowRanges = psFindContiguousRanges(Array.from(rowRatio, v => v > 0.04), Math.round(sh * 0.08));
+    if (!rowRanges.length) return toast("White gap detect nahi ho paya — Grid Split (1×3 / 1×4 / 2×2 / 2×3) use karein.");
+
+    const boxes = [];
+    for (const [ry0, ry1] of rowRanges) {
+      const rh = ry1 - ry0;
+      const colRatio = new Float32Array(sw);
+      for (let x = 0; x < sw; x++) {
+        let c = 0;
+        for (let y = ry0; y < ry1; y++) if (isInk(x, y)) c++;
+        colRatio[x] = c / Math.max(1, rh);
+      }
+      const colRanges = psFindContiguousRanges(Array.from(colRatio, v => v > 0.05), Math.round(sw * 0.06));
+      for (const [cx0, cx1] of colRanges) {
+        const cw = cx1 - cx0;
+        if (cw * rh < sw * sh * 0.015) continue; // ignore tiny dust/text specks
+        boxes.push({
+          x: cx0 / scale,
+          y: ry0 / scale,
+          w: cw / scale,
+          h: rh / scale
+        });
+      }
+    }
+
+    if (!boxes.length) return toast("Auto-detect ne koi passport box nahi pakda — Grid Split try karein.");
+    const bright = Boolean($("psSheetBrightChk")?.checked);
+    psSlices = boxes.map((r, i) => ({
+      id: "SL-" + Date.now() + "-" + i,
+      label: "Photo #" + (i + 1),
+      rect: r,
+      dataUrl: psSheetExtractPassportDataUrl(psSheetImg, r, bright),
+      matchAdm: "",
+      matchSess: "",
+      status: "ready"
+    }));
+    renderPsSliceGrid();
+    toast(`⚡ Auto-Detected ${psSlices.length} passport photo(s)! Neeche har card ko student assign karke save karein.`);
+  };
+
+  window.splitSheetByGrid = function(rows, cols) {
+    if (!psSheetImg) return toast("Pehle ek sheet image upload karein.");
+    rows = Math.max(1, Math.min(12, Math.round(rows || 1)));
+    cols = Math.max(1, Math.min(12, Math.round(cols || 1)));
+    const trim = Math.max(0, Math.min(15, Number($("psGridTrim")?.value || 0))) / 100;
+    const cellW = psSheetImg.naturalWidth / cols;
+    const cellH = psSheetImg.naturalHeight / rows;
+    const bright = Boolean($("psSheetBrightChk")?.checked);
+    psSlices = [];
+    let n = 1;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const rect = {
+          x: c * cellW + cellW * trim,
+          y: r * cellH + cellH * trim,
+          w: cellW * (1 - trim * 2),
+          h: cellH * (1 - trim * 2)
+        };
+        psSlices.push({
+          id: "SL-" + Date.now() + "-" + n,
+          label: `Photo #${n} (R${r+1}C${c+1})`,
+          rect,
+          dataUrl: psSheetExtractPassportDataUrl(psSheetImg, rect, bright),
+          matchAdm: "",
+          matchSess: "",
+          status: "ready"
+        });
+        n++;
+      }
+    }
+    renderPsSliceGrid();
+    toast(`🔪 Sheet divided into ${psSlices.length} photos (${rows}×${cols})! Har card ko student assign karke save karein.`);
+  };
+
+  window.clearPsSlices = function() {
+    psSlices = [];
+    renderPsSliceGrid();
+  };
+
+  window.renderPsSliceGrid = function() {
+    const grid = $("psSliceGrid");
+    if (!grid) return;
+    if ($("psSliceCount")) $("psSliceCount").textContent = String(psSlices.length);
+    const assignedCnt = psSlices.filter(x => x.matchAdm && x.status !== "saved").length;
+    if ($("psBtnSaveAllSlices")) {
+      $("psBtnSaveAllSlices").disabled = assignedCnt === 0;
+      $("psBtnSaveAllSlices").textContent = `☁️ Save All Assigned (${assignedCnt})`;
+    }
+    const pool = psSheetPool();
+    grid.innerHTML = psSlices.map(sl => {
+      const curVal = sl.matchAdm ? (encodeURIComponent(sl.matchAdm) + "||" + encodeURIComponent(sl.matchSess||"")) : "";
+      const cls = sl.status === "saved" ? "saved" : (sl.matchAdm ? "assigned" : "");
+      return `
+        <div class="ps-slice-card ${cls}">
+          <img class="ps-slice-thumb" src="${sl.dataUrl}" alt="">
+          <div style="flex:1;min-width:0;display:grid;gap:5px">
+            <div style="display:flex;justify-content:space-between;align-items:center">
+              <b style="font-size:11.5px">${esc(sl.label)}</b>
+              ${sl.status==="saved" ? '<span class="badge b-blue">✅ Saved</span>' : (sl.matchAdm ? '<span class="badge b-ok">Ready</span>' : '<span class="badge b-warn">Unassigned</span>')}
+            </div>
+            <select style="font-size:11px;padding:4px 5px" ${sl.status==="saved"?"disabled":""} onchange="assignSliceStudent('${sl.id}',this.value)">
+              ${psBuildStuOptionHtml(pool, "", curVal)}
+            </select>
+            <div class="row-actions" style="gap:4px">
+              <button type="button" class="btn btn-ok btn-sm" style="padding:3px 7px;font-size:11px" ${(sl.status==="saved"||!sl.matchAdm)?"disabled":""} onclick="saveSingleSlice('${sl.id}')">✅ Save</button>
+              <button type="button" class="btn btn-out btn-sm" style="padding:3px 7px;font-size:11px" onclick="focusSliceOnSheet('${sl.id}')">✂️ Edit</button>
+              <button type="button" class="btn btn-bad btn-sm" style="padding:3px 7px;font-size:11px" onclick="removePsSlice('${sl.id}')">✕</button>
+            </div>
+          </div>
+        </div>
+      `;
+    }).join("") || '<div style="grid-column:1/-1;color:#64748b;font-size:12px;padding:12px;text-align:center">Abhi koi split photo card nahi hai. Upar se <b>⚡ Auto-Detect White Gaps</b> ya <b>Grid Split</b> (1×3, 1×4, 2×2, 2×3) dabayein.</div>';
+  };
+
+  window.assignSliceStudent = function(id, enc) {
+    const sl = psSlices.find(x => x.id === id);
+    if (!sl) return;
+    if (!enc) { sl.matchAdm = ""; sl.matchSess = ""; }
+    else {
+      const [a, s] = enc.split("||");
+      sl.matchAdm = decodeURIComponent(a || "");
+      sl.matchSess = decodeURIComponent(s || "");
+    }
+    renderPsSliceGrid();
+  };
+
+  window.focusSliceOnSheet = function(id) {
+    const sl = psSlices.find(x => x.id === id);
+    if (!sl || !psSheetImg) return;
+    psSheetRect = { ...sl.rect };
+    renderPsSheetCanvas();
+    updatePsSheetCropPreview();
+    $("psSheetScrollBox")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  window.removePsSlice = function(id) {
+    psSlices = psSlices.filter(x => x.id !== id);
+    renderPsSliceGrid();
+  };
+
+  window.saveSingleSlice = async function(id) {
+    const sl = psSlices.find(x => x.id === id);
+    if (!sl || !sl.matchAdm || sl.status === "saved") return;
+    const stu = (DB.students || []).find(x => String(x["Admission No"]||"").toLowerCase() === sl.matchAdm.toLowerCase() && (!sl.matchSess || stuSess(x) === sl.matchSess))
+      || (DB.students || []).find(x => String(x["Admission No"]||"").toLowerCase() === sl.matchAdm.toLowerCase());
+    if (!stu) return toast("Student record nahi mila.");
+    try {
+      const res = await apiPost({
+        action: "save_student_photo",
+        school_id: DB.school_id,
+        admission_no: stu["Admission No"],
+        academic_session: stuSess(stu),
+        student_name: stu["Student Name"] || stu["Admission No"],
+        photo_data: sl.dataUrl,
+        request_approval_only: !isAdminOrPrincipal(),
+        requested_by: DB.user?.name || DB.user?.username || "Staff"
+      });
+      if (!res || !res.success) return toast((res && res.error) || "Save failed");
+      sl.status = "saved";
+      psSheetSavedMarks.push({ ...sl.rect, label: stu["Roll No"] || stu["Student Name"] });
+      psSheetSavedCnt++;
+      $("psSheetSavedCount").textContent = "Saved from this sheet: " + psSheetSavedCnt;
+      if (res.pending_approval) pushLocalApproval(res.approval);
+      else { stu["Student Photo"] = sl.dataUrl; if (typeof renderStudents === "function") renderStudents(); }
+      renderPsSheetCanvas();
+      renderPsSliceGrid();
+      onPhotoStudioFilterChange();
+      toast(`✅ ${stu["Student Name"]} ka photo save ho gaya!`);
+    } catch (e) {
+      toast("Save Error: " + e.message);
+    }
+  };
+
+  window.saveAllAssignedSlices = async function() {
+    const ready = psSlices.filter(x => x.matchAdm && x.status !== "saved");
+    if (!ready.length) return;
+    if (!(await showCenterConfirm(`${ready.length} assigned passport photo(s) save karein?`, "Save Split Passport Photos"))) return;
+    let okCnt = 0, failCnt = 0;
+    const reqAppr = !isAdminOrPrincipal();
+    const reqBy = DB.user?.name || DB.user?.username || "Staff";
+    try {
+      const items = ready.map(sl => {
+        const stu = (DB.students || []).find(x => String(x["Admission No"]||"").toLowerCase() === sl.matchAdm.toLowerCase() && (!sl.matchSess || stuSess(x) === sl.matchSess));
+        return { admission_no: sl.matchAdm, academic_session: sl.matchSess || (stu ? stuSess(stu) : ""), student_name: stu?.["Student Name"] || sl.matchAdm, photo_data: sl.dataUrl };
+      });
+      const res = await apiPost({ action: "bulk_save_student_photos", school_id: DB.school_id, items, request_approval_only: reqAppr, requested_by: reqBy });
+      if (res && res.success) {
+        (res.approvals || []).forEach(pushLocalApproval);
+        const pendingSet = new Set((res.approvals || []).map(a => String(a["Admission No"]||"").toLowerCase()));
+        ready.forEach(sl => {
+          sl.status = "saved";
+          okCnt++;
+          const stu = (DB.students || []).find(x => String(x["Admission No"]||"").toLowerCase() === sl.matchAdm.toLowerCase() && (!sl.matchSess || stuSess(x) === sl.matchSess));
+          if (stu) {
+            psSheetSavedMarks.push({ ...sl.rect, label: stu["Roll No"] || stu["Student Name"] });
+            if (!pendingSet.has(sl.matchAdm.toLowerCase())) stu["Student Photo"] = sl.dataUrl;
+          }
+        });
+      } else {
+        throw new Error((res && res.error) || "Bulk fallback");
+      }
+    } catch (_) {
+      for (const sl of ready) {
+        try { await saveSingleSlice(sl.id); if (sl.status === "saved") okCnt++; else failCnt++; } catch (_) { failCnt++; }
+      }
+    }
+    psSheetSavedCnt = psSheetSavedMarks.length;
+    $("psSheetSavedCount").textContent = "Saved from this sheet: " + psSheetSavedCnt;
+    if (typeof renderStudents === "function") renderStudents();
+    renderPsSheetCanvas();
+    renderPsSliceGrid();
+    onPhotoStudioFilterChange();
+    showCenterMessage({ type: failCnt ? "warning" : "success", title: "Split Passport Photos Saved", message: `✅ Saved: ${okCnt}${failCnt ? "\n⚠️ Failed: " + failCnt : ""}` });
+  };
+
+  // --- BONUS: 3:4 MULTI-PHOTO PASSPORT SHEET BUILDER ---
+  window.buildMultiPassportSheet = async function(modeAction = "preview") {
+    const mode = $("psBuildMode")?.value || "single";
+    const count = Number($("psBuildCount")?.value || 4);
+    const showLbl = $("psBuildLabel")?.value === "1";
+    let entries = [];
+
+    if (mode === "single") {
+      const enc = $("psBuildStuSel")?.value || "";
+      const [a, s] = enc ? enc.split("||") : ["", ""];
+      const adm = decodeURIComponent(a || ""), sess = decodeURIComponent(s || "");
+      const stu = (DB.students || []).find(x => String(x["Admission No"]||"").toLowerCase() === adm.toLowerCase() && (!sess || stuSess(x) === sess))
+        || (psSheetPool().find(psHasPhoto));
+      if (!stu || !psHasPhoto(stu)) {
+        if (modeAction !== "preview") toast("Selected student ka photo upload nahi hai.");
+        return;
+      }
+      for (let i = 0; i < count; i++) entries.push({ src: stu["Student Photo"], label: `${stu["Roll No"]||""} ${stu["Student Name"]||""}`.trim() });
+    } else if (mode === "slices") {
+      entries = psSlices.slice(0, count).map(sl => ({ src: sl.dataUrl, label: sl.label }));
+      if (!entries.length) { if (modeAction !== "preview") toast("Pehle sheet split karein."); return; }
+    } else {
+      entries = psSheetPool().filter(psHasPhoto).slice(0, count).map(stu => ({ src: stu["Student Photo"], label: `${stu["Roll No"]||""} ${stu["Student Name"]||""}`.trim() }));
+      if (!entries.length) { if (modeAction !== "preview") toast("Filter me uploaded photos wale students nahi hain."); return; }
+    }
+
+    const layoutMap = { 3: [1, 3], 4: [2, 2], 6: [2, 3], 8: [2, 4], 12: [3, 4] };
+    const [rows, cols] = layoutMap[count] || [2, 2];
+    const pw = 250, ph = 310, gap = 24, pad = 28, lblH = showLbl ? 28 : 0;
+    const cv = $("psBuildCanvas");
+    cv.width = pad * 2 + cols * pw + (cols - 1) * gap;
+    cv.height = pad * 2 + rows * (ph + lblH) + (rows - 1) * gap;
+    const ctx = cv.getContext("2d");
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, cv.width, cv.height);
+
+    for (let i = 0; i < entries.length; i++) {
+      const r = Math.floor(i / cols), c = i % cols;
+      const x = pad + c * (pw + gap), y = pad + r * (ph + lblH + gap);
+      try {
+        const im = await psLoadImageFromSrc(entries[i].src);
+        ctx.drawImage(im, x, y, pw, ph);
+        ctx.strokeStyle = "#334155";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x, y, pw, ph);
+      } catch (_) {}
+      if (showLbl) {
+        ctx.fillStyle = "#0f172a";
+        ctx.font = "bold 13px 'Segoe UI',sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(String(entries[i].label || "").slice(0, 26), x + pw / 2, y + ph + 19);
+      }
+    }
+
+    if (modeAction === "download") {
+      const a = document.createElement("a");
+      a.href = cv.toDataURL("image/jpeg", 0.92);
+      a.download = `Passport_Sheet_${rows}x${cols}_${Date.now()}.jpg`;
+      a.click();
+      toast(`⬇️ ${rows}×${cols} Passport Sheet JPG download ho gaya!`);
+    } else if (modeAction === "print") {
+      const dataUrl = cv.toDataURL("image/png");
+      const w = window.open("", "_blank", "width=850,height=700");
+      if (!w) return toast("Popup blocked — allow popups.");
+      w.document.write(`<!doctype html><html><head><title>Passport Sheet Print</title><style>body{margin:0;padding:12mm;text-align:center;font-family:sans-serif}img{max-width:100%;height:auto}@media print{.np{display:none}}</style></head><body><button class="np" onclick="window.print()" style="margin-bottom:10px;padding:8px 16px;font-weight:700">🖨️ Print Sheet</button><br><img src="${dataUrl}" alt="Passport Sheet"></body></html>`);
+      w.document.close();
+    }
   };
 
   window.exportMissingPhotosCsv = function() {
