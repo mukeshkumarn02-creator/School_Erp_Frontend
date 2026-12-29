@@ -18143,7 +18143,8 @@ window.addEventListener("DOMContentLoaded",()=>{
    }
  }
  function getOrderedAbstractSubjects_(x,students){
-   // Preserve EXACT bulk-upload / student_subjects insertion order first!
+   // Strictly ONLY subjects opted by the loaded students (bulk-upload / student_subjects order)
+   // or subjects where a loaded student actually has saved marks. NEVER dump unrelated exam_schedules!
    const ord=[];const seen=new Set();
    const addSub=(raw)=>{
      const nm=String(raw||"").trim();
@@ -18151,37 +18152,59 @@ window.addEventListener("DOMContentLoaded",()=>{
      if(!nm||seen.has(k))return;
      seen.add(k);ord.push(nm);
    };
-   const admSet=new Set(students.map(s=>key(s["Admission No"])));
-   // 1. Exact order from DB.student_subjects (bulk uploaded / assigned order!)
-   (DB.student_subjects||[]).forEach(ss=>{
-     if(admSet.has(key(ss["Admission No"])))addSub(ss["Subject Name"]);
+   const lk=typeof buildStudentAssignedSubsLookup==="function"?buildStudentAssignedSubsLookup():null;
+   students.forEach(s=>{
+     const assigned=typeof getAssignedSubsForStudent==="function"?(getAssignedSubsForStudent(s,lk)||[]):[];
+     assigned.forEach(ss=>addSub(ss["Subject Name"]));
    });
-   // 2. Exact order from DB.exam_schedules (scheduled papers for this exam)
-   (DB.exam_schedules||[]).filter(p=>String(p["Exam ID"])===String(x["Exam ID"])).forEach(p=>addSub(p["Subject Name"]));
-   // 3. Any saved marks subjects not yet listed
-   (DB.exams||[]).filter(m=>normSess(m["Academic Session"])===normSess(x["Academic Session"])&&key(m["Exam Name"])===key(x["Exam Name"])).forEach(m=>addSub(m.Subject));
+   students.forEach(s=>{
+     marksFor(s,x).forEach(m=>addSub(m.Subject));
+   });
    return ord;
  }
  function buildAbstractRows_(x){
    const students=loaded.slice();
    const cols=getOrderedAbstractSubjects_(x,students);
+   const lk=typeof buildStudentAssignedSubsLookup==="function"?buildStudentAssignedSubsLookup():null;
    const shortLbl=(s)=>{
      const up=String(s||"").trim().toUpperCase();
-     return up.length>12?up.slice(0,11)+".":up;
+     return up.length>14?up.slice(0,13)+".":up;
    };
    const rows=students.map((s,idx)=>{
+     const assigned=typeof getAssignedSubsForStudent==="function"?(getAssignedSubsForStudent(s,lk)||[]):[];
      const stuMarks=marksFor(s,x);
      const bySub=new Map();
      stuMarks.forEach(m=>bySub.set(key(m.Subject),m));
+
+     // Strictly THIS student's own opted subjects (in exact bulk-upload order) + any mark row for THIS student
+     const ownSubs=[];const ownSeen=new Set();
+     const pushOwn=(raw)=>{
+       const nm=String(raw||"").trim();
+       const k=key(nm);
+       if(!nm||ownSeen.has(k))return;
+       ownSeen.add(k);
+       const m=bySub.get(k);
+       const hasVal=Boolean(m&&m["Marks Obtained"]!==undefined&&m["Marks Obtained"]!=="");
+       const val=hasVal?Number(m["Marks Obtained"]):null;
+       const max=hasVal?Number(m["Max Marks"]||100):0;
+       ownSubs.push({name:nm,val,max,txt:hasVal?String(val):"—",hasVal});
+     };
+     assigned.forEach(ss=>pushOwn(ss["Subject Name"]));
+     stuMarks.forEach(m=>pushOwn(m.Subject));
+
      let tot=0,maxTot=0,hasAny=false;
+     ownSubs.forEach(o=>{
+       if(o.hasVal){tot+=o.val;maxTot+=o.max;hasAny=true;}
+     });
+     // Grid cells strictly show values only for subjects THIS student opted / has marks for
      const cells=cols.map(subName=>{
-       const m=bySub.get(key(subName));
+       const k=key(subName);
+       if(!ownSeen.has(k))return {val:null,max:0,txt:"",opted:false};
+       const m=bySub.get(k);
        if(m&&m["Marks Obtained"]!==undefined&&m["Marks Obtained"]!==""){
-         const v=Number(m["Marks Obtained"]),mx=Number(m["Max Marks"]||100);
-         tot+=v;maxTot+=mx;hasAny=true;
-         return {val:v,max:mx,txt:String(v)};
+         return {val:Number(m["Marks Obtained"]),max:Number(m["Max Marks"]||100),txt:String(m["Marks Obtained"]),opted:true};
        }
-       return {val:null,max:0,txt:"—"};
+       return {val:null,max:0,txt:"—",opted:true};
      });
      const pct=maxTot>0?Math.round((tot/maxTot)*10000)/100:0;
      const grd=hasAny?grade(pct):"—";
@@ -18194,6 +18217,7 @@ window.addEventListener("DOMContentLoaded",()=>{
        cls:s.Class||"",
        stream:stuStream(s),
        session:stuSess(s),
+       ownSubs,
        cells,tot:hasAny?Math.round(tot*100)/100:null,maxTot,pct,grd,resTxt
      };
    });
@@ -18203,7 +18227,7 @@ window.addEventListener("DOMContentLoaded",()=>{
    const x=exam();if(!x)return toast("Pehle Examination select karein.");
    if(!loaded.length)return toast("Pehle Load Students karein.");
    const {cols,shortLbl,rows}=buildAbstractRows_(x);
-   if(!cols.length)return toast("Is exam me koi subject nahi mila.");
+   if(!rows.length)return toast("Is exam me koi student nahi mila.");
    const w=window.open("","_blank","width=1180,height=780");
    if(!w)return toast("Please allow popups for Abstract Mark List.");
    const title="Abstract Mark List — "+x["Exam Name"]+" ("+x["Academic Session"]+")";
@@ -18212,69 +18236,66 @@ window.addEventListener("DOMContentLoaded",()=>{
    const avg=avgTot.length?(avgTot.reduce((a,r)=>a+r.tot,0)/avgTot.length).toFixed(1):"—";
    const passCnt=rows.filter(r=>r.resTxt==="Pass").length;
    const failCnt=rows.filter(r=>r.resTxt==="Fail").length;
-   const exObj={cols,rows,title};
-   const theadCols=cols.map(c=>`<th title="${esc(c)}">${esc(shortLbl(c))}</th>`).join("");
-   const tbodyRows=rows.map(r=>{
-     const subCells=r.cells.map(c=>`<td class="${c.val===null?"mu":""}">${esc(c.txt)}</td>`).join("");
-     return `<tr>
-       <td>${r.sl}</td>
-       <td><b>${esc(r.roll)}</b></td>
-       <td class="l"><b>${esc(r.name)}</b></td>
-       <td style="font-size:9.5px">${esc(r.adm)}</td>
-       ${subCells}
-       <td><b>${r.tot!==null?r.tot:"—"}</b></td>
-       <td>${r.tot!==null?(r.pct.toFixed(1)+"%"):"—"}</td>
-       <td><b>${esc(r.grd)}</b></td>
-       <td class="${r.resTxt==="Pass"?"ok":(r.resTxt==="Fail"?"bad":"mu")}"><b>${esc(r.resTxt)}</b></td>
-     </tr>`;
-   }).join("");
-   const xlsxRows=rows.map(r=>{
-     const o={"Sl.":r.sl,"Roll No":r.roll,"Student Name":r.name,"Admission No":r.adm,"Class":r.cls,"Stream":r.stream,"Session":r.session};
-     cols.forEach((c,i)=>o[c]=r.cells[i].val!==null?r.cells[i].val:"");
-     o["Total"]=r.tot!==null?r.tot:"";
-     o["Max Total"]=r.maxTot||"";
-     o["Percentage %"]=r.tot!==null?r.pct:"";
-     o["Grade"]=r.grd;
-     o["Result"]=r.resTxt;
-     return o;
-   });
+
+   const payload={
+     cols:cols.map(c=>({full:c,short:shortLbl(c)})),
+     rows:rows.map(r=>({
+       sl:r.sl,roll:r.roll,name:r.name,adm:r.adm,cls:r.cls,stream:r.stream,session:r.session,
+       ownSubs:r.ownSubs,
+       cells:r.cells.map(c=>({txt:c.txt,val:c.val,opted:c.opted})),
+       tot:r.tot,maxTot:r.maxTot,pct:r.pct,grd:r.grd,resTxt:r.resTxt
+     }))
+   };
+
    w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(title)}</title><style>
      @page{size:A4 landscape;margin:7mm 8mm}
      *{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
      body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;margin:0;padding:12px;background:#e2e8f0}
      .no-print{display:flex;justify-content:space-between;align-items:center;background:#0f172a;color:#fff;padding:9px 14px;border-radius:8px;margin-bottom:10px;gap:10px;flex-wrap:wrap;font-size:12px}
-     .no-print button{border:0;border-radius:6px;padding:7px 14px;font-weight:800;cursor:pointer;color:#fff}
-     .sheet{background:#fff;padding:10mm 8mm;box-shadow:0 4px 18px rgba(15,23,42,.18)}
+     .no-print button{border:0;border-radius:6px;padding:7px 12px;font-weight:800;cursor:pointer;color:#fff;font-size:11.5px}
+     .no-print .mode-btn{background:#334155;border:1px solid #64748b}
+     .no-print .mode-btn.act{background:#0284c7;border-color:#7dd3fc}
+     .no-print label{display:inline-flex;align-items:center;gap:5px;cursor:pointer;font-weight:600;font-size:11.5px;background:#1e293b;padding:5px 9px;border-radius:6px;border:1px solid #475569}
+     .sheet{background:#fff;padding:9mm 8mm;box-shadow:0 4px 18px rgba(15,23,42,.18)}
      h3{text-align:center;margin:4px 0;font-size:15px;color:#0f2544}
      .sub-h{text-align:center;font-size:11px;color:#334155;margin-bottom:8px}
      table{width:100%;border-collapse:collapse;font-size:10.5px}
      thead{display:table-header-group}tr{break-inside:avoid}
-     th,td{border:1px solid #334155;padding:4px 5px;text-align:center}
+     th,td{border:1px solid #334155;padding:4px 6px;text-align:center;vertical-align:middle}
      th{background:#dbeafe;color:#0f2544;font-weight:800;font-size:9.5px;text-transform:uppercase}
-     td.l{text-align:left;white-space:nowrap}
-     td.mu{color:#94a3b8}td.ok{color:#15803d}td.bad{color:#b91c1c}
+     td.l{text-align:left}
+     td.nw{white-space:nowrap}
+     td.mu{color:#94a3b8}td.na{color:#cbd5e1;background:#f8fafc}td.ok{color:#15803d}td.bad{color:#b91c1c}
      tbody tr:nth-child(even){background:#f8fafc}
+     .sub-pills{display:flex;flex-wrap:wrap;gap:4px 6px;justify-content:flex-start;text-align:left}
+     .sub-pill{display:inline-flex;align-items:center;gap:4px;border:1px solid #93c5fd;background:#eff6ff;color:#0f2544;border-radius:4px;padding:1.5px 6px;font-size:10px;white-space:nowrap}
+     .sub-pill.pend{border-color:#cbd5e1;background:#f8fafc;color:#64748b}
+     .sub-pill b{font-weight:800;color:#1e3a8a}
+     .sub-pill.pend b{color:#64748b}
+     .sub-pill .mk{font-weight:900;color:#047857;font-size:10.5px}
+     .sub-pill.pend .mk{color:#94a3b8;font-weight:600}
      .sum{margin-top:8px;display:flex;gap:14px;flex-wrap:wrap;font-size:11px;font-weight:700;background:#f1f5f9;padding:6px 10px;border:1px solid #cbd5e1}
      .signs{display:flex;justify-content:space-between;margin-top:34px;font-weight:700;font-size:11px}
-     @media print{body{background:#fff;padding:0}.no-print{display:none!important}.sheet{box-shadow:none;padding:0}}
+     @media print{body{background:#fff;padding:0}.no-print{display:none!important}.sheet{box-shadow:none;padding:0}.sub-pill{border-color:#64748b;background:#fff}}
    </style></head><body>
      <div class="no-print">
-       <div><b>📊 ${esc(title)}</b> · ${rows.length} Students · ${cols.length} Subjects (Bulk Upload Order)</div>
-       <div style="display:flex;gap:8px">
-         <button style="background:#16a34a" onclick="window.print()">🖨️ Print / Save PDF</button>
-         <button style="background:#2563eb" onclick="dlCsv()">📥 Download CSV (Excel)</button>
+       <div><b>📊 ${esc(title)}</b> · <span id="hdrStats">${rows.length} Students</span></div>
+       <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+         <button class="mode-btn act" id="btnModeOpted" onclick="setView('opted')">📋 Opted Subjects Only</button>
+         <button class="mode-btn" id="btnModeGrid" onclick="setView('grid')">🗂️ Column Grid (Opted)</button>
+         <label><input type="checkbox" id="chkOnlyMarksSub" onchange="render()"> Sirf Entered Marks Subjects</label>
+         <label><input type="checkbox" id="chkHidePending" onchange="render()"> Sirf Marks Wale Students</label>
+         <button style="background:#16a34a" onclick="window.print()">🖨️ Print / PDF</button>
+         <button style="background:#2563eb" onclick="dlCsv()">📥 Excel CSV</button>
          <button style="background:#475569" onclick="window.close()">✕ Close</button>
        </div>
      </div>
      <div class="sheet">
        ${brandHdrHtml()}
-       <h3>ABSTRACT MARK LIST (SUBJECT-WISE MASTER TABULATION)</h3>
+       <h3 id="sheetHeading">ABSTRACT MARK LIST (STUDENT-WISE OPTED SUBJECTS ONLY)</h3>
        <div class="sub-h"><b>${esc(x["Exam Name"])}</b> &nbsp;|&nbsp; Session: <b>${esc(x["Academic Session"])}</b> &nbsp;|&nbsp; Class/Stream: <b>${esc(el("xmClass").value||x["Target Class"]||"All")} / ${esc(el("xmStream").value||x.Stream||"All")}</b> &nbsp;|&nbsp; Printed: ${esc(fmtDmy(todayIso()))}</div>
-       <table>
-         <thead><tr><th style="width:28px">Sl</th><th style="width:68px">Roll No</th><th>Student Name</th><th style="width:74px">Adm No</th>${theadCols}<th>Total</th><th>%</th><th>Grd</th><th>Result</th></tr></thead>
-         <tbody>${tbodyRows}</tbody>
-       </table>
-       <div class="sum">
+       <div id="tblHost"></div>
+       <div class="sum" id="sumHost">
          <span>Total Students: ${rows.length}</span>
          <span>With Marks: ${avgTot.length}</span>
          <span style="color:#15803d">Pass: ${passCnt}</span>
@@ -18285,15 +18306,115 @@ window.addEventListener("DOMContentLoaded",()=>{
        <div class="signs"><span>Prepared By</span><span>Exam In-Charge / Tabulator</span><span>${sigHtml()}Principal &amp; Official Seal</span></div>
      </div>
      <script>
-       var CSV_DATA=${JSON.stringify(xlsxRows).replace(/<\//g,"<\\/")};
+       var DATA=${JSON.stringify(payload).replace(/<\//g,"<\\/")};
+       var VIEW="opted";
+       function e(v){return String(v===null||v===undefined?"":v).replace(/[&<>"']/g,function(c){return({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]);});}
+       function setView(v){
+         VIEW=v;
+         document.getElementById("btnModeOpted").classList.toggle("act",v==="opted");
+         document.getElementById("btnModeGrid").classList.toggle("act",v==="grid");
+         document.getElementById("sheetHeading").textContent=v==="opted"?"ABSTRACT MARK LIST (STUDENT-WISE OPTED SUBJECTS ONLY)":"ABSTRACT MARK LIST (OPTED SUBJECT COLUMNS)";
+         render();
+       }
+       function activeRows(){
+         var hideP=document.getElementById("chkHidePending").checked;
+         return DATA.rows.filter(function(r){return !hideP||r.tot!==null;});
+       }
+       function render(){
+         var list=activeRows();
+         var onlyMarksSub=document.getElementById("chkOnlyMarksSub").checked;
+         var host=document.getElementById("tblHost");
+         if(VIEW==="opted"){
+           var body=list.map(function(r,idx){
+             var subs=onlyMarksSub?r.ownSubs.filter(function(o){return o.hasVal;}):r.ownSubs;
+             var pills=subs.length?subs.map(function(o){
+               return '<span class="sub-pill'+(o.hasVal?'':' pend')+'"><b>'+e(o.name)+':</b> <span class="mk">'+e(o.txt)+'</span></span>';
+             }).join(""):'<span style="color:#94a3b8;font-size:10px">—</span>';
+             var resCls=r.resTxt==="Pass"?"ok":(r.resTxt==="Fail"?"bad":"mu");
+             return '<tr>'
+               +'<td>'+(idx+1)+'</td>'
+               +'<td class="nw"><b>'+e(r.roll)+'</b></td>'
+               +'<td class="l nw"><b>'+e(r.name)+'</b></td>'
+               +'<td style="font-size:9.5px" class="nw">'+e(r.adm)+'</td>'
+               +'<td class="l"><div class="sub-pills">'+pills+'</div></td>'
+               +'<td><b>'+(r.tot!==null?r.tot:"—")+'</b></td>'
+               +'<td>'+(r.tot!==null?(r.pct.toFixed(1)+"%"):"—")+'</td>'
+               +'<td><b>'+e(r.grd)+'</b></td>'
+               +'<td class="'+resCls+'"><b>'+e(r.resTxt)+'</b></td>'
+               +'</tr>';
+           }).join("");
+           host.innerHTML='<table><thead><tr>'
+             +'<th style="width:30px">Sl</th>'
+             +'<th style="width:72px">Roll No</th>'
+             +'<th style="width:170px">Student Name</th>'
+             +'<th style="width:82px">Adm No</th>'
+             +'<th>Subject-wise Marks (Student Opted Subjects Only — Bulk Upload Order)</th>'
+             +'<th style="width:46px">Total</th>'
+             +'<th style="width:48px">%</th>'
+             +'<th style="width:38px">Grd</th>'
+             +'<th style="width:56px">Result</th>'
+             +'</tr></thead><tbody>'+body+'</tbody></table>';
+         } else {
+           // Only show columns that have at least one opted student (or at least one mark if checkbox is ticked)
+           var keepIdx=[];
+           DATA.cols.forEach(function(col,ci){
+             var has=list.some(function(r){
+               var c=r.cells[ci];
+               return onlyMarksSub?(c&&c.val!==null):(c&&c.opted);
+             });
+             if(has)keepIdx.push(ci);
+           });
+           var th=keepIdx.map(function(ci){return '<th title="'+e(DATA.cols[ci].full)+'">'+e(DATA.cols[ci].short)+'</th>';}).join("");
+           var body=list.map(function(r,idx){
+             var tds=keepIdx.map(function(ci){
+               var c=r.cells[ci];
+               if(!c||!c.opted)return '<td class="na"></td>';
+               return '<td class="'+(c.val===null?"mu":"")+'">'+e(c.txt)+'</td>';
+             }).join("");
+             var resCls=r.resTxt==="Pass"?"ok":(r.resTxt==="Fail"?"bad":"mu");
+             return '<tr><td>'+(idx+1)+'</td><td class="nw"><b>'+e(r.roll)+'</b></td><td class="l nw"><b>'+e(r.name)+'</b></td><td style="font-size:9.5px" class="nw">'+e(r.adm)+'</td>'+tds+'<td><b>'+(r.tot!==null?r.tot:"—")+'</b></td><td>'+(r.tot!==null?(r.pct.toFixed(1)+"%"):"—")+'</td><td><b>'+e(r.grd)+'</b></td><td class="'+resCls+'"><b>'+e(r.resTxt)+'</b></td></tr>';
+           }).join("");
+           host.innerHTML='<table><thead><tr><th style="width:28px">Sl</th><th style="width:68px">Roll No</th><th>Student Name</th><th style="width:74px">Adm No</th>'+th+'<th>Total</th><th>%</th><th>Grd</th><th>Result</th></tr></thead><tbody>'+body+'</tbody></table>';
+         }
+         var withM=list.filter(function(r){return r.tot!==null;});
+         var pass=list.filter(function(r){return r.resTxt==="Pass";}).length;
+         var fail=list.filter(function(r){return r.resTxt==="Fail";}).length;
+         var hi=withM.length?Math.max.apply(null,withM.map(function(r){return r.tot;})):"—";
+         var avg=withM.length?(withM.reduce(function(a,r){return a+r.tot;},0)/withM.length).toFixed(1):"—";
+         document.getElementById("hdrStats").textContent=list.length+" Students · "+withM.length+" With Marks";
+         document.getElementById("sumHost").innerHTML='<span>Total Students: '+list.length+'</span><span>With Marks: '+withM.length+'</span><span style="color:#15803d">Pass: '+pass+'</span><span style="color:#b91c1c">Fail: '+fail+'</span><span>Highest Total: '+hi+'</span><span>Avg Total: '+avg+'</span>';
+       }
        function dlCsv(){
-         if(!CSV_DATA.length)return;
-         var cols=Object.keys(CSV_DATA[0]);
-         var esc=function(v){var s=String(v===null||v===undefined?"":v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
-         var csv=cols.map(esc).join(",")+"\n"+CSV_DATA.map(function(r){return cols.map(function(c){return esc(r[c]);}).join(",");}).join("\n");
-         var blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8;"});
+         var list=activeRows();
+         if(!list.length)return;
+         var onlyMarksSub=document.getElementById("chkOnlyMarksSub").checked;
+         var q=function(v){var s=String(v===null||v===undefined?"":v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+         var out=[];
+         if(VIEW==="opted"){
+           out.push(["Sl.","Roll No","Student Name","Admission No","Class","Stream","Session","Opted Subject-wise Marks","Total","Max Total","Percentage %","Grade","Result"].map(q).join(","));
+           list.forEach(function(r,idx){
+             var subs=onlyMarksSub?r.ownSubs.filter(function(o){return o.hasVal;}):r.ownSubs;
+             var summary=subs.map(function(o){return o.name+"-"+o.txt;}).join(", ");
+             out.push([idx+1,r.roll,r.name,r.adm,r.cls,r.stream,r.session,summary,r.tot!==null?r.tot:"",r.maxTot||"",r.tot!==null?r.pct:"",r.grd,r.resTxt].map(q).join(","));
+           });
+         } else {
+           var keepIdx=[];
+           DATA.cols.forEach(function(col,ci){
+             if(list.some(function(r){var c=r.cells[ci];return onlyMarksSub?(c&&c.val!==null):(c&&c.opted);}))keepIdx.push(ci);
+           });
+           var hdr=["Sl.","Roll No","Student Name","Admission No","Class","Stream","Session"].concat(keepIdx.map(function(ci){return DATA.cols[ci].full;})).concat(["Total","Max Total","Percentage %","Grade","Result"]);
+           out.push(hdr.map(q).join(","));
+           list.forEach(function(r,idx){
+             var row=[idx+1,r.roll,r.name,r.adm,r.cls,r.stream,r.session];
+             keepIdx.forEach(function(ci){var c=r.cells[ci];row.push(c&&c.val!==null?c.val:(c&&c.opted?"—":""));});
+             row.push(r.tot!==null?r.tot:"",r.maxTot||"",r.tot!==null?r.pct:"",r.grd,r.resTxt);
+             out.push(row.map(q).join(","));
+           });
+         }
+         var blob=new Blob(["\ufeff"+out.join("\n")],{type:"text/csv;charset=utf-8;"});
          var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="Abstract_Mark_List.csv";a.click();
        }
+       render();
      ${"<"+"/script>"}
    </body></html>`);
    w.document.close();w.focus();
