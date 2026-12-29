@@ -5074,6 +5074,25 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
         <div id="tab-student-subjects" class="subtab-pane hidden">
           <div class="card">
             <h3>🔗 Student Subject Allotment &amp; Electives Mapping (Any Subject → Tick Students / Same for All)</h3>
+            <div id="bulkRemoveSubPanel" style="background:#fef2f2;border:1.5px solid #fca5a5;border-radius:10px;padding:11px 13px;margin-bottom:12px">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+                <div>
+                  <strong style="color:#991b1b;font-size:13.5px">🧹 Bulk Remove Subject(s) from Assigned Students — Tick Karein &amp; Sabse Hatayein</strong>
+                  <small style="display:block;color:#7f1d1d;font-size:11.5px">Kisi bhi extra/galat subject (jaise <b>MIL Odia</b>) ko tick karke ek click me sabhi filtered students ya pure school ke sabhi students ke subject allotment se hata sakte hain. Baaki subjects safe rahenge!</small>
+                </div>
+                <div class="row-actions" style="gap:6px">
+                  <button type="button" id="btnQuickRemoveMilOdia" class="btn btn-bad btn-sm hidden" onclick="quickRemoveMilOdiaAll()">⚡ Remove "MIL Odia" from ALL Students</button>
+                  <button type="button" class="btn btn-out btn-sm" onclick="clearRemoveSubChecks()">✖ Uncheck All</button>
+                </div>
+              </div>
+              <div id="bulkRemoveSubChks" class="chk-wrap" style="margin-bottom:8px"></div>
+              <div class="row-actions" style="flex-wrap:wrap;gap:8px;align-items:center">
+                <button type="button" id="btnRemoveSubsFiltered" class="btn btn-bad btn-sm" onclick="bulkRemoveAssignedSubjects(false)" disabled>🗑️ Remove Ticked from Filtered Students (0)</button>
+                <button type="button" id="btnRemoveSubsAll" class="btn btn-bad btn-sm" style="background:#7f1d1d" onclick="bulkRemoveAssignedSubjects(true)" disabled>🌐 Remove Ticked from ALL Students in School</button>
+                <span id="bulkRemoveSubStatus" style="font-size:11.5px;font-weight:700;color:#991b1b"></span>
+              </div>
+            </div>
+
             <div class="upload-step">
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
                 <strong style="color:#1e3a8a">1️⃣ Step 1: Subjects Select (Tick) Karein — Selected: <span id="selSubCountLbl" class="badge b-blue">0</span></strong>
@@ -9887,6 +9906,7 @@ function renderAssignStudentChecklist(){
   const withSubs=FILTERED_ASSIGN_STUS.map((s,idx)=>({s,idx,subs:getAssignedSubsForStudent(s,lookup)})).filter(x=>x.subs.length>0);
   if($("stuSubSummaryCount"))$("stuSubSummaryCount").textContent=withSubs.length;
   $("tblStuSubs").innerHTML=withSubs.map(({s,idx,subs})=>`<tr><td><b>${esc(s["Admission No"])}</b></td><td>${esc(stuSess(s))}</td><td>${esc(s["Roll No"])}</td><td><b>${esc(s["Student Name"])}</b></td><td>${esc(s["Class"])} (${esc(stuStream(s))})</td><td><b>(${subs.length})</b> ${subs.map(x=>`<span class="badge b-blue" style="margin:1px">${esc(x["Subject Name"])}</span>`).join("")}</td><td><button type="button" class="btn btn-out btn-sm" onclick="loadSingleStudentForAssign(${idx})">✏️ Edit</button></td></tr>`).join("")||`<tr><td colspan="7">Abhi is filter ke students ko koi subject assign nahi hua hai.</td></tr>`;
+  if(typeof renderBulkRemoveSubChecks==='function')renderBulkRemoveSubChecks();
 }
 function onToggleAssignStuChk(el){const k=el.dataset.key;if(el.checked)SELECTED_ASSIGN_STUS.add(k);else SELECTED_ASSIGN_STUS.delete(k);updateAssignStuCountsUI();}
 function toggleAllAssignStudents(checked){FILTERED_ASSIGN_STUS.forEach(s=>{const k=stuAssignKey(s);if(checked)SELECTED_ASSIGN_STUS.add(k);else SELECTED_ASSIGN_STUS.delete(k);});renderAssignStudentChecklist();}
@@ -9916,6 +9936,245 @@ async function clearBulkStudentSubjects(){
   const targets=FILTERED_ASSIGN_STUS.filter(s=>SELECTED_ASSIGN_STUS.has(stuAssignKey(s)));
   if(!targets.length||!(await showCenterConfirm(`${targets.length} ticked students ke assigned subjects clear karein?`,"Clear Assigned Subjects")))return;
   try{const res=await apiPost({action:"bulk_assign_student_subjects",school_id:DB.school_id,mode:"clear",academic_session:DB.activeSession,students:targets.map(s=>({admission_no:s["Admission No"],academic_session:stuSess(s)})),subjects:[]});if(res.success){toast("Cleared!");await loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
+}
+
+// ==================== BULK REMOVE SPECIFIC SUBJECT(S) FROM STUDENTS ====================
+const SELECTED_REMOVE_SUB_SET = new Set();
+
+function renderBulkRemoveSubChecks(){
+  const host = $("bulkRemoveSubChks");
+  if (!host) return;
+  const lk = buildStudentAssignedSubsLookup();
+  // Count how many FILTERED students vs ALL DB rows have each subject
+  const filtCounts = new Map();
+  const filtNames = new Map();
+  (FILTERED_ASSIGN_STUS || []).forEach(s => {
+    const seen = new Set();
+    getAssignedSubsForStudent(s, lk).forEach(r => {
+      const nm = String(r["Subject Name"] || "").trim();
+      const k = nm.toLowerCase();
+      if (!nm || seen.has(k)) return;
+      seen.add(k);
+      if (!filtNames.has(k)) filtNames.set(k, nm);
+      filtCounts.set(k, (filtCounts.get(k) || 0) + 1);
+    });
+  });
+
+  const allCounts = new Map();
+  const allNames = new Map();
+  const allSeenStu = new Set();
+  (DB.student_subjects || []).forEach(r => {
+    const nm = String(r["Subject Name"] || "").trim();
+    const k = nm.toLowerCase();
+    const stuKey = String(r["Admission No"] || "").trim().toLowerCase() + "|" + normSess(r["Academic Session"]) + "|" + k;
+    if (!nm || allSeenStu.has(stuKey)) return;
+    allSeenStu.add(stuKey);
+    if (!allNames.has(k)) allNames.set(k, nm);
+    allCounts.set(k, (allCounts.get(k) || 0) + 1);
+  });
+
+  // Remove stale selections that no longer exist anywhere
+  [...SELECTED_REMOVE_SUB_SET].forEach(k => { if (!allNames.has(k)) SELECTED_REMOVE_SUB_SET.delete(k); });
+
+  const keys = [...allNames.keys()].sort((a, b) => (filtCounts.get(b) || 0) - (filtCounts.get(a) || 0) || a.localeCompare(b));
+  if (!keys.length) {
+    host.innerHTML = '<small style="color:#7f1d1d">Abhi kisi student ko subject assign nahi hai.</small>';
+  } else {
+    host.innerHTML = keys.map(k => {
+      const nm = allNames.get(k);
+      const fc = filtCounts.get(k) || 0;
+      const ac = allCounts.get(k) || 0;
+      const isMilDup = k === "mil odia" && allNames.has("mil(o)");
+      const chk = SELECTED_REMOVE_SUB_SET.has(k) ? "checked" : "";
+      const style = isMilDup
+        ? "background:#fee2e2;border:1.5px solid #dc2626;color:#991b1b;font-weight:800"
+        : "background:#fff;border:1px solid #fca5a5;color:#0f172a";
+      return `<label class="chk-pill" style="${style}">
+        <input type="checkbox" value="${esc(k)}" ${chk} onchange="onToggleRemoveSubChk(this)" style="width:auto">
+        ${esc(nm)} <span style="font-size:10.5px;opacity:.8">(${fc} filt · ${ac} total)</span>${isMilDup ? ' <span class="badge b-bad" style="font-size:9px">Extra?</span>' : ""}
+      </label>`;
+    }).join("");
+  }
+
+  // Show 1-click Quick Remove "MIL Odia" button whenever it actually exists
+  const quickBtn = $("btnQuickRemoveMilOdia");
+  if (quickBtn) {
+    const milCnt = allCounts.get("mil odia") || 0;
+    quickBtn.classList.toggle("hidden", milCnt === 0);
+    if (milCnt > 0) quickBtn.textContent = `⚡ Remove "MIL Odia" from ALL (${milCnt} rows)`;
+  }
+  updateBulkRemoveSubButtons();
+}
+
+function onToggleRemoveSubChk(cb){
+  const k = String(cb.value || "").toLowerCase();
+  if (cb.checked) SELECTED_REMOVE_SUB_SET.add(k);
+  else SELECTED_REMOVE_SUB_SET.delete(k);
+  updateBulkRemoveSubButtons();
+}
+
+function clearRemoveSubChecks(){
+  SELECTED_REMOVE_SUB_SET.clear();
+  renderBulkRemoveSubChecks();
+}
+
+function updateBulkRemoveSubButtons(){
+  const n = SELECTED_REMOVE_SUB_SET.size;
+  const bf = $("btnRemoveSubsFiltered"), ba = $("btnRemoveSubsAll");
+  if (bf) { bf.disabled = n === 0 || !FILTERED_ASSIGN_STUS.length; bf.textContent = `🗑️ Remove Ticked from Filtered Students (${FILTERED_ASSIGN_STUS.length})`; }
+  if (ba) { ba.disabled = n === 0; ba.textContent = n ? `🌐 Remove ${n} Subject(s) from ALL Students` : "🌐 Remove Ticked from ALL Students in School"; }
+}
+
+async function quickRemoveMilOdiaAll(){
+  SELECTED_REMOVE_SUB_SET.clear();
+  SELECTED_REMOVE_SUB_SET.add("mil odia");
+  renderBulkRemoveSubChecks();
+  await bulkRemoveAssignedSubjects(true);
+}
+
+async function bulkRemoveAssignedSubjects(allStudents){
+  const targetKeys = [...SELECTED_REMOVE_SUB_SET];
+  if (!targetKeys.length) return toast("⚠️ Pehle kam se kam 1 subject tick karein!");
+  const removeSet = new Set(targetKeys);
+  const displayNames = [];
+  const seenNm = new Set();
+  (DB.student_subjects || []).forEach(r => {
+    const nm = String(r["Subject Name"] || "").trim();
+    const k = nm.toLowerCase();
+    if (removeSet.has(k) && !seenNm.has(k)) { seenNm.add(k); displayNames.push(nm); }
+  });
+  if (!displayNames.length) return toast("Selected subject kisi student me nahi mila.");
+
+  const filtStuKeys = new Set((FILTERED_ASSIGN_STUS || []).map(s => String(s["Admission No"] || "").trim().toLowerCase() + "|" + stuSess(s)));
+  const fallbackSess = ($("assignSessFilter")?.value && $("assignSessFilter").value !== "ALL") ? $("assignSessFilter").value : DB.activeSession;
+
+  // Compute exact rows & students affected for safety confirmation
+  const affectedMap = new Map();
+  let matchRowCount = 0;
+  (DB.student_subjects || []).forEach(r => {
+    const adm = String(r["Admission No"] || "").trim();
+    const sess = normSess(r["Academic Session"]) || fallbackSess;
+    const k = String(r["Subject Name"] || "").trim().toLowerCase();
+    if (!adm || !removeSet.has(k)) return;
+    const sk = adm.toLowerCase() + "|" + sess;
+    if (!allStudents && !filtStuKeys.has(sk)) return;
+    matchRowCount++;
+    if (!affectedMap.has(sk)) affectedMap.set(sk, { adm, sess, student_name: r["Student Name"] || "", class_name: r["Class"] || "" });
+  });
+
+  if (!matchRowCount) return toast("Is scope ke kisi bhi student me yeh subject assigned nahi hai.");
+
+  const scopeLbl = allStudents ? "PURE SCHOOL KE SABHI STUDENTS" : `FILTERED STUDENTS (${FILTERED_ASSIGN_STUS.length})`;
+  const ok = await showCenterConfirm(
+    `Scope: ${scopeLbl}\nHataane wale Subject(s): ${displayNames.join(", ")}\nAffected Students: ${affectedMap.size}\nTotal Subject Rows Deleted: ${matchRowCount}\n\nBaaki sabhi subjects bilkul SAFE rahenge. Confirm karein?`,
+    "Bulk Remove Subject(s)"
+  );
+  if (!ok) return;
+
+  const bf = $("btnRemoveSubsFiltered"), ba = $("btnRemoveSubsAll"), bq = $("btnQuickRemoveMilOdia"), st = $("bulkRemoveSubStatus");
+  if (bf) bf.disabled = true;
+  if (ba) ba.disabled = true;
+  if (bq) bq.disabled = true;
+  if (st) st.textContent = `⏳ Removing ${displayNames.join(", ")} from ${affectedMap.size} students...`;
+
+  try {
+    // 1. Try fast atomic backend action (bulk_remove_student_subjects)
+    let done = false;
+    try {
+      const res = await apiPost({
+        action: "bulk_remove_student_subjects",
+        school_id: DB.school_id,
+        all_students: Boolean(allStudents),
+        academic_session: fallbackSess,
+        students: allStudents ? [] : [...affectedMap.values()].map(x => ({ admission_no: x.adm, academic_session: x.sess })),
+        subject_names: displayNames
+      });
+      if (res && res.success) {
+        done = true;
+        SELECTED_REMOVE_SUB_SET.clear();
+        if (st) st.textContent = `✅ Removed ${res.removed_rows} row(s) from ${res.affected_students} student(s)!`;
+        toast(`✅ ${displayNames.join(", ")} — ${res.affected_students} students se hata diya gaya!`);
+        await loadAllData();
+      } else if (res && !/unknown action/i.test(String(res.error || ""))) {
+        throw new Error(res.error || "Remove failed");
+      }
+    } catch (innerErr) {
+      if (!/unknown action/i.test(String(innerErr.message || ""))) throw innerErr;
+    }
+
+    // 2. Safe automatic fallback if deployed Code.gs isn't updated yet:
+    //    Replace each affected student's subjects with their EXACT remaining subjects (preserving order!)
+    if (!done) {
+      const byStu = new Map();
+      (DB.student_subjects || []).forEach(r => {
+        const adm = String(r["Admission No"] || "").trim();
+        const sess = normSess(r["Academic Session"]) || fallbackSess;
+        const sk = adm.toLowerCase() + "|" + sess;
+        if (!affectedMap.has(sk)) return;
+        const nm = String(r["Subject Name"] || "").trim();
+        if (!nm || removeSet.has(nm.toLowerCase())) return;
+        if (!byStu.has(sk)) byStu.set(sk, []);
+        byStu.get(sk).push({
+          subject_name: nm,
+          subject_code: r["Subject Code"] || "",
+          max_marks: Number(r["Max Marks"] || 100),
+          pass_marks: Number(r["Pass Marks"] || 33)
+        });
+      });
+
+      // Group students with identical remaining subject list to minimize API calls
+      const groups = new Map();
+      const emptyStudents = [];
+      affectedMap.forEach((info, sk) => {
+        const rem = byStu.get(sk) || [];
+        if (!rem.length) { emptyStudents.push({ admission_no: info.adm, academic_session: info.sess }); return; }
+        const sig = rem.map(s => s.subject_name.toLowerCase()).join("|");
+        if (!groups.has(sig)) groups.set(sig, { subs: rem, students: [] });
+        groups.get(sig).students.push({
+          admission_no: info.adm,
+          student_name: info.student_name,
+          class_name: info.class_name,
+          academic_session: info.sess
+        });
+      });
+
+      let gDone = 0;
+      for (const g of groups.values()) {
+        gDone += g.students.length;
+        if (st) st.textContent = `⏳ Syncing fallback (${gDone}/${affectedMap.size} students)...`;
+        const r = await apiPost({
+          action: "bulk_assign_student_subjects",
+          school_id: DB.school_id,
+          mode: "replace",
+          academic_session: fallbackSess,
+          students: g.students,
+          subjects: g.subs
+        });
+        if (!r || !r.success) throw new Error((r && r.error) || "Fallback remove failed");
+      }
+      if (emptyStudents.length) {
+        const r = await apiPost({
+          action: "bulk_assign_student_subjects",
+          school_id: DB.school_id,
+          mode: "clear",
+          academic_session: fallbackSess,
+          students: emptyStudents,
+          subjects: []
+        });
+        if (!r || !r.success) throw new Error((r && r.error) || "Fallback clear failed");
+      }
+      SELECTED_REMOVE_SUB_SET.clear();
+      if (st) st.textContent = `✅ Removed ${matchRowCount} row(s) from ${affectedMap.size} student(s)!`;
+      toast(`✅ ${displayNames.join(", ")} — ${affectedMap.size} students se hata diya gaya!`);
+      await loadAllData();
+    }
+  } catch (e) {
+    if (st) st.textContent = "⚠️ " + e.message;
+    showCenterMessage({ type: "error", title: "Remove Failed", message: e.message });
+  } finally {
+    if (bq) bq.disabled = false;
+    updateBulkRemoveSubButtons();
+  }
 }
 
 // =========================================================================
