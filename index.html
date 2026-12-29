@@ -5761,6 +5761,41 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
         </dialog>
       </section>
 
+      <!-- ==================== SALARY APPROVER VIEW / EDIT / REVERT / DELETE MODAL ==================== -->
+      <dialog id="salApprViewDlg" style="width:min(1040px,96vw);max-height:92vh;border:1.5px solid #334155;border-radius:14px;padding:16px;background:var(--card);color:var(--text);overflow:auto">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+          <div>
+            <h3 id="savTitle" style="margin:0;font-size:16px">👁️ Salary Bill Details</h3>
+            <small id="savMeta" style="color:var(--muted);font-size:12px">—</small>
+          </div>
+          <button type="button" class="btn btn-out btn-sm" onclick="$('salApprViewDlg').close()">✕ Close</button>
+        </div>
+        <div class="table-wrap" style="max-height:400px;overflow:auto;border:1px solid #cbd5e1;border-radius:8px;margin-bottom:10px">
+          <table data-no-excel="true" style="font-size:12px">
+            <thead style="position:sticky;top:0;z-index:2">
+              <tr>
+                <th>Voucher</th>
+                <th>Month</th>
+                <th>Emp</th>
+                <th style="min-width:150px">Staff Name</th>
+                <th>Basic (₹)</th>
+                <th>DA / Allow (₹)</th>
+                <th>Gross (₹)</th>
+                <th>Abs Days</th>
+                <th>Abs Ded (₹)</th>
+                <th>EPF / Ded (₹)</th>
+                <th>Net (₹)</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="savTbody"></tbody>
+          </table>
+        </div>
+        <div id="savTotalsBar" style="padding:8px 12px;border-radius:8px;background:#eff6ff;border:1px solid #93c5fd;font-size:12px;font-weight:700;color:#0f2544;display:flex;gap:14px;flex-wrap:wrap;margin-bottom:10px"></div>
+        <div id="savApproverNote" style="font-size:11.5px;color:var(--muted);margin-bottom:10px"></div>
+        <div class="row-actions" style="justify-content:flex-end;gap:8px;flex-wrap:wrap" id="savFooterBtns"></div>
+      </dialog>
+
       <!-- ==================== PAGE 10: INBUILT ID CARD MAKER STUDIO ==================== -->
       <section id="page-id_cards" class="page hidden">
         <div class="card">
@@ -6209,25 +6244,107 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
         <div id="tab-emp-salary" class="subtab-pane hidden">
           <div class="card">
             <h3>
-              <span>💰 Salary Preparation &amp; Payroll Processing</span>
-              <button class="btn btn-ok btn-sm" onclick="printAcquittanceRoll()">🖨️ Print Monthly Acquittance Roll Register</button>
+              <span>💰 Monthly Salary Preparation &amp; Bulk Payroll Builder</span>
+              <div class="row-actions">
+                <span id="salRolePolicyBadge" class="badge b-ok">👑 Admin: Direct Paid (No Approval)</span>
+                <button class="btn btn-ok btn-sm" onclick="printAcquittanceRoll()">🖨️ Print Monthly Acquittance Roll</button>
+              </div>
             </h3>
-            <div class="form-grid">
-              <div><label>Select Employee *</label><select id="salEmpSel" onchange="fillEmpBasic()"></select></div>
-              <div><label>Salary Month *</label><input id="salMonth" type="month"></div>
-              <div><label>Basic Salary (₹)</label><input id="salBasic" type="number" oninput="recalcNetSalary()"></div>
-              <div><label>Allowances / DA / HRA (₹)</label><input id="salAllow" type="number" value="0" oninput="recalcNetSalary()"></div>
-              <div><label>Absent Days</label><input id="salAbsDays" type="number" value="0" oninput="autoCalcAbsentDed()"></div>
-              <div><label>Absent Deduction (₹)</label><input id="salAbsDed" type="number" value="0" oninput="recalcNetSalary()"></div>
-              <div><label>PF / Other Deduction (₹)</label><input id="salOthDed" type="number" value="0" oninput="recalcNetSalary()"></div>
-              <div><label>Net Payable Salary (₹)</label><input id="salNetPreview" type="number" readonly style="font-weight:800;color:#16a34a"></div>
-              <div><label>Payment Mode</label><select id="salMode"><option>Bank</option><option>Cash</option><option>UPI</option><option>Cheque</option></select></div>
-              <div><label>UTR / Cheque Ref</label><input id="salRef"></div>
-              <div><label>Approval Status</label><select id="salStatus"><option value="Paid">Direct Paid</option><option value="Pending Approval">Send to Approvals Center</option></select></div>
+            <p style="font-size:12px;color:var(--muted);margin:0 0 10px">Pehle <b>Salary Month</b> chunein aur <b>Create / Load Salary Sheet</b> dabayein. Sabhi employees ka <b>Basic Pay, DA, Gross, EPF, Absent Days &amp; Net Pay</b> ek hi sheet me dikhega — ek hi baar full bill ya tick karke <b>Partial Bill</b> bana sakte hain!</p>
+
+            <!-- STEP 1: MONTH SELECTION & COMMON DEFAULTS -->
+            <div class="info-box" style="margin-bottom:12px">
+              <div class="form-grid" style="align-items:end">
+                <div><label>1️⃣ Salary Month *</label><input id="salMonth" type="month" onchange="onSalMonthChanged()"></div>
+                <div><label>Default DA / Allowance (%)</label><input id="salBulkDaPct" type="number" step="0.1" min="0" value="0" placeholder="e.g. 50"></div>
+                <div><label>Default EPF / PF (%)</label><input id="salBulkEpfPct" type="number" step="0.1" min="0" value="0" placeholder="e.g. 12"></div>
+                <div><label>Payment Mode</label><select id="salBulkMode"><option>Bank</option><option>Cash</option><option>UPI</option><option>Cheque</option></select></div>
+                <div><label>Batch Ref / UTR (Optional)</label><input id="salBulkRef" placeholder="e.g. Dec-2026 Bill 1"></div>
+                <div><button type="button" class="btn btn-ok" style="width:100%;font-weight:800" onclick="openMonthlySalarySheet()">📋 Create / Load Salary Sheet</button></div>
+              </div>
+              <div id="salMonthStatusBar" style="margin-top:8px;font-size:12px;font-weight:700;color:#1e3a8a"></div>
             </div>
-            <button class="btn btn-ok" style="margin-top:10px" onclick="saveSalary()">💰 Disburse / Record Salary</button>
+
+            <!-- STEP 2: BULK / PARTIAL MONTHLY SALARY SHEET -->
+            <div id="salBulkSheetWrap" class="hidden" style="border:1.5px solid #3b82f6;border-radius:10px;padding:12px;margin-bottom:14px;background:var(--card)">
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+                <div>
+                  <strong style="font-size:14px;color:#1e3a8a">2️⃣ Salary Preparation Sheet — <span id="salSheetMonthLbl">—</span></strong>
+                  <small style="display:block;color:var(--muted)">Full bill ke liye sabko tick rakhein · <b>Partial bill</b> ke liye sirf selected employees tick karein.</small>
+                </div>
+                <div class="row-actions" style="gap:6px;flex-wrap:wrap">
+                  <input id="salBulkSearch" placeholder="Search staff..." oninput="renderBulkSalaryRows()" style="width:160px;padding:5px 8px">
+                  <button type="button" class="btn btn-out btn-sm" onclick="applyBulkDaEpfPct()">⚡ Apply DA% &amp; EPF%</button>
+                  <button type="button" class="btn btn-sm" onclick="tickBulkSalaryRows('pending')">☑️ Tick Pending</button>
+                  <button type="button" class="btn btn-out btn-sm" onclick="tickBulkSalaryRows('all')">☑️ Select All</button>
+                  <button type="button" class="btn btn-out btn-sm" onclick="tickBulkSalaryRows('none')">⬜ Unselect</button>
+                </div>
+              </div>
+
+              <div class="table-wrap" style="max-height:420px;overflow:auto;border:1px solid #cbd5e1;border-radius:8px">
+                <table data-no-excel="true" style="font-size:12px">
+                  <thead style="position:sticky;top:0;z-index:2">
+                    <tr>
+                      <th style="width:34px"><input type="checkbox" id="chkAllSalBulk" onchange="tickBulkSalaryRows(this.checked?'pending':'none')" style="width:auto;margin:0"></th>
+                      <th>Code</th>
+                      <th style="min-width:165px">Employee Name &amp; Desig</th>
+                      <th style="width:94px">Basic Pay (₹)</th>
+                      <th style="width:88px">DA / Allow (₹)</th>
+                      <th style="width:90px">Gross Pay (₹)</th>
+                      <th style="width:68px">Absent Days</th>
+                      <th style="width:84px">Abs Ded (₹)</th>
+                      <th style="width:86px">EPF / Ded (₹)</th>
+                      <th style="width:96px">Net Payable (₹)</th>
+                      <th style="width:104px">Month Status</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tblBulkSalarySheet"></tbody>
+                </table>
+              </div>
+
+              <div id="salBulkTotalsBar" style="margin-top:10px;padding:9px 12px;border-radius:8px;background:#eff6ff;border:1px solid #93c5fd;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:12px;font-weight:700;color:#0f2544"></div>
+
+              <div style="display:flex;justify-content:flex-end;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap">
+                <label style="display:inline-flex;align-items:center;gap:6px;margin:0;font-size:12px;cursor:pointer">
+                  <input type="checkbox" id="salBulkOverwriteChk" style="width:auto"> Already-created employees ko overwrite karein
+                </label>
+                <button type="button" class="btn btn-out" onclick="$('salBulkSheetWrap').classList.add('hidden')">✕ Hide Sheet</button>
+                <button type="button" class="btn btn-ok" id="btnCreateBulkSalary" onclick="submitBulkMonthlySalary()" style="padding:10px 18px;font-size:13.5px;font-weight:800">
+                  💰 Create Salary Bill (0 Staff)
+                </button>
+              </div>
+            </div>
+
+            <!-- OPTIONAL SINGLE-EMPLOYEE MANUAL FORM (Preserved intact!) -->
+            <details style="margin-bottom:14px;border:1px solid #cbd5e1;border-radius:8px;padding:8px 12px">
+              <summary style="cursor:pointer;font-weight:800;font-size:12.5px;color:#334155">➕ Single Employee Manual Salary Entry (Optional — 1 Staff)</summary>
+              <div class="form-grid" style="margin-top:10px">
+                <div><label>Select Employee *</label><select id="salEmpSel" onchange="fillEmpBasic()"></select></div>
+                <div><label>Basic Salary (₹)</label><input id="salBasic" type="number" oninput="recalcNetSalary()"></div>
+                <div><label>Allowances / DA / HRA (₹)</label><input id="salAllow" type="number" value="0" oninput="recalcNetSalary()"></div>
+                <div><label>Absent Days</label><input id="salAbsDays" type="number" value="0" oninput="autoCalcAbsentDed()"></div>
+                <div><label>Absent Deduction (₹)</label><input id="salAbsDed" type="number" value="0" oninput="recalcNetSalary()"></div>
+                <div><label>EPF / Other Deduction (₹)</label><input id="salOthDed" type="number" value="0" oninput="recalcNetSalary()"></div>
+                <div><label>Net Payable Salary (₹)</label><input id="salNetPreview" type="number" readonly style="font-weight:800;color:#16a34a"></div>
+                <div><label>Payment Mode</label><select id="salMode"><option>Bank</option><option>Cash</option><option>UPI</option><option>Cheque</option></select></div>
+                <div><label>UTR / Cheque Ref</label><input id="salRef"></div>
+                <div><label>Approval Status</label><select id="salStatus"><option value="Paid">Direct Paid</option><option value="Pending Approval">Send to Approvals Center</option></select></div>
+              </div>
+              <button type="button" class="btn btn-ok" style="margin-top:10px" onclick="saveSalary()">💰 Disburse / Record Single Salary</button>
+            </details>
+
+            <!-- STAFF SALARY REGISTER -->
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0 6px">
+              <h4 style="margin:0">📒 Staff Salary Register</h4>
+              <label style="display:inline-flex;align-items:center;gap:6px;margin:0;font-size:12px;font-weight:700;cursor:pointer">
+                <input type="checkbox" id="salRegMonthOnly" onchange="renderStaff()"> Sirf Selected Month dikhayein
+              </label>
+            </div>
             <div class="table-wrap">
-              <table id="salaryTable" data-excel-title="Staff Salary Register"><thead><tr><th>Voucher</th><th>Month</th><th>Code</th><th>Staff Name</th><th>Basic</th><th>Allow</th><th>Ded</th><th>Net Salary</th><th>Mode/Ref</th><th>Status</th><th>Actions</th></tr></thead><tbody id="tblSals"></tbody></table>
+              <table id="salaryTable" data-excel-title="Staff Salary Register">
+                <thead><tr><th>Voucher</th><th>Month</th><th>Code</th><th>Staff Name</th><th>Basic</th><th>DA / Allow</th><th>Gross</th><th>Abs Days</th><th>EPF / Ded</th><th>Net Salary</th><th>Mode/Ref</th><th>Status</th><th>Actions</th></tr></thead>
+                <tbody id="tblSals"></tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -11014,7 +11131,16 @@ function renderStaff(){
   fillSelectKeep("salEmpSel",(DB.employees||[]).map(e=>`<option value="${esc(e["Emp Code"])}" data-basic="${esc(e["Basic Salary (₹)"])}">${esc(e["Full Name"])} (${esc(e["Designation"])} • ${esc(e["Emp Code"])})</option>`).join(""));
   fillEmpBasic();
   if(typeof renderTaDaBills==="function")renderTaDaBills();
-  $("tblSals").innerHTML=(DB.salaries||[]).slice().reverse().map(s=>`<tr><td><b>${esc(s["Voucher No"])}</b></td><td>${esc(s["Month"])}</td><td>${esc(s["Emp Code"])}</td><td><b>${esc(s["Staff Name"])}</b></td><td>₹${esc(s["Basic (₹)"])}</td><td>₹${esc(s["Allowances (₹)"])}</td><td>₹${Number(s["Absent Ded (₹)"]||0)+Number(s["Other Ded (₹)"]||0)}</td><td><b style="color:#16a34a">₹${esc(s["Net Salary (₹)"])}</b></td><td>${esc(s["Mode"])} ${s["Reference"]?"("+esc(s["Reference"])+")":""}</td><td><span class="badge ${s["Status"]==="Paid"?"b-ok":"b-warn"}">${esc(s["Status"])}</span></td><td class="row-actions"><button class="btn btn-out btn-sm" onclick="printPayslipByNo('${esc(s["Voucher No"])}')">🖨️ Slip</button><button class="btn btn-bad btn-sm" onclick="delRecord('Salaries','Voucher No','${esc(s["Voucher No"])}')">X</button></td></tr>`).join("")||`<tr><td colspan="11">No salary records yet.</td></tr>`;
+  if(typeof syncSalaryRolePolicyUI==="function")syncSalaryRolePolicyUI();
+  const salFiltMonth=$("salRegMonthOnly")?.checked?($("salMonth")?.value||""):"";
+  const salRows=(DB.salaries||[]).slice().reverse().filter(s=>!salFiltMonth||normSalMonth(s["Month"])===normSalMonth(salFiltMonth));
+  $("tblSals").innerHTML=salRows.map(s=>{
+    const basic=Number(s["Basic (₹)"]||0),allow=Number(s["Allowances (₹)"]||0),gross=basic+allow;
+    const totDed=Number(s["Absent Ded (₹)"]||0)+Number(s["Other Ded (₹)"]||0);
+    const stCls=s["Status"]==="Paid"?"b-ok":(s["Status"]==="Rejected"?"b-bad":"b-warn");
+    return `<tr><td><b>${esc(s["Voucher No"])}</b></td><td>${esc(fmtSalMonthLabel(s["Month"]))}</td><td>${esc(s["Emp Code"])}</td><td><b>${esc(s["Staff Name"])}</b></td><td>₹${basic}</td><td>₹${allow}</td><td><b>₹${gross}</b></td><td>${esc(s["Absent Days"]||0)}</td><td>₹${totDed}</td><td><b style="color:#16a34a">₹${esc(s["Net Salary (₹)"])}</b></td><td>${esc(s["Mode"])} ${s["Reference"]?"("+esc(s["Reference"])+")":""}</td><td><span class="badge ${stCls}">${esc(s["Status"])}</span></td><td class="row-actions" style="flex-wrap:nowrap;gap:4px"><button type="button" class="btn btn-out btn-sm" title="View Salary Details" onclick="openSalaryApproverModal({voucherNo:'${esc(s["Voucher No"])}'})">👁️</button>${isAdminOrPrincipal()?`<button type="button" class="btn btn-sm" title="Edit by Approver" onclick="openSalaryApproverModal({voucherNo:'${esc(s["Voucher No"])}'})">✏️</button>${s["Status"]!=="Pending Approval"?`<button type="button" class="btn btn-warn btn-sm" title="Revert to Pending Approval" onclick="revertSalaryByApprover({voucherNo:'${esc(s["Voucher No"])}'})">↩️</button>`:""}`:""}<button type="button" class="btn btn-out btn-sm" onclick="printPayslipByNo('${esc(s["Voucher No"])}')">🖨️</button>${isAdminOrPrincipal()?`<button type="button" class="btn btn-bad btn-sm" title="Delete by Approver" onclick="deleteSalaryByApprover({voucherNo:'${esc(s["Voucher No"])}'})">🗑️</button>`:""}</td></tr>`;
+  }).join("")||`<tr><td colspan="13">No salary records yet.</td></tr>`;
+  if(typeof onSalMonthChanged==="function")onSalMonthChanged(true);
 }
 function editEmpByIdx(idx){
   const e=DB.employees[idx];if(!e)return;
@@ -11069,6 +11195,299 @@ async function saveSalary(){
     }else toast(res.error);
   }catch(err){toast("Error: "+err.message);}
 }
+// ==================== MONTHLY BULK & PARTIAL SALARY PREPARATION ENGINE ====================
+let SAL_BULK_ROWS = []; // [{ emp_code, full_name, designation, basic, da, abs_days, abs_ded, epf, checked, existingStatus, existingVoucher }]
+
+function normSalMonth(v){
+  const s = String(v || "").trim();
+  if (!s) return "";
+  let m = s.match(/^(\d{4})-(\d{2})/);
+  if (m) return m[1] + "-" + m[2];
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); // DD/MM/YYYY from Google Sheets date cells
+  if (m) return m[3] + "-" + String(m[2]).padStart(2, "0");
+  m = s.match(/^(\d{1,2})\/(\d{4})$/); // MM/YYYY
+  if (m) return m[2] + "-" + String(m[1]).padStart(2, "0");
+  return s;
+}
+function fmtSalMonthLabel(v){
+  const ym = normSalMonth(v);
+  const m = ym.match(/^(\d{4})-(\d{2})$/);
+  if (!m) return String(v || "—");
+  const names = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+  return (names[Number(m[2]) - 1] || m[2]) + " " + m[1];
+}
+function syncSalaryRolePolicyUI(){
+  const adminOk = typeof isAdminOrPrincipal === "function" ? isAdminOrPrincipal() : true;
+  const badge = $("salRolePolicyBadge");
+  if (badge) {
+    if (adminOk) {
+      badge.className = "badge b-ok";
+      badge.textContent = "👑 Admin Login: Direct Paid — No Approval Needed";
+    } else {
+      badge.className = "badge b-warn";
+      badge.textContent = "⏳ Non-Admin Login: Approval Required (Admin/Principal)";
+    }
+  }
+  const stSel = $("salStatus");
+  if (stSel) {
+    if (!adminOk) { stSel.value = "Pending Approval"; stSel.disabled = true; }
+    else stSel.disabled = false;
+  }
+}
+function getExistingSalMapForMonth(ym){
+  const map = new Map();
+  const normM = normSalMonth(ym);
+  (DB.salaries || []).forEach(s => {
+    if (normSalMonth(s["Month"]) === normM && s["Status"] !== "Rejected") {
+      const code = String(s["Emp Code"] || "").trim().toLowerCase();
+      if (code) map.set(code, s);
+    }
+  });
+  return map;
+}
+function onSalMonthChanged(quiet){
+  const m = $("salMonth")?.value || "";
+  const bar = $("salMonthStatusBar");
+  const emps = (DB.employees || []).filter(e => String(e["Status"] || "Active").toLowerCase() !== "inactive");
+  if (bar) {
+    if (!m) bar.textContent = "Pehle Salary Month select karein.";
+    else {
+      const ex = getExistingSalMapForMonth(m);
+      const createdCnt = emps.filter(e => ex.has(String(e["Emp Code"] || "").trim().toLowerCase())).length;
+      const pendCnt = emps.length - createdCnt;
+      bar.innerHTML = `Month: <b>${esc(fmtSalMonthLabel(m))}</b> &nbsp;|&nbsp; Active Employees: <b>${emps.length}</b> &nbsp;|&nbsp; Already Created: <b style="color:#15803d">${createdCnt}</b> &nbsp;|&nbsp; Pending: <b style="color:#b45309">${pendCnt}</b>`;
+    }
+  }
+  if (!quiet && $("salRegMonthOnly")?.checked && typeof renderStaff === "function") renderStaff();
+}
+function openMonthlySalarySheet(){
+  const m = $("salMonth")?.value || "";
+  if (!m) return toast("Pehle Salary Month select karein!");
+  const emps = (DB.employees || []).filter(e => String(e["Status"] || "Active").toLowerCase() !== "inactive");
+  if (!emps.length) return toast("Pehle Staff Directory me employees add karein.");
+  const daPct = Math.max(0, Number($("salBulkDaPct")?.value || 0));
+  const epfPct = Math.max(0, Number($("salBulkEpfPct")?.value || 0));
+  const exMap = getExistingSalMapForMonth(m);
+
+  SAL_BULK_ROWS = emps.map(e => {
+    const code = String(e["Emp Code"] || "").trim();
+    const ex = exMap.get(code.toLowerCase());
+    const basic = Number(e["Basic Salary (₹)"] || 0);
+    const da = ex ? Number(ex["Allowances (₹)"] || 0) : Math.round(basic * daPct / 100);
+    const absDays = ex ? Number(ex["Absent Days"] || 0) : 0;
+    const absDed = ex ? Number(ex["Absent Ded (₹)"] || 0) : Math.round((basic / 30) * absDays);
+    const epf = ex ? Number(ex["Other Ded (₹)"] || 0) : Math.round((basic + da) * epfPct / 100);
+    return {
+      emp_code: code,
+      full_name: e["Full Name"] || "",
+      designation: e["Designation"] || "",
+      basic: ex ? Number(ex["Basic (₹)"] || basic) : basic,
+      da, abs_days: absDays, abs_ded: absDed, epf,
+      checked: !ex, // Auto-tick pending staff only (never double-bill already created staff!)
+      existingStatus: ex ? String(ex["Status"] || "Paid") : "",
+      existingVoucher: ex ? String(ex["Voucher No"] || "") : ""
+    };
+  });
+
+  $("salSheetMonthLbl").textContent = fmtSalMonthLabel(m) + " (" + m + ")";
+  $("salBulkSheetWrap").classList.remove("hidden");
+  syncSalaryRolePolicyUI();
+  onSalMonthChanged(true);
+  renderBulkSalaryRows();
+  $("salBulkSheetWrap").scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+function renderBulkSalaryRows(){
+  const tbody = $("tblBulkSalarySheet");
+  if (!tbody) return;
+  const q = ($("salBulkSearch")?.value || "").trim().toLowerCase();
+  const visible = SAL_BULK_ROWS.map((r, idx) => ({ r, idx })).filter(({ r }) => !q || [r.emp_code, r.full_name, r.designation].some(v => String(v || "").toLowerCase().includes(q)));
+  tbody.innerHTML = visible.map(({ r, idx }) => {
+    const gross = Math.max(0, Number(r.basic || 0) + Number(r.da || 0));
+    const net = Math.max(0, Math.round((gross - Number(r.abs_ded || 0) - Number(r.epf || 0)) * 100) / 100);
+    const stBadge = r.existingStatus
+      ? `<span class="badge ${r.existingStatus==="Paid"?"b-ok":"b-warn"}" title="${esc(r.existingVoucher)}">✅ ${esc(r.existingStatus)}</span>`
+      : '<span class="badge b-blue">Pending</span>';
+    return `<tr style="${r.checked?"background:#eff6ff":""}">
+      <td style="text-align:center"><input type="checkbox" ${r.checked?"checked":""} onchange="toggleBulkSalRow(${idx},this.checked)" style="width:auto;margin:0"></td>
+      <td><b>${esc(r.emp_code)}</b></td>
+      <td><b>${esc(r.full_name)}</b><br><small style="color:#64748b">${esc(r.designation)}</small></td>
+      <td><input type="number" min="0" value="${r.basic}" oninput="editBulkSalField(${idx},'basic',this.value)" style="width:86px;padding:4px 5px"></td>
+      <td><input type="number" min="0" value="${r.da}" oninput="editBulkSalField(${idx},'da',this.value)" style="width:80px;padding:4px 5px"></td>
+      <td id="sbg-${idx}" style="font-weight:800;color:#1e3a8a">₹${gross.toLocaleString("en-IN")}</td>
+      <td><input type="number" min="0" max="31" step="0.5" value="${r.abs_days}" oninput="editBulkSalField(${idx},'abs_days',this.value)" style="width:60px;padding:4px 5px"></td>
+      <td><input id="sbad-${idx}" type="number" min="0" value="${r.abs_ded}" oninput="editBulkSalField(${idx},'abs_ded',this.value)" style="width:76px;padding:4px 5px"></td>
+      <td><input type="number" min="0" value="${r.epf}" oninput="editBulkSalField(${idx},'epf',this.value)" style="width:78px;padding:4px 5px"></td>
+      <td id="sbn-${idx}" style="font-weight:900;color:#15803d">₹${net.toLocaleString("en-IN")}</td>
+      <td>${stBadge}</td>
+    </tr>`;
+  }).join("") || '<tr><td colspan="11" style="text-align:center;color:#64748b">No employees found.</td></tr>';
+  updateBulkSalaryTotals();
+}
+function toggleBulkSalRow(idx, checked){
+  if (!SAL_BULK_ROWS[idx]) return;
+  SAL_BULK_ROWS[idx].checked = Boolean(checked);
+  updateBulkSalaryTotals();
+}
+function tickBulkSalaryRows(mode){
+  SAL_BULK_ROWS.forEach(r => {
+    if (mode === "all") r.checked = true;
+    else if (mode === "none") r.checked = false;
+    else r.checked = !r.existingStatus;
+  });
+  renderBulkSalaryRows();
+}
+function applyBulkDaEpfPct(){
+  const daPct = Math.max(0, Number($("salBulkDaPct")?.value || 0));
+  const epfPct = Math.max(0, Number($("salBulkEpfPct")?.value || 0));
+  let cnt = 0;
+  SAL_BULK_ROWS.forEach(r => {
+    if (!r.checked) return;
+    r.da = Math.round(Number(r.basic || 0) * daPct / 100);
+    r.epf = Math.round((Number(r.basic || 0) + r.da) * epfPct / 100);
+    cnt++;
+  });
+  renderBulkSalaryRows();
+  toast(`⚡ DA (${daPct}%) & EPF (${epfPct}%) applied to ${cnt} ticked employee(s)!`);
+}
+function editBulkSalField(idx, field, val){
+  const r = SAL_BULK_ROWS[idx];
+  if (!r) return;
+  r[field] = Math.max(0, Number(val || 0));
+  if (field === "abs_days" || field === "basic") {
+    r.abs_ded = Math.round((Number(r.basic || 0) / 30) * Number(r.abs_days || 0));
+    const adInp = $("sbad-" + idx);
+    if (adInp) adInp.value = String(r.abs_ded);
+  }
+  const gross = Math.max(0, Number(r.basic || 0) + Number(r.da || 0));
+  const net = Math.max(0, Math.round((gross - Number(r.abs_ded || 0) - Number(r.epf || 0)) * 100) / 100);
+  if ($("sbg-" + idx)) $("sbg-" + idx).textContent = "₹" + gross.toLocaleString("en-IN");
+  if ($("sbn-" + idx)) $("sbn-" + idx).textContent = "₹" + net.toLocaleString("en-IN");
+  updateBulkSalaryTotals();
+}
+function updateBulkSalaryTotals(){
+  const sel = SAL_BULK_ROWS.filter(r => r.checked);
+  const tBasic = sel.reduce((a, r) => a + Number(r.basic || 0), 0);
+  const tDa = sel.reduce((a, r) => a + Number(r.da || 0), 0);
+  const tGross = tBasic + tDa;
+  const tAbs = sel.reduce((a, r) => a + Number(r.abs_ded || 0), 0);
+  const tEpf = sel.reduce((a, r) => a + Number(r.epf || 0), 0);
+  const tNet = Math.max(0, tGross - tAbs - tEpf);
+  const isPartial = sel.length > 0 && sel.length < SAL_BULK_ROWS.length;
+  const bar = $("salBulkTotalsBar");
+  if (bar) {
+    bar.innerHTML = `<span>Selected: <b>${sel.length} / ${SAL_BULK_ROWS.length}</b> (${isPartial?"Partial Bill":"Full Bill"})</span>
+      <span>Basic: ₹${tBasic.toLocaleString("en-IN")}</span>
+      <span>DA: ₹${tDa.toLocaleString("en-IN")}</span>
+      <span>Gross: ₹${tGross.toLocaleString("en-IN")}</span>
+      <span>Abs Ded: ₹${tAbs.toLocaleString("en-IN")}</span>
+      <span>EPF/Ded: ₹${tEpf.toLocaleString("en-IN")}</span>
+      <span style="color:#15803d;font-size:13.5px">Net Payable: ₹${tNet.toLocaleString("en-IN")}</span>`;
+  }
+  const btn = $("btnCreateBulkSalary");
+  if (btn) {
+    const adminOk = typeof isAdminOrPrincipal === "function" ? isAdminOrPrincipal() : true;
+    btn.disabled = sel.length === 0;
+    btn.textContent = adminOk
+      ? `💰 Create ${isPartial?"Partial ":""}Salary Bill (${sel.length} Staff — Direct Paid)`
+      : `⏳ Send ${isPartial?"Partial ":""}Salary Bill for Approval (${sel.length} Staff)`;
+  }
+}
+async function submitBulkMonthlySalary(){
+  const m = $("salMonth")?.value || "";
+  if (!m) return toast("Salary Month select karein.");
+  const sel = SAL_BULK_ROWS.filter(r => r.checked);
+  if (!sel.length) return toast("Kam se kam 1 employee tick karein.");
+  const overwrite = Boolean($("salBulkOverwriteChk")?.checked);
+  const adminOk = typeof isAdminOrPrincipal === "function" ? isAdminOrPrincipal() : true;
+  const isPartial = sel.length < SAL_BULK_ROWS.length;
+  const totNet = sel.reduce((a, r) => a + Math.max(0, Number(r.basic||0)+Number(r.da||0)-Number(r.abs_ded||0)-Number(r.epf||0)), 0);
+  const ok = await showCenterConfirm(
+    `Month: ${fmtSalMonthLabel(m)}\nBill Type: ${isPartial ? "Partial Bill" : "Full Monthly Bill"}\nEmployees: ${sel.length}\nTotal Net Payable: ₹${totNet.toLocaleString("en-IN")}\nStatus: ${adminOk ? "Direct Paid (No Approval Needed)" : "Pending Approval (Admin/Principal ko jayega)"}\n\nConfirm karein?`,
+    adminOk ? "Create Monthly Salary Bill" : "Send Salary Bill for Approval"
+  );
+  if (!ok) return;
+
+  const btn = $("btnCreateBulkSalary");
+  btn.disabled = true;
+  btn.textContent = "⏳ Saving Salary Bill...";
+  const mode = $("salBulkMode")?.value || "Bank";
+  const ref = ($("salBulkRef")?.value || "").trim();
+  const prepBy = DB.user?.name || DB.user?.username || "Staff";
+  const items = sel.map(r => ({
+    voucher_no: overwrite && r.existingVoucher ? r.existingVoucher : "",
+    emp_code: r.emp_code,
+    full_name: r.full_name,
+    designation: r.designation,
+    basic_salary: r.basic,
+    allowances: r.da,
+    absent_days: r.abs_days,
+    absent_deduction: r.abs_ded,
+    other_deduction: r.epf,
+    payment_mode: mode,
+    reference: ref
+  }));
+
+  try {
+    let handled = false;
+    try {
+      const res = await apiPost({
+        action: "bulk_save_salaries",
+        school_id: DB.school_id,
+        salary_month: m,
+        is_partial: isPartial,
+        overwrite_existing: overwrite,
+        payment_mode: mode,
+        reference: ref,
+        status: adminOk ? "Paid" : "Pending Approval",
+        require_approval: !adminOk,
+        prepared_by: prepBy,
+        academic_session: DB.activeSession,
+        items
+      });
+      if (res && res.success) {
+        handled = true;
+        if (res.approval) pushLocalApproval(res.approval);
+        showCenterMessage({
+          type: res.pending_approval ? "info" : "success",
+          title: res.pending_approval ? "Sent for Admin Approval ⏳" : "Salary Bill Created ✅",
+          message: `Month: ${fmtSalMonthLabel(m)}\nBatch: ${res.batch_id}\nSaved: ${res.saved_count} Staff${res.skipped_count ? "\nSkipped (already created): " + res.skipped_count : ""}\nTotal Net: ₹${Number(res.total_net || 0).toLocaleString("en-IN")}\nStatus: ${res.status}`
+        });
+        await loadAllData();
+        openMonthlySalarySheet();
+      } else if (res && !/unknown action/i.test(String(res.error || ""))) {
+        throw new Error(res.error || "Salary bill save failed");
+      }
+    } catch (inner) {
+      if (!/unknown action/i.test(String(inner.message || ""))) throw inner;
+    }
+
+    // Safe fallback if Code.gs isn't redeployed yet: save one by one via save_salary
+    if (!handled) {
+      let okCnt = 0, skipCnt = 0;
+      for (const it of items) {
+        if (!overwrite && getExistingSalMapForMonth(m).has(it.emp_code.toLowerCase())) { skipCnt++; continue; }
+        const r = await apiPost({
+          action: "save_salary",
+          school_id: DB.school_id,
+          sal: { ...it, salary_month: m, status: adminOk ? "Paid" : "Pending Approval", prepared_by: prepBy, academic_session: DB.activeSession }
+        });
+        if (r && r.success) okCnt++;
+      }
+      showCenterMessage({
+        type: adminOk ? "success" : "info",
+        title: adminOk ? "Salary Bill Created ✅" : "Sent for Approval ⏳",
+        message: `Month: ${fmtSalMonthLabel(m)}\nSaved: ${okCnt} Staff${skipCnt ? "\nSkipped: " + skipCnt : ""}\nStatus: ${adminOk ? "Paid" : "Pending Approval"}`
+      });
+      await loadAllData();
+      openMonthlySalarySheet();
+    }
+  } catch (e) {
+    showCenterMessage({ type: "error", title: "Salary Bill Error", message: e.message });
+  } finally {
+    updateBulkSalaryTotals();
+  }
+}
+
 function printPayslipByNo(vNo){
   const s=DB.salaries.find(x=>x["Voucher No"]===vNo);if(!s)return;
   const w=window.open("","_blank","width=800,height=620");
@@ -11077,7 +11496,7 @@ function printPayslipByNo(vNo){
 }
 function printAcquittanceRoll(){
   const m=$("salMonth").value;
-  const list=(DB.salaries||[]).filter(s=>!m||s["Month"]===m);
+  const list=(DB.salaries||[]).filter(s=>!m||normSalMonth(s["Month"])===normSalMonth(m));
   if(!list.length)return toast(`Month ${m||"selected"} me koi salary record nahi mila.`);
   const w=window.open("","_blank","width=1050,height=740");
   w.document.write(`<html><body style="font-family:'Segoe UI',sans-serif;padding:18px">${brandHdrHtml()}<h3 style="text-align:center;text-decoration:underline">STAFF SALARY ACQUITTANCE ROLL REGISTER — MONTH: ${esc(m||"ALL")}</h3><table style="width:100%;border-collapse:collapse;font-size:11.5px" border="1" cellpadding="6"><tr><th>Sl</th><th>Emp Code</th><th>Staff Name &amp; Desig</th><th>Basic</th><th>Allow</th><th>Ded</th><th>Net Paid</th><th>Mode / UTR</th><th style="width:130px">Payee Signature &amp; Revenue Stamp</th></tr>${list.map((s,i)=>`<tr><td>${i+1}</td><td>${esc(s["Emp Code"])}</td><td><b>${esc(s["Staff Name"])}</b><br><small>${esc(s["Designation"])}</small></td><td>₹${esc(s["Basic (₹)"])}</td><td>₹${esc(s["Allowances (₹)"])}</td><td>₹${Number(s["Absent Ded (₹)"]||0)+Number(s["Other Ded (₹)"]||0)}</td><td><b>₹${esc(s["Net Salary (₹)"])}</b></td><td>${esc(s["Mode"])} ${esc(s["Reference"]||"")}</td><td></td></tr>`).join("")}</table><div style="display:flex;justify-content:space-between;margin-top:45px;font-weight:700"><span>Accountant</span><span>${sigHtml()}Principal &amp; Seal</span></div><script>window.print();<\/script></body></html>`);
@@ -11869,11 +12288,15 @@ function renderApprovals(){
   const canApprove=isAdminOrPrincipal();
   $("tblApprovals").innerHTML=list.map(a=>{
     const st=String(a["Status"]||"Pending");
+    const isSalCat=String(a["Category"]||"")==="Employee Salary";
+    const salBtns=isSalCat
+      ?`<button type="button" class="btn btn-out btn-sm" onclick="openSalaryApproverModal({approvalId:'${esc(a["Approval ID"])}'})">👁️ View${canApprove?" / Edit":""}</button>`
+      :"";
     const actHtml=st==="Pending"
       ?(canApprove
-        ?`<button class="btn btn-ok btn-sm" onclick="decideApproval('${esc(a["Approval ID"])}','Approved')">✅ Approve</button><button class="btn btn-bad btn-sm" onclick="decideApproval('${esc(a["Approval ID"])}','Rejected')">✕ Reject</button>`
-        :`<span class="badge b-warn">⏳ Admin/Principal Only</span>`)
-      :`<small>${esc(a["Action By"]||"")}</small>`;
+        ?`${salBtns}<button class="btn btn-ok btn-sm" onclick="decideApproval('${esc(a["Approval ID"])}','Approved')">✅ Approve</button><button class="btn btn-bad btn-sm" onclick="decideApproval('${esc(a["Approval ID"])}','Rejected')">✕ Reject</button>${isSalCat?`<button type="button" class="btn btn-bad btn-sm" style="background:#7f1d1d" onclick="deleteSalaryByApprover({approvalId:'${esc(a["Approval ID"])}'})">🗑️</button>`:""}`
+        :`${salBtns}<span class="badge b-warn">⏳ Admin/Principal Only</span>`)
+      :`${salBtns}${(isSalCat&&canApprove&&st!=="Deleted")?`<button type="button" class="btn btn-warn btn-sm" onclick="revertSalaryByApprover({approvalId:'${esc(a["Approval ID"])}'})">↩️ Revert</button><button type="button" class="btn btn-bad btn-sm" onclick="deleteSalaryByApprover({approvalId:'${esc(a["Approval ID"])}'})">🗑️</button>`:""}<small>${esc(a["Action By"]||"")}</small>`;
     return`<tr><td><b>${esc(a["Approval ID"])}</b></td><td>${esc(String(a["Created At"]||"").slice(0,10))}</td><td><span class="badge b-blue">${esc(a["Category"])}</span></td><td><b>${esc(a["Title"])}</b></td><td>${esc(a["Ref ID"])} ${a["Person Name"]?"• "+esc(a["Person Name"]):""}</td><td>₹${esc(a["Amount (₹)"]||0)}</td><td>${esc(a["Requested By"])}</td><td><span class="badge ${st==="Approved"?"b-ok":st==="Rejected"?"b-bad":"b-warn"}">${esc(st)}</span></td><td>${esc(a["Remarks"])}</td><td class="row-actions">${actHtml}</td></tr>`;
   }).join("")||`<tr><td colspan="10">Is category me koi pending approval nahi hai.</td></tr>`;
 }
@@ -11890,6 +12313,237 @@ async function decideApproval(id,decision){
   if(rem===null)return;
   try{const res=await apiPost({action:"action_approval",school_id:DB.school_id,approval_id:id,decision,action_by:DB.user?.name||DB.user?.role||"Admin",remarks:rem});if(res.success){toast(`✅ Approval ${decision} & Applied!`);await loadAllData();}else toast(res.error);}catch(e){toast("Error: "+e.message);}
 }
+
+// ==================== SALARY APPROVER: VIEW / EDIT / REVERT / DELETE ====================
+let SAV_CTX = { approvalId: "", batchId: "", vouchers: [], rows: [] };
+
+function parseApprovalDetails_(a){
+  if (!a) return {};
+  const raw = a["Details JSON"] || a["Details"] || "";
+  if (raw && typeof raw === "object") return raw;
+  try { return JSON.parse(String(raw || "{}")); } catch (_) { return {}; }
+}
+function resolveSalaryScope_(opts){
+  const approvalId = String(opts?.approvalId || "").trim();
+  const voucherNo = String(opts?.voucherNo || "").trim();
+  let appr = approvalId ? (DB.approvals || []).find(a => String(a["Approval ID"] || "") === approvalId) : null;
+  let det = parseApprovalDetails_(appr);
+  let batchId = String(opts?.batchId || det.batch_id || "").trim();
+  let vouchers = Array.isArray(det.vouchers) ? det.vouchers.map(v => String(v || "").trim()).filter(Boolean) : [];
+  if (voucherNo && !vouchers.includes(voucherNo)) vouchers.push(voucherNo);
+  if (appr && !batchId && appr["Ref ID"]) {
+    const r = String(appr["Ref ID"]).trim();
+    if (/^SALB-/i.test(r)) batchId = r;
+    else if (!vouchers.includes(r)) vouchers.push(r);
+  }
+  const vSet = new Set(vouchers);
+  let matched = (DB.salaries || []).filter(s => {
+    const vn = String(s["Voucher No"] || "").trim();
+    const rf = String(s["Reference"] || "").trim();
+    if (vn && vSet.has(vn)) return true;
+    if (batchId && (rf === batchId || vn === batchId)) return true;
+    return false;
+  });
+  // If opened via voucherNo that belongs to a batch approval, find linked approval
+  if (!appr && matched.length) {
+    const vn = String(matched[0]["Voucher No"] || "").trim();
+    const rf = String(matched[0]["Reference"] || "").trim();
+    appr = (DB.approvals || []).find(a => {
+      if (String(a["Category"] || "") !== "Employee Salary") return false;
+      const d = parseApprovalDetails_(a);
+      const ar = String(a["Ref ID"] || "").trim();
+      return (ar && (ar === vn || ar === rf)) || (Array.isArray(d.vouchers) && d.vouchers.includes(vn));
+    }) || null;
+  }
+  return { appr, batchId, vouchers: [...new Set(matched.map(s => String(s["Voucher No"] || "").trim()).concat(vouchers))], rows: matched };
+}
+
+window.openSalaryApproverModal = function(opts){
+  const sc = resolveSalaryScope_(opts || {});
+  if (!sc.rows.length) {
+    return showCenterMessage({ type: "info", title: "Salary Details Not Found", message: "Is approval ke liye matching salary voucher record abhi database me nahi mila (shayad pehle delete ho gaya ho)." });
+  }
+  const canEdit = isAdminOrPrincipal();
+  SAV_CTX = {
+    approvalId: sc.appr ? String(sc.appr["Approval ID"] || "") : "",
+    batchId: sc.batchId || "",
+    vouchers: sc.vouchers,
+    rows: sc.rows.map(s => ({
+      voucher_no: String(s["Voucher No"] || ""),
+      month: String(s["Month"] || ""),
+      emp_code: String(s["Emp Code"] || ""),
+      full_name: String(s["Staff Name"] || ""),
+      designation: String(s["Designation"] || ""),
+      basic: Number(s["Basic (₹)"] || 0),
+      da: Number(s["Allowances (₹)"] || 0),
+      abs_days: Number(s["Absent Days"] || 0),
+      abs_ded: Number(s["Absent Ded (₹)"] || 0),
+      epf: Number(s["Other Ded (₹)"] || 0),
+      status: String(s["Status"] || "Paid")
+    }))
+  };
+
+  $("savTitle").textContent = (canEdit ? "👁️ / ✏️ Salary Bill Review & Edit — " : "👁️ Salary Bill Details — ") + fmtSalMonthLabel(SAV_CTX.rows[0].month);
+  $("savMeta").textContent = [
+    SAV_CTX.approvalId ? "Approval: " + SAV_CTX.approvalId : "",
+    SAV_CTX.batchId ? "Batch: " + SAV_CTX.batchId : "",
+    "Vouchers: " + SAV_CTX.rows.length,
+    sc.appr ? ("Requested By: " + (sc.appr["Requested By"] || "Staff")) : ""
+  ].filter(Boolean).join("  |  ");
+
+  renderSavRows(canEdit);
+  $("savApproverNote").innerHTML = canEdit
+    ? "👑 <b>Approver Controls:</b> Aap yahan Basic Pay, DA, Absent Days &amp; EPF edit kar sakte hain, bill ko <b>Revert</b> karke wapas Pending kar sakte hain, ya <b>Delete</b> kar sakte hain."
+    : "🔒 Sirf <b>Admin / Principal</b> is salary bill ko Edit, Approve, Revert ya Delete kar sakte hain.";
+
+  const hasPending = SAV_CTX.approvalId && sc.appr && String(sc.appr["Status"] || "Pending") === "Pending";
+  const anyPaid = SAV_CTX.rows.some(r => r.status === "Paid");
+  $("savFooterBtns").innerHTML = canEdit ? `
+    <button type="button" class="btn btn-out" onclick="$('salApprViewDlg').close()">Close</button>
+    <button type="button" class="btn" style="background:#0284c7" onclick="saveSalaryEditsByApprover()">💾 Save Edits</button>
+    ${hasPending ? `<button type="button" class="btn btn-ok" onclick="$('salApprViewDlg').close();decideApproval('${esc(SAV_CTX.approvalId)}','Approved')">✅ Approve Bill</button>` : ""}
+    ${(anyPaid || (sc.appr && sc.appr["Status"] !== "Pending")) ? `<button type="button" class="btn btn-warn" onclick="revertSalaryByApprover({approvalId:'${esc(SAV_CTX.approvalId)}',batchId:'${esc(SAV_CTX.batchId)}',voucherNo:'${esc(SAV_CTX.vouchers[0]||"")}'})">↩️ Revert to Pending</button>` : ""}
+    <button type="button" class="btn btn-bad" onclick="deleteSalaryByApprover({approvalId:'${esc(SAV_CTX.approvalId)}',batchId:'${esc(SAV_CTX.batchId)}',voucherNo:'${esc(SAV_CTX.vouchers[0]||"")}'})">🗑️ Delete Bill</button>
+  ` : `<button type="button" class="btn btn-out" onclick="$('salApprViewDlg').close()">Close</button>`;
+
+  $("salApprViewDlg").showModal();
+};
+
+function renderSavRows(canEdit){
+  $("savTbody").innerHTML = SAV_CTX.rows.map((r, i) => {
+    const gross = Math.max(0, r.basic + r.da);
+    const net = Math.max(0, Math.round((gross - r.abs_ded - r.epf) * 100) / 100);
+    const stCls = r.status === "Paid" ? "b-ok" : (r.status === "Rejected" ? "b-bad" : "b-warn");
+    const dis = canEdit ? "" : "disabled";
+    return `<tr>
+      <td><b>${esc(r.voucher_no)}</b></td>
+      <td>${esc(fmtSalMonthLabel(r.month))}</td>
+      <td>${esc(r.emp_code)}</td>
+      <td><b>${esc(r.full_name)}</b><br><small style="color:#64748b">${esc(r.designation)}</small></td>
+      <td><input type="number" min="0" value="${r.basic}" ${dis} oninput="editSavField(${i},'basic',this.value)" style="width:76px;padding:3px 4px"></td>
+      <td><input type="number" min="0" value="${r.da}" ${dis} oninput="editSavField(${i},'da',this.value)" style="width:72px;padding:3px 4px"></td>
+      <td id="sav-g-${i}" style="font-weight:800;color:#1e3a8a">₹${gross.toLocaleString("en-IN")}</td>
+      <td><input type="number" min="0" max="31" step="0.5" value="${r.abs_days}" ${dis} oninput="editSavField(${i},'abs_days',this.value)" style="width:54px;padding:3px 4px"></td>
+      <td><input id="sav-ad-${i}" type="number" min="0" value="${r.abs_ded}" ${dis} oninput="editSavField(${i},'abs_ded',this.value)" style="width:68px;padding:3px 4px"></td>
+      <td><input type="number" min="0" value="${r.epf}" ${dis} oninput="editSavField(${i},'epf',this.value)" style="width:68px;padding:3px 4px"></td>
+      <td id="sav-n-${i}" style="font-weight:900;color:#15803d">₹${net.toLocaleString("en-IN")}</td>
+      <td><span class="badge ${stCls}">${esc(r.status)}</span></td>
+    </tr>`;
+  }).join("");
+  updateSavTotals();
+}
+function editSavField(i, f, val){
+  const r = SAV_CTX.rows[i]; if (!r) return;
+  r[f] = Math.max(0, Number(val || 0));
+  if (f === "abs_days" || f === "basic") {
+    r.abs_ded = Math.round((r.basic / 30) * r.abs_days);
+    if ($("sav-ad-" + i)) $("sav-ad-" + i).value = String(r.abs_ded);
+  }
+  const gross = Math.max(0, r.basic + r.da);
+  const net = Math.max(0, Math.round((gross - r.abs_ded - r.epf) * 100) / 100);
+  if ($("sav-g-" + i)) $("sav-g-" + i).textContent = "₹" + gross.toLocaleString("en-IN");
+  if ($("sav-n-" + i)) $("sav-n-" + i).textContent = "₹" + net.toLocaleString("en-IN");
+  updateSavTotals();
+}
+function updateSavTotals(){
+  const tB = SAV_CTX.rows.reduce((a, r) => a + r.basic, 0);
+  const tD = SAV_CTX.rows.reduce((a, r) => a + r.da, 0);
+  const tG = tB + tD;
+  const tA = SAV_CTX.rows.reduce((a, r) => a + r.abs_ded, 0);
+  const tE = SAV_CTX.rows.reduce((a, r) => a + r.epf, 0);
+  const tN = Math.max(0, tG - tA - tE);
+  if ($("savTotalsBar")) $("savTotalsBar").innerHTML = `<span>Employees: ${SAV_CTX.rows.length}</span><span>Basic: ₹${tB.toLocaleString("en-IN")}</span><span>DA: ₹${tD.toLocaleString("en-IN")}</span><span>Gross: ₹${tG.toLocaleString("en-IN")}</span><span>Abs Ded: ₹${tA.toLocaleString("en-IN")}</span><span>EPF: ₹${tE.toLocaleString("en-IN")}</span><span style="color:#15803d">Net Payable: ₹${tN.toLocaleString("en-IN")}</span>`;
+}
+
+window.saveSalaryEditsByApprover = async function(){
+  if (!isAdminOrPrincipal()) return toast("⛔ Sirf Admin/Principal edit kar sakte hain.");
+  const rem = await showCenterPrompt("Optional Edit Remark (Approver):", "Edited by Admin/Principal", "Save Salary Edits", { type: "info", confirmText: "💾 Save Edits" });
+  if (rem === null) return;
+  const edits = SAV_CTX.rows.map(r => ({
+    voucher_no: r.voucher_no,
+    basic_salary: r.basic, allowances: r.da, absent_days: r.abs_days, absent_deduction: r.abs_ded, other_deduction: r.epf
+  }));
+  try {
+    let done = false;
+    try {
+      const res = await apiPost({
+        action: "manage_salary_by_approver", school_id: DB.school_id, op: "edit",
+        approval_id: SAV_CTX.approvalId, batch_id: SAV_CTX.batchId, vouchers: SAV_CTX.vouchers,
+        edits, action_by: DB.user?.name || DB.user?.role || "Admin", remarks: rem
+      });
+      if (res && res.success) done = true;
+      else if (res && !/unknown action/i.test(String(res.error || ""))) throw new Error(res.error || "Edit failed");
+    } catch (e1) { if (!/unknown action/i.test(String(e1.message || ""))) throw e1; }
+    if (!done) {
+      for (const r of SAV_CTX.rows) {
+        const orig = (DB.salaries || []).find(s => String(s["Voucher No"] || "") === r.voucher_no) || {};
+        await apiPost({ action: "save_salary", school_id: DB.school_id, sal: { voucher_no: r.voucher_no, emp_code: r.emp_code, full_name: r.full_name, designation: r.designation, salary_month: r.month, basic_salary: r.basic, allowances: r.da, absent_days: r.abs_days, absent_deduction: r.abs_ded, other_deduction: r.epf, payment_mode: orig["Mode"] || "Bank", reference: orig["Reference"] || "", status: r.status } });
+      }
+    }
+    try { $("salApprViewDlg").close(); } catch (_) {}
+    toast("✅ Salary edits saved successfully!");
+    await loadAllData();
+  } catch (e) { showCenterMessage({ type: "error", title: "Edit Failed", message: e.message }); }
+};
+
+window.revertSalaryByApprover = async function(opts){
+  if (!isAdminOrPrincipal()) return toast("⛔ Sirf Admin/Principal revert kar sakte hain.");
+  const sc = resolveSalaryScope_(opts || {});
+  if (!sc.vouchers.length && !sc.batchId) return toast("Matching salary voucher nahi mila.");
+  const rem = await showCenterPrompt(`Revert ${sc.rows.length || sc.vouchers.length} salary voucher(s) back to "Pending Approval"?\nReason / Remark:`, "Reverted for correction", "Revert Salary Bill", { type: "warning", confirmText: "↩️ Yes, Revert" });
+  if (rem === null) return;
+  try {
+    let done = false;
+    try {
+      const res = await apiPost({
+        action: "manage_salary_by_approver", school_id: DB.school_id, op: "revert", target_status: "Pending Approval",
+        approval_id: sc.appr ? String(sc.appr["Approval ID"] || "") : "", batch_id: sc.batchId, vouchers: sc.vouchers,
+        action_by: DB.user?.name || DB.user?.role || "Admin", remarks: rem
+      });
+      if (res && res.success) done = true;
+      else if (res && !/unknown action/i.test(String(res.error || ""))) throw new Error(res.error || "Revert failed");
+    } catch (e1) { if (!/unknown action/i.test(String(e1.message || ""))) throw e1; }
+    if (!done) {
+      for (const s of sc.rows) {
+        await apiPost({ action: "save_salary", school_id: DB.school_id, sal: { voucher_no: s["Voucher No"], emp_code: s["Emp Code"], full_name: s["Staff Name"], designation: s["Designation"], salary_month: s["Month"], basic_salary: s["Basic (₹)"], allowances: s["Allowances (₹)"], absent_days: s["Absent Days"], absent_deduction: s["Absent Ded (₹)"], other_deduction: s["Other Ded (₹)"], payment_mode: s["Mode"] || "Bank", reference: s["Reference"] || "", status: "Pending Approval" } });
+      }
+    }
+    try { $("salApprViewDlg").close(); } catch (_) {}
+    toast("↩️ Salary bill reverted to Pending Approval!");
+    await loadAllData();
+  } catch (e) { showCenterMessage({ type: "error", title: "Revert Failed", message: e.message }); }
+};
+
+window.deleteSalaryByApprover = async function(opts){
+  if (!isAdminOrPrincipal()) return toast("⛔ Sirf Admin/Principal delete kar sakte hain.");
+  const sc = resolveSalaryScope_(opts || {});
+  if (!sc.vouchers.length && !sc.batchId) return toast("Matching salary voucher nahi mila.");
+  const ok = await showCenterConfirm(
+    `${sc.rows.length || sc.vouchers.length} salary voucher(s)${sc.batchId ? " (Batch: " + sc.batchId + ")" : ""} ko permanently DELETE karein?\n\nYeh action undo nahi hoga!`,
+    "Delete Salary Bill (Approver)"
+  );
+  if (!ok) return;
+  try {
+    let done = false;
+    try {
+      const res = await apiPost({
+        action: "manage_salary_by_approver", school_id: DB.school_id, op: "delete",
+        approval_id: sc.appr ? String(sc.appr["Approval ID"] || "") : "", batch_id: sc.batchId, vouchers: sc.vouchers,
+        action_by: DB.user?.name || DB.user?.role || "Admin", remarks: "Deleted by approver"
+      });
+      if (res && res.success) done = true;
+      else if (res && !/unknown action/i.test(String(res.error || ""))) throw new Error(res.error || "Delete failed");
+    } catch (e1) { if (!/unknown action/i.test(String(e1.message || ""))) throw e1; }
+    if (!done) {
+      for (const vn of sc.vouchers) {
+        await apiPost({ action: "delete_record", school_id: DB.school_id, tab_name: "Salaries", key_col: "Voucher No", key_val: vn });
+      }
+    }
+    try { $("salApprViewDlg").close(); } catch (_) {}
+    toast("🗑️ Salary bill deleted!");
+    await loadAllData();
+  } catch (e) { showCenterMessage({ type: "error", title: "Delete Failed", message: e.message }); }
+};
 
 function renderUserMenuCheckboxes(selectedList=["ALL"]){
   const isAll=selectedList.includes("ALL");
