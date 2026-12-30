@@ -5825,7 +5825,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
         </div>
       </dialog>
 
-      <dialog id="rlEditDlg" style="width:min(760px,95vw);max-height:92vh;overflow:auto;border:1.5px solid #334155;border-radius:14px;padding:16px;background:var(--card);color:var(--text)">
+      <dialog id="rlEditDlg" style="width:min(920px,96vw);max-height:93vh;overflow:auto;border:1.5px solid #334155;border-radius:14px;padding:16px;background:var(--card);color:var(--text)">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;border-bottom:1px solid #cbd5e1;padding-bottom:8px">
           <div>
             <h3 id="rleTitle" style="margin:0;font-size:16px">✏️ Edit Letter / Appointment Record</h3>
@@ -5836,7 +5836,8 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
         <div id="rleFields" class="form-grid" style="margin-bottom:12px"></div>
         <div class="row-actions" style="justify-content:flex-end;gap:8px;border-top:1px solid #cbd5e1;padding-top:10px">
           <button type="button" class="btn btn-out" onclick="$('rlEditDlg').close()">Cancel</button>
-          <button type="button" class="btn btn-ok" style="font-weight:800;padding:8px 18px" onclick="saveRlEditModal()">💾 Update Record</button>
+          <button type="button" class="btn" style="background:#0284c7;font-weight:800;padding:8px 16px" onclick="saveRlEditModal(false)">💾 Update Record</button>
+          <button type="button" class="btn btn-ok" style="font-weight:800;padding:8px 16px" onclick="saveRlEditModal(true)">🖨️ Update &amp; Print</button>
         </div>
       </dialog>
 
@@ -12587,117 +12588,194 @@ function rleField(id, label, val, type = "text", span = 1){
     const opts = ["SCIENCE","ARTS","COMMERCE","VOCATIONAL","GENERAL"];
     return `<div${st}><label>${esc(label)}</label><select id="${id}">${opts.map(o => `<option value="${o}"${String(val||"").toUpperCase()===o?" selected":""}>${o}</option>`).join("")}</select></div>`;
   }
+  if (type === "rltype") {
+    const base = [
+      { value: "relieve", label: "📤 Relieving / Deputation Order" },
+      { value: "invite", label: "📥 External Examiner Invitation" },
+      { value: "general", label: "🧾 General Duty / Training / NOC Certificate" }
+    ].concat(typeof getRlCustomTypes === "function" ? getRlCustomTypes() : []);
+    return `<div${st}><label>${esc(label)}</label><select id="${id}">${base.map(o => `<option value="${esc(o.value)}"${String(val||"relieve")===o.value?" selected":""}>${esc(o.label)}</option>`).join("")}</select></div>`;
+  }
+  if (type === "session") {
+    const opts = ["Forenoon (10:00 AM)","Afternoon (02:00 PM)","Morning (09:00 AM)","Full Day"];
+    return `<div${st}><label>${esc(label)}</label><select id="${id}">${opts.map(o => `<option value="${o}"${String(val||"")===o?" selected":""}>${o}</option>`).join("")}</select></div>`;
+  }
   return `<div${st}><label>${esc(label)}</label><input id="${id}" type="${type}" value="${esc(val ?? "")}"></div>`;
+}
+
+function renderFullRlEditForm(d){
+  const memoAll = getRlMemoRecipients();
+  const savedMemoIds = Array.isArray(d.memo_ids) ? new Set(d.memo_ids) : null;
+  const memoChecksHtml = memoAll.map((m, i) => {
+    const chk = savedMemoIds ? savedMemoIds.has(m.id) : Boolean(m.checked);
+    return `<label class="chk-pill" style="font-size:11px;display:inline-flex;align-items:center;gap:5px;padding:3px 7px">
+      <input type="checkbox" class="rle-memo-chk" data-memo-id="${esc(m.id)}" ${chk?"checked":""} style="width:auto;margin:0">
+      <span>${esc(m.label || m.text)}</span>
+    </label>`;
+  }).join("");
+
+  $("rleFields").innerHTML = [
+    rleField("rle_type", "Letter Type / Category", d.type || "relieve", "rltype", 2),
+    rleField("rle_letter_no", "School Letter No.", d.letter_no || ""),
+    rleField("rle_memo_no", "Memo No.", d.memo_no || ""),
+    rleField("rle_letter_date", "Letter Date", d.letter_date || todayIso(), "date"),
+    rleField("rle_purpose", "Purpose / Programme", d.purpose || "CHSE External Practical Examiner (AHSE, 2027)", "text", 2),
+    rleField("rle_name", "Teacher / Examiner Full Name *", d.name || "", "text", 2),
+    rleField("rle_desig", "Designation", d.desig || "Lecturer / PGT"),
+    rleField("rle_gls", "GLS No. / Emp Code", d.gls || ""),
+    rleField("rle_subject", "Subject", d.subject || ""),
+    rleField("rle_stream", "Stream", d.stream || "SCIENCE", "stream"),
+    rleField("rle_mob", "Mobile No.", d.mob || ""),
+    rleField("rle_home_code", "Home College Code", d.home_code || ""),
+    rleField("rle_home_college", "Home College Name & Address", d.home_college || "", "text", 2),
+    rleField("rle_dest_code", "Destination / Centre Code", d.dest_code || ""),
+    rleField("rle_dest_name", "Destination / Exam Centre Name & Address", d.dest_name || "", "text", 2),
+    rleField("rle_ref_no", "CHSE / Order Ref. Letter No.", d.ref_no || ""),
+    rleField("rle_ref_date", "Ref. Letter Date", d.ref_date || "", "date"),
+    rleField("rle_from_date", "Duty From Date", d.from_date || "", "date"),
+    rleField("rle_to_date", "Duty To Date", d.to_date || "", "date"),
+    rleField("rle_session_time", "Relieving Time / Session", d.session_time || "Forenoon (10:00 AM)", "session"),
+    rleField("rle_report_time", "Reporting Time (for Invite)", d.report_time || "10:00 AM"),
+    rleField("rle_batch_note", "Practical / Batch Note", d.batch_note || "", "text", 2),
+    rleField("rle_remarks", "Custom Subject / Remarks", d.remarks || "", "text", 2),
+    `<div style="grid-column:1/-1;display:flex;flex-wrap:wrap;gap:14px;padding:8px 10px;border:1px solid #cbd5e1;border-radius:8px;font-size:12px">
+      <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rle_inc_salary" ${d.inc_salary_cert===true?"checked":""} style="width:auto"> Include Salary Certificate Note (DA Claim)</label>
+      <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rle_inc_copy" ${d.inc_copy_prin!==false?"checked":""} style="width:auto"> Include Copy Forwarded / Memo Block</label>
+      <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rle_inc_act" ${d.inc_act_note===true?"checked":""} style="width:auto"> Include Odisha Exam Act 1988 Sec-8 Note</label>
+    </div>`,
+    `<div style="grid-column:1/-1;padding:8px 10px;border:1px solid #93c5fd;border-radius:8px;background:rgba(2,132,199,.05)">
+      <b style="font-size:11.5px;color:#0284c7;display:block;margin-bottom:6px">📨 Memo / Copy Forwarded To (Tick jitni copies chahiye):</b>
+      <div class="chk-wrap" style="gap:6px">${memoChecksHtml}</div>
+    </div>`
+  ].join("");
 }
 
 window.editRlOutToForm = function(id){
   const o = getRlOutList().find(x => x.id === id);
   if (!o) return;
+  const our = rlOurSchoolLabel();
   RLE_MODE = "out"; RLE_KEY = id;
-  $("rleTitle").textContent = "✏️ Edit Outgoing CHSE Appointment";
+  $("rleTitle").textContent = "✏️ Edit Outgoing CHSE Appointment (Full Form)";
   $("rleSub").textContent = o.name + (o.dest_code ? " · Centre: " + o.dest_code : "");
-  $("rleFields").innerHTML = [
-    rleField("rle_name", "External Teacher Name *", o.name, "text", 2),
-    rleField("rle_gls", "GLS No. / Emp Code", o.gls),
-    rleField("rle_mob", "Mobile No.", o.mob),
-    rleField("rle_subject", "Subject *", o.subject),
-    rleField("rle_stream", "Stream", o.stream, "stream"),
-    rleField("rle_dest_code", "Destination Centre Code", o.dest_code),
-    rleField("rle_dest_name", "Destination Centre Name *", o.dest_name, "text", 2),
-    rleField("rle_ref_no", "CHSE / Order Ref. No.", o.ref_no, "text", 2),
-    rleField("rle_ref_date", "Ref. Letter Date", o.ref_date, "date"),
-    rleField("rle_from_date", "From Date *", o.from_date, "date"),
-    rleField("rle_to_date", "To Date *", o.to_date, "date")
-  ].join("");
+  renderFullRlEditForm({
+    type: "relieve",
+    letter_no: o.letter_no || "",
+    memo_no: o.memo_no || "",
+    letter_date: o.letter_date || todayIso(),
+    purpose: o.purpose || "CHSE External Practical Examiner (AHSE, 2027)",
+    name: o.name, desig: o.desig || "Lecturer / PGT", gls: o.gls, subject: o.subject, stream: o.stream, mob: o.mob,
+    home_code: o.home_code || our.code, home_college: o.home_college || (our.code + " - " + our.name),
+    dest_code: o.dest_code, dest_name: o.dest_name,
+    ref_no: o.ref_no, ref_date: o.ref_date, from_date: o.from_date, to_date: o.to_date,
+    session_time: o.session_time, report_time: o.report_time, batch_note: o.batch_note, remarks: o.remarks,
+    inc_salary_cert: o.inc_salary_cert ?? Boolean($("rlIncSalaryCert")?.checked),
+    inc_copy_prin: o.inc_copy_prin ?? Boolean($("rlIncCopyPrin")?.checked),
+    inc_act_note: o.inc_act_note ?? Boolean($("rlIncActNote")?.checked),
+    memo_ids: o.memo_ids
+  });
   $("rlEditDlg").showModal();
 };
 
 window.editRlInToForm = function(id){
   const o = getRlInList().find(x => x.id === id);
   if (!o) return;
+  const our = rlOurSchoolLabel();
   RLE_MODE = "in"; RLE_KEY = id;
-  $("rleTitle").textContent = "✏️ Edit Incoming External Examiner";
+  $("rleTitle").textContent = "✏️ Edit Incoming External Examiner (Full Form)";
   $("rleSub").textContent = o.name + (o.home_code ? " · Home Code: " + o.home_code : "");
-  $("rleFields").innerHTML = [
-    rleField("rle_name", "Examiner Full Name *", o.name, "text", 2),
-    rleField("rle_gls", "GLS No.", o.gls),
-    rleField("rle_mob", "Mobile No.", o.mob),
-    rleField("rle_subject", "Subject *", o.subject),
-    rleField("rle_stream", "Stream", o.stream, "stream"),
-    rleField("rle_home_code", "Home College Code", o.home_code),
-    rleField("rle_home_college", "Home College Name & Address *", o.home_college, "text", 2)
-  ].join("");
+  renderFullRlEditForm({
+    type: "invite",
+    letter_no: o.letter_no || "",
+    memo_no: o.memo_no || "",
+    letter_date: o.letter_date || todayIso(),
+    purpose: o.purpose || "CHSE External Practical Examiner (AHSE, 2027)",
+    name: o.name, desig: o.desig || "External Examiner", gls: o.gls, subject: o.subject, stream: o.stream, mob: o.mob,
+    home_code: o.home_code, home_college: o.home_college,
+    dest_code: o.dest_code || our.code, dest_name: o.dest_name || our.name,
+    ref_no: o.ref_no || "No.EC-II-(CB)-04/20/CHSE", ref_date: o.ref_date || "2026-12-29",
+    from_date: o.from_date || "2027-01-04", to_date: o.to_date || "2027-01-16",
+    session_time: o.session_time, report_time: o.report_time || "10:00 AM", batch_note: o.batch_note, remarks: o.remarks,
+    inc_salary_cert: o.inc_salary_cert ?? Boolean($("rlIncSalaryCert")?.checked),
+    inc_copy_prin: o.inc_copy_prin ?? Boolean($("rlIncCopyPrin")?.checked),
+    inc_act_note: o.inc_act_note ?? Boolean($("rlIncActNote")?.checked),
+    memo_ids: o.memo_ids
+  });
   $("rlEditDlg").showModal();
 };
 
-window.saveRlEditModal = function(){
+window.saveRlEditModal = function(andPrint = false){
   const nm = ($("rle_name")?.value || "").trim();
   if (!nm) return toast("⚠️ Teacher / Examiner Name zaroori hai!");
+  const fd = $("rle_from_date")?.value || "";
+  const td = $("rle_to_date")?.value || "";
+  const days = (fd && td) ? Math.max(1, Math.round((new Date(td + "T00:00:00") - new Date(fd + "T00:00:00")) / 86400000) + 1) : 1;
+  const memoIds = Array.from(document.querySelectorAll("#rleFields .rle-memo-chk:checked")).map(c => c.getAttribute("data-memo-id"));
+  const allMemos = getRlMemoRecipients();
+
+  const updated = {
+    type: $("rle_type")?.value || "relieve",
+    letter_no: ($("rle_letter_no")?.value || "").trim(),
+    memo_no: ($("rle_memo_no")?.value || "").trim(),
+    letter_date: $("rle_letter_date")?.value || todayIso(),
+    purpose: ($("rle_purpose")?.value || "").trim(),
+    name: nm,
+    desig: ($("rle_desig")?.value || "").trim(),
+    gls: ($("rle_gls")?.value || "").trim(),
+    subject: ($("rle_subject")?.value || "").trim().toUpperCase(),
+    stream: $("rle_stream")?.value || "SCIENCE",
+    mob: ($("rle_mob")?.value || "").trim(),
+    home_code: ($("rle_home_code")?.value || "").trim().toUpperCase(),
+    home_college: ($("rle_home_college")?.value || "").trim(),
+    dest_code: ($("rle_dest_code")?.value || "").trim().toUpperCase(),
+    dest_name: ($("rle_dest_name")?.value || "").trim(),
+    ref_no: ($("rle_ref_no")?.value || "").trim(),
+    ref_date: $("rle_ref_date")?.value || "",
+    from_date: fd, to_date: td, days,
+    session_time: $("rle_session_time")?.value || "Forenoon (10:00 AM)",
+    report_time: ($("rle_report_time")?.value || "10:00 AM").trim(),
+    batch_note: ($("rle_batch_note")?.value || "").trim(),
+    remarks: ($("rle_remarks")?.value || "").trim(),
+    inc_salary_cert: Boolean($("rle_inc_salary")?.checked),
+    inc_copy_prin: Boolean($("rle_inc_copy")?.checked),
+    inc_act_note: Boolean($("rle_inc_act")?.checked),
+    memo_ids: memoIds,
+    memo_lines: allMemos.filter(m => memoIds.includes(m.id)).map(m => {
+      if (m.text === "AUTO_PRIN") {
+        return updatedTypePrin_(($("rle_type")?.value || "relieve"), ($("rle_home_college")?.value || "").trim(), ($("rle_dest_name")?.value || "").trim(), ($("rle_dest_code")?.value || "").trim().toUpperCase());
+      }
+      return esc(m.text);
+    })
+  };
 
   if (RLE_MODE === "out") {
     const arr = getRlOutList();
     const o = arr.find(x => x.id === RLE_KEY);
-    if (!o) return;
-    Object.assign(o, {
-      name: nm.toUpperCase(),
-      gls: ($("rle_gls")?.value || "").trim(),
-      mob: ($("rle_mob")?.value || "").trim(),
-      subject: ($("rle_subject")?.value || "").trim().toUpperCase(),
-      stream: $("rle_stream")?.value || "SCIENCE",
-      dest_code: ($("rle_dest_code")?.value || "").trim().toUpperCase(),
-      dest_name: ($("rle_dest_name")?.value || "").trim().toUpperCase(),
-      ref_no: ($("rle_ref_no")?.value || "").trim(),
-      ref_date: $("rle_ref_date")?.value || "",
-      from_date: $("rle_from_date")?.value || "",
-      to_date: $("rle_to_date")?.value || ""
-    });
+    if (o) Object.assign(o, updated, { name: updated.name.toUpperCase(), dest_name: updated.dest_name.toUpperCase() });
     saveRlOutList(arr);
   } else if (RLE_MODE === "in") {
     const arr = getRlInList();
     const o = arr.find(x => x.id === RLE_KEY);
-    if (!o) return;
-    Object.assign(o, {
-      name: nm.toUpperCase(),
-      gls: ($("rle_gls")?.value || "").trim(),
-      mob: ($("rle_mob")?.value || "").trim(),
-      subject: ($("rle_subject")?.value || "").trim().toUpperCase(),
-      stream: $("rle_stream")?.value || "SCIENCE",
-      home_code: ($("rle_home_code")?.value || "").trim().toUpperCase(),
-      home_college: ($("rle_home_college")?.value || "").trim().toUpperCase()
-    });
+    if (o) Object.assign(o, updated, { name: updated.name.toUpperCase(), home_college: updated.home_college.toUpperCase() });
     saveRlInList(arr);
   } else if (RLE_MODE === "log") {
     const arr = getRlLog();
-    const o = arr[RLE_KEY];
-    if (!o) return;
-    const fd = $("rle_from_date")?.value || o.from_date;
-    const td = $("rle_to_date")?.value || o.to_date;
-    const days = (fd && td) ? Math.max(1, Math.round((new Date(td + "T00:00:00") - new Date(fd + "T00:00:00")) / 86400000) + 1) : (o.days || 1);
-    Object.assign(o, {
-      letter_no: ($("rle_letter_no")?.value || "").trim(),
-      letter_date: $("rle_letter_date")?.value || o.letter_date,
-      purpose: ($("rle_purpose")?.value || "").trim(),
-      name: nm,
-      desig: ($("rle_desig")?.value || "").trim(),
-      gls: ($("rle_gls")?.value || "").trim(),
-      subject: ($("rle_subject")?.value || "").trim().toUpperCase(),
-      stream: $("rle_stream")?.value || "SCIENCE",
-      mob: ($("rle_mob")?.value || "").trim(),
-      home_college: ($("rle_home_college")?.value || "").trim(),
-      dest_code: ($("rle_dest_code")?.value || "").trim().toUpperCase(),
-      dest_name: ($("rle_dest_name")?.value || "").trim(),
-      from_date: fd,
-      to_date: td,
-      days,
-      remarks: ($("rle_remarks")?.value || "").trim()
-    });
+    if (arr[RLE_KEY]) Object.assign(arr[RLE_KEY], updated);
     saveRlLog(arr);
   }
 
   try { $("rlEditDlg").close(); } catch (_) {}
   renderRelievingLettersModule();
-  showCenterMessage({ type: "success", title: "Record Updated ✅", message: nm + " ka record list me successfully update ho gaya hai!" });
+  if (andPrint) {
+    openRlPrintWindow(buildRlLetterPageHtml(updated), (updated.letter_no ? updated.letter_no + " — " : "") + updated.name);
+  } else {
+    showCenterMessage({ type: "success", title: "Record Updated ✅", message: updated.name + " ka poora record (Letter No, Memo No, Dates & Copies) update ho gaya hai!" });
+  }
 };
+function updatedTypePrin_(type, homeCol, destName, destCode){
+  return type === "invite"
+    ? `The Principal, <b>${esc(homeCol)}</b>, for information with a request to relieve the person concerned well before time for smooth conduct of Practical Examinations-2027.`
+    : `The Principal / Centre Superintendent, <b>${esc(destName)}${destCode ? " (" + esc(destCode) + ")" : ""}</b>, for information and necessary action.`;
+}
 
 window.saveRlLetterRecord = function(){
   const d = gatherRlForm();
@@ -12780,25 +12858,9 @@ window.loadRlLogToForm = function(idx){
   const d = getRlLog()[idx];
   if (!d) return;
   RLE_MODE = "log"; RLE_KEY = idx;
-  $("rleTitle").textContent = "✏️ Edit Issued Letter — " + (d.letter_no || "");
+  $("rleTitle").textContent = "✏️ Edit Issued Letter (Full Form)" + (d.letter_no ? " — " + d.letter_no : "");
   $("rleSub").textContent = d.name + " · " + String(d.type || "").toUpperCase();
-  $("rleFields").innerHTML = [
-    rleField("rle_letter_no", "Letter / Memo No. *", d.letter_no),
-    rleField("rle_letter_date", "Letter Date *", d.letter_date, "date"),
-    rleField("rle_purpose", "Purpose / Programme", d.purpose, "text", 2),
-    rleField("rle_name", "Teacher / Examiner Name *", d.name, "text", 2),
-    rleField("rle_desig", "Designation", d.desig),
-    rleField("rle_gls", "GLS No. / Emp Code", d.gls),
-    rleField("rle_subject", "Subject", d.subject),
-    rleField("rle_stream", "Stream", d.stream, "stream"),
-    rleField("rle_mob", "Mobile No.", d.mob),
-    rleField("rle_dest_code", "Destination Code", d.dest_code),
-    rleField("rle_home_college", "Home College", d.home_college, "text", 2),
-    rleField("rle_dest_name", "Destination / Exam Centre Name *", d.dest_name, "text", 2),
-    rleField("rle_from_date", "From Date", d.from_date, "date"),
-    rleField("rle_to_date", "To Date", d.to_date, "date"),
-    rleField("rle_remarks", "Remarks / Note", d.remarks, "text", 2)
-  ].join("");
+  renderFullRlEditForm(d);
   $("rlEditDlg").showModal();
 };
 
@@ -12878,10 +12940,10 @@ window.reprintRlLog = function(idx){
   if (!saved) return;
   // ALWAYS apply current live checkbox state so unticking hides those sections immediately!
   const d = Object.assign({}, saved, {
-    inc_salary_cert: Boolean($("rlIncSalaryCert")?.checked),
-    inc_copy_prin: Boolean($("rlIncCopyPrin")?.checked),
-    inc_act_note: Boolean($("rlIncActNote")?.checked),
-    memo_no: ($("rlMemoNo")?.value || "").trim() || saved.memo_no || ""
+    inc_salary_cert: saved.inc_salary_cert !== undefined ? saved.inc_salary_cert : Boolean($("rlIncSalaryCert")?.checked),
+    inc_copy_prin: saved.inc_copy_prin !== undefined ? saved.inc_copy_prin : Boolean($("rlIncCopyPrin")?.checked),
+    inc_act_note: saved.inc_act_note !== undefined ? saved.inc_act_note : Boolean($("rlIncActNote")?.checked),
+    memo_no: saved.memo_no || ($("rlMemoNo")?.value || "").trim()
   });
   openRlPrintWindow(buildRlLetterPageHtml(d), d.letter_no + " — " + d.name);
 };
