@@ -6606,7 +6606,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
                 </div>
                 <div class="row-actions">
                   <button type="button" class="btn btn-out" onclick="resetRlForm()">↺ Clear / New</button>
-                  <button type="button" class="btn" style="background:#0284c7;font-weight:800;padding:9px 16px" onclick="saveRlLetterRecord()">💾 Save Record</button>
+                  <button type="button" id="btnSaveRlRecord" class="btn" style="background:#0284c7;font-weight:800;padding:9px 16px" onclick="saveRlLetterRecord()">💾 Save Record</button>
                   <button type="button" class="btn btn-out" onclick="shareCurrentRlWhatsApp()">💬 Share WhatsApp</button>
                   <button type="button" class="btn btn-ok" style="font-weight:800;padding:9px 16px" onclick="printCurrentRlLetter()">🖨️ Generate &amp; Print Letter (School Pad)</button>
                 </div>
@@ -12164,6 +12164,7 @@ function renderRelievingLettersModule(){
     <td>${esc(o.subject)}</td><td>${esc(o.stream)}</td><td>${esc(o.dest_name)}</td><td><b>${esc(o.dest_code)}</b></td>
     <td style="white-space:nowrap">${esc(fmtDmy(o.from_date))} to ${esc(fmtDmy(o.to_date))}</td>
     <td class="row-actions" style="flex-wrap:nowrap;gap:4px">
+      <button type="button" class="btn btn-sm" title="Edit &amp; Update in Form" onclick="editRlOutToForm('${esc(o.id)}')">✏️</button>
       <button type="button" class="btn btn-ok btn-sm" onclick="quickPrintRlOut('${esc(o.id)}')">📄 Relieve</button>
       <button type="button" class="btn btn-bad btn-sm" onclick="deleteRlOut('${esc(o.id)}')">✕</button>
     </td></tr>`).join("") || '<tr><td colspan="9">No outgoing entries.</td></tr>';
@@ -12173,6 +12174,7 @@ function renderRelievingLettersModule(){
     <td>${esc(o.subject)}</td><td>${esc(o.stream)}</td><td><b>${esc(o.home_code)}</b></td><td>${esc(o.home_college)}</td>
     <td>${esc(o.mob || "—")}</td>
     <td class="row-actions" style="flex-wrap:nowrap;gap:4px">
+      <button type="button" class="btn btn-sm" title="Edit &amp; Update in Form" onclick="editRlInToForm('${esc(o.id)}')">✏️</button>
       <button type="button" class="btn btn-ok btn-sm" onclick="quickPrintRlIn('${esc(o.id)}')">📄 Invite</button>
       ${o.mob ? `<button type="button" class="btn btn-out btn-sm" onclick="quickWaRlIn('${esc(o.id)}')">💬</button>` : ""}
       <button type="button" class="btn btn-bad btn-sm" onclick="deleteRlIn('${esc(o.id)}')">✕</button>
@@ -12449,9 +12451,21 @@ function openRlPrintWindow(pagesHtml, docTitle){
 }
 
 let RL_EDIT_LOG_IDX = -1;
+let RL_EDIT_OUT_ID = "";
+let RL_EDIT_IN_ID = "";
+
+function syncRlSaveBtnLabel(){
+  const btn = $("btnSaveRlRecord");
+  if (!btn) return;
+  const editing = RL_EDIT_LOG_IDX >= 0 || Boolean(RL_EDIT_OUT_ID) || Boolean(RL_EDIT_IN_ID);
+  btn.textContent = editing ? "💾 Update Record" : "💾 Save Record";
+  btn.style.background = editing ? "#d97706" : "#0284c7";
+}
 
 window.resetRlForm = function(){
   RL_EDIT_LOG_IDX = -1;
+  RL_EDIT_OUT_ID = "";
+  RL_EDIT_IN_ID = "";
   const our = rlOurSchoolLabel();
   if ($("rlOutPick")) $("rlOutPick").value = "";
   if ($("rlInPick")) $("rlInPick").value = "";
@@ -12462,56 +12476,110 @@ window.resetRlForm = function(){
   if ($("rlDesig")) $("rlDesig").value = "Lecturer / PGT";
   if ($("rlHomeCollege")) $("rlHomeCollege").value = our.code + " - " + our.name;
   calcRlDays();
+  syncRlSaveBtnLabel();
   toast("Form cleared — naya entry daal kar Save karein.");
+};
+
+window.editRlOutToForm = function(id){
+  const o = getRlOutList().find(x => x.id === id);
+  if (!o) return;
+  RL_EDIT_OUT_ID = id;
+  RL_EDIT_IN_ID = "";
+  RL_EDIT_LOG_IDX = -1;
+  if ($("rlOutPick")) $("rlOutPick").value = id;
+  applyRlOutPick();
+  syncRlSaveBtnLabel();
+  $("tab-emp-letters")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  toast(`✏️ Editing "${o.name}" (${o.dest_code}) — badlav karke '💾 Update Record' dabayein!`);
+};
+
+window.editRlInToForm = function(id){
+  const o = getRlInList().find(x => x.id === id);
+  if (!o) return;
+  RL_EDIT_IN_ID = id;
+  RL_EDIT_OUT_ID = "";
+  RL_EDIT_LOG_IDX = -1;
+  if ($("rlInPick")) $("rlInPick").value = id;
+  applyRlInPick();
+  syncRlSaveBtnLabel();
+  $("tab-emp-letters")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  toast(`✏️ Editing "${o.name}" (${o.home_code}) — badlav karke '💾 Update Record' dabayein!`);
 };
 
 window.saveRlLetterRecord = function(){
   const d = gatherRlForm();
   if (!d.name) return toast("⚠️ Teacher / Examiner ka naam daalein ya dropdown se select karein!");
-  if (!d.dest_name) return toast("⚠️ Destination / Exam Centre ka naam daalein!");
+  if (!d.dest_name && d.type !== "invite") return toast("⚠️ Destination / Exam Centre ka naam daalein!");
 
-  // 1. Save / Update inside Dispatch Register (Issued Letters Log)
-  const log = getRlLog();
-  if (RL_EDIT_LOG_IDX >= 0 && RL_EDIT_LOG_IDX < log.length) {
-    log[RL_EDIT_LOG_IDX] = d;
-  } else {
-    log.unshift(d);
+  const wasEdit = RL_EDIT_LOG_IDX >= 0 || Boolean(RL_EDIT_OUT_ID) || Boolean(RL_EDIT_IN_ID);
+
+  // 1. Update or Save inside Dispatch Register (Issued Letters Log)
+  if (!RL_EDIT_OUT_ID && !RL_EDIT_IN_ID) {
+    const log = getRlLog();
+    if (RL_EDIT_LOG_IDX >= 0 && RL_EDIT_LOG_IDX < log.length) log[RL_EDIT_LOG_IDX] = d;
+    else log.unshift(d);
+    saveRlLog(log);
   }
-  saveRlLog(log);
 
-  // 2. Also save / update inside Outgoing or Incoming Quick-Pick Table so user can reuse with 1 click!
-  if (d.type === "relieve" && d.dest_name) {
+  // 2. Update in-place OR insert inside Outgoing (Table A) or Incoming (Table B)
+  if (RL_EDIT_OUT_ID || (d.type === "relieve" && d.dest_name)) {
     const out = getRlOutList();
-    const exist = out.find(o => o.name.toLowerCase() === d.name.toLowerCase() && (o.dest_code || "").toLowerCase() === (d.dest_code || "").toLowerCase() && (o.subject || "").toLowerCase() === (d.subject || "").toLowerCase());
+    const exist = RL_EDIT_OUT_ID
+      ? out.find(o => o.id === RL_EDIT_OUT_ID)
+      : out.find(o => o.name.toLowerCase() === d.name.toLowerCase() && (o.dest_code || "").toLowerCase() === (d.dest_code || "").toLowerCase() && (o.subject || "").toLowerCase() === (d.subject || "").toLowerCase());
     if (exist) {
-      Object.assign(exist, { gls: d.gls, subject: d.subject, stream: d.stream, dest_name: d.dest_name, dest_code: d.dest_code, ref_no: d.ref_no, ref_date: d.ref_date, from_date: d.from_date, to_date: d.to_date, mob: d.mob });
+      Object.assign(exist, {
+        gls: d.gls,
+        name: d.name.toUpperCase(),
+        subject: d.subject.toUpperCase(),
+        stream: d.stream,
+        dest_name: d.dest_name.toUpperCase(),
+        dest_code: d.dest_code.toUpperCase(),
+        ref_no: d.ref_no,
+        ref_date: d.ref_date,
+        from_date: d.from_date,
+        to_date: d.to_date,
+        mob: d.mob
+      });
     } else {
       out.unshift({ id: "OUT" + Date.now(), gls: d.gls, name: d.name.toUpperCase(), subject: d.subject.toUpperCase(), stream: d.stream, dest_name: d.dest_name.toUpperCase(), dest_code: d.dest_code.toUpperCase(), ref_no: d.ref_no, ref_date: d.ref_date, from_date: d.from_date, to_date: d.to_date, mob: d.mob });
     }
     saveRlOutList(out);
-  } else if (d.type === "invite") {
+  } else if (RL_EDIT_IN_ID || d.type === "invite") {
     const inn = getRlInList();
     const hc = String(d.home_college || "");
     const codeMatch = hc.match(/^([A-Z]{2}\d{2})\s*[-:]\s*(.+)$/i);
     const home_code = codeMatch ? codeMatch[1].toUpperCase() : "";
     const home_college = codeMatch ? codeMatch[2].trim() : hc;
-    const exist = inn.find(o => o.name.toLowerCase() === d.name.toLowerCase() && (o.subject || "").toLowerCase() === (d.subject || "").toLowerCase());
+    const exist = RL_EDIT_IN_ID
+      ? inn.find(o => o.id === RL_EDIT_IN_ID)
+      : inn.find(o => o.name.toLowerCase() === d.name.toLowerCase() && (o.subject || "").toLowerCase() === (d.subject || "").toLowerCase());
     if (exist) {
-      Object.assign(exist, { gls: d.gls, subject: d.subject, stream: d.stream, home_code: home_code || exist.home_code, home_college, mob: d.mob });
+      Object.assign(exist, {
+        gls: d.gls,
+        name: d.name.toUpperCase(),
+        subject: d.subject.toUpperCase(),
+        stream: d.stream,
+        home_code: home_code || exist.home_code,
+        home_college: home_college.toUpperCase(),
+        mob: d.mob
+      });
     } else {
       inn.unshift({ id: "IN" + Date.now(), gls: d.gls, name: d.name.toUpperCase(), subject: d.subject.toUpperCase(), stream: d.stream, home_code, home_college: home_college.toUpperCase(), mob: d.mob });
     }
     saveRlInList(inn);
   }
 
-  const wasEdit = RL_EDIT_LOG_IDX >= 0;
   RL_EDIT_LOG_IDX = -1;
+  RL_EDIT_OUT_ID = "";
+  RL_EDIT_IN_ID = "";
+  syncRlSaveBtnLabel();
   renderRelievingLettersModule();
   if ($("rlLetterNo")) $("rlLetterNo").value = rlNextLetterNo();
   showCenterMessage({
     type: "success",
-    title: wasEdit ? "Letter Record Updated ✅" : "Letter Record Saved ✅",
-    message: `Letter No: ${d.letter_no}\nName: ${d.name}\nType: ${d.type.toUpperCase()}\nVenue: ${d.dest_name}\n\nRecord Register me save ho gaya hai — ab kabhi bhi 1-click me Print ya Edit kar sakte hain!`
+    title: wasEdit ? "Record Updated ✅" : "Letter Record Saved ✅",
+    message: `Letter No: ${d.letter_no}\nName: ${d.name}\nType: ${d.type.toUpperCase()}\nVenue: ${d.dest_name}\n\n${wasEdit ? "List me entry update ho gayi hai!" : "Record Register me save ho gaya hai!"}`
   });
 };
 
@@ -12519,6 +12587,8 @@ window.loadRlLogToForm = function(idx){
   const d = getRlLog()[idx];
   if (!d) return;
   RL_EDIT_LOG_IDX = idx;
+  RL_EDIT_OUT_ID = "";
+  RL_EDIT_IN_ID = "";
   if ($("rlType")) $("rlType").value = d.type || "relieve";
   if ($("rlLetterNo")) $("rlLetterNo").value = d.letter_no || "";
   if ($("rlLetterDate")) $("rlLetterDate").value = d.letter_date || todayIso();
@@ -12545,8 +12615,9 @@ window.loadRlLogToForm = function(idx){
   if ($("rlIncActNote")) $("rlIncActNote").checked = d.inc_act_note !== false;
   calcRlDays();
   onRlTypeChange();
+  syncRlSaveBtnLabel();
   $("tab-emp-letters")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  toast("✏️ Record loaded in form! Edit karke '💾 Save Record' dabayein.");
+  toast("✏️ Record loaded in form! Edit karke '💾 Update Record' dabayein.");
 };
 
 window.deleteRlLogItem = async function(idx){
@@ -12555,6 +12626,7 @@ window.deleteRlLogItem = async function(idx){
   log.splice(idx, 1);
   saveRlLog(log);
   RL_EDIT_LOG_IDX = -1;
+  syncRlSaveBtnLabel();
   renderRelievingLettersModule();
   toast("🗑️ Record deleted.");
 };
