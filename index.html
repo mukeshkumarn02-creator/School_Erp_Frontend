@@ -4095,6 +4095,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
             <button type="button" class="nav" data-page="employees" data-nav-subtab="tab-emp-directory" onclick="openEmpSubmenu('tab-emp-directory',this)"><span>👔</span> Staff Directory</button>
             <button type="button" class="nav" data-page="employees" data-nav-subtab="tab-emp-salary" onclick="openEmpSubmenu('tab-emp-salary',this)"><span>💰</span> Salary Payroll</button>
             <button type="button" class="nav" data-page="employees" data-nav-subtab="tab-emp-tada" onclick="openEmpSubmenu('tab-emp-tada',this)"><span>🧳</span> TA / DA Bills</button>
+            <button type="button" class="nav" data-page="employees" data-nav-subtab="tab-emp-letters" onclick="openEmpSubmenu('tab-emp-letters',this)"><span>📄</span> Relieving / Deputation</button>
           </div>
         </div>
 
@@ -6247,6 +6248,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
           <button type="button" class="active" onclick="switchSubTab('page-employees','tab-emp-directory',this)">👔 Staff Directory &amp; Profiles</button>
           <button type="button" onclick="switchSubTab('page-employees','tab-emp-salary',this)">💰 Salary Preparation, Payslips &amp; Acquittance Roll</button>
           <button type="button" onclick="switchSubTab('page-employees','tab-emp-tada',this)">🧳 TA / DA Bills (Auto &amp; Manual)</button>
+          <button type="button" onclick="switchSubTab('page-employees','tab-emp-letters',this);renderRelievingLettersModule()">📄 Relieving / Deputation &amp; CHSE Letters</button>
         </div>
 
         <div id="tab-emp-directory" class="subtab-pane">
@@ -6527,6 +6529,125 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
             <h3><span>📒 Saved TA / DA Bills Register</span></h3>
             <div class="table-wrap">
               <table id="tadaTable" data-excel-title="TA DA Bills Register"><thead><tr><th>Bill No</th><th>Date</th><th>Claimant</th><th>Purpose / Route</th><th>Fare (₹)</th><th>DA (₹)</th><th>Accom/Oth</th><th>Net Total (₹)</th><th>Status</th><th>Actions</th></tr></thead><tbody id="tblTaDa"></tbody></table>
+            </div>
+          </div>
+        </div>
+              <div id="tab-emp-letters" class="subtab-pane hidden">
+          <div class="card">
+            <h3>
+              <span>📄 Relieving Order, Deputation &amp; CHSE External Examiner Letters (School Pad)</span>
+              <div class="row-actions">
+                <button type="button" class="btn btn-ok btn-sm" onclick="printCurrentRlLetter()">🖨️ Print Letter (School Pad)</button>
+                <button type="button" class="btn btn-purple btn-sm" onclick="printAllIncomingChseLetters()">🖨️ Print All Incoming Invites</button>
+              </div>
+            </h3>
+            <p style="font-size:12px;color:var(--muted);margin:0 0 10px">Dropdown se CHSE External Appointment, Training, Workshop, Valuation ya koi bhi official duty select karein — <b>1 click me Official School Letterhead Pad</b> par ready-made <b>Relieving / Deputation Order</b> ya <b>External Examiner Invitation Letter</b> ban jayega! (Aapke 6 Outgoing Appointments &amp; 5 Incoming Examiners pre-loaded hain.)</p>
+
+            <!-- LETTER GENERATOR FORM -->
+            <div class="info-box" style="margin-bottom:12px">
+              <div class="form-grid" style="align-items:end">
+                <div style="grid-column:span 2"><label>1️⃣ Letter Type *</label>
+                  <select id="rlType" onchange="onRlTypeChange()">
+                    <option value="relieve">📤 Relieving / Deputation Order (Hamare Teacher Bahar Ja Rahe Hain)</option>
+                    <option value="invite">📥 External Examiner Invitation / Duty Intimation (Bahar Se Hamare School Aa Rahe Hain)</option>
+                    <option value="general">🧾 General Duty / Training / NOC / Attendance Certificate</option>
+                  </select>
+                </div>
+                <div><label>Letter / Memo No. *</label><input id="rlLetterNo" placeholder="e.g. PSHSS/2026-27/101"></div>
+                <div><label>Letter Date (DD/MM/YYYY) *</label><input id="rlLetterDate" type="date"></div>
+                <div><label>Purpose / Programme *</label>
+                  <select id="rlPurpose" onchange="onRlPurposeChange()">
+                    <option value="CHSE External Practical Examiner (AHSE, 2027)">CHSE External Practical Examiner (AHSE, 2027)</option>
+                    <option value="Official Training / Workshop / Seminar">Official Training / Workshop / Seminar</option>
+                    <option value="CHSE Valuation Board / Script Checking Duty">CHSE Valuation Board / Script Checking Duty</option>
+                    <option value="Election / BLO / Govt. Official Duty">Election / BLO / Govt. Official Duty</option>
+                    <option value="Official Meeting / File Submission (DEO / CHSE)">Official Meeting / File Submission (DEO / CHSE)</option>
+                    <option value="Sports / Cultural / NSS / NCC Deputation">Sports / Cultural / NSS / NCC Deputation</option>
+                    <option value="Other Official Duty">Other Official Duty (Manual)</option>
+                  </select>
+                </div>
+                <div id="rlPickOutWrap"><label>2️⃣ Quick Pick — Outgoing CHSE Appointment (6 Pre-loaded)</label>
+                  <select id="rlOutPick" onchange="applyRlOutPick()"></select>
+                </div>
+                <div id="rlPickInWrap" class="hidden"><label>2️⃣ Quick Pick — Incoming Examiner To Our School (5 Pre-loaded)</label>
+                  <select id="rlInPick" onchange="applyRlInPick()"></select>
+                </div>
+                <div><label>Or Pick Any Staff (Employee Master)</label>
+                  <select id="rlEmpPick" onchange="applyRlEmpPick()"></select>
+                </div>
+              </div>
+
+              <div class="form-grid" style="margin-top:10px">
+                <div><label>Teacher / Examiner Full Name *</label><input id="rlName" placeholder="e.g. PRADEEP KUMAR MISHRA"></div>
+                <div><label>Designation</label><input id="rlDesig" value="Lecturer / PGT"></div>
+                <div><label>GLS No. / Emp Code</label><input id="rlGls" placeholder="e.g. 165"></div>
+                <div><label>Subject</label><input id="rlSubject" placeholder="e.g. CHEMISTRY"></div>
+                <div><label>Stream</label><select id="rlStream"><option>SCIENCE</option><option>ARTS</option><option>COMMERCE</option><option>VOCATIONAL</option><option>GENERAL</option></select></div>
+                <div><label>Mobile No.</label><input id="rlMob" placeholder="10-digit mobile"></div>
+                <div><label>Home College Code &amp; Name</label><input id="rlHomeCollege" placeholder="e.g. NC11 - P.S. H.S. School, Kolabira"></div>
+                <div><label>Destination / Exam Centre Code</label><input id="rlDestCode" placeholder="e.g. NC10"></div>
+                <div style="grid-column:span 2"><label>Destination / Exam Centre Name &amp; Venue Address *</label><input id="rlDestName" placeholder="e.g. PANCHAYAT ANCHALIK HIGHER SECONDARY SCHOOL, KUMARBANDH"></div>
+                <div><label>CHSE / Order Ref. Letter No.</label><input id="rlRefNo" value="No.EC-II-(CB)-04/20/6530/CHSE"></div>
+                <div><label>Ref. Letter Date</label><input id="rlRefDate" type="date" value="2026-12-29"></div>
+                <div><label>Duty From Date *</label><input id="rlFromDate" type="date" value="2027-01-04" onchange="calcRlDays()"></div>
+                <div><label>Duty To Date *</label><input id="rlToDate" type="date" value="2027-01-16" onchange="calcRlDays()"></div>
+                <div><label>Total Days</label><input id="rlDays" type="number" value="13" readonly style="font-weight:800;color:#1e3a8a"></div>
+                <div><label>Relieving Time / Session</label><select id="rlSessionTime"><option value="Forenoon (10:00 AM)">Forenoon (10:00 AM)</option><option value="Afternoon (02:00 PM)">Afternoon (02:00 PM)</option><option value="Morning (09:00 AM)">Morning (09:00 AM)</option><option value="Full Day">Full Day</option></select></div>
+                <div><label>Reporting Time (for Invite)</label><input id="rlReportTime" value="10:00 AM"></div>
+                <div><label>Practical / Batch Note</label><input id="rlBatchNote" placeholder="e.g. Date &amp; Batch-wise timing will be intimated"></div>
+                <div style="grid-column:span 2"><label>Custom Subject / Remarks (Optional)</label><input id="rlRemarks" placeholder="e.g. Remuneration @Rs.8/- per script (min Rs.60/-), TA/DA as per CHSE rules."></div>
+              </div>
+
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px">
+                <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px">
+                  <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rlIncSalaryCert" checked style="width:auto"> Include Salary Certificate Note (for DA Claim)</label>
+                  <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rlIncCopyPrin" checked style="width:auto"> Include Copy Forwarded / Memo Block</label>
+                  <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rlIncActNote" checked style="width:auto"> Include Odisha Exam Act 1988 Sec-8 Note</label>
+                </div>
+                <div class="row-actions">
+                  <button type="button" class="btn btn-out" onclick="shareCurrentRlWhatsApp()">💬 Share WhatsApp</button>
+                  <button type="button" class="btn btn-ok" style="font-weight:800;padding:9px 16px" onclick="printCurrentRlLetter()">🖨️ Generate &amp; Print Letter (School Pad)</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- PRE-LOADED REGISTER A: OUTGOING CHSE APPOINTMENTS -->
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0 6px">
+              <h4 style="margin:0">📤 A. CHSE Examiner Appointments — Hamare School Ke Teachers (Relieving Order)</h4>
+              <button type="button" class="btn btn-sm" onclick="addRlOutEntry()">➕ Add Outgoing Entry</button>
+            </div>
+            <div class="table-wrap" style="margin-bottom:14px">
+              <table data-no-excel="true" style="font-size:12px">
+                <thead><tr><th>Sl</th><th>GLS No</th><th>External Name</th><th>Subject</th><th>Stream</th><th>Destination Centre</th><th>Code</th><th>Schedule</th><th>Action</th></tr></thead>
+                <tbody id="tblRlOut"></tbody>
+              </table>
+            </div>
+
+            <!-- PRE-LOADED REGISTER B: INCOMING EXTERNAL EXAMINERS -->
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0 6px">
+              <h4 style="margin:0">📥 B. CHSE Examiners Coming To Our College (Invitation / Duty Intimation)</h4>
+              <div class="row-actions">
+                <button type="button" class="btn btn-purple btn-sm" onclick="printAllIncomingChseLetters()">🖨️ Print All Invites</button>
+                <button type="button" class="btn btn-sm" onclick="addRlInEntry()">➕ Add Incoming Examiner</button>
+              </div>
+            </div>
+            <div class="table-wrap" style="margin-bottom:14px">
+              <table data-no-excel="true" style="font-size:12px">
+                <thead><tr><th>Sl</th><th>GLS No</th><th>Examiner Name</th><th>Subject</th><th>Stream</th><th>Home Code</th><th>College / Address</th><th>Mobile</th><th>Action</th></tr></thead>
+                <tbody id="tblRlIn"></tbody>
+              </table>
+            </div>
+
+            <!-- ISSUED LETTER DISPATCH LOG -->
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0 6px">
+              <h4 style="margin:0">🗂️ C. Issued Letters Dispatch Register (<span id="rlLogCnt">0</span>)</h4>
+              <button type="button" class="btn btn-out btn-sm" onclick="clearRlDispatchLog()">🧹 Clear Log</button>
+            </div>
+            <div class="table-wrap">
+              <table data-no-excel="true" style="font-size:12px">
+                <thead><tr><th>Letter No</th><th>Date</th><th>Type</th><th>Teacher / Examiner</th><th>Purpose</th><th>Centre / Venue</th><th>Dates / Days</th><th>Action</th></tr></thead>
+                <tbody id="tblRlLog"></tbody>
+              </table>
             </div>
           </div>
         </div>
@@ -8165,6 +8286,7 @@ function applyLicenseUI(){
   if(f.allow_id_cards===false)hideRules.push('[data-page="id_cards"],button[onclick*="go(\'id_cards\')"],[data-sp-idcard]{display:none!important}');
   if(f.allow_pocket_money===false)hideRules.push('[data-page="pocket_money"],[data-sp-tab="pocket"]{display:none!important}');
   if(f.allow_tada_bills===false)hideRules.push('[data-nav-subtab="tab-emp-tada"],#tab-emp-tada,[onclick*="tab-emp-tada"]{display:none!important;pointer-events:none!important}');
+  if(f.allow_relieving_letters===false)hideRules.push('[data-nav-subtab="tab-emp-letters"],#tab-emp-letters,[onclick*="tab-emp-letters"]{display:none!important;pointer-events:none!important}');
   if(f.allow_qr_portal===false)hideRules.push('[data-page="student_app_login"]{display:none!important}');
   if(!licCanAccessPage("photo_studio"))hideRules.push('[data-page="photo_studio"],button[onclick*="go(\'photo_studio\')"]{display:none!important}');
   if(!licCanAccessPage("approvals"))hideRules.push('button[onclick*="openChangeRequestModal"]{display:none!important}');
@@ -8179,7 +8301,7 @@ function applyLicenseUI(){
   // Sub-tab / sub-menu restrictions (also hide matching sidebar/horizontal submenu links!)
   const subs=Array.isArray(lic.allowed_subtabs)?lic.allowed_subtabs:["ALL"];
   if(!subs.includes("ALL")){
-    ["tab-emp-directory","tab-emp-salary","tab-emp-tada"].forEach(id=>{
+    ["tab-emp-directory","tab-emp-salary","tab-emp-tada","tab-emp-letters"].forEach(id=>{
       if(!subs.includes(id))hideRules.push('[data-nav-subtab="'+id+'"],[onclick*="'+id+'"]{display:none!important;pointer-events:none!important}');
     });
     const knownSubtabs=[
@@ -8187,7 +8309,7 @@ function applyLicenseUI(){
       "tab-issue-tc","tab-tc-register","tab-classes-list","tab-subjects-list","tab-student-subjects",
       "tab-fee-collect","tab-fee-installments","tab-fee-assignment","tab-fee-ledger","tab-fee-heads","tab-receipt-master",
       "tab-dcr-book","tab-dcr-report","tab-dcr-contra","tab-dcr-expenses","tab-dcr-add",
-      "tab-emp-directory","tab-emp-salary","tab-emp-tada","tab-udise-s02","tab-udise-s03",
+      "tab-emp-directory","tab-emp-salary","tab-emp-tada","tab-emp-letters","tab-udise-s02","tab-udise-s03",
       "tab-store-pos","tab-store-inventory","tab-store-sales","tab-store-register",
       "tab-trans-vehicles","tab-trans-assign","tab-trans-expenses",
       "tab-msg-whatsapp","tab-msg-fast2sms","tab-msg-msg91","tab-msg-settings",
@@ -11866,6 +11988,9 @@ function printUdiseS03(){
 }
 
 function openEmpSubmenu(subTabId, btn){
+  if(subTabId==="tab-emp-letters"&&DB.license?.features?.allow_relieving_letters===false){
+    return window.showCenterMessage({type:"warning",title:"Module Locked",message:"Relieving / Deputation Letters module aapke current plan me disabled hai. Developer Admin se enable karwayein."});
+  }
   if(subTabId==="tab-emp-tada"&&DB.license?.features?.allow_tada_bills===false){
     return window.showCenterMessage({type:"warning",title:"Module Locked",message:"TA / DA Bills module aapke current plan me disabled hai. Developer Admin se enable karwayein."});
   }
@@ -11874,6 +11999,442 @@ function openEmpSubmenu(subTabId, btn){
   switchSubTab("page-employees", subTabId, tabBtn || undefined);
   if(subTabId==="tab-emp-tada"&&typeof renderTaDaBills==="function")renderTaDaBills();
 }
+// ==================== RELIEVING / DEPUTATION & CHSE EXTERNAL EXAMINER LETTERS ====================
+const RL_DEFAULT_OUT = [
+  { id: "OUT1", gls: "111", name: "BHARATI PATEL", subject: "BOTANY", stream: "SCIENCE", dest_name: "MAHIMA HIGHER SECONDARY SCHOOL, MAHIMAPURAM", dest_code: "NC08", ref_no: "No.EC-II-(CB)-04/20/CHSE", ref_date: "2026-12-29", from_date: "2027-01-04", to_date: "2027-01-16", mob: "" },
+  { id: "OUT2", gls: "111", name: "BHARATI PATEL", subject: "BOTANY", stream: "SCIENCE", dest_name: "HEMALATA SCIENCE HIGHER SECONDARY SCHOOL, SARBAHAL, JHARSUGUDA", dest_code: "NC24", ref_no: "No.EC-II-(CB)-04/20/CHSE", ref_date: "2026-12-29", from_date: "2027-01-04", to_date: "2027-01-16", mob: "" },
+  { id: "OUT3", gls: "165", name: "MANAS PUROHIT", subject: "ZOOLOGY", stream: "SCIENCE", dest_name: "BELPAHAR HIGHER SECONDARY SCHOOL, BELPAHAR", dest_code: "NC03", ref_no: "No.EC-II-(CB)-04/20/CHSE", ref_date: "2026-12-29", from_date: "2027-01-04", to_date: "2027-01-16", mob: "" },
+  { id: "OUT4", gls: "165", name: "MANAS PUROHIT", subject: "ZOOLOGY", stream: "SCIENCE", dest_name: "JHARSUGUDA WOMEN'S HIGHER SECONDARY SCHOOL, JHARSUGUDA", dest_code: "NC14", ref_no: "No.EC-II-(CB)-04/20/CHSE", ref_date: "2026-12-29", from_date: "2027-01-04", to_date: "2027-01-16", mob: "" },
+  { id: "OUT5", gls: "165", name: "PRADEEP KUMAR MISHRA", subject: "CHEMISTRY", stream: "SCIENCE", dest_name: "MAHIMA HIGHER SECONDARY SCHOOL, MAHIMAPURAM", dest_code: "NC08", ref_no: "No.EC-II-(CB)-04/20/CHSE", ref_date: "2026-12-29", from_date: "2027-01-04", to_date: "2027-01-16", mob: "9437456537" },
+  { id: "OUT6", gls: "165", name: "PRADEEP KUMAR MISHRA", subject: "CHEMISTRY", stream: "SCIENCE", dest_name: "PANCHAYAT ANCHALIK HIGHER SECONDARY SCHOOL, KUMARBANDH", dest_code: "NC10", ref_no: "No.EC-II-(CB)-04/20/6530/CHSE", ref_date: "2026-12-29", from_date: "2027-01-04", to_date: "2027-01-16", mob: "9437456537" }
+];
+const RL_DEFAULT_IN = [
+  { id: "IN1", gls: "112", name: "ARATI PATEL", subject: "EDUCATION", stream: "ARTS", home_code: "NC16", home_college: "SALEGRAM SAKUNIA HIGHER SECONDARY SCHOOL, TALPATIA", mob: "9337180152" },
+  { id: "IN2", gls: "437", name: "MS SUMI RAY", subject: "BOTANY", stream: "SCIENCE", home_code: "NC14", home_college: "JHARSUGUDA WOMEN'S HIGHER SECONDARY SCHOOL, JHARSUGUDA", mob: "9556242666" },
+  { id: "IN3", gls: "203", name: "MR. NIROJ KUMAR PATEL", subject: "CHEMISTRY", stream: "SCIENCE", home_code: "NC14", home_college: "JHARSUGUDA WOMEN'S HIGHER SECONDARY SCHOOL, JHARSUGUDA", mob: "9437686070" },
+  { id: "IN4", gls: "273", name: "PREM SAGAR BAG", subject: "PHYSICS", stream: "SCIENCE", home_code: "NC02", home_college: "BRAJARAJNAGAR HIGHER SECONDARY SCHOOL, BRAJARAJNAGAR", mob: "6372421753" },
+  { id: "IN5", gls: "237", name: "PRABIN KUMAR NAIK", subject: "ZOOLOGY", stream: "SCIENCE", home_code: "NC12", home_college: "PANCHAYAT SAMITI HIGHER SECONDARY SCHOOL, LAIKERA", mob: "9938668701" }
+];
+
+const rlStoreKey = k => "soumya_rl_" + k + "_" + (DB.school_id || "def");
+function getRlOutList(){
+  try { const x = JSON.parse(localStorage.getItem(rlStoreKey("out")) || "null"); if (Array.isArray(x) && x.length) return x; } catch (_) {}
+  return RL_DEFAULT_OUT.map(o => ({ ...o }));
+}
+function saveRlOutList(arr){ try { localStorage.setItem(rlStoreKey("out"), JSON.stringify(arr)); } catch (_) {} }
+function getRlInList(){
+  try { const x = JSON.parse(localStorage.getItem(rlStoreKey("in")) || "null"); if (Array.isArray(x) && x.length) return x; } catch (_) {}
+  return RL_DEFAULT_IN.map(o => ({ ...o }));
+}
+function saveRlInList(arr){ try { localStorage.setItem(rlStoreKey("in"), JSON.stringify(arr)); } catch (_) {} }
+function getRlLog(){
+  try { const x = JSON.parse(localStorage.getItem(rlStoreKey("log")) || "[]"); return Array.isArray(x) ? x : []; } catch (_) { return []; }
+}
+function saveRlLog(arr){ try { localStorage.setItem(rlStoreKey("log"), JSON.stringify(arr.slice(0, 150))); } catch (_) {} }
+function rlNextLetterNo(){
+  const n = getRlLog().length + 1;
+  const sess = DB.activeSession || "2026-27";
+  const pref = (DB.school?.["School Code"] || "PSHSS").replace(/[^A-Za-z0-9]/g, "").slice(0, 8) || "PSHSS";
+  return pref + "/" + sess + "/" + String(n).padStart(3, "0");
+}
+function rlOurSchoolLabel(){
+  const sch = DB.school || {};
+  const nm = sch["School Name"] || "PANCHAYAT SAMITI HIGHER SECONDARY SCHOOL, KOLABIRA";
+  const cd = sch["CHSE Code"] || sch["Centre Code"] || "NC11";
+  return { name: nm, code: cd, addr: sch["Address"] || "DIST- JHARSUGUDA", mob: sch["Mobile No"] || "" };
+}
+
+function renderRelievingLettersModule(){
+  if (!$("tab-emp-letters")) return;
+  if ($("rlLetterDate") && !$("rlLetterDate").value) $("rlLetterDate").value = todayIso();
+  if ($("rlLetterNo") && !$("rlLetterNo").value) $("rlLetterNo").value = rlNextLetterNo();
+  const our = rlOurSchoolLabel();
+  if ($("rlHomeCollege") && !$("rlHomeCollege").value) $("rlHomeCollege").value = our.code + " - " + our.name;
+
+  const outList = getRlOutList();
+  const inList = getRlInList();
+
+  if ($("rlOutPick")) {
+    $("rlOutPick").innerHTML = '<option value="">-- Select Outgoing CHSE Appointment --</option>' +
+      outList.map(o => `<option value="${esc(o.id)}">${esc(o.gls)} · ${esc(o.name)} (${esc(o.subject)} → ${esc(o.dest_code)})</option>`).join("");
+  }
+  if ($("rlInPick")) {
+    $("rlInPick").innerHTML = '<option value="">-- Select Incoming External Examiner --</option>' +
+      inList.map(o => `<option value="${esc(o.id)}">${esc(o.gls)} · ${esc(o.name)} (${esc(o.subject)} · ${esc(o.home_code)})</option>`).join("");
+  }
+  if ($("rlEmpPick")) {
+    $("rlEmpPick").innerHTML = '<option value="">-- Pick Any Employee --</option>' +
+      (DB.employees || []).map(e => `<option value="${esc(e["Emp Code"])}">${esc(e["Full Name"])} (${esc(e["Designation"]||"Staff")})</option>`).join("");
+  }
+
+  $("tblRlOut").innerHTML = outList.map((o, i) => `<tr>
+    <td>${i + 1}</td><td><b>${esc(o.gls)}</b></td><td><b>${esc(o.name)}</b></td>
+    <td>${esc(o.subject)}</td><td>${esc(o.stream)}</td><td>${esc(o.dest_name)}</td><td><b>${esc(o.dest_code)}</b></td>
+    <td style="white-space:nowrap">${esc(fmtDmy(o.from_date))} to ${esc(fmtDmy(o.to_date))}</td>
+    <td class="row-actions" style="flex-wrap:nowrap;gap:4px">
+      <button type="button" class="btn btn-ok btn-sm" onclick="quickPrintRlOut('${esc(o.id)}')">📄 Relieve</button>
+      <button type="button" class="btn btn-bad btn-sm" onclick="deleteRlOut('${esc(o.id)}')">✕</button>
+    </td></tr>`).join("") || '<tr><td colspan="9">No outgoing entries.</td></tr>';
+
+  $("tblRlIn").innerHTML = inList.map((o, i) => `<tr>
+    <td>${i + 1}</td><td><b>${esc(o.gls)}</b></td><td><b>${esc(o.name)}</b></td>
+    <td>${esc(o.subject)}</td><td>${esc(o.stream)}</td><td><b>${esc(o.home_code)}</b></td><td>${esc(o.home_college)}</td>
+    <td>${esc(o.mob || "—")}</td>
+    <td class="row-actions" style="flex-wrap:nowrap;gap:4px">
+      <button type="button" class="btn btn-ok btn-sm" onclick="quickPrintRlIn('${esc(o.id)}')">📄 Invite</button>
+      ${o.mob ? `<button type="button" class="btn btn-out btn-sm" onclick="quickWaRlIn('${esc(o.id)}')">💬</button>` : ""}
+      <button type="button" class="btn btn-bad btn-sm" onclick="deleteRlIn('${esc(o.id)}')">✕</button>
+    </td></tr>`).join("") || '<tr><td colspan="9">No incoming examiners.</td></tr>';
+
+  const log = getRlLog();
+  if ($("rlLogCnt")) $("rlLogCnt").textContent = String(log.length);
+  $("tblRlLog").innerHTML = log.map((l, idx) => `<tr>
+    <td><b>${esc(l.letter_no)}</b></td><td>${esc(fmtDmy(l.letter_date))}</td>
+    <td><span class="badge ${l.type==="invite"?"b-blue":l.type==="general"?"b-warn":"b-ok"}">${esc(l.type.toUpperCase())}</span></td>
+    <td><b>${esc(l.name)}</b></td><td>${esc(l.purpose)}</td><td>${esc(l.dest_name)}</td>
+    <td style="white-space:nowrap">${esc(fmtDmy(l.from_date))} – ${esc(fmtDmy(l.to_date))} (${l.days}d)</td>
+    <td><button type="button" class="btn btn-out btn-sm" onclick="reprintRlLog(${idx})">🖨️</button></td>
+  </tr>`).join("") || '<tr><td colspan="8">Abhi koi letter issue nahi hua hai.</td></tr>';
+
+  calcRlDays();
+  onRlTypeChange();
+}
+
+function onRlTypeChange(){
+  const t = $("rlType")?.value || "relieve";
+  $("rlPickOutWrap")?.classList.toggle("hidden", t !== "relieve");
+  $("rlPickInWrap")?.classList.toggle("hidden", t !== "invite");
+}
+function onRlPurposeChange(){
+  const p = $("rlPurpose")?.value || "";
+  if (!/CHSE/i.test(p) && $("rlIncActNote")) $("rlIncActNote").checked = false;
+  else if (/CHSE/i.test(p) && $("rlIncActNote")) $("rlIncActNote").checked = true;
+}
+function calcRlDays(){
+  const f = $("rlFromDate")?.value, t = $("rlToDate")?.value;
+  if (!f || !t || !$("rlDays")) return;
+  const d1 = new Date(f + "T00:00:00"), d2 = new Date(t + "T00:00:00");
+  const diff = Math.round((d2 - d1) / 86400000) + 1;
+  $("rlDays").value = String(diff > 0 ? diff : 1);
+}
+function applyRlOutPick(){
+  const id = $("rlOutPick")?.value || "";
+  const o = getRlOutList().find(x => x.id === id);
+  if (!o) return;
+  const our = rlOurSchoolLabel();
+  $("rlType").value = "relieve";
+  $("rlName").value = o.name;
+  $("rlGls").value = o.gls;
+  $("rlSubject").value = o.subject;
+  $("rlStream").value = o.stream || "SCIENCE";
+  $("rlMob").value = o.mob || "";
+  $("rlHomeCollege").value = our.code + " - " + our.name;
+  $("rlDestCode").value = o.dest_code || "";
+  $("rlDestName").value = o.dest_name || "";
+  $("rlRefNo").value = o.ref_no || "No.EC-II-(CB)-04/20/6530/CHSE";
+  $("rlRefDate").value = o.ref_date || "2026-12-29";
+  $("rlFromDate").value = o.from_date || "2027-01-04";
+  $("rlToDate").value = o.to_date || "2027-01-16";
+  $("rlPurpose").value = "CHSE External Practical Examiner (AHSE, 2027)";
+  calcRlDays();
+  onRlTypeChange();
+}
+function applyRlInPick(){
+  const id = $("rlInPick")?.value || "";
+  const o = getRlInList().find(x => x.id === id);
+  if (!o) return;
+  const our = rlOurSchoolLabel();
+  $("rlType").value = "invite";
+  $("rlName").value = o.name;
+  $("rlGls").value = o.gls;
+  $("rlSubject").value = o.subject;
+  $("rlStream").value = o.stream || "SCIENCE";
+  $("rlMob").value = o.mob || "";
+  $("rlHomeCollege").value = (o.home_code ? o.home_code + " - " : "") + (o.home_college || "");
+  $("rlDestCode").value = our.code;
+  $("rlDestName").value = our.name;
+  $("rlRefNo").value = "No.EC-II-(CB)-04/20/CHSE";
+  $("rlRefDate").value = "2026-12-29";
+  $("rlFromDate").value = "2027-01-04";
+  $("rlToDate").value = "2027-01-16";
+  $("rlPurpose").value = "CHSE External Practical Examiner (AHSE, 2027)";
+  calcRlDays();
+  onRlTypeChange();
+}
+function applyRlEmpPick(){
+  const code = $("rlEmpPick")?.value || "";
+  const e = (DB.employees || []).find(x => String(x["Emp Code"] || "") === code);
+  if (!e) return;
+  $("rlName").value = e["Full Name"] || "";
+  $("rlDesig").value = e["Designation"] || "Lecturer / PGT";
+  $("rlGls").value = e["Emp Code"] || "";
+  $("rlMob").value = e["Mobile No"] || "";
+}
+function gatherRlForm(){
+  return {
+    type: $("rlType")?.value || "relieve",
+    letter_no: ($("rlLetterNo")?.value || rlNextLetterNo()).trim(),
+    letter_date: $("rlLetterDate")?.value || todayIso(),
+    purpose: $("rlPurpose")?.value || "CHSE External Practical Examiner (AHSE, 2027)",
+    name: ($("rlName")?.value || "").trim(),
+    desig: ($("rlDesig")?.value || "Lecturer / PGT").trim(),
+    gls: ($("rlGls")?.value || "").trim(),
+    subject: ($("rlSubject")?.value || "").trim(),
+    stream: $("rlStream")?.value || "SCIENCE",
+    mob: ($("rlMob")?.value || "").trim(),
+    home_college: ($("rlHomeCollege")?.value || "").trim(),
+    dest_code: ($("rlDestCode")?.value || "").trim(),
+    dest_name: ($("rlDestName")?.value || "").trim(),
+    ref_no: ($("rlRefNo")?.value || "").trim(),
+    ref_date: $("rlRefDate")?.value || "",
+    from_date: $("rlFromDate")?.value || "",
+    to_date: $("rlToDate")?.value || "",
+    days: Number($("rlDays")?.value || 1),
+    session_time: $("rlSessionTime")?.value || "Forenoon (10:00 AM)",
+    report_time: ($("rlReportTime")?.value || "10:00 AM").trim(),
+    batch_note: ($("rlBatchNote")?.value || "").trim(),
+    remarks: ($("rlRemarks")?.value || "").trim(),
+    inc_salary_cert: Boolean($("rlIncSalaryCert")?.checked),
+    inc_copy_prin: Boolean($("rlIncCopyPrin")?.checked),
+    inc_act_note: Boolean($("rlIncActNote")?.checked)
+  };
+}
+
+function buildRlLetterPageHtml(d){
+  const our = rlOurSchoolLabel();
+  const lDate = fmtDmy(d.letter_date);
+  const fDate = fmtDmy(d.from_date);
+  const tDate = fmtDmy(d.to_date);
+  const rDate = d.ref_date ? fmtDmy(d.ref_date) : "";
+  const isChse = /CHSE/i.test(d.purpose);
+
+  let title = "RELIEVING / DEPUTATION ORDER";
+  let sub = isChse
+    ? `Relieving of ${d.name} for External Examiner Duty — Practical Examination of AHSE, 2027`
+    : `Deputation / Relieving Order — ${d.purpose}`;
+  let bodyHtml = "";
+
+  if (d.type === "invite") {
+    title = "LETTER OF INTIMATION / INVITATION (EXTERNAL EXAMINER)";
+    sub = `Conduct of Practical Examination (${d.subject || "Subject"} — ${d.stream}) for AHSE, 2027`;
+    bodyHtml = `
+      <div class="to-blk"><b>To,</b><br><b>${d.gls ? esc(d.gls) + ", " : ""}${esc(d.name)}</b>${d.desig ? " (" + esc(d.desig) + ")" : ""}<br>${esc(d.subject)}${d.stream ? " · " + esc(d.stream) : ""}<br>${esc(d.home_college)}<br>${d.mob ? "Mob: <b>" + esc(d.mob) + "</b>" : ""}</div>
+      <div class="sub">Sub : <u>${esc(sub)}</u></div>
+      <p>Madam/Sir,</p>
+      <p style="text-indent:28px">With reference to the CHSE, Odisha appointment letter ${d.ref_no ? "<b>" + esc(d.ref_no) + "</b>" : ""}${rDate ? " dated <b>" + esc(rDate) + "</b>" : ""}, you have been appointed as the <b>External Examiner</b> to conduct the Practical Examination in <b>${esc(d.subject)} (${esc(d.stream)})</b> at our Examination Centre <b>${esc(our.name)} (${esc(our.code)})</b>.</p>
+      <table class="info-tbl">
+        <tr><td style="width:42%"><b>A. Examination Centre Code</b></td><td>: &nbsp;<b>${esc(our.code)}</b></td></tr>
+        <tr><td><b>B. Name of Examination Centre</b></td><td>: &nbsp;<b>${esc(our.name)}</b></td></tr>
+        <tr><td><b>C. Subject &amp; Stream</b></td><td>: &nbsp;${esc(d.subject)} (${esc(d.stream)})</td></tr>
+        <tr><td><b>D. Schedule of Practical Exam</b></td><td>: &nbsp;<b>${esc(fDate)} to ${esc(tDate)}</b> (${d.days} Day${d.days>1?"s":""})</td></tr>
+        <tr><td><b>E. Reporting Time &amp; Note</b></td><td>: &nbsp;${esc(d.report_time)}${d.batch_note ? " — " + esc(d.batch_note) : ""}</td></tr>
+      </table>
+      <p style="text-indent:28px">You are kindly requested to attend our Examination Centre on the scheduled date(s) to conduct the Practical Examination smoothly. You are entitled to TA/CA &amp; DA as per CHSE rules along with remuneration <b>@Rs.8/- per script subject to minimum Rs.60/-</b> from this office upon completion of the work.${d.inc_salary_cert ? " If entitled to DA, please bring a <b>Salary Certificate</b> issued by your Principal while presenting your claim." : ""}</p>
+      ${d.remarks ? `<p><b>Note:</b> ${esc(d.remarks)}</p>` : ""}
+      <p>Your kind co-operation in this regard is highly solicited.</p>`;
+  } else if (d.type === "general") {
+    title = "DUTY / TRAINING / DEPUTATION CERTIFICATE";
+    sub = `Official Deputation / Duty Certificate — ${d.purpose}`;
+    bodyHtml = `
+      <div class="sub" style="text-align:center"><u>${esc(sub)}</u></div>
+      <p><b>TO WHOMSOEVER IT MAY CONCERN</b></p>
+      <p style="text-indent:28px">This is to certify that <b>${d.gls ? esc(d.gls) + ", " : ""}${esc(d.name)}</b>, ${esc(d.desig)}${d.subject ? " (" + esc(d.subject) + ")" : ""} of <b>${esc(our.name)} (${esc(our.code)})</b>, is officially deputed / permitted to attend <b>${esc(d.purpose)}</b> at <b>${esc(d.dest_name)}${d.dest_code ? " (" + esc(d.dest_code) + ")" : ""}</b> from <b>${esc(fDate)} to ${esc(tDate)}</b> (${d.days} Day${d.days>1?"s":""}).</p>
+      <table class="info-tbl">
+        <tr><td style="width:42%"><b>Name &amp; Designation</b></td><td>: &nbsp;<b>${esc(d.name)}</b> — ${esc(d.desig)}</td></tr>
+        <tr><td><b>Purpose / Programme</b></td><td>: &nbsp;${esc(d.purpose)}</td></tr>
+        <tr><td><b>Place / Venue</b></td><td>: &nbsp;${esc(d.dest_name)}${d.dest_code ? " (" + esc(d.dest_code) + ")" : ""}</td></tr>
+        <tr><td><b>Period / Duration</b></td><td>: &nbsp;<b>${esc(fDate)} to ${esc(tDate)}</b> (${d.days} Day${d.days>1?"s":""})</td></tr>
+        ${d.ref_no ? `<tr><td><b>Authority / Ref. Letter</b></td><td>: &nbsp;${esc(d.ref_no)}${rDate ? ", Date: " + esc(rDate) : ""}</td></tr>` : ""}
+      </table>
+      ${d.remarks ? `<p><b>Remarks:</b> ${esc(d.remarks)}</p>` : ""}
+      <p>He/She is relieved from duty with effect from <b>${esc(fDate)} (${esc(d.session_time)})</b> to report accordingly.</p>`;
+  } else {
+    bodyHtml = `
+      <div class="to-blk"><b>To,</b><br><b>${d.gls ? esc(d.gls) + ", " : ""}${esc(d.name)}</b> (${esc(d.desig)})<br>${d.subject ? esc(d.subject) + (d.stream ? " · " + esc(d.stream) : "") + "<br>" : ""}${esc(our.name)} (${esc(our.code)})<br>${d.mob ? "Mob: <b>" + esc(d.mob) + "</b>" : ""}</div>
+      <div class="sub">Sub : <u>${esc(sub)}</u></div>
+      <p>Madam/Sir,</p>
+      <p style="text-indent:28px">In pursuance of ${d.ref_no ? "letter <b>" + esc(d.ref_no) + "</b>" : "official order"}${rDate ? ", dated <b>" + esc(rDate) + "</b>" : ""}, you are hereby <b>relieved / deputed</b> from this institution with effect from <b>${esc(fDate)} (${esc(d.session_time)})</b> to perform <b>${esc(d.purpose)}</b> as per the details given below:</p>
+      <table class="info-tbl">
+        <tr><td style="width:42%"><b>A. Code of the Examination Centre / Venue</b></td><td>: &nbsp;<b>${esc(d.dest_code || "—")}</b></td></tr>
+        <tr><td><b>B. Name of the Examination Centre / Venue</b></td><td>: &nbsp;<b>${esc(d.dest_name)}</b></td></tr>
+        <tr><td><b>C. Subject / Department</b></td><td>: &nbsp;${esc(d.subject || "—")}</td></tr>
+        <tr><td><b>D. Stream</b></td><td>: &nbsp;${esc(d.stream || "—")}</td></tr>
+        <tr><td><b>E. Schedule / Deputation Period</b></td><td>: &nbsp;<b>${esc(fDate)} to ${esc(tDate)}</b> (${d.days} Day${d.days>1?"s":""})</td></tr>
+      </table>
+      ${d.inc_act_note ? `<p class="act-box">As per provision of <b>Section-8 of Odisha Conduct of Examination Act, 1988</b>, no person shall refuse to perform the examiner-ship if assigned. In case any near relation is appearing at the aforesaid AHSE, 2027, the same must be brought to the notice of the Controller of Examinations / Principal well in advance.</p>` : ""}
+      ${d.inc_salary_cert ? `<p style="text-indent:28px"><b>TA/CA &amp; DA / Salary Certificate Note:</b> The teacher is entitled to TA/CA &amp; DA as per CHSE rules along with remuneration (@Rs.8/- per script, min Rs.60/-). He/She is a regular/approved staff member of this institution eligible to draw admissible DA as per rules.</p>` : ""}
+      ${d.remarks ? `<p><b>Remarks:</b> ${esc(d.remarks)}</p>` : ""}
+      <p style="text-indent:28px">You are instructed to report to the Principal / Centre Superintendent concerned well in time and submit the duty completion certificate upon rejoining.</p>`;
+  }
+
+  const copyBlock = d.inc_copy_prin ? `
+    <div class="memo">
+      <b>Memo No. ${esc(d.letter_no)} / Date: ${esc(lDate)}</b><br>
+      Copy forwarded to: ${d.type === "invite"
+        ? `The Principal, <b>${esc(d.home_college)}</b>, for information with a request to relieve the person concerned well before time for smooth conduct of Practical Examinations-2027.`
+        : `The Principal / Centre Superintendent, <b>${esc(d.dest_name)}${d.dest_code ? " (" + esc(d.dest_code) + ")" : ""}</b> &amp; Accounts Section / Guard File for information and necessary action.`}
+      <div class="sig-row" style="margin-top:26px"><span></span><span style="text-align:center">${sigHtml()}Principal / Centre Superintendent<br>${esc(our.name)}</span></div>
+    </div>` : "";
+
+  return `<div class="letter-page">
+    ${brandHdrHtml()}
+    <div class="ltr-meta"><span><b>Letter No.:</b> ${esc(d.letter_no)}</span><span><b>Date:</b> ${esc(lDate)}</span></div>
+    <div class="ltr-title">${esc(title)}</div>
+    ${bodyHtml}
+    <div class="sig-row">
+      <div style="text-align:left;font-weight:600;font-size:11.5px">${d.type==="relieve"?"Signature of Relieved Staff":""}</div>
+      <div style="text-align:center">Yours faithfully,<br>${sigHtml()}<b>Principal / Head of Institution</b><br><small>${esc(our.name)} (${esc(our.code)})</small></div>
+    </div>
+    ${copyBlock}
+  </div>`;
+}
+
+function openRlPrintWindow(pagesHtml, docTitle){
+  const w = window.open("", "_blank", "width=880,height=920");
+  if (!w) return toast("Please allow popups to print letters.");
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(docTitle)}</title><style>
+    @page{size:A4 portrait;margin:10mm 14mm}
+    *{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+    body{font-family:'Times New Roman',Georgia,serif;color:#0f172a;margin:0;padding:12px;background:#e2e8f0;font-size:13px;line-height:1.48}
+    .no-print{display:flex;justify-content:space-between;align-items:center;background:#0f172a;color:#fff;padding:9px 14px;border-radius:8px;margin-bottom:10px;font-family:sans-serif;font-size:12px}
+    .no-print button{border:0;border-radius:6px;padding:7px 14px;font-weight:800;cursor:pointer;color:#fff;margin-left:6px}
+    .letter-page{background:#fff;width:186mm;min-height:262mm;margin:0 auto 14px;padding:8mm 10mm;box-shadow:0 4px 18px rgba(0,0,0,.18);page-break-after:always}
+    .letter-page:last-child{page-break-after:auto}
+    .ltr-meta{display:flex;justify-content:space-between;border-top:2px solid #0f2544;border-bottom:1px solid #64748b;padding:5px 2px;margin:8px 0 10px;font-size:12.5px}
+    .ltr-title{text-align:center;font-weight:900;font-size:14.5px;color:#0f2544;text-decoration:underline;letter-spacing:.3px;margin:8px 0 12px}
+    .to-blk{margin:6px 0 10px;line-height:1.45}
+    .sub{font-weight:800;margin:10px 0 12px;font-size:13px}
+    .info-tbl{width:100%;border-collapse:collapse;margin:10px 0 12px;font-size:12.5px}
+    .info-tbl td{padding:5px 8px;border:1px solid #475569}
+    .act-box{border:1px solid #334155;background:#f8fafc;padding:7px 10px;font-size:12px;text-align:justify;margin:10px 0}
+    .sig-row{display:flex;justify-content:space-between;align-items:flex-end;margin-top:34px;font-size:12.5px}
+    .memo{margin-top:24px;border-top:1.5px dashed #475569;padding-top:10px;font-size:12px}
+    @media print{body{background:#fff;padding:0}.no-print{display:none!important}.letter-page{box-shadow:none;width:100%;min-height:auto;margin:0;padding:0}}
+  </style></head><body>
+    <div class="no-print">
+      <b>📄 ${esc(docTitle)}</b>
+      <div>
+        <button style="background:#16a34a" onclick="window.print()">🖨️ Print / Save PDF</button>
+        <button style="background:#475569" onclick="window.close()">✕ Close</button>
+      </div>
+    </div>
+    ${pagesHtml}
+  </body></html>`);
+  w.document.close(); w.focus();
+}
+
+window.printCurrentRlLetter = function(){
+  const d = gatherRlForm();
+  if (!d.name) return toast("Teacher / Examiner ka naam daalein ya dropdown se select karein.");
+  if (!d.dest_name) return toast("Destination / Exam Centre ka naam daalein.");
+  const log = getRlLog();
+  log.unshift(d);
+  saveRlLog(log);
+  openRlPrintWindow(buildRlLetterPageHtml(d), d.letter_no + " — " + d.name);
+  if ($("rlLetterNo")) $("rlLetterNo").value = rlNextLetterNo();
+  renderRelievingLettersModule();
+};
+
+window.quickPrintRlOut = function(id){
+  $("rlOutPick").value = id;
+  applyRlOutPick();
+  printCurrentRlLetter();
+};
+window.quickPrintRlIn = function(id){
+  $("rlInPick").value = id;
+  applyRlInPick();
+  printCurrentRlLetter();
+};
+window.printAllIncomingChseLetters = function(){
+  const list = getRlInList();
+  if (!list.length) return toast("No incoming examiners found.");
+  const our = rlOurSchoolLabel();
+  const baseDate = $("rlLetterDate")?.value || todayIso();
+  const fDate = $("rlFromDate")?.value || "2027-01-04";
+  const tDate = $("rlToDate")?.value || "2027-01-16";
+  const days = Math.max(1, Math.round((new Date(tDate + "T00:00:00") - new Date(fDate + "T00:00:00")) / 86400000) + 1);
+  const pages = list.map((o, i) => buildRlLetterPageHtml({
+    type: "invite",
+    letter_no: (our.code || "NC11") + "/CHSE/2027/" + String(i + 1).padStart(2, "0"),
+    letter_date: baseDate,
+    purpose: "CHSE External Practical Examiner (AHSE, 2027)",
+    name: o.name, desig: "External Examiner", gls: o.gls, subject: o.subject, stream: o.stream, mob: o.mob,
+    home_college: (o.home_code ? o.home_code + " - " : "") + o.home_college,
+    dest_code: our.code, dest_name: our.name,
+    ref_no: "No.EC-II-(CB)-04/20/CHSE", ref_date: "2026-12-29",
+    from_date: fDate, to_date: tDate, days,
+    session_time: "Forenoon (10:00 AM)", report_time: $("rlReportTime")?.value || "10:00 AM",
+    batch_note: $("rlBatchNote")?.value || "", remarks: "",
+    inc_salary_cert: true, inc_copy_prin: true, inc_act_note: true
+  })).join("");
+  openRlPrintWindow(pages, "All Incoming CHSE External Examiner Invites (" + list.length + ")");
+};
+window.shareCurrentRlWhatsApp = function(){
+  const d = gatherRlForm();
+  const mob = String(d.mob || "").replace(/\D/g, "").slice(-10);
+  const our = rlOurSchoolLabel();
+  const txt = d.type === "invite"
+    ? `Namaskar ${d.name} Ji,\n\nYou are appointed as External Examiner for ${d.subject} (${d.stream}) Practical Exam (AHSE 2027) at *${our.name} (${our.code})*.\nSchedule: ${fmtDmy(d.from_date)} to ${fmtDmy(d.to_date)}\nReporting Time: ${d.report_time}\nLetter No: ${d.letter_no}\n\nRegards, Principal, ${our.name}`
+    : `Relieving / Deputation Order (${d.letter_no})\nName: ${d.name}\nPurpose: ${d.purpose}\nVenue: ${d.dest_name} (${d.dest_code})\nPeriod: ${fmtDmy(d.from_date)} to ${fmtDmy(d.to_date)} (${d.days} days)\n\nIssued by Principal, ${our.name}`;
+  window.open((mob.length === 10 ? "https://wa.me/91" + mob : "https://wa.me/") + "?text=" + encodeURIComponent(txt), "_blank");
+};
+window.quickWaRlIn = function(id){
+  $("rlInPick").value = id;
+  applyRlInPick();
+  shareCurrentRlWhatsApp();
+};
+window.reprintRlLog = function(idx){
+  const d = getRlLog()[idx];
+  if (!d) return;
+  openRlPrintWindow(buildRlLetterPageHtml(d), d.letter_no + " — " + d.name);
+};
+window.clearRlDispatchLog = async function(){
+  if (!getRlLog().length) return;
+  if (!(await showCenterConfirm("Clear all issued letter history?", "Clear Dispatch Log"))) return;
+  saveRlLog([]);
+  renderRelievingLettersModule();
+};
+window.addRlOutEntry = async function(){
+  const name = await showCenterPrompt("Teacher Full Name:", "", "Add Outgoing Appointment", { type: "info", confirmText: "Next" });
+  if (!name) return;
+  const sub = await showCenterPrompt("Subject (e.g. CHEMISTRY):", "", "Add Outgoing Appointment", { type: "info", confirmText: "Next" });
+  if (sub === null) return;
+  const dest = await showCenterPrompt("Destination Centre Name:", "", "Add Outgoing Appointment", { type: "info", confirmText: "Next" });
+  if (!dest) return;
+  const code = await showCenterPrompt("Destination Centre Code (e.g. NC10):", "", "Add Outgoing Appointment", { type: "info", confirmText: "Save" });
+  if (code === null) return;
+  const arr = getRlOutList();
+  arr.push({ id: "OUT" + Date.now(), gls: "", name: name.toUpperCase(), subject: (sub || "").toUpperCase(), stream: "SCIENCE", dest_name: dest.toUpperCase(), dest_code: (code || "").toUpperCase(), ref_no: "No.EC-II-(CB)-04/20/CHSE", ref_date: "2026-12-29", from_date: $("rlFromDate")?.value || "2027-01-04", to_date: $("rlToDate")?.value || "2027-01-16", mob: "" });
+  saveRlOutList(arr);
+  renderRelievingLettersModule();
+  toast("✅ Outgoing appointment added!");
+};
+window.deleteRlOut = async function(id){
+  if (!(await showCenterConfirm("Remove this outgoing appointment?", "Remove Entry"))) return;
+  saveRlOutList(getRlOutList().filter(x => x.id !== id));
+  renderRelievingLettersModule();
+};
+window.addRlInEntry = async function(){
+  const name = await showCenterPrompt("External Examiner Full Name:", "", "Add Incoming Examiner", { type: "info", confirmText: "Next" });
+  if (!name) return;
+  const sub = await showCenterPrompt("Subject (e.g. BOTANY):", "", "Add Incoming Examiner", { type: "info", confirmText: "Next" });
+  if (sub === null) return;
+  const col = await showCenterPrompt("Home College Name & Address:", "", "Add Incoming Examiner", { type: "info", confirmText: "Next" });
+  if (!col) return;
+  const mob = await showCenterPrompt("Mobile No.:", "", "Add Incoming Examiner", { type: "info", confirmText: "Save" });
+  if (mob === null) return;
+  const arr = getRlInList();
+  arr.push({ id: "IN" + Date.now(), gls: "", name: name.toUpperCase(), subject: (sub || "").toUpperCase(), stream: "SCIENCE", home_code: "", home_college: col.toUpperCase(), mob: (mob || "").trim() });
+  saveRlInList(arr);
+  renderRelievingLettersModule();
+  toast("✅ Incoming examiner added!");
+};
+window.deleteRlIn = async function(id){
+  if (!(await showCenterConfirm("Remove this incoming examiner?", "Remove Entry"))) return;
+  saveRlInList(getRlInList().filter(x => x.id !== id));
+  renderRelievingLettersModule();
+};
+
 function tadaNumWords(num){
   const n=Math.round(Number(num||0));
   if(!n)return "Zero Only";
