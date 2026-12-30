@@ -5825,6 +5825,21 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
         </div>
       </dialog>
 
+      <dialog id="rlEditDlg" style="width:min(760px,95vw);max-height:92vh;overflow:auto;border:1.5px solid #334155;border-radius:14px;padding:16px;background:var(--card);color:var(--text)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;border-bottom:1px solid #cbd5e1;padding-bottom:8px">
+          <div>
+            <h3 id="rleTitle" style="margin:0;font-size:16px">✏️ Edit Letter / Appointment Record</h3>
+            <small id="rleSub" style="color:var(--muted);font-size:11.5px">—</small>
+          </div>
+          <button type="button" class="btn btn-out btn-sm" onclick="$('rlEditDlg').close()">✕ Close</button>
+        </div>
+        <div id="rleFields" class="form-grid" style="margin-bottom:12px"></div>
+        <div class="row-actions" style="justify-content:flex-end;gap:8px;border-top:1px solid #cbd5e1;padding-top:10px">
+          <button type="button" class="btn btn-out" onclick="$('rlEditDlg').close()">Cancel</button>
+          <button type="button" class="btn btn-ok" style="font-weight:800;padding:8px 18px" onclick="saveRlEditModal()">💾 Update Record</button>
+        </div>
+      </dialog>
+
       <dialog id="salApprViewDlg" style="width:min(1040px,96vw);max-height:92vh;border:1.5px solid #334155;border-radius:14px;padding:16px;background:var(--card);color:var(--text);overflow:auto">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px">
           <div>
@@ -12480,30 +12495,125 @@ window.resetRlForm = function(){
   toast("Form cleared — naya entry daal kar Save karein.");
 };
 
+let RLE_MODE = ""; // "out" | "in" | "log"
+let RLE_KEY = null;
+
+function rleField(id, label, val, type = "text", span = 1){
+  const st = span > 1 ? ` style="grid-column:span ${span}"` : "";
+  if (type === "stream") {
+    const opts = ["SCIENCE","ARTS","COMMERCE","VOCATIONAL","GENERAL"];
+    return `<div${st}><label>${esc(label)}</label><select id="${id}">${opts.map(o => `<option value="${o}"${String(val||"").toUpperCase()===o?" selected":""}>${o}</option>`).join("")}</select></div>`;
+  }
+  return `<div${st}><label>${esc(label)}</label><input id="${id}" type="${type}" value="${esc(val ?? "")}"></div>`;
+}
+
 window.editRlOutToForm = function(id){
   const o = getRlOutList().find(x => x.id === id);
   if (!o) return;
-  RL_EDIT_OUT_ID = id;
-  RL_EDIT_IN_ID = "";
-  RL_EDIT_LOG_IDX = -1;
-  if ($("rlOutPick")) $("rlOutPick").value = id;
-  applyRlOutPick();
-  syncRlSaveBtnLabel();
-  $("tab-emp-letters")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  toast(`✏️ Editing "${o.name}" (${o.dest_code}) — badlav karke '💾 Update Record' dabayein!`);
+  RLE_MODE = "out"; RLE_KEY = id;
+  $("rleTitle").textContent = "✏️ Edit Outgoing CHSE Appointment";
+  $("rleSub").textContent = o.name + (o.dest_code ? " · Centre: " + o.dest_code : "");
+  $("rleFields").innerHTML = [
+    rleField("rle_name", "External Teacher Name *", o.name, "text", 2),
+    rleField("rle_gls", "GLS No. / Emp Code", o.gls),
+    rleField("rle_mob", "Mobile No.", o.mob),
+    rleField("rle_subject", "Subject *", o.subject),
+    rleField("rle_stream", "Stream", o.stream, "stream"),
+    rleField("rle_dest_code", "Destination Centre Code", o.dest_code),
+    rleField("rle_dest_name", "Destination Centre Name *", o.dest_name, "text", 2),
+    rleField("rle_ref_no", "CHSE / Order Ref. No.", o.ref_no, "text", 2),
+    rleField("rle_ref_date", "Ref. Letter Date", o.ref_date, "date"),
+    rleField("rle_from_date", "From Date *", o.from_date, "date"),
+    rleField("rle_to_date", "To Date *", o.to_date, "date")
+  ].join("");
+  $("rlEditDlg").showModal();
 };
 
 window.editRlInToForm = function(id){
   const o = getRlInList().find(x => x.id === id);
   if (!o) return;
-  RL_EDIT_IN_ID = id;
-  RL_EDIT_OUT_ID = "";
-  RL_EDIT_LOG_IDX = -1;
-  if ($("rlInPick")) $("rlInPick").value = id;
-  applyRlInPick();
-  syncRlSaveBtnLabel();
-  $("tab-emp-letters")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  toast(`✏️ Editing "${o.name}" (${o.home_code}) — badlav karke '💾 Update Record' dabayein!`);
+  RLE_MODE = "in"; RLE_KEY = id;
+  $("rleTitle").textContent = "✏️ Edit Incoming External Examiner";
+  $("rleSub").textContent = o.name + (o.home_code ? " · Home Code: " + o.home_code : "");
+  $("rleFields").innerHTML = [
+    rleField("rle_name", "Examiner Full Name *", o.name, "text", 2),
+    rleField("rle_gls", "GLS No.", o.gls),
+    rleField("rle_mob", "Mobile No.", o.mob),
+    rleField("rle_subject", "Subject *", o.subject),
+    rleField("rle_stream", "Stream", o.stream, "stream"),
+    rleField("rle_home_code", "Home College Code", o.home_code),
+    rleField("rle_home_college", "Home College Name & Address *", o.home_college, "text", 2)
+  ].join("");
+  $("rlEditDlg").showModal();
+};
+
+window.saveRlEditModal = function(){
+  const nm = ($("rle_name")?.value || "").trim();
+  if (!nm) return toast("⚠️ Teacher / Examiner Name zaroori hai!");
+
+  if (RLE_MODE === "out") {
+    const arr = getRlOutList();
+    const o = arr.find(x => x.id === RLE_KEY);
+    if (!o) return;
+    Object.assign(o, {
+      name: nm.toUpperCase(),
+      gls: ($("rle_gls")?.value || "").trim(),
+      mob: ($("rle_mob")?.value || "").trim(),
+      subject: ($("rle_subject")?.value || "").trim().toUpperCase(),
+      stream: $("rle_stream")?.value || "SCIENCE",
+      dest_code: ($("rle_dest_code")?.value || "").trim().toUpperCase(),
+      dest_name: ($("rle_dest_name")?.value || "").trim().toUpperCase(),
+      ref_no: ($("rle_ref_no")?.value || "").trim(),
+      ref_date: $("rle_ref_date")?.value || "",
+      from_date: $("rle_from_date")?.value || "",
+      to_date: $("rle_to_date")?.value || ""
+    });
+    saveRlOutList(arr);
+  } else if (RLE_MODE === "in") {
+    const arr = getRlInList();
+    const o = arr.find(x => x.id === RLE_KEY);
+    if (!o) return;
+    Object.assign(o, {
+      name: nm.toUpperCase(),
+      gls: ($("rle_gls")?.value || "").trim(),
+      mob: ($("rle_mob")?.value || "").trim(),
+      subject: ($("rle_subject")?.value || "").trim().toUpperCase(),
+      stream: $("rle_stream")?.value || "SCIENCE",
+      home_code: ($("rle_home_code")?.value || "").trim().toUpperCase(),
+      home_college: ($("rle_home_college")?.value || "").trim().toUpperCase()
+    });
+    saveRlInList(arr);
+  } else if (RLE_MODE === "log") {
+    const arr = getRlLog();
+    const o = arr[RLE_KEY];
+    if (!o) return;
+    const fd = $("rle_from_date")?.value || o.from_date;
+    const td = $("rle_to_date")?.value || o.to_date;
+    const days = (fd && td) ? Math.max(1, Math.round((new Date(td + "T00:00:00") - new Date(fd + "T00:00:00")) / 86400000) + 1) : (o.days || 1);
+    Object.assign(o, {
+      letter_no: ($("rle_letter_no")?.value || "").trim(),
+      letter_date: $("rle_letter_date")?.value || o.letter_date,
+      purpose: ($("rle_purpose")?.value || "").trim(),
+      name: nm,
+      desig: ($("rle_desig")?.value || "").trim(),
+      gls: ($("rle_gls")?.value || "").trim(),
+      subject: ($("rle_subject")?.value || "").trim().toUpperCase(),
+      stream: $("rle_stream")?.value || "SCIENCE",
+      mob: ($("rle_mob")?.value || "").trim(),
+      home_college: ($("rle_home_college")?.value || "").trim(),
+      dest_code: ($("rle_dest_code")?.value || "").trim().toUpperCase(),
+      dest_name: ($("rle_dest_name")?.value || "").trim(),
+      from_date: fd,
+      to_date: td,
+      days,
+      remarks: ($("rle_remarks")?.value || "").trim()
+    });
+    saveRlLog(arr);
+  }
+
+  try { $("rlEditDlg").close(); } catch (_) {}
+  renderRelievingLettersModule();
+  showCenterMessage({ type: "success", title: "Record Updated ✅", message: nm + " ka record list me successfully update ho gaya hai!" });
 };
 
 window.saveRlLetterRecord = function(){
@@ -12586,38 +12696,27 @@ window.saveRlLetterRecord = function(){
 window.loadRlLogToForm = function(idx){
   const d = getRlLog()[idx];
   if (!d) return;
-  RL_EDIT_LOG_IDX = idx;
-  RL_EDIT_OUT_ID = "";
-  RL_EDIT_IN_ID = "";
-  if ($("rlType")) $("rlType").value = d.type || "relieve";
-  if ($("rlLetterNo")) $("rlLetterNo").value = d.letter_no || "";
-  if ($("rlLetterDate")) $("rlLetterDate").value = d.letter_date || todayIso();
-  if ($("rlPurpose")) $("rlPurpose").value = d.purpose || "";
-  if ($("rlName")) $("rlName").value = d.name || "";
-  if ($("rlDesig")) $("rlDesig").value = d.desig || "Lecturer / PGT";
-  if ($("rlGls")) $("rlGls").value = d.gls || "";
-  if ($("rlSubject")) $("rlSubject").value = d.subject || "";
-  if ($("rlStream")) $("rlStream").value = d.stream || "SCIENCE";
-  if ($("rlMob")) $("rlMob").value = d.mob || "";
-  if ($("rlHomeCollege")) $("rlHomeCollege").value = d.home_college || "";
-  if ($("rlDestCode")) $("rlDestCode").value = d.dest_code || "";
-  if ($("rlDestName")) $("rlDestName").value = d.dest_name || "";
-  if ($("rlRefNo")) $("rlRefNo").value = d.ref_no || "";
-  if ($("rlRefDate")) $("rlRefDate").value = d.ref_date || "";
-  if ($("rlFromDate")) $("rlFromDate").value = d.from_date || "";
-  if ($("rlToDate")) $("rlToDate").value = d.to_date || "";
-  if ($("rlSessionTime")) $("rlSessionTime").value = d.session_time || "Forenoon (10:00 AM)";
-  if ($("rlReportTime")) $("rlReportTime").value = d.report_time || "10:00 AM";
-  if ($("rlBatchNote")) $("rlBatchNote").value = d.batch_note || "";
-  if ($("rlRemarks")) $("rlRemarks").value = d.remarks || "";
-  if ($("rlIncSalaryCert")) $("rlIncSalaryCert").checked = d.inc_salary_cert !== false;
-  if ($("rlIncCopyPrin")) $("rlIncCopyPrin").checked = d.inc_copy_prin !== false;
-  if ($("rlIncActNote")) $("rlIncActNote").checked = d.inc_act_note !== false;
-  calcRlDays();
-  onRlTypeChange();
-  syncRlSaveBtnLabel();
-  $("tab-emp-letters")?.scrollIntoView({ behavior: "smooth", block: "start" });
-  toast("✏️ Record loaded in form! Edit karke '💾 Update Record' dabayein.");
+  RLE_MODE = "log"; RLE_KEY = idx;
+  $("rleTitle").textContent = "✏️ Edit Issued Letter — " + (d.letter_no || "");
+  $("rleSub").textContent = d.name + " · " + String(d.type || "").toUpperCase();
+  $("rleFields").innerHTML = [
+    rleField("rle_letter_no", "Letter / Memo No. *", d.letter_no),
+    rleField("rle_letter_date", "Letter Date *", d.letter_date, "date"),
+    rleField("rle_purpose", "Purpose / Programme", d.purpose, "text", 2),
+    rleField("rle_name", "Teacher / Examiner Name *", d.name, "text", 2),
+    rleField("rle_desig", "Designation", d.desig),
+    rleField("rle_gls", "GLS No. / Emp Code", d.gls),
+    rleField("rle_subject", "Subject", d.subject),
+    rleField("rle_stream", "Stream", d.stream, "stream"),
+    rleField("rle_mob", "Mobile No.", d.mob),
+    rleField("rle_dest_code", "Destination Code", d.dest_code),
+    rleField("rle_home_college", "Home College", d.home_college, "text", 2),
+    rleField("rle_dest_name", "Destination / Exam Centre Name *", d.dest_name, "text", 2),
+    rleField("rle_from_date", "From Date", d.from_date, "date"),
+    rleField("rle_to_date", "To Date", d.to_date, "date"),
+    rleField("rle_remarks", "Remarks / Note", d.remarks, "text", 2)
+  ].join("");
+  $("rlEditDlg").showModal();
 };
 
 window.deleteRlLogItem = async function(idx){
