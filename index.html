@@ -5595,7 +5595,15 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
             <div class="info-box" style="margin-bottom:12px;padding:10px 12px">
               <div class="ps-preset-row" style="margin-bottom:8px">
                 <b style="font-size:12px;color:#0f172a">⚡ Auto-Split Tools:</b>
-                <button type="button" class="btn btn-ok" id="psBtnAutoGap" onclick="autoDetectSheetPassports()" disabled>⚡ Auto-Detect White Gaps</button>
+                <button type="button" class="btn btn-ok" id="psBtnAutoGap" onclick="autoDetectSheetPassports()" disabled style="font-weight:800;padding:7px 14px">⚡ 1-Click Auto-Detect &amp; Split Passports</button>
+                <select id="psAutoSidewaysRot" title="Sideways (horizontal) passport photo ko auto upright karein" style="width:auto;padding:5px 7px;font-size:11.5px;font-weight:700">
+                  <option value="-90" selected>↺ Auto-Rotate Sideways: -90° (Left)</option>
+                  <option value="90">↻ Auto-Rotate Sideways: +90° (Right)</option>
+                  <option value="0">No Auto-Rotate (0°)</option>
+                  <option value="180">↻ Flip 180°</option>
+                </select>
+                <button type="button" class="btn btn-out" id="psBtnRotSheetL" onclick="rotatePsSheetImage(-90)" title="Poori sheet ko 90° left ghumayein">↺ Sheet L</button>
+                <button type="button" class="btn btn-out" id="psBtnRotSheetR" onclick="rotatePsSheetImage(90)" title="Poori sheet ko 90° right ghumayein">↻ Sheet R</button>
                 <button type="button" class="btn btn-out" onclick="splitSheetByGrid(1,2)">1×2</button>
                 <button type="button" class="btn btn-out" onclick="splitSheetByGrid(1,3)">1×3</button>
                 <button type="button" class="btn btn-out" onclick="splitSheetByGrid(1,4)">1×4</button>
@@ -5672,6 +5680,9 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
                   <small style="display:block;color:#64748b">Har photo ko dropdown se student assign karein — ek-ek save karein ya sab ek sath save karein!</small>
                 </div>
                 <div class="row-actions">
+                  <button type="button" class="btn btn-out btn-sm" onclick="rotateAllPsSlices(-90)" title="Saare cards ko 90° left ghumayein">↺ All L</button>
+                  <button type="button" class="btn btn-out btn-sm" onclick="rotateAllPsSlices(90)" title="Saare cards ko 90° right ghumayein">↻ All R</button>
+                  <button type="button" class="btn btn-out btn-sm" onclick="rotateAllPsSlices(180)" title="Saare cards ko 180° ghumayein">↻ 180°</button>
                   <button type="button" class="btn btn-out btn-sm" onclick="clearPsSlices()">🧹 Clear Cards</button>
                   <button type="button" class="btn btn-ok" id="psBtnSaveAllSlices" onclick="saveAllAssignedSlices()" disabled>☁️ Save All Assigned (0)</button>
                 </div>
@@ -20537,7 +20548,23 @@ window.addEventListener("DOMContentLoaded",()=>{
     }).join("");
   };
 
-  function psSheetExtractPassportDataUrl(img, rect, bright = false, maxChars = 42000) {
+  function psSheetExtractPassportDataUrl(img, rect, bright = false, maxChars = 42000, rotDeg = 0) {
+    const sx = Math.max(0, Math.round(rect.x));
+    const sy = Math.max(0, Math.round(rect.y));
+    const sw = Math.max(10, Math.min(img.naturalWidth - sx, Math.round(rect.w)));
+    const sh = Math.max(10, Math.min(img.naturalHeight - sy, Math.round(rect.h)));
+    const r = ((Math.round(rotDeg || 0) % 360) + 360) % 360;
+
+    // 1. Cut raw crop into temp canvas and rotate cleanly to upright orientation
+    const rawC = document.createElement("canvas");
+    if (r === 90 || r === 270) { rawC.width = sh; rawC.height = sw; }
+    else { rawC.width = sw; rawC.height = sh; }
+    const rCtx = rawC.getContext("2d");
+    rCtx.translate(rawC.width / 2, rawC.height / 2);
+    rCtx.rotate((r * Math.PI) / 180);
+    rCtx.drawImage(img, sx, sy, sw, sh, -sw / 2, -sh / 2, sw, sh);
+
+    // 2. Render upright crop into crisp 35x45mm (250x310) passport JPEG
     const out = document.createElement("canvas");
     out.width = PASSPORT_OUT_W;
     out.height = PASSPORT_OUT_H;
@@ -20547,23 +20574,19 @@ window.addEventListener("DOMContentLoaded",()=>{
     if (bright) ctx.filter = "brightness(1.12) contrast(1.06)";
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = "high";
-    // Center-fit cover/contain cleanly into 250x310 preserving face without distortion
-    const sx = Math.max(0, Math.round(rect.x));
-    const sy = Math.max(0, Math.round(rect.y));
-    const sw = Math.max(10, Math.min(img.naturalWidth - sx, Math.round(rect.w)));
-    const sh = Math.max(10, Math.min(img.naturalHeight - sy, Math.round(rect.h)));
+
     const targetAR = out.width / out.height;
-    const srcAR = sw / sh;
+    const srcAR = rawC.width / Math.max(1, rawC.height);
+    // Use clean slight cover-fill so passport frames look crisp & edge-to-edge without chopping head
     let dx = 0, dy = 0, dw = out.width, dh = out.height;
     if (srcAR > targetAR * 1.18) {
-      // Wide crop -> fit cleanly inside with white border
       dh = out.width / srcAR;
       dy = (out.height - dh) / 2;
     } else if (srcAR < targetAR * 0.82) {
       dw = out.height * srcAR;
       dx = (out.width - dw) / 2;
     }
-    ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+    ctx.drawImage(rawC, 0, 0, rawC.width, rawC.height, dx, dy, dw, dh);
     let url = "";
     for (const q of [0.84, 0.74, 0.62, 0.50, 0.38]) {
       url = out.toDataURL("image/jpeg", q);
@@ -20571,6 +20594,28 @@ window.addEventListener("DOMContentLoaded",()=>{
     }
     return url;
   }
+
+  window.rotatePsSheetImage = async function(deg) {
+    if (!psSheetImg) return toast("Pehle ek sheet image upload karein.");
+    const r = ((Math.round(deg || 0) % 360) + 360) % 360;
+    const c = document.createElement("canvas");
+    const nw = psSheetImg.naturalWidth, nh = psSheetImg.naturalHeight;
+    if (r === 90 || r === 270) { c.width = nh; c.height = nw; } else { c.width = nw; c.height = nh; }
+    const ctx = c.getContext("2d");
+    ctx.translate(c.width / 2, c.height / 2);
+    ctx.rotate((r * Math.PI) / 180);
+    ctx.drawImage(psSheetImg, -nw / 2, -nh / 2, nw, nh);
+    const rotated = await psLoadImageFromSrc(c.toDataURL("image/jpeg", 0.94));
+    psSheetImg = rotated;
+    psSheetRect = null;
+    psSheetSavedMarks = [];
+    psSlices = [];
+    $("psSheetImgInfo").textContent = `Rotated · ${rotated.naturalWidth}×${rotated.naturalHeight} px`;
+    fitPsSheetWidth();
+    updatePsSheetCropPreview();
+    renderPsSliceGrid();
+    toast("↻ Sheet rotated! Ab '⚡ 1-Click Auto-Detect & Split Passports' dabayein.");
+  };
 
   window.onPsSheetFilePicked = async function(inp) {
     const f = inp.files && inp.files[0];
@@ -20655,6 +20700,25 @@ window.addEventListener("DOMContentLoaded",()=>{
     const dh = Math.max(100, Math.round(psSheetImg.naturalHeight * z));
     cv.width = dw; cv.height = dh;
     ctx.drawImage(psSheetImg, 0, 0, dw, dh);
+
+    // Draw numbered boxes for detected / split passport cards so user sees exact auto-detection!
+    if (psSlices.length) {
+      psSlices.forEach((sl, idx) => {
+        if (!sl.rect) return;
+        const rx = sl.rect.x * z, ry = sl.rect.y * z, rw = sl.rect.w * z, rh = sl.rect.h * z;
+        ctx.save();
+        ctx.strokeStyle = sl.status === "saved" ? "#10b981" : "#38bdf8";
+        ctx.lineWidth = 2.5;
+        ctx.strokeRect(rx, ry, rw, rh);
+        const tag = `#${idx + 1}`;
+        ctx.fillStyle = sl.status === "saved" ? "#059669" : "#0284c7";
+        ctx.font = "bold 12px sans-serif";
+        ctx.fillRect(rx, ry, Math.max(26, ctx.measureText(tag).width + 10), 19);
+        ctx.fillStyle = "#fff";
+        ctx.fillText(tag, rx + 5, ry + 14);
+        ctx.restore();
+      });
+    }
 
     // Draw saved check badges so user sees which photos on the sheet are already done!
     psSheetSavedMarks.forEach((m, idx) => {
@@ -20845,70 +20909,204 @@ window.addEventListener("DOMContentLoaded",()=>{
     return ranges;
   }
 
-  window.autoDetectSheetPassports = function() {
-    if (!psSheetImg) return toast("Pehle ek sheet image upload karein.");
-    // Downscale to <=600px wide for ultra-fast pixel projection
-    const maxW = 560;
-    const scale = Math.min(1, maxW / psSheetImg.naturalWidth);
-    const sw = Math.max(40, Math.round(psSheetImg.naturalWidth * scale));
-    const sh = Math.max(40, Math.round(psSheetImg.naturalHeight * scale));
+  function psMedian_(arr) {
+    if (!arr.length) return 0;
+    const s = arr.slice().sort((a, b) => a - b);
+    return s[s.length >> 1] || 0;
+  }
+
+  function psDetectCardsSmart_(img) {
+    // Downscale to max 340px side for ultra-fast (<80ms) mobile & desktop detection
+    const maxSide = 340;
+    const nw = img.naturalWidth, nh = img.naturalHeight;
+    const scale = Math.min(1, maxSide / Math.max(nw, nh));
+    const sw = Math.max(40, Math.round(nw * scale));
+    const sh = Math.max(40, Math.round(nh * scale));
     const tmp = document.createElement("canvas");
     tmp.width = sw; tmp.height = sh;
     const ctx = tmp.getContext("2d");
-    ctx.drawImage(psSheetImg, 0, 0, sw, sh);
+    ctx.drawImage(img, 0, 0, sw, sh);
     const px = ctx.getImageData(0, 0, sw, sh).data;
 
-    const isInk = (x, y) => {
-      const idx = (y * sw + x) * 4;
-      const r = px[idx], g = px[idx + 1], b = px[idx + 2];
-      // Treat near-white / very light paper margins as background gap
-      return !(r > 236 && g > 236 && b > 236);
+    // --- PASS A: Adaptive Table/Background Color Distance + White Card Frame BFS ---
+    const rs = [], gs = [], bs = [];
+    const sample = (x, y) => {
+      const i = (y * sw + x) * 4;
+      rs.push(px[i]); gs.push(px[i + 1]); bs.push(px[i + 2]);
+    };
+    for (let x = 0; x < sw; x += 2) { sample(x, 1); sample(x, Math.min(sh - 2, 3)); sample(x, sh - 2); }
+    for (let y = 0; y < sh; y += 2) { sample(1, y); sample(Math.min(sw - 2, 3), y); sample(sw - 2, y); }
+    const bgR = psMedian_(rs), bgG = psMedian_(gs), bgB = psMedian_(bs);
+    const bgIsWhite = bgR > 218 && bgG > 218 && bgB > 218;
+    const thresh = bgIsWhite ? 26 : 38;
+
+    const mask = new Uint8Array(sw * sh);
+    for (let i = 0, p = 0; p < sw * sh; i += 4, p++) {
+      const r = px[i], g = px[i + 1], b = px[i + 2];
+      const dr = r - bgR, dg = g - bgG, db = b - bgB;
+      const dist = Math.sqrt(dr * dr + dg * dg + db * db);
+      const sat = Math.max(r, g, b) - Math.min(r, g, b);
+      const isWhiteFrame = !bgIsWhite && r > 188 && g > 188 && b > 188 && sat < 45;
+      if (isWhiteFrame || dist > thresh) mask[p] = 1;
+    }
+
+    const visited = new Uint8Array(sw * sh);
+    const totalArea = sw * sh;
+    const qx = new Int32Array(sw * sh);
+    const qy = new Int32Array(sw * sh);
+    let boxes = [];
+
+    for (let y = 0; y < sh; y++) {
+      for (let x = 0; x < sw; x++) {
+        const start = y * sw + x;
+        if (!mask[start] || visited[start]) continue;
+        let head = 0, tail = 0;
+        qx[tail] = x; qy[tail] = y; tail++;
+        visited[start] = 1;
+        let minX = x, maxX = x, minY = y, maxY = y, area = 0;
+        while (head < tail) {
+          const cx = qx[head], cy = qy[head]; head++;
+          area++;
+          if (cx < minX) minX = cx;
+          if (cx > maxX) maxX = cx;
+          if (cy < minY) minY = cy;
+          if (cy > maxY) maxY = cy;
+          if (cx > 0) { const np = cy * sw + cx - 1; if (mask[np] && !visited[np]) { visited[np] = 1; qx[tail] = cx - 1; qy[tail] = cy; tail++; } }
+          if (cx + 1 < sw) { const np = cy * sw + cx + 1; if (mask[np] && !visited[np]) { visited[np] = 1; qx[tail] = cx + 1; qy[tail] = cy; tail++; } }
+          if (cy > 0) { const np = (cy - 1) * sw + cx; if (mask[np] && !visited[np]) { visited[np] = 1; qx[tail] = cx; qy[tail] = cy - 1; tail++; } }
+          if (cy + 1 < sh) { const np = (cy + 1) * sw + cx; if (mask[np] && !visited[np]) { visited[np] = 1; qx[tail] = cx; qy[tail] = cy + 1; tail++; } }
+        }
+        const bw = maxX - minX + 1, bh = maxY - minY + 1;
+        const boxArea = bw * bh;
+        const fillRatio = area / Math.max(1, boxArea);
+        const ar = bw / Math.max(1, bh);
+        if (boxArea >= totalArea * 0.022 && boxArea <= totalArea * 0.48 && fillRatio >= 0.52 && ar >= 0.48 && ar <= 2.0) {
+          boxes.push({ x: minX, y: minY, w: bw, h: bh });
+        }
+      }
+    }
+
+    // --- PASS B: Fallback White-Gap Projection (for seamless white scanner pages) ---
+    if (boxes.length < 2) {
+      const isInk = (x, y) => {
+        const idx = (y * sw + x) * 4;
+        return !(px[idx] > 236 && px[idx + 1] > 236 && px[idx + 2] > 236);
+      };
+      const rowRatio = new Float32Array(sh);
+      for (let y = 0; y < sh; y++) {
+        let c = 0; for (let x = 0; x < sw; x++) if (isInk(x, y)) c++;
+        rowRatio[y] = c / sw;
+      }
+      const rowRanges = psFindContiguousRanges(Array.from(rowRatio, v => v > 0.04), Math.round(sh * 0.08));
+      const pBoxes = [];
+      for (const [ry0, ry1] of rowRanges) {
+        const rh = ry1 - ry0;
+        const colRatio = new Float32Array(sw);
+        for (let x = 0; x < sw; x++) {
+          let c = 0; for (let y = ry0; y < ry1; y++) if (isInk(x, y)) c++;
+          colRatio[x] = c / Math.max(1, rh);
+        }
+        const colRanges = psFindContiguousRanges(Array.from(colRatio, v => v > 0.05), Math.round(sw * 0.06));
+        for (const [cx0, cx1] of colRanges) {
+          const cw = cx1 - cx0;
+          if (cw * rh >= totalArea * 0.015) pBoxes.push({ x: cx0, y: ry0, w: cw, h: rh });
+        }
+      }
+      if (pBoxes.length > boxes.length) boxes = pBoxes;
+    }
+
+    // Sort in natural reading order: top-to-bottom rows, left-to-right columns
+    boxes.sort((a, b) => {
+      const cyA = a.y + a.h / 2, cyB = b.y + b.h / 2;
+      const avgH = (a.h + b.h) / 2;
+      if (Math.abs(cyA - cyB) < avgH * 0.45) return a.x - b.x;
+      return cyA - cyB;
+    });
+
+    // Auto-trim white card borders inside each detected box so ONLY crisp portrait remains!
+    const isWhitePx = (x, y) => {
+      const i = (y * sw + x) * 4;
+      const r = px[i], g = px[i + 1], b = px[i + 2];
+      return r > 202 && g > 202 && b > 202 && (Math.max(r, g, b) - Math.min(r, g, b)) < 38;
+    };
+    const isWhiteRow = (y, x0, x1) => {
+      let w = 0, t = 0;
+      for (let x = x0; x <= x1; x += 2) { t++; if (isWhitePx(x, y)) w++; }
+      return t > 0 && (w / t) > 0.70;
+    };
+    const isWhiteCol = (x, y0, y1) => {
+      let w = 0, t = 0;
+      for (let y = y0; y <= y1; y += 2) { t++; if (isWhitePx(x, y)) w++; }
+      return t > 0 && (w / t) > 0.70;
     };
 
-    const rowRatio = new Float32Array(sh);
-    for (let y = 0; y < sh; y++) {
-      let c = 0;
-      for (let x = 0; x < sw; x++) if (isInk(x, y)) c++;
-      rowRatio[y] = c / sw;
-    }
-    const rowRanges = psFindContiguousRanges(Array.from(rowRatio, v => v > 0.04), Math.round(sh * 0.08));
-    if (!rowRanges.length) return toast("White gap detect nahi ho paya — Grid Split (1×3 / 1×4 / 2×2 / 2×3) use karein.");
+    return boxes.map(b => {
+      let lx = b.x, rx = b.x + b.w - 1, ty = b.y, by = b.y + b.h - 1;
+      const mx = Math.floor(b.w * 0.12), my = Math.floor(b.h * 0.12);
+      while (ty < b.y + my && isWhiteRow(ty, lx, rx)) ty++;
+      while (by > b.y + b.h - 1 - my && isWhiteRow(by, lx, rx)) by--;
+      while (lx < b.x + mx && isWhiteCol(lx, ty, by)) lx++;
+      while (rx > b.x + b.w - 1 - mx && isWhiteCol(rx, ty, by)) rx--;
+      // Tiny 1% inner safety inset removes hairline desk shadow/white edge
+      const iw = rx - lx + 1, ih = by - ty + 1;
+      const padX = Math.max(0, Math.round(iw * 0.01));
+      const padY = Math.max(0, Math.round(ih * 0.01));
+      lx += padX; rx -= padX; ty += padY; by -= padY;
+      return {
+        x: Math.max(0, lx / scale),
+        y: Math.max(0, ty / scale),
+        w: Math.max(20, (rx - lx + 1) / scale),
+        h: Math.max(20, (by - ty + 1) / scale)
+      };
+    });
+  }
 
-    const boxes = [];
-    for (const [ry0, ry1] of rowRanges) {
-      const rh = ry1 - ry0;
-      const colRatio = new Float32Array(sw);
-      for (let x = 0; x < sw; x++) {
-        let c = 0;
-        for (let y = ry0; y < ry1; y++) if (isInk(x, y)) c++;
-        colRatio[x] = c / Math.max(1, rh);
-      }
-      const colRanges = psFindContiguousRanges(Array.from(colRatio, v => v > 0.05), Math.round(sw * 0.06));
-      for (const [cx0, cx1] of colRanges) {
-        const cw = cx1 - cx0;
-        if (cw * rh < sw * sh * 0.015) continue; // ignore tiny dust/text specks
-        boxes.push({
-          x: cx0 / scale,
-          y: ry0 / scale,
-          w: cw / scale,
-          h: rh / scale
-        });
-      }
-    }
-
-    if (!boxes.length) return toast("Auto-detect ne koi passport box nahi pakda — Grid Split try karein.");
+  window.autoDetectSheetPassports = function() {
+    if (!psSheetImg) return toast("Pehle ek sheet image upload karein.");
+    const boxes = psDetectCardsSmart_(psSheetImg);
+    if (!boxes.length) return toast("Auto-detect ne koi passport card nahi pakda — Grid Split (1×3 / 2×4) ya Manual Drag-Crop use karein.");
     const bright = Boolean($("psSheetBrightChk")?.checked);
-    psSlices = boxes.map((r, i) => ({
-      id: "SL-" + Date.now() + "-" + i,
-      label: "Photo #" + (i + 1),
-      rect: r,
-      dataUrl: psSheetExtractPassportDataUrl(psSheetImg, r, bright),
-      matchAdm: "",
-      matchSess: "",
-      status: "ready"
-    }));
+    const sidewaysRot = Number($("psAutoSidewaysRot")?.value ?? -90);
+    let autoRotCnt = 0;
+    psSlices = boxes.map((r, i) => {
+      const isSideways = r.w > r.h * 1.12;
+      const rot = isSideways ? sidewaysRot : 0;
+      if (rot !== 0) autoRotCnt++;
+      return {
+        id: "SL-" + Date.now() + "-" + i,
+        label: "Photo #" + (i + 1),
+        rect: r,
+        rot,
+        dataUrl: psSheetExtractPassportDataUrl(psSheetImg, r, bright, 42000, rot),
+        matchAdm: "",
+        matchSess: "",
+        status: "ready"
+      };
+    });
+    renderPsSheetCanvas();
     renderPsSliceGrid();
-    toast(`⚡ Auto-Detected ${psSlices.length} passport photo(s)! Neeche har card ko student assign karke save karein.`);
+    $("psSliceGrid")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    toast(`⚡ 1-Click Auto-Split Complete! ${psSlices.length} passport photo(s) alag ho gaye${autoRotCnt ? " (" + autoRotCnt + " sideways auto-rotated upright!)" : ""}. Ab neeche student select karke Save karein!`);
+  };
+
+  window.rotateSinglePsSlice = function(id, delta) {
+    const sl = psSlices.find(x => x.id === id);
+    if (!sl || !psSheetImg || !sl.rect) return;
+    sl.rot = (((sl.rot || 0) + delta) % 360 + 360) % 360;
+    sl.dataUrl = psSheetExtractPassportDataUrl(psSheetImg, sl.rect, Boolean($("psSheetBrightChk")?.checked), 42000, sl.rot);
+    renderPsSliceGrid();
+  };
+
+  window.rotateAllPsSlices = function(delta) {
+    if (!psSlices.length || !psSheetImg) return;
+    const bright = Boolean($("psSheetBrightChk")?.checked);
+    psSlices.forEach(sl => {
+      if (!sl.rect || sl.status === "saved") return;
+      sl.rot = (((sl.rot || 0) + delta) % 360 + 360) % 360;
+      sl.dataUrl = psSheetExtractPassportDataUrl(psSheetImg, sl.rect, bright, 42000, sl.rot);
+    });
+    renderPsSliceGrid();
+    toast(`↻ Rotated all cards by ${delta > 0 ? "+" : ""}${delta}°!`);
   };
 
   window.splitSheetByGrid = function(rows, cols) {
@@ -20919,6 +21117,7 @@ window.addEventListener("DOMContentLoaded",()=>{
     const cellW = psSheetImg.naturalWidth / cols;
     const cellH = psSheetImg.naturalHeight / rows;
     const bright = Boolean($("psSheetBrightChk")?.checked);
+    const sidewaysRot = Number($("psAutoSidewaysRot")?.value ?? -90);
     psSlices = [];
     let n = 1;
     for (let r = 0; r < rows; r++) {
@@ -20929,11 +21128,13 @@ window.addEventListener("DOMContentLoaded",()=>{
           w: cellW * (1 - trim * 2),
           h: cellH * (1 - trim * 2)
         };
+        const rot = rect.w > rect.h * 1.12 ? sidewaysRot : 0;
         psSlices.push({
           id: "SL-" + Date.now() + "-" + n,
           label: `Photo #${n} (R${r+1}C${c+1})`,
           rect,
-          dataUrl: psSheetExtractPassportDataUrl(psSheetImg, rect, bright),
+          rot,
+          dataUrl: psSheetExtractPassportDataUrl(psSheetImg, rect, bright, 42000, rot),
           matchAdm: "",
           matchSess: "",
           status: "ready"
@@ -20941,12 +21142,14 @@ window.addEventListener("DOMContentLoaded",()=>{
         n++;
       }
     }
+    renderPsSheetCanvas();
     renderPsSliceGrid();
     toast(`🔪 Sheet divided into ${psSlices.length} photos (${rows}×${cols})! Har card ko student assign karke save karein.`);
   };
 
   window.clearPsSlices = function() {
     psSlices = [];
+    renderPsSheetCanvas();
     renderPsSliceGrid();
   };
 
@@ -20974,15 +21177,17 @@ window.addEventListener("DOMContentLoaded",()=>{
             <select style="font-size:11px;padding:4px 5px" ${sl.status==="saved"?"disabled":""} onchange="assignSliceStudent('${sl.id}',this.value)">
               ${psBuildStuOptionHtml(pool, "", curVal)}
             </select>
-            <div class="row-actions" style="gap:4px">
-              <button type="button" class="btn btn-ok btn-sm" style="padding:3px 7px;font-size:11px" ${(sl.status==="saved"||!sl.matchAdm)?"disabled":""} onclick="saveSingleSlice('${sl.id}')">✅ Save</button>
-              <button type="button" class="btn btn-out btn-sm" style="padding:3px 7px;font-size:11px" onclick="focusSliceOnSheet('${sl.id}')">✂️ Edit</button>
-              <button type="button" class="btn btn-bad btn-sm" style="padding:3px 7px;font-size:11px" onclick="removePsSlice('${sl.id}')">✕</button>
+            <div class="row-actions" style="gap:3px;flex-wrap:wrap">
+              <button type="button" class="btn btn-ok btn-sm" style="padding:3px 6px;font-size:10.5px" ${(sl.status==="saved"||!sl.matchAdm)?"disabled":""} onclick="saveSingleSlice('${sl.id}')">✅ Save</button>
+              <button type="button" class="btn btn-out btn-sm" style="padding:3px 6px;font-size:10.5px" title="Rotate Left 90°" ${sl.status==="saved"?"disabled":""} onclick="rotateSinglePsSlice('${sl.id}',-90)">↺</button>
+              <button type="button" class="btn btn-out btn-sm" style="padding:3px 6px;font-size:10.5px" title="Rotate Right 90°" ${sl.status==="saved"?"disabled":""} onclick="rotateSinglePsSlice('${sl.id}',90)">↻</button>
+              <button type="button" class="btn btn-out btn-sm" style="padding:3px 6px;font-size:10.5px" onclick="focusSliceOnSheet('${sl.id}')">✂️</button>
+              <button type="button" class="btn btn-bad btn-sm" style="padding:3px 6px;font-size:10.5px" onclick="removePsSlice('${sl.id}')">✕</button>
             </div>
           </div>
         </div>
       `;
-    }).join("") || '<div style="grid-column:1/-1;color:#64748b;font-size:12px;padding:12px;text-align:center">Abhi koi split photo card nahi hai. Upar se <b>⚡ Auto-Detect White Gaps</b> ya <b>Grid Split</b> (1×3, 1×4, 2×2, 2×3) dabayein.</div>';
+    }).join("") || '<div style="grid-column:1/-1;color:#64748b;font-size:12px;padding:12px;text-align:center">Abhi koi split photo card nahi hai. Upar se <b>⚡ 1-Click Auto-Detect &amp; Split Passports</b> (wooden table / white sheet dono par kaam karta hai!) ya <b>Grid Split</b> dabayein.</div>';
   };
 
   window.assignSliceStudent = function(id, enc) {
