@@ -6619,6 +6619,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
                   <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rlIncSalaryCert" checked style="width:auto"> Include Salary Certificate Note (for DA Claim)</label>
                   <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rlIncCopyPrin" checked style="width:auto" onchange="$('rlMemoBox')?.classList.toggle('hidden',!this.checked)"> Include Copy Forwarded / Memo Block</label>
                   <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rlIncActNote" checked style="width:auto"> Include Odisha Exam Act 1988 Sec-8 Note</label>
+                  <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:#0284c7;font-weight:700"><input type="checkbox" id="rlBlankNoPrint" style="width:auto"> ✍️ Blank Letter &amp; Memo No. (for Handwriting)</label>
                 </div>
               </div>
               <div id="rlMemoBox" style="margin-top:10px;padding:9px 11px;border:1px solid #93c5fd;border-radius:8px;background:rgba(2,132,199,.05)">
@@ -12063,10 +12064,7 @@ function getRlLog(){
 }
 function saveRlLog(arr){ try { localStorage.setItem(rlStoreKey("log"), JSON.stringify(arr.slice(0, 150))); } catch (_) {} }
 function rlNextLetterNo(){
-  const n = getRlLog().length + 1;
-  const sess = DB.activeSession || "2026-27";
-  const pref = (DB.school?.["School Code"] || "PSHSS").replace(/[^A-Za-z0-9]/g, "").slice(0, 8) || "PSHSS";
-  return pref + "/" + sess + "/" + String(n).padStart(3, "0");
+  return ""; // Plain/blank by default for school handwritten dispatch number
 }
 function rlOurSchoolLabel(){
   const sch = DB.school || {};
@@ -12225,7 +12223,7 @@ window.addCustomRlPurpose = async function(){
 function renderRelievingLettersModule(){
   if (!$("tab-emp-letters")) return;
   if ($("rlLetterDate") && !$("rlLetterDate").value) $("rlLetterDate").value = todayIso();
-  // Keep School Letter No. plain/blank by default (user enters manually or leaves blank for handwritten dispatch no.)
+  if ($("rlLetterNo") && /^(CHSE|PSHSS)\/\d{4}-\d{2}\/\d+$/i.test($("rlLetterNo").value.trim())) $("rlLetterNo").value = "";
   const our = rlOurSchoolLabel();
   if ($("rlHomeCollege") && !$("rlHomeCollege").value) $("rlHomeCollege").value = our.code + " - " + our.name;
 
@@ -12418,6 +12416,7 @@ function gatherRlForm(){
     inc_copy_prin: Boolean($("rlIncCopyPrin")?.checked),
     inc_act_note: Boolean($("rlIncActNote")?.checked),
     memo_no: ($("rlMemoNo")?.value || "").trim(),
+    blank_no_print: Boolean($("rlBlankNoPrint")?.checked),
     memo_lines: null
   };
 }
@@ -12494,7 +12493,7 @@ function buildRlLetterPageHtml(d){
   const memoNoDisp = d.memo_no || d.letter_no;
   const copyBlock = (d.inc_copy_prin === true && memoLines.length > 0) ? `
     <div class="memo">
-      <b>Memo No. ${memoNoDisp ? esc(memoNoDisp) : "__________________"} / Date: ${esc(lDate)}</b><br>
+      <b>Memo No. ${(d.blank_no_print || !memoNoDisp) ? "_____________________" : esc(memoNoDisp)} / Date: ${esc(lDate)}</b><br>
       <div style="margin-top:4px"><b>Copy forwarded to:</b></div>
       <ol style="margin:4px 0 0 18px;padding:0">
         ${memoLines.map(ln => `<li style="margin:2px 0">${ln}</li>`).join("")}
@@ -12504,7 +12503,7 @@ function buildRlLetterPageHtml(d){
 
   return `<div class="letter-page">
     ${brandHdrHtml()}
-    <div class="ltr-meta"><span><b>Letter No.:</b> ${d.letter_no ? esc(d.letter_no) : "__________________"}</span><span><b>Date:</b> ${esc(lDate)}</span></div>
+    <div class="ltr-meta"><span><b>Letter No.:</b> ${(d.blank_no_print || !d.letter_no) ? "_____________________" : esc(d.letter_no)}</span><span><b>Date:</b> ${esc(lDate)}</span></div>
     <div class="ltr-title">${esc(title)}</div>
     ${bodyHtml}
     <div class="sig-row">
@@ -12616,8 +12615,8 @@ function renderFullRlEditForm(d){
 
   $("rleFields").innerHTML = [
     rleField("rle_type", "Letter Type / Category", d.type || "relieve", "rltype", 2),
-    rleField("rle_letter_no", "School Letter No.", d.letter_no || ""),
-    rleField("rle_memo_no", "Memo No.", d.memo_no || ""),
+    rleField("rle_letter_no", "School Letter No. (blank = handwritten line)", d.letter_no || ""),
+    rleField("rle_memo_no", "Memo No. (blank = handwritten line)", d.memo_no || ""),
     rleField("rle_letter_date", "Letter Date", d.letter_date || todayIso(), "date"),
     rleField("rle_purpose", "Purpose / Programme", d.purpose || "CHSE External Practical Examiner (AHSE, 2027)", "text", 2),
     rleField("rle_name", "Teacher / Examiner Full Name *", d.name || "", "text", 2),
@@ -12907,7 +12906,8 @@ window.printAllIncomingChseLetters = function(){
   const days = Math.max(1, Math.round((new Date(tDate + "T00:00:00") - new Date(fDate + "T00:00:00")) / 86400000) + 1);
   const pages = list.map((o, i) => buildRlLetterPageHtml({
     type: "invite",
-    letter_no: (our.code || "NC11") + "/CHSE/2027/" + String(i + 1).padStart(2, "0"),
+    letter_no: ($("rlLetterNo")?.value || "").trim(),
+    memo_no: ($("rlMemoNo")?.value || "").trim(),
     letter_date: baseDate,
     purpose: "CHSE External Practical Examiner (AHSE, 2027)",
     name: o.name, desig: "External Examiner", gls: o.gls, subject: o.subject, stream: o.stream, mob: o.mob,
@@ -12943,7 +12943,8 @@ window.reprintRlLog = function(idx){
     inc_salary_cert: saved.inc_salary_cert !== undefined ? saved.inc_salary_cert : Boolean($("rlIncSalaryCert")?.checked),
     inc_copy_prin: saved.inc_copy_prin !== undefined ? saved.inc_copy_prin : Boolean($("rlIncCopyPrin")?.checked),
     inc_act_note: saved.inc_act_note !== undefined ? saved.inc_act_note : Boolean($("rlIncActNote")?.checked),
-    memo_no: saved.memo_no || ($("rlMemoNo")?.value || "").trim()
+    memo_no: saved.memo_no || ($("rlMemoNo")?.value || "").trim(),
+    blank_no_print: Boolean($("rlBlankNoPrint")?.checked)
   });
   openRlPrintWindow(buildRlLetterPageHtml(d), d.letter_no + " — " + d.name);
 };
