@@ -4072,6 +4072,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
             <button type="button" class="nav" data-page="photo_studio" onclick="go('photo_studio',this)"><span>📷</span> Photo &amp; Camera Studio</button>
             <button type="button" class="nav" data-page="id_cards" onclick="go('id_cards',this)"><span>🪪</span> ID Card Maker Studio</button>
             <button type="button" class="nav" data-page="udise" onclick="go('udise',this)"><span>🏛️</span> UDISE+ (S02 / S03)</button>
+            <button type="button" class="nav" data-page="category_strength" onclick="go('category_strength',this)"><span>📊</span> Category Strength (ST/SC/OBC)</button>
           </div>
         </div>
 
@@ -5217,6 +5218,52 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
               <table data-excel-title="Push Notifications Log"><thead><tr><th>Date</th><th>Target</th><th>Priority</th><th>Title</th><th>Message</th><th>Del</th></tr></thead><tbody id="tblNotices"></tbody></table>
             </div>
           </div>
+        </div>
+      </section>
+
+      <!-- ==================== PAGE 9D: CLASS-WISE CATEGORY & GENDER STRENGTH REPORT ==================== -->
+      <section id="page-category_strength" class="page hidden">
+        <div class="card">
+          <h3>
+            <span>📊 Class-wise Category &amp; Gender Strength (ST / SC / OBC / SEBC / General — Boys &amp; Girls)</span>
+            <div class="row-actions">
+              <button type="button" class="btn btn-out btn-sm" onclick="exportCatStrengthCsv()">📥 Download Excel / CSV</button>
+              <button type="button" class="btn btn-ok btn-sm" onclick="printCatStrengthReport()">🖨️ Print / Save PDF (A4)</button>
+            </div>
+          </h3>
+          <p style="font-size:12px;color:var(--muted);margin:0 0 10px">Active students ke <b>Class / Stream</b> ke hisab se <b>ST, SC, OBC, SEBC, General</b> aur <b>Boys / Girls / Total</b> ka exact strength summary register (DEO / UDISE+ / SAMS / Annual Return ke liye).</p>
+
+          <div class="info-box" style="margin-bottom:12px">
+            <div class="form-grid" style="align-items:end">
+              <div><label>Academic Session</label><select id="csSess" onchange="renderCategoryStrength()"></select></div>
+              <div><label>Class Filter</label><select id="csCls" onchange="renderCategoryStrength()"><option value="">All Classes</option></select></div>
+              <div><label>Stream Filter</label><select id="csStream" onchange="renderCategoryStrength()"><option value="">All Streams</option></select></div>
+              <div><label>Student Status</label>
+                <select id="csStatus" onchange="renderCategoryStrength()">
+                  <option value="Active" selected>Active Students Only</option>
+                  <option value="ALL">All (Incl. TC / Left)</option>
+                </select>
+              </div>
+              <div><label>Group Table By</label>
+                <select id="csGroupBy" onchange="renderCategoryStrength()">
+                  <option value="class_stream" selected>Class + Stream</option>
+                  <option value="class_only">Class Only</option>
+                  <option value="sess_class_stream">Session + Class + Stream</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="csKpiStrip" style="margin-bottom:12px"></div>
+
+          <div class="table-wrap">
+            <table id="catStrengthTable" data-no-excel="true" style="font-size:12px;text-align:center">
+              <thead id="csThead"></thead>
+              <tbody id="csTbody"></tbody>
+              <tfoot id="csTfoot"></tfoot>
+            </table>
+          </div>
+          <small style="display:block;color:var(--muted);margin-top:8px">Note: <b>B</b> = Boys (Male), <b>G</b> = Girls (Female), <b>T</b> = Total. UR / GEN / Unreserved automatically counted under <b>General</b>.</small>
         </div>
       </section>
 
@@ -8364,6 +8411,7 @@ function applyLicenseUI(){
       if(clean&&clean.length<320&&!/[{}<>]/.test(clean))hideRules.push(`${clean}{display:none!important;pointer-events:none!important}`);
     });
   }
+  if(licSelectorMatches("printUdiseS02")&&licSelectorMatches("printUdiseS03"))hideRules.push('button[onclick*="printCurrentUdiseForm"]{display:none!important;pointer-events:none!important}');
   dynStyle.textContent=hideRules.join("\n");
   // Enforce active page lock safely
   const curOpenPg=document.querySelector(".page:not(.hidden)")?.id?.replace(/^page-/,"");
@@ -8509,6 +8557,7 @@ function go(page,btn){
   if(page==="photo_studio" && window.renderPhotoStudio)window.renderPhotoStudio();
   if(page==="id_cards")renderIdCardStudio();
   if(page==="udise"&&typeof initUdisePage==="function")initUdisePage();
+  if(page==="category_strength"&&typeof initCategoryStrengthPage==="function")initCategoryStrengthPage();
   if(["dashboard","fees","cashbook","store","pocket_money","approvals","exams"].includes(page)&&window.officeSync?.syncTransactions){
     window.officeSync.syncTransactions(false);
   }
@@ -11736,6 +11785,197 @@ function saveUdiseSchoolMeta(){
     }));
   }catch(_){}
 }
+// ==================== CLASS-WISE CATEGORY & GENDER STRENGTH REPORT ====================
+function normCatBucket_(raw){
+  const u = String(raw || "").trim().toUpperCase();
+  if (!u) return "Other";
+  if (/\bSEBC\b|SOCIALLY\s+AND\s+EDUCATIONALLY/.test(u)) return "SEBC";
+  if (/\bST\b|SCHEDULED\s*TRIBE/.test(u)) return "ST";
+  if (/\bSC\b|SCHEDULED\s*CASTE/.test(u)) return "SC";
+  if (/\bOBC\b|OTHER\s*BACKWARD/.test(u)) return "OBC";
+  if (/^(GEN|GENERAL|UR|UNRESERVED|OC)\b/.test(u)) return "General";
+  return "Other";
+}
+function normGenderBucket_(raw){
+  const u = String(raw || "").trim().toUpperCase();
+  if (/^(M|MALE|BOY|BOYS)$/.test(u)) return "B";
+  if (/^(F|FEMALE|GIRL|GIRLS)$/.test(u)) return "G";
+  return "O";
+}
+function initCategoryStrengthPage(){
+  const sessSel = $("csSess");
+  if (sessSel) {
+    const prev = sessSel.value;
+    const allSess = [...new Set([DB.activeSession, ...(DB.sessions || []), ...(DB.students || []).map(s => stuSess(s))].filter(Boolean))].sort().reverse();
+    sessSel.innerHTML = '<option value="ALL">All Sessions</option>' + allSess.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join("");
+    sessSel.value = (prev && Array.from(sessSel.options).some(o => o.value === prev)) ? prev : (DB.activeSession || "ALL");
+  }
+  const clsSel = $("csCls");
+  if (clsSel) {
+    const prev = clsSel.value;
+    const clss = [...new Set((DB.students || []).map(s => String(s.Class || "").trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    clsSel.innerHTML = '<option value="">All Classes</option>' + clss.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    if (prev && clss.includes(prev)) clsSel.value = prev;
+  }
+  const strmSel = $("csStream");
+  if (strmSel) {
+    const prev = strmSel.value;
+    const strms = [...new Set((DB.students || []).map(s => stuStream(s)).filter(Boolean))].sort();
+    strmSel.innerHTML = '<option value="">All Streams</option>' + strms.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("");
+    if (prev && strms.includes(prev)) strmSel.value = prev;
+  }
+  renderCategoryStrength();
+}
+function computeCategoryStrengthData_(){
+  const sess = $("csSess")?.value || "ALL";
+  const cls = $("csCls")?.value || "";
+  const strm = $("csStream")?.value || "";
+  const stMode = $("csStatus")?.value || "Active";
+  const grpBy = $("csGroupBy")?.value || "class_stream";
+
+  const filtered = (DB.students || []).filter(s => {
+    if (stMode === "Active" && stuStatus(s) !== "Active") return false;
+    if (sess !== "ALL" && stuSess(s) !== sess) return false;
+    if (cls && String(s.Class || "").trim() !== cls) return false;
+    if (strm && stuStream(s) !== strm) return false;
+    return true;
+  });
+
+  const makeEmpty = () => ({ ST:{B:0,G:0,O:0,T:0}, SC:{B:0,G:0,O:0,T:0}, OBC:{B:0,G:0,O:0,T:0}, SEBC:{B:0,G:0,O:0,T:0}, General:{B:0,G:0,O:0,T:0}, Other:{B:0,G:0,O:0,T:0}, B:0, G:0, O:0, T:0 });
+  const map = new Map();
+  const grand = makeEmpty();
+
+  filtered.forEach(s => {
+    const c = String(s.Class || "—").trim() || "—";
+    const st = stuStream(s) || "General";
+    const ss = stuSess(s) || "—";
+    const key = grpBy === "class_only" ? c : (grpBy === "sess_class_stream" ? `${ss} · ${c} (${st})` : `${c} — ${st}`);
+    if (!map.has(key)) map.set(key, { label: key, cls: c, stream: st, sess: ss, counts: makeEmpty() });
+    const row = map.get(key).counts;
+    const cat = normCatBucket_(s.Category || s["Caste"] || "");
+    const g = normGenderBucket_(s.Gender || s.Sex || "");
+    row[cat][g]++; row[cat].T++; row[g]++; row.T++;
+    grand[cat][g]++; grand[cat].T++; grand[g]++; grand.T++;
+  });
+
+  const rows = [...map.values()].sort((a, b) => a.label.localeCompare(b.label, undefined, { numeric: true }));
+  const cats = grand.Other.T > 0 ? ["ST", "SC", "OBC", "SEBC", "General", "Other"] : ["ST", "SC", "OBC", "SEBC", "General"];
+  return { rows, grand, cats, sess, cls, strm, stMode, grpBy };
+}
+window.renderCategoryStrength = function(){
+  if (!$("csTbody")) return;
+  const { rows, grand, cats } = computeCategoryStrengthData_();
+
+  if ($("csKpiStrip")) {
+    $("csKpiStrip").innerHTML = `
+      <div class="kpi" style="border-left-color:#1e3a8a"><small>Total Students</small><h3 style="margin:4px 0 0">${grand.T}</h3></div>
+      <div class="kpi" style="border-left-color:#0284c7"><small>Boys (Male)</small><h3 style="margin:4px 0 0">${grand.B}</h3></div>
+      <div class="kpi" style="border-left-color:#db2777"><small>Girls (Female)</small><h3 style="margin:4px 0 0">${grand.G}</h3></div>
+      <div class="kpi" style="border-left-color:#16a34a"><small>ST</small><h3 style="margin:4px 0 0">${grand.ST.T}</h3></div>
+      <div class="kpi" style="border-left-color:#7c3aed"><small>SC</small><h3 style="margin:4px 0 0">${grand.SC.T}</h3></div>
+      <div class="kpi" style="border-left-color:#d97706"><small>OBC / SEBC</small><h3 style="margin:4px 0 0">${grand.OBC.T} / ${grand.SEBC.T}</h3></div>
+      <div class="kpi" style="border-left-color:#475569"><small>General</small><h3 style="margin:4px 0 0">${grand.General.T}</h3></div>
+    `;
+  }
+
+  const thTop = `<tr><th rowspan="2" style="width:36px">Sl</th><th rowspan="2" style="text-align:left;min-width:155px">Class / Stream</th>` +
+    cats.map(c => `<th colspan="3" style="text-align:center">${esc(c)}</th>`).join("") +
+    `<th colspan="3" style="text-align:center;background:#0f2544;color:#fff">GRAND TOTAL</th></tr>`;
+  const thBot = `<tr>` +
+    cats.map(() => `<th>B</th><th>G</th><th style="font-weight:900">T</th>`).join("") +
+    `<th style="background:#dbeafe;color:#0f2544">Boys</th><th style="background:#fce7f3;color:#9d174d">Girls</th><th style="background:#dcfce7;color:#166534;font-weight:900">Total</th></tr>`;
+  $("csThead").innerHTML = thTop + thBot;
+
+  $("csTbody").innerHTML = rows.map((r, i) => {
+    const c = r.counts;
+    return `<tr><td>${i + 1}</td><td style="text-align:left"><b>${esc(r.label)}</b></td>` +
+      cats.map(k => `<td>${c[k].B}</td><td>${c[k].G}</td><td style="font-weight:800">${c[k].T}</td>`).join("") +
+      `<td style="font-weight:700;color:#0369a1">${c.B}</td><td style="font-weight:700;color:#be185d">${c.G}</td><td style="font-weight:900;color:#15803d">${c.T}</td></tr>`;
+  }).join("") || `<tr><td colspan="${2 + (cats.length + 1) * 3}" style="padding:18px;color:#64748b">No students found in selected filter.</td></tr>`;
+
+  $("csTfoot").innerHTML = rows.length ? `<tr style="background:#dbeafe;color:#0f2544;font-weight:900">
+    <td colspan="2" style="text-align:right">GRAND TOTAL :</td>` +
+    cats.map(k => `<td>${grand[k].B}</td><td>${grand[k].G}</td><td>${grand[k].T}</td>`).join("") +
+    `<td>${grand.B}</td><td>${grand.G}</td><td style="font-size:13px;color:#15803d">${grand.T}</td></tr>` : "";
+};
+
+window.exportCatStrengthCsv = function(){
+  const { rows, grand, cats } = computeCategoryStrengthData_();
+  if (!rows.length) return toast("Export karne ke liye koi data nahi hai.");
+  const q = v => { const s = String(v ?? ""); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const hdr = ["Sl", "Class / Stream"];
+  cats.forEach(k => hdr.push(k + " Boys", k + " Girls", k + " Total"));
+  hdr.push("Total Boys", "Total Girls", "Grand Total");
+  const out = [hdr.map(q).join(",")];
+  rows.forEach((r, i) => {
+    const c = r.counts;
+    const row = [i + 1, r.label];
+    cats.forEach(k => row.push(c[k].B, c[k].G, c[k].T));
+    row.push(c.B, c.G, c.T);
+    out.push(row.map(q).join(","));
+  });
+  const totRow = ["", "GRAND TOTAL"];
+  cats.forEach(k => totRow.push(grand[k].B, grand[k].G, grand[k].T));
+  totRow.push(grand.B, grand.G, grand.T);
+  out.push(totRow.map(q).join(","));
+  const blob = new Blob(["\ufeff" + out.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "Category_Gender_Strength_Report.csv";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  toast("📥 Category Strength CSV downloaded!");
+};
+
+window.printCatStrengthReport = function(){
+  const { rows, grand, cats, sess, cls, strm, stMode } = computeCategoryStrengthData_();
+  if (!rows.length) return toast("Print karne ke liye koi data nahi hai.");
+  const w = window.open("", "_blank", "width=1120,height=740");
+  if (!w) return toast("Please allow popups to print.");
+  const thTop = `<tr><th rowspan="2">Sl</th><th rowspan="2" style="text-align:left">Class / Stream</th>` +
+    cats.map(k => `<th colspan="3">${esc(k)}</th>`).join("") +
+    `<th colspan="3">GRAND TOTAL</th></tr>`;
+  const thBot = `<tr>` + cats.map(() => `<th>B</th><th>G</th><th>T</th>`).join("") + `<th>Boys</th><th>Girls</th><th>Total</th></tr>`;
+  const body = rows.map((r, i) => {
+    const c = r.counts;
+    return `<tr><td>${i + 1}</td><td style="text-align:left"><b>${esc(r.label)}</b></td>` +
+      cats.map(k => `<td>${c[k].B}</td><td>${c[k].G}</td><td><b>${c[k].T}</b></td>`).join("") +
+      `<td><b>${c.B}</b></td><td><b>${c.G}</b></td><td><b>${c.T}</b></td></tr>`;
+  }).join("");
+  const foot = `<tr style="background:#e2e8f0;font-weight:900"><td colspan="2" style="text-align:right">GRAND TOTAL :</td>` +
+    cats.map(k => `<td>${grand[k].B}</td><td>${grand[k].G}</td><td>${grand[k].T}</td>`).join("") +
+    `<td>${grand.B}</td><td>${grand.G}</td><td>${grand.T}</td></tr>`;
+  w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>Category &amp; Gender Strength Report</title><style>
+    @page{size:A4 landscape;margin:8mm}
+    *{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+    body{font-family:'Segoe UI',Arial,sans-serif;color:#0f172a;margin:0;padding:12px;background:#e2e8f0}
+    .no-print{display:flex;justify-content:space-between;align-items:center;background:#0f172a;color:#fff;padding:8px 14px;border-radius:8px;margin-bottom:10px;font-size:12px}
+    .no-print button{border:0;border-radius:6px;padding:6px 14px;font-weight:800;cursor:pointer;color:#fff;margin-left:6px}
+    .sheet{background:#fff;padding:10mm 8mm;box-shadow:0 4px 16px rgba(0,0,0,.15)}
+    h3{text-align:center;margin:4px 0;font-size:15px;color:#0f2544;text-decoration:underline}
+    .sub{text-align:center;font-size:11.5px;margin-bottom:10px;color:#334155}
+    table{width:100%;border-collapse:collapse;font-size:11px;text-align:center}
+    th,td{border:1px solid #334155;padding:5px 6px}
+    th{background:#dbeafe;color:#0f2544;font-weight:800}
+    .signs{display:flex;justify-content:space-between;margin-top:42px;font-weight:700;font-size:11.5px}
+    @media print{body{background:#fff;padding:0}.no-print{display:none!important}.sheet{box-shadow:none;padding:0}}
+  </style></head><body>
+    <div class="no-print">
+      <b>📊 Class-wise Category &amp; Gender Strength Report</b>
+      <div><button style="background:#16a34a" onclick="window.print()">🖨️ Print / Save PDF</button><button style="background:#475569" onclick="window.close()">✕ Close</button></div>
+    </div>
+    <div class="sheet">
+      ${brandHdrHtml()}
+      <h3>CLASS-WISE CATEGORY &amp; GENDER STRENGTH STATEMENT</h3>
+      <div class="sub">Session: <b>${esc(sess)}</b> &nbsp;|&nbsp; Class: <b>${esc(cls||"All")}</b> &nbsp;|&nbsp; Stream: <b>${esc(strm||"All")}</b> &nbsp;|&nbsp; Status: <b>${esc(stMode)}</b> &nbsp;|&nbsp; Date: <b>${esc(fmtDmy(todayIso()))}</b></div>
+      <table><thead>${thTop}${thBot}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table>
+      <p style="font-size:10.5px;color:#475569;margin-top:8px"><b>B</b> = Boys (Male) &nbsp;|&nbsp; <b>G</b> = Girls (Female) &nbsp;|&nbsp; <b>T</b> = Total &nbsp;|&nbsp; Total Strength: <b>${grand.T}</b> (Boys: ${grand.B}, Girls: ${grand.G})</p>
+      <div class="signs"><span>Prepared By</span><span>Admission / UDISE In-Charge</span><span>${sigHtml()}Principal &amp; Official Seal</span></div>
+    </div>
+  </body></html>`);
+  w.document.close(); w.focus();
+};
+
 function initUdisePage(){
   const sch=DB.school||{};
   let saved={};try{saved=JSON.parse(localStorage.getItem(udiseMetaKey())||"{}");}catch(_){}
@@ -11822,6 +12062,7 @@ function copyS03ExistingToUpdated(){
   toast("Existing details copied to Updated column — edit only changed fields.");
 }
 function printUdiseS02(){
+  if(typeof licSelectorMatches==="function"&&licSelectorMatches("printUdiseS02"))return window.showCenterMessage({type:"warning",title:"Locked by Developer",message:"FORM S02/UDISE+ print option Developer Admin dwara disable kiya gaya hai."});
   const v=id=>esc($(id)?.value||"");
   const chk=id=>$(id)?.checked?"&#9745;":"&#9744;";
   const w=window.open("","_blank","width=880,height=980");
@@ -11920,6 +12161,7 @@ function printUdiseS02(){
   w.document.close();w.focus();
 }
 function printUdiseS03(){
+  if(typeof licSelectorMatches==="function"&&licSelectorMatches("printUdiseS03"))return window.showCenterMessage({type:"warning",title:"Locked by Developer",message:"FORM S03/UDISE print option Developer Admin dwara disable kiya gaya hai."});
   const v=id=>esc($(id)?.value||"");
   const chk=id=>$(id)?.checked?"&#9745;":"&#9744;";
   const w=window.open("","_blank","width=880,height=980");
