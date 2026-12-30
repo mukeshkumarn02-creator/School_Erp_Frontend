@@ -6568,7 +6568,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
                     <option value="general">🧾 General Duty / Training / NOC / Attendance Certificate</option>
                   </select>
                 </div>
-                <div><label>Letter / Memo No. *</label><input id="rlLetterNo" placeholder="e.g. PSHSS/2026-27/101"></div>
+                <div><label>Letter / Memo No. *</label><input id="rlLetterNo" placeholder="Leave blank (plain) or enter Letter No."></div>
                 <div><label>Letter Date (DD/MM/YYYY) *</label><input id="rlLetterDate" type="date"></div>
                 <div><label style="display:flex;justify-content:space-between;align-items:center"><span>Purpose / Programme *</span><button type="button" class="btn btn-out btn-sm" style="padding:1px 6px;font-size:10.5px" onclick="addCustomRlPurpose()">➕ Add</button></label>
                   <select id="rlPurpose" onchange="onRlPurposeChange()">
@@ -6616,9 +6616,21 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px">
                 <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px">
                   <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rlIncSalaryCert" checked style="width:auto"> Include Salary Certificate Note (for DA Claim)</label>
-                  <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rlIncCopyPrin" checked style="width:auto"> Include Copy Forwarded / Memo Block</label>
+                  <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rlIncCopyPrin" checked style="width:auto" onchange="$('rlMemoBox')?.classList.toggle('hidden',!this.checked)"> Include Copy Forwarded / Memo Block</label>
                   <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rlIncActNote" checked style="width:auto"> Include Odisha Exam Act 1988 Sec-8 Note</label>
                 </div>
+              </div>
+              <div id="rlMemoBox" style="margin-top:10px;padding:9px 11px;border:1px solid #93c5fd;border-radius:8px;background:rgba(2,132,199,.05)">
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px">
+                  <b style="font-size:12px;color:#0284c7">📨 Memo / Copy Forwarded To (Tick jitni copies chahiye — 1, 2, 3, 4, 5+):</b>
+                  <div class="row-actions" style="gap:6px;align-items:center">
+                    <input id="rlMemoNo" placeholder="Memo No. (blank = same as Letter No.)" style="width:230px;padding:3px 7px;font-size:11.5px">
+                    <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11px" onclick="addCustomRlMemo()">➕ Add Memo Address</button>
+                  </div>
+                </div>
+                <div id="rlMemoList" class="chk-wrap" style="gap:6px"></div>
+              </div>
+              <div style="display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:10px;margin-top:10px">
                 <div class="row-actions">
                   <button type="button" class="btn btn-out" onclick="resetRlForm()">↺ Clear / New</button>
                   <button type="button" id="btnSaveRlRecord" class="btn" style="background:#0284c7;font-weight:800;padding:9px 16px" onclick="saveRlLetterRecord()">💾 Save Record</button>
@@ -12071,7 +12083,73 @@ function getRlCustomPurposes(){
 }
 function saveRlCustomPurposes(arr){ try { localStorage.setItem(rlStoreKey("custom_purposes"), JSON.stringify(arr)); } catch (_) {} }
 
+const RL_DEFAULT_MEMOS = [
+  { id: "m_prin", text: "AUTO_PRIN", label: "The Principal / Centre Superintendent (Auto Venue/College)", checked: true, builtin: true },
+  { id: "m_chse", text: "The Controller of Examinations, CHSE, Odisha, Prajnapitha, Samantapur, Bhubaneswar - 751013 for favour of kind information.", label: "Controller of Examinations, CHSE Odisha (BBSR)", checked: false, builtin: true },
+  { id: "m_zone", text: "The Deputy Secretary, CHSE, Odisha (Zone Office) for kind information.", label: "Deputy Secretary, CHSE Zone Office", checked: false, builtin: true },
+  { id: "m_deo", text: "The District Education Officer (DEO), Jharsuguda for kind information.", label: "DEO Office, Jharsuguda", checked: false, builtin: true },
+  { id: "m_pers", text: "Person concerned for information and necessary compliance.", label: "Person Concerned", checked: false, builtin: true },
+  { id: "m_file", text: "Accounts Section / Dispatch & Office Guard File for record.", label: "Accounts Section / Guard File", checked: true, builtin: true }
+];
+
+function getRlMemoRecipients(){
+  try {
+    const saved = JSON.parse(localStorage.getItem(rlStoreKey("memos")) || "null");
+    if (Array.isArray(saved) && saved.length) return saved;
+  } catch (_) {}
+  return RL_DEFAULT_MEMOS.map(m => ({ ...m }));
+}
+function saveRlMemoRecipients(arr){
+  try { localStorage.setItem(rlStoreKey("memos"), JSON.stringify(arr)); } catch (_) {}
+}
+function renderRlMemoList(){
+  const host = $("rlMemoList");
+  if (!host) return;
+  const list = getRlMemoRecipients();
+  host.innerHTML = list.map((m, i) => `<label class="chk-pill" style="font-size:11.5px;display:inline-flex;align-items:center;gap:5px;padding:4px 8px">
+    <input type="checkbox" ${m.checked?"checked":""} onchange="toggleRlMemo(${i},this.checked)" style="width:auto;margin:0">
+    <span>${esc(m.label || m.text)}</span>
+    ${m.builtin ? "" : `<button type="button" onclick="event.preventDefault();event.stopPropagation();deleteCustomRlMemo(${i})" style="border:0;background:transparent;color:#dc2626;font-weight:900;cursor:pointer;padding:0 2px" title="Remove">✕</button>`}
+  </label>`).join("");
+  if ($("rlMemoBox") && $("rlIncCopyPrin")) $("rlMemoBox").classList.toggle("hidden", !$("rlIncCopyPrin").checked);
+}
+window.toggleRlMemo = function(idx, checked){
+  const list = getRlMemoRecipients();
+  if (!list[idx]) return;
+  list[idx].checked = Boolean(checked);
+  saveRlMemoRecipients(list);
+};
+window.addCustomRlMemo = async function(){
+  const label = await showCenterPrompt("Short label (dropdown/chip ke liye, e.g. 'Sub-Collector Office'):", "", "Add Memo Copy Recipient", { type: "info", confirmText: "Next" });
+  if (!label || !label.trim()) return;
+  const text = await showCenterPrompt("Letter me print hone wala poora address / line likhein:", label.trim() + " for kind information and necessary action.", "Add Memo Copy Recipient", { type: "info", confirmText: "➕ Add" });
+  if (!text || !text.trim()) return;
+  const list = getRlMemoRecipients();
+  list.push({ id: "mc_" + Date.now(), label: label.trim(), text: text.trim(), checked: true, builtin: false });
+  saveRlMemoRecipients(list);
+  renderRlMemoList();
+  toast("✅ Memo recipient added & ticked!");
+};
+window.deleteCustomRlMemo = async function(idx){
+  const list = getRlMemoRecipients();
+  if (!list[idx] || list[idx].builtin) return;
+  list.splice(idx, 1);
+  saveRlMemoRecipients(list);
+  renderRlMemoList();
+};
+function getSelectedMemoLinesForPrint(d){
+  return getRlMemoRecipients().filter(m => m.checked).map(m => {
+    if (m.text === "AUTO_PRIN") {
+      return d.type === "invite"
+        ? `The Principal, <b>${esc(d.home_college)}</b>, for information with a request to relieve the person concerned well before time for smooth conduct of Practical Examinations-2027.`
+        : `The Principal / Centre Superintendent, <b>${esc(d.dest_name)}${d.dest_code ? " (" + esc(d.dest_code) + ")" : ""}</b>, for information and necessary action.`;
+    }
+    return esc(m.text);
+  });
+}
+
 function syncRlCustomDropdowns(){
+  if (typeof renderRlMemoList === "function") renderRlMemoList();
   const tSel = $("rlType");
   if (tSel) {
     const prev = tSel.value;
@@ -12146,7 +12224,7 @@ window.addCustomRlPurpose = async function(){
 function renderRelievingLettersModule(){
   if (!$("tab-emp-letters")) return;
   if ($("rlLetterDate") && !$("rlLetterDate").value) $("rlLetterDate").value = todayIso();
-  if ($("rlLetterNo") && !$("rlLetterNo").value) $("rlLetterNo").value = rlNextLetterNo();
+  // Keep School Letter No. plain/blank by default (user enters manually or leaves blank for handwritten dispatch no.)
   const our = rlOurSchoolLabel();
   if ($("rlHomeCollege") && !$("rlHomeCollege").value) $("rlHomeCollege").value = our.code + " - " + our.name;
 
@@ -12314,7 +12392,7 @@ function applyRlEmpPick(){
 function gatherRlForm(){
   return {
     type: $("rlType")?.value || "relieve",
-    letter_no: ($("rlLetterNo")?.value || rlNextLetterNo()).trim(),
+    letter_no: ($("rlLetterNo")?.value || "").trim(),
     letter_date: $("rlLetterDate")?.value || todayIso(),
     purpose: $("rlPurpose")?.value || "CHSE External Practical Examiner (AHSE, 2027)",
     name: ($("rlName")?.value || "").trim(),
@@ -12337,7 +12415,9 @@ function gatherRlForm(){
     remarks: ($("rlRemarks")?.value || "").trim(),
     inc_salary_cert: Boolean($("rlIncSalaryCert")?.checked),
     inc_copy_prin: Boolean($("rlIncCopyPrin")?.checked),
-    inc_act_note: Boolean($("rlIncActNote")?.checked)
+    inc_act_note: Boolean($("rlIncActNote")?.checked),
+    memo_no: ($("rlMemoNo")?.value || "").trim(),
+    memo_lines: null
   };
 }
 
@@ -12409,18 +12489,21 @@ function buildRlLetterPageHtml(d){
       <p style="text-indent:28px">You are instructed to report to the Principal / Centre Superintendent concerned well in time and submit the duty completion certificate upon rejoining.</p>`;
   }
 
-  const copyBlock = d.inc_copy_prin === true ? `
+  const memoLines = (Array.isArray(d.memo_lines) && d.memo_lines.length) ? d.memo_lines : getSelectedMemoLinesForPrint(d);
+  const memoNoDisp = d.memo_no || d.letter_no;
+  const copyBlock = (d.inc_copy_prin === true && memoLines.length > 0) ? `
     <div class="memo">
-      <b>Memo No. ${esc(d.letter_no)} / Date: ${esc(lDate)}</b><br>
-      Copy forwarded to: ${d.type === "invite"
-        ? `The Principal, <b>${esc(d.home_college)}</b>, for information with a request to relieve the person concerned well before time for smooth conduct of Practical Examinations-2027.`
-        : `The Principal / Centre Superintendent, <b>${esc(d.dest_name)}${d.dest_code ? " (" + esc(d.dest_code) + ")" : ""}</b> &amp; Accounts Section / Guard File for information and necessary action.`}
+      <b>Memo No. ${memoNoDisp ? esc(memoNoDisp) : "__________________"} / Date: ${esc(lDate)}</b><br>
+      <div style="margin-top:4px"><b>Copy forwarded to:</b></div>
+      <ol style="margin:4px 0 0 18px;padding:0">
+        ${memoLines.map(ln => `<li style="margin:2px 0">${ln}</li>`).join("")}
+      </ol>
       <div class="sig-row" style="margin-top:26px"><span></span><span style="text-align:center">${sigHtml()}Principal / Centre Superintendent<br>${esc(our.name)}</span></div>
     </div>` : "";
 
   return `<div class="letter-page">
     ${brandHdrHtml()}
-    <div class="ltr-meta"><span><b>Letter No.:</b> ${esc(d.letter_no)}</span><span><b>Date:</b> ${esc(lDate)}</span></div>
+    <div class="ltr-meta"><span><b>Letter No.:</b> ${d.letter_no ? esc(d.letter_no) : "__________________"}</span><span><b>Date:</b> ${esc(lDate)}</span></div>
     <div class="ltr-title">${esc(title)}</div>
     ${bodyHtml}
     <div class="sig-row">
@@ -12485,7 +12568,7 @@ window.resetRlForm = function(){
   if ($("rlOutPick")) $("rlOutPick").value = "";
   if ($("rlInPick")) $("rlInPick").value = "";
   if ($("rlEmpPick")) $("rlEmpPick").value = "";
-  if ($("rlLetterNo")) $("rlLetterNo").value = rlNextLetterNo();
+  if ($("rlLetterNo")) $("rlLetterNo").value = "";
   if ($("rlLetterDate")) $("rlLetterDate").value = todayIso();
   ["rlName","rlGls","rlSubject","rlMob","rlDestCode","rlDestName","rlBatchNote","rlRemarks"].forEach(id => { if ($(id)) $(id).value = ""; });
   if ($("rlDesig")) $("rlDesig").value = "Lecturer / PGT";
@@ -12689,7 +12772,7 @@ window.saveRlLetterRecord = function(){
   showCenterMessage({
     type: "success",
     title: wasEdit ? "Record Updated ✅" : "Letter Record Saved ✅",
-    message: `Letter No: ${d.letter_no}\nName: ${d.name}\nType: ${d.type.toUpperCase()}\nVenue: ${d.dest_name}\n\n${wasEdit ? "List me entry update ho gayi hai!" : "Record Register me save ho gaya hai!"}`
+    message: `Letter No: ${d.letter_no || "(Blank)"}\nName: ${d.name}\nType: ${d.type.toUpperCase()}\nVenue: ${d.dest_name}\n\n${wasEdit ? "List me entry update ho gayi hai!" : "Record Register me save ho gaya hai!"}`
   });
 };
 
@@ -12737,7 +12820,7 @@ window.printCurrentRlLetter = function(){
   const log = getRlLog();
   log.unshift(d);
   saveRlLog(log);
-  openRlPrintWindow(buildRlLetterPageHtml(d), d.letter_no + " — " + d.name);
+  openRlPrintWindow(buildRlLetterPageHtml(d), (d.letter_no ? d.letter_no + " — " : "") + d.name);
   if ($("rlLetterNo")) $("rlLetterNo").value = rlNextLetterNo();
   renderRelievingLettersModule();
 };
@@ -12797,7 +12880,8 @@ window.reprintRlLog = function(idx){
   const d = Object.assign({}, saved, {
     inc_salary_cert: Boolean($("rlIncSalaryCert")?.checked),
     inc_copy_prin: Boolean($("rlIncCopyPrin")?.checked),
-    inc_act_note: Boolean($("rlIncActNote")?.checked)
+    inc_act_note: Boolean($("rlIncActNote")?.checked),
+    memo_no: ($("rlMemoNo")?.value || "").trim() || saved.memo_no || ""
   });
   openRlPrintWindow(buildRlLetterPageHtml(d), d.letter_no + " — " + d.name);
 };
