@@ -8345,7 +8345,7 @@ function applyLicenseUI(){
       "tab-trans-vehicles","tab-trans-assign","tab-trans-expenses",
       "tab-msg-whatsapp","tab-msg-fast2sms","tab-msg-msg91","tab-msg-settings",
       "xc-setup","xc-prepare","xc-marks","xc-reportcard","xc-fillup","xc-expenses",
-      "tab-ps-camera","tab-ps-bulk","tab-ps-gallery",
+      "tab-ps-camera","tab-ps-bulk","tab-ps-sheet","tab-ps-gallery",
       "pgCustomFolderCard","pgLocalDbCard"
     ];
     knownSubtabs.forEach(id=>{
@@ -8365,6 +8365,9 @@ function applyLicenseUI(){
     });
   }
   dynStyle.textContent=hideRules.join("\n");
+  // Enforce active page lock safely
+  const curOpenPg=document.querySelector(".page:not(.hidden)")?.id?.replace(/^page-/,"");
+  if(curOpenPg&&curOpenPg!=="dashboard"&&!licCanAccessPage(curOpenPg))try{go("dashboard");}catch(_){}
 
   // Hard print interceptor when allow_print is disabled
   if(!window.__ORIG_PRINT__&&typeof window.print==="function")window.__ORIG_PRINT__=window.print.bind(window);
@@ -19604,7 +19607,7 @@ window.addEventListener("DOMContentLoaded",()=>{
  }
  function apply(res){
    Object.keys(res).forEach(k=>{if(k in DB && !["user","school_id"].includes(k))DB[k]=res[k];});
-   if(res.license)try{localStorage.setItem("soumya_erp_license",JSON.stringify(res.license));}catch(_){}
+   if(res.license){DB.license=res.license;try{localStorage.setItem("soumya_erp_license",JSON.stringify(res.license));}catch(_){}}
    const stuSessions=(DB.students||[]).map(s=>stuSess(s)).filter(Boolean);
    const tcSessions=(DB.tcs||[]).map(t=>normSess(t["Academic Session"])).filter(Boolean);
    const saved=normSess(localStorage.getItem("soumya_erp_sess")||"");
@@ -19673,6 +19676,7 @@ window.addEventListener("DOMContentLoaded",()=>{
        if(DB.school_id!==sid||identity()!==key)return false;
        lastTxAt=Date.now();
        const before=txDigest(DB);
+       const beforeLic=JSON.stringify(DB.license||{});
        const txKeys=["fee_heads","fee_assignments","fees","expenditures","contra_entries","store_items","store_sales","store_purchases","pocket_money","approvals","notices","exams"];
        txKeys.forEach(k=>{
          if(k==="exams"&&typeof window.xmHasPendingMarkSync==="function"&&window.xmHasPendingMarkSync())return;
@@ -19683,6 +19687,14 @@ window.addEventListener("DOMContentLoaded",()=>{
          try{localStorage.setItem("soumya_erp_license",JSON.stringify(res.license));}catch(_){}
        }
        const after=txDigest(DB);
+       const licChanged=beforeLic!==JSON.stringify(DB.license||{});
+       if(licChanged){
+         applyUserRoleUI();
+         if(typeof applyLicenseUI==="function")applyLicenseUI();
+         // If currently open page just got locked by Developer Admin, return safely to dashboard
+         const curPg=document.querySelector(".page:not(.hidden)")?.id?.replace(/^page-/,"");
+         if(curPg&&curPg!=="dashboard"&&typeof licCanAccessPage==="function"&&!licCanAccessPage(curPg))go("dashboard");
+       }
        if(forceRender||before!==after){
          applyUserRoleUI();
          if(!isUserTypingInForm()){
