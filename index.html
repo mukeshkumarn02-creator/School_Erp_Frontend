@@ -6546,7 +6546,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
             <!-- LETTER GENERATOR FORM -->
             <div class="info-box" style="margin-bottom:12px">
               <div class="form-grid" style="align-items:end">
-                <div style="grid-column:span 2"><label>1️⃣ Letter Type *</label>
+                <div style="grid-column:span 2"><label style="display:flex;justify-content:space-between;align-items:center"><span>1️⃣ Letter Type / Category *</span><span style="display:inline-flex;gap:4px"><button type="button" class="btn btn-out btn-sm" style="padding:1px 7px;font-size:10.5px" onclick="addCustomRlType()">➕ Add Category</button><button type="button" class="btn btn-bad btn-sm" style="padding:1px 6px;font-size:10.5px" title="Remove selected custom category" onclick="removeCustomRlType()">✕</button></span></label>
                   <select id="rlType" onchange="onRlTypeChange()">
                     <option value="relieve">📤 Relieving / Deputation Order (Hamare Teacher Bahar Ja Rahe Hain)</option>
                     <option value="invite">📥 External Examiner Invitation / Duty Intimation (Bahar Se Hamare School Aa Rahe Hain)</option>
@@ -6555,7 +6555,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
                 </div>
                 <div><label>Letter / Memo No. *</label><input id="rlLetterNo" placeholder="e.g. PSHSS/2026-27/101"></div>
                 <div><label>Letter Date (DD/MM/YYYY) *</label><input id="rlLetterDate" type="date"></div>
-                <div><label>Purpose / Programme *</label>
+                <div><label style="display:flex;justify-content:space-between;align-items:center"><span>Purpose / Programme *</span><button type="button" class="btn btn-out btn-sm" style="padding:1px 6px;font-size:10.5px" onclick="addCustomRlPurpose()">➕ Add</button></label>
                   <select id="rlPurpose" onchange="onRlPurposeChange()">
                     <option value="CHSE External Practical Examiner (AHSE, 2027)">CHSE External Practical Examiner (AHSE, 2027)</option>
                     <option value="Official Training / Workshop / Seminar">Official Training / Workshop / Seminar</option>
@@ -6605,6 +6605,8 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
                   <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rlIncActNote" checked style="width:auto"> Include Odisha Exam Act 1988 Sec-8 Note</label>
                 </div>
                 <div class="row-actions">
+                  <button type="button" class="btn btn-out" onclick="resetRlForm()">↺ Clear / New</button>
+                  <button type="button" class="btn" style="background:#0284c7;font-weight:800;padding:9px 16px" onclick="saveRlLetterRecord()">💾 Save Record</button>
                   <button type="button" class="btn btn-out" onclick="shareCurrentRlWhatsApp()">💬 Share WhatsApp</button>
                   <button type="button" class="btn btn-ok" style="font-weight:800;padding:9px 16px" onclick="printCurrentRlLetter()">🖨️ Generate &amp; Print Letter (School Pad)</button>
                 </div>
@@ -12045,6 +12047,87 @@ function rlOurSchoolLabel(){
   return { name: nm, code: cd, addr: sch["Address"] || "DIST- JHARSUGUDA", mob: sch["Mobile No"] || "" };
 }
 
+function getRlCustomTypes(){
+  try { const x = JSON.parse(localStorage.getItem(rlStoreKey("custom_types")) || "[]"); return Array.isArray(x) ? x : []; } catch (_) { return []; }
+}
+function saveRlCustomTypes(arr){ try { localStorage.setItem(rlStoreKey("custom_types"), JSON.stringify(arr)); } catch (_) {} }
+function getRlCustomPurposes(){
+  try { const x = JSON.parse(localStorage.getItem(rlStoreKey("custom_purposes")) || "[]"); return Array.isArray(x) ? x : []; } catch (_) { return []; }
+}
+function saveRlCustomPurposes(arr){ try { localStorage.setItem(rlStoreKey("custom_purposes"), JSON.stringify(arr)); } catch (_) {} }
+
+function syncRlCustomDropdowns(){
+  const tSel = $("rlType");
+  if (tSel) {
+    const prev = tSel.value;
+    const base = [
+      { value: "relieve", label: "📤 Relieving / Deputation Order (Hamare Teacher Bahar Ja Rahe Hain)" },
+      { value: "invite", label: "📥 External Examiner Invitation / Duty Intimation (Bahar Se Hamare School Aa Rahe Hain)" },
+      { value: "general", label: "🧾 General Duty / Training / NOC / Attendance Certificate" }
+    ];
+    const all = base.concat(getRlCustomTypes());
+    tSel.innerHTML = all.map(o => `<option value="${esc(o.value)}">${esc(o.label)}</option>`).join("");
+    if (prev && all.some(o => o.value === prev)) tSel.value = prev;
+  }
+  const pSel = $("rlPurpose");
+  if (pSel) {
+    const prev = pSel.value;
+    const baseP = [
+      "CHSE External Practical Examiner (AHSE, 2027)",
+      "Official Training / Workshop / Seminar",
+      "CHSE Valuation Board / Script Checking Duty",
+      "Election / BLO / Govt. Official Duty",
+      "Official Meeting / File Submission (DEO / CHSE)",
+      "Sports / Cultural / NSS / NCC Deputation",
+      "Other Official Duty"
+    ];
+    const allP = baseP.concat(getRlCustomPurposes().filter(p => !baseP.includes(p)));
+    pSel.innerHTML = allP.map(p => `<option value="${esc(p)}">${esc(p)}</option>`).join("");
+    if (prev && allP.includes(prev)) pSel.value = prev;
+  }
+}
+
+window.addCustomRlType = async function(){
+  const nm = await showCenterPrompt("Naya Letter Type / Category naam likhein:\n(e.g. Experience Certificate, Salary Certificate, Joining Report, Meeting Notice, Show Cause Notice)", "", "Add Letter Category", { type: "info", confirmText: "➕ Add Category" });
+  if (!nm || !nm.trim()) return;
+  const label = nm.trim();
+  const value = "custom_" + label.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "").slice(0, 32);
+  if (!value || value === "custom_") return;
+  const arr = getRlCustomTypes();
+  if (!arr.some(x => x.value === value)) {
+    arr.push({ value, label: "📄 " + label });
+    saveRlCustomTypes(arr);
+  }
+  syncRlCustomDropdowns();
+  if ($("rlType")) $("rlType").value = value;
+  onRlTypeChange();
+  toast("✅ Letter Category added: " + label);
+};
+
+window.removeCustomRlType = async function(){
+  const val = $("rlType")?.value || "";
+  if (["relieve", "invite", "general"].includes(val)) {
+    return toast("Default 3 categories delete nahi ki ja sakti. Sirf custom added category hatayein.");
+  }
+  if (!(await showCenterConfirm("Remove selected custom Letter Category?", "Delete Category"))) return;
+  saveRlCustomTypes(getRlCustomTypes().filter(x => x.value !== val));
+  syncRlCustomDropdowns();
+  if ($("rlType")) $("rlType").value = "relieve";
+  onRlTypeChange();
+  toast("🗑️ Custom category removed.");
+};
+
+window.addCustomRlPurpose = async function(){
+  const nm = await showCenterPrompt("Naya Purpose / Programme naam likhein:", "", "Add Purpose / Programme", { type: "info", confirmText: "➕ Add" });
+  if (!nm || !nm.trim()) return;
+  const p = nm.trim();
+  const arr = getRlCustomPurposes();
+  if (!arr.includes(p)) { arr.push(p); saveRlCustomPurposes(arr); }
+  syncRlCustomDropdowns();
+  if ($("rlPurpose")) $("rlPurpose").value = p;
+  toast("✅ Purpose added: " + p);
+};
+
 function renderRelievingLettersModule(){
   if (!$("tab-emp-letters")) return;
   if ($("rlLetterDate") && !$("rlLetterDate").value) $("rlLetterDate").value = todayIso();
@@ -12055,6 +12138,7 @@ function renderRelievingLettersModule(){
   const outList = getRlOutList();
   const inList = getRlInList();
 
+  if (typeof syncRlCustomDropdowns === "function") syncRlCustomDropdowns();
   if ($("rlOutPick")) {
     $("rlOutPick").innerHTML = '<option value="">-- Select Outgoing CHSE Appointment --</option>' +
       outList.map(o => `<option value="${esc(o.id)}">${esc(o.gls)} · ${esc(o.name)} (${esc(o.subject)} → ${esc(o.dest_code)})</option>`).join("");
@@ -12101,7 +12185,7 @@ function renderRelievingLettersModule(){
     <td><span class="badge ${l.type==="invite"?"b-blue":l.type==="general"?"b-warn":"b-ok"}">${esc(l.type.toUpperCase())}</span></td>
     <td><b>${esc(l.name)}</b></td><td>${esc(l.purpose)}</td><td>${esc(l.dest_name)}</td>
     <td style="white-space:nowrap">${esc(fmtDmy(l.from_date))} – ${esc(fmtDmy(l.to_date))} (${l.days}d)</td>
-    <td><button type="button" class="btn btn-out btn-sm" onclick="reprintRlLog(${idx})">🖨️</button></td>
+    <td class="row-actions" style="flex-wrap:nowrap;gap:4px"><button type="button" class="btn btn-sm" title="Edit in Form" onclick="loadRlLogToForm(${idx})">✏️</button><button type="button" class="btn btn-out btn-sm" title="Print Letter" onclick="reprintRlLog(${idx})">🖨️</button><button type="button" class="btn btn-bad btn-sm" title="Delete" onclick="deleteRlLogItem(${idx})">✕</button></td>
   </tr>`).join("") || '<tr><td colspan="8">Abhi koi letter issue nahi hua hai.</td></tr>';
 
   calcRlDays();
@@ -12272,8 +12356,9 @@ function buildRlLetterPageHtml(d){
       <p style="text-indent:28px">You are kindly requested to attend our Examination Centre on the scheduled date(s) to conduct the Practical Examination smoothly. You are entitled to TA/CA &amp; DA as per CHSE rules along with remuneration <b>@Rs.8/- per script subject to minimum Rs.60/-</b> from this office upon completion of the work.${d.inc_salary_cert ? " If entitled to DA, please bring a <b>Salary Certificate</b> issued by your Principal while presenting your claim." : ""}</p>
       ${d.remarks ? `<p><b>Note:</b> ${esc(d.remarks)}</p>` : ""}
       <p>Your kind co-operation in this regard is highly solicited.</p>`;
-  } else if (d.type === "general") {
-    title = "DUTY / TRAINING / DEPUTATION CERTIFICATE";
+  } else if (d.type === "general" || (d.type !== "relieve" && d.type !== "invite")) {
+    const customCat = getRlCustomTypes().find(c => c.value === d.type);
+    title = customCat ? customCat.label.replace(/^[^A-Za-z0-9]+/, "").toUpperCase() : (String(d.type || "DUTY / TRAINING / DEPUTATION CERTIFICATE").toUpperCase());
     sub = `Official Deputation / Duty Certificate — ${d.purpose}`;
     bodyHtml = `
       <div class="sub" style="text-align:center"><u>${esc(sub)}</u></div>
@@ -12362,6 +12447,117 @@ function openRlPrintWindow(pagesHtml, docTitle){
   </body></html>`);
   w.document.close(); w.focus();
 }
+
+let RL_EDIT_LOG_IDX = -1;
+
+window.resetRlForm = function(){
+  RL_EDIT_LOG_IDX = -1;
+  const our = rlOurSchoolLabel();
+  if ($("rlOutPick")) $("rlOutPick").value = "";
+  if ($("rlInPick")) $("rlInPick").value = "";
+  if ($("rlEmpPick")) $("rlEmpPick").value = "";
+  if ($("rlLetterNo")) $("rlLetterNo").value = rlNextLetterNo();
+  if ($("rlLetterDate")) $("rlLetterDate").value = todayIso();
+  ["rlName","rlGls","rlSubject","rlMob","rlDestCode","rlDestName","rlBatchNote","rlRemarks"].forEach(id => { if ($(id)) $(id).value = ""; });
+  if ($("rlDesig")) $("rlDesig").value = "Lecturer / PGT";
+  if ($("rlHomeCollege")) $("rlHomeCollege").value = our.code + " - " + our.name;
+  calcRlDays();
+  toast("Form cleared — naya entry daal kar Save karein.");
+};
+
+window.saveRlLetterRecord = function(){
+  const d = gatherRlForm();
+  if (!d.name) return toast("⚠️ Teacher / Examiner ka naam daalein ya dropdown se select karein!");
+  if (!d.dest_name) return toast("⚠️ Destination / Exam Centre ka naam daalein!");
+
+  // 1. Save / Update inside Dispatch Register (Issued Letters Log)
+  const log = getRlLog();
+  if (RL_EDIT_LOG_IDX >= 0 && RL_EDIT_LOG_IDX < log.length) {
+    log[RL_EDIT_LOG_IDX] = d;
+  } else {
+    log.unshift(d);
+  }
+  saveRlLog(log);
+
+  // 2. Also save / update inside Outgoing or Incoming Quick-Pick Table so user can reuse with 1 click!
+  if (d.type === "relieve" && d.dest_name) {
+    const out = getRlOutList();
+    const exist = out.find(o => o.name.toLowerCase() === d.name.toLowerCase() && (o.dest_code || "").toLowerCase() === (d.dest_code || "").toLowerCase() && (o.subject || "").toLowerCase() === (d.subject || "").toLowerCase());
+    if (exist) {
+      Object.assign(exist, { gls: d.gls, subject: d.subject, stream: d.stream, dest_name: d.dest_name, dest_code: d.dest_code, ref_no: d.ref_no, ref_date: d.ref_date, from_date: d.from_date, to_date: d.to_date, mob: d.mob });
+    } else {
+      out.unshift({ id: "OUT" + Date.now(), gls: d.gls, name: d.name.toUpperCase(), subject: d.subject.toUpperCase(), stream: d.stream, dest_name: d.dest_name.toUpperCase(), dest_code: d.dest_code.toUpperCase(), ref_no: d.ref_no, ref_date: d.ref_date, from_date: d.from_date, to_date: d.to_date, mob: d.mob });
+    }
+    saveRlOutList(out);
+  } else if (d.type === "invite") {
+    const inn = getRlInList();
+    const hc = String(d.home_college || "");
+    const codeMatch = hc.match(/^([A-Z]{2}\d{2})\s*[-:]\s*(.+)$/i);
+    const home_code = codeMatch ? codeMatch[1].toUpperCase() : "";
+    const home_college = codeMatch ? codeMatch[2].trim() : hc;
+    const exist = inn.find(o => o.name.toLowerCase() === d.name.toLowerCase() && (o.subject || "").toLowerCase() === (d.subject || "").toLowerCase());
+    if (exist) {
+      Object.assign(exist, { gls: d.gls, subject: d.subject, stream: d.stream, home_code: home_code || exist.home_code, home_college, mob: d.mob });
+    } else {
+      inn.unshift({ id: "IN" + Date.now(), gls: d.gls, name: d.name.toUpperCase(), subject: d.subject.toUpperCase(), stream: d.stream, home_code, home_college: home_college.toUpperCase(), mob: d.mob });
+    }
+    saveRlInList(inn);
+  }
+
+  const wasEdit = RL_EDIT_LOG_IDX >= 0;
+  RL_EDIT_LOG_IDX = -1;
+  renderRelievingLettersModule();
+  if ($("rlLetterNo")) $("rlLetterNo").value = rlNextLetterNo();
+  showCenterMessage({
+    type: "success",
+    title: wasEdit ? "Letter Record Updated ✅" : "Letter Record Saved ✅",
+    message: `Letter No: ${d.letter_no}\nName: ${d.name}\nType: ${d.type.toUpperCase()}\nVenue: ${d.dest_name}\n\nRecord Register me save ho gaya hai — ab kabhi bhi 1-click me Print ya Edit kar sakte hain!`
+  });
+};
+
+window.loadRlLogToForm = function(idx){
+  const d = getRlLog()[idx];
+  if (!d) return;
+  RL_EDIT_LOG_IDX = idx;
+  if ($("rlType")) $("rlType").value = d.type || "relieve";
+  if ($("rlLetterNo")) $("rlLetterNo").value = d.letter_no || "";
+  if ($("rlLetterDate")) $("rlLetterDate").value = d.letter_date || todayIso();
+  if ($("rlPurpose")) $("rlPurpose").value = d.purpose || "";
+  if ($("rlName")) $("rlName").value = d.name || "";
+  if ($("rlDesig")) $("rlDesig").value = d.desig || "Lecturer / PGT";
+  if ($("rlGls")) $("rlGls").value = d.gls || "";
+  if ($("rlSubject")) $("rlSubject").value = d.subject || "";
+  if ($("rlStream")) $("rlStream").value = d.stream || "SCIENCE";
+  if ($("rlMob")) $("rlMob").value = d.mob || "";
+  if ($("rlHomeCollege")) $("rlHomeCollege").value = d.home_college || "";
+  if ($("rlDestCode")) $("rlDestCode").value = d.dest_code || "";
+  if ($("rlDestName")) $("rlDestName").value = d.dest_name || "";
+  if ($("rlRefNo")) $("rlRefNo").value = d.ref_no || "";
+  if ($("rlRefDate")) $("rlRefDate").value = d.ref_date || "";
+  if ($("rlFromDate")) $("rlFromDate").value = d.from_date || "";
+  if ($("rlToDate")) $("rlToDate").value = d.to_date || "";
+  if ($("rlSessionTime")) $("rlSessionTime").value = d.session_time || "Forenoon (10:00 AM)";
+  if ($("rlReportTime")) $("rlReportTime").value = d.report_time || "10:00 AM";
+  if ($("rlBatchNote")) $("rlBatchNote").value = d.batch_note || "";
+  if ($("rlRemarks")) $("rlRemarks").value = d.remarks || "";
+  if ($("rlIncSalaryCert")) $("rlIncSalaryCert").checked = d.inc_salary_cert !== false;
+  if ($("rlIncCopyPrin")) $("rlIncCopyPrin").checked = d.inc_copy_prin !== false;
+  if ($("rlIncActNote")) $("rlIncActNote").checked = d.inc_act_note !== false;
+  calcRlDays();
+  onRlTypeChange();
+  $("tab-emp-letters")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  toast("✏️ Record loaded in form! Edit karke '💾 Save Record' dabayein.");
+};
+
+window.deleteRlLogItem = async function(idx){
+  if (!(await showCenterConfirm("Delete this letter record from Dispatch Register?", "Delete Letter Record"))) return;
+  const log = getRlLog();
+  log.splice(idx, 1);
+  saveRlLog(log);
+  RL_EDIT_LOG_IDX = -1;
+  renderRelievingLettersModule();
+  toast("🗑️ Record deleted.");
+};
 
 window.printCurrentRlLetter = function(){
   const d = gatherRlForm();
