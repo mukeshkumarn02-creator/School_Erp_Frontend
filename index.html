@@ -12370,7 +12370,7 @@ function buildRlLetterPageHtml(d){
         <tr><td><b>D. Schedule of Practical Exam</b></td><td>: &nbsp;<b>${esc(fDate)} to ${esc(tDate)}</b> (${d.days} Day${d.days>1?"s":""})</td></tr>
         <tr><td><b>E. Reporting Time &amp; Note</b></td><td>: &nbsp;${esc(d.report_time)}${d.batch_note ? " — " + esc(d.batch_note) : ""}</td></tr>
       </table>
-      <p style="text-indent:28px">You are kindly requested to attend our Examination Centre on the scheduled date(s) to conduct the Practical Examination smoothly. You are entitled to TA/CA &amp; DA as per CHSE rules along with remuneration <b>@Rs.8/- per script subject to minimum Rs.60/-</b> from this office upon completion of the work.${d.inc_salary_cert ? " If entitled to DA, please bring a <b>Salary Certificate</b> issued by your Principal while presenting your claim." : ""}</p>
+      <p style="text-indent:28px">You are kindly requested to attend our Examination Centre on the scheduled date(s) to conduct the Practical Examination smoothly. You are entitled to TA/CA &amp; DA as per CHSE rules along with remuneration <b>@Rs.8/- per script subject to minimum Rs.60/-</b> from this office upon completion of the work.${d.inc_salary_cert === true ? " If entitled to DA, please bring a <b>Salary Certificate</b> issued by your Principal while presenting your claim." : ""}</p>
       ${d.remarks ? `<p><b>Note:</b> ${esc(d.remarks)}</p>` : ""}
       <p>Your kind co-operation in this regard is highly solicited.</p>`;
   } else if (d.type === "general" || (d.type !== "relieve" && d.type !== "invite")) {
@@ -12403,13 +12403,13 @@ function buildRlLetterPageHtml(d){
         <tr><td><b>D. Stream</b></td><td>: &nbsp;${esc(d.stream || "—")}</td></tr>
         <tr><td><b>E. Schedule / Deputation Period</b></td><td>: &nbsp;<b>${esc(fDate)} to ${esc(tDate)}</b> (${d.days} Day${d.days>1?"s":""})</td></tr>
       </table>
-      ${d.inc_act_note ? `<p class="act-box">As per provision of <b>Section-8 of Odisha Conduct of Examination Act, 1988</b>, no person shall refuse to perform the examiner-ship if assigned. In case any near relation is appearing at the aforesaid AHSE, 2027, the same must be brought to the notice of the Controller of Examinations / Principal well in advance.</p>` : ""}
-      ${d.inc_salary_cert ? `<p style="text-indent:28px"><b>TA/CA &amp; DA / Salary Certificate Note:</b> The teacher is entitled to TA/CA &amp; DA as per CHSE rules along with remuneration (@Rs.8/- per script, min Rs.60/-). He/She is a regular/approved staff member of this institution eligible to draw admissible DA as per rules.</p>` : ""}
+      ${d.inc_act_note === true ? `<p class="act-box">As per provision of <b>Section-8 of Odisha Conduct of Examination Act, 1988</b>, no person shall refuse to perform the examiner-ship if assigned. In case any near relation is appearing at the aforesaid AHSE, 2027, the same must be brought to the notice of the Controller of Examinations / Principal well in advance.</p>` : ""}
+      ${d.inc_salary_cert === true ? `<p style="text-indent:28px"><b>TA/CA &amp; DA / Salary Certificate Note:</b> The teacher is entitled to TA/CA &amp; DA as per CHSE rules along with remuneration (@Rs.8/- per script, min Rs.60/-). He/She is a regular/approved staff member of this institution eligible to draw admissible DA as per rules.</p>` : ""}
       ${d.remarks ? `<p><b>Remarks:</b> ${esc(d.remarks)}</p>` : ""}
       <p style="text-indent:28px">You are instructed to report to the Principal / Centre Superintendent concerned well in time and submit the duty completion certificate upon rejoining.</p>`;
   }
 
-  const copyBlock = d.inc_copy_prin ? `
+  const copyBlock = d.inc_copy_prin === true ? `
     <div class="memo">
       <b>Memo No. ${esc(d.letter_no)} / Date: ${esc(lDate)}</b><br>
       Copy forwarded to: ${d.type === "invite"
@@ -12772,7 +12772,7 @@ window.printAllIncomingChseLetters = function(){
     from_date: fDate, to_date: tDate, days,
     session_time: "Forenoon (10:00 AM)", report_time: $("rlReportTime")?.value || "10:00 AM",
     batch_note: $("rlBatchNote")?.value || "", remarks: "",
-    inc_salary_cert: true, inc_copy_prin: true, inc_act_note: true
+    inc_salary_cert: Boolean($("rlIncSalaryCert")?.checked), inc_copy_prin: Boolean($("rlIncCopyPrin")?.checked), inc_act_note: Boolean($("rlIncActNote")?.checked)
   })).join("");
   openRlPrintWindow(pages, "All Incoming CHSE External Examiner Invites (" + list.length + ")");
 };
@@ -12791,8 +12791,14 @@ window.quickWaRlIn = function(id){
   shareCurrentRlWhatsApp();
 };
 window.reprintRlLog = function(idx){
-  const d = getRlLog()[idx];
-  if (!d) return;
+  const saved = getRlLog()[idx];
+  if (!saved) return;
+  // ALWAYS apply current live checkbox state so unticking hides those sections immediately!
+  const d = Object.assign({}, saved, {
+    inc_salary_cert: Boolean($("rlIncSalaryCert")?.checked),
+    inc_copy_prin: Boolean($("rlIncCopyPrin")?.checked),
+    inc_act_note: Boolean($("rlIncActNote")?.checked)
+  });
   openRlPrintWindow(buildRlLetterPageHtml(d), d.letter_no + " — " + d.name);
 };
 window.clearRlDispatchLog = async function(){
