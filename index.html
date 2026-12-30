@@ -5396,11 +5396,13 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
           @media(max-width:960px){.ps-sheet-layout{grid-template-columns:1fr}}
           .ps-sheet-scroll{position:relative;overflow:auto;max-height:580px;border:2px solid #334155;border-radius:12px;background:#0f172a;padding:8px}
           .ps-sheet-scroll canvas{display:block;cursor:crosshair;touch-action:none;max-width:none;border-radius:4px;background:#fff}
-          .ps-slice-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:10px;margin-top:12px}
+          
           .ps-slice-card{border:1.5px solid #cbd5e1;border-radius:10px;background:#fff;padding:9px;display:flex;gap:10px;align-items:flex-start}
           .ps-slice-card.saved{border-color:#0284c7;background:#f0f9ff}
           .ps-slice-card.assigned{border-color:#4ade80;background:#f0fdf4}
-          .ps-slice-thumb{width:64px;height:80px;object-fit:cover;border-radius:6px;border:1.5px solid #334155;background:#f1f5f9;flex-shrink:0}
+          .ps-slice-grid{--ps-sl-w:64px;--ps-sl-h:80px;--ps-card-min:250px;display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--ps-card-min),1fr));gap:10px;margin-top:12px}
+          .ps-slice-thumb{width:var(--ps-sl-w);height:var(--ps-sl-h);object-fit:cover;border-radius:6px;border:1.5px solid #334155;background:#f1f5f9;flex-shrink:0;cursor:zoom-in;transition:transform .15s}
+          .ps-slice-thumb:hover{transform:scale(1.03);border-color:#0284c7}
           .ps-preset-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
           .ps-preset-row button{padding:4px 9px;font-size:11.5px}
         </style>
@@ -5680,6 +5682,13 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
                   <small style="display:block;color:#64748b">Har photo ko dropdown se student assign karein — ek-ek save karein ya sab ek sath save karein!</small>
                 </div>
                 <div class="row-actions">
+                  <span style="display:inline-flex;align-items:center;gap:5px;background:#f1f5f9;border:1px solid #cbd5e1;border-radius:6px;padding:3px 8px;font-size:11.5px;font-weight:700;color:#0f172a">
+                    🔍 Zoom
+                    <button type="button" class="btn btn-out btn-sm" style="padding:1px 6px;font-size:11px" onclick="stepPsSliceZoom(-15)">−</button>
+                    <input type="range" id="psSliceZoomRange" min="64" max="190" step="2" value="80" oninput="applyPsSliceZoom(this.value)" style="width:90px;padding:0;border:0">
+                    <button type="button" class="btn btn-out btn-sm" style="padding:1px 6px;font-size:11px" onclick="stepPsSliceZoom(15)">+</button>
+                    <span id="psSliceZoomLbl" style="min-width:36px;text-align:right">1.0×</span>
+                  </span>
                   <button type="button" class="btn btn-out btn-sm" onclick="rotateAllPsSlices(-90)" title="Saare cards ko 90° left ghumayein">↺ All L</button>
                   <button type="button" class="btn btn-out btn-sm" onclick="rotateAllPsSlices(90)" title="Saare cards ko 90° right ghumayein">↻ All R</button>
                   <button type="button" class="btn btn-out btn-sm" onclick="rotateAllPsSlices(180)" title="Saare cards ko 180° ghumayein">↻ 180°</button>
@@ -5773,6 +5782,35 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
       </section>
 
       <!-- ==================== SALARY APPROVER VIEW / EDIT / REVERT / DELETE MODAL ==================== -->
+      <dialog id="psSliceZoomDlg" style="width:min(520px,95vw);border:1.5px solid #334155;border-radius:14px;padding:16px;background:var(--card);color:var(--text)">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">
+          <div>
+            <h3 id="pszTitle" style="margin:0;font-size:15.5px">🔍 Zoom Photo Preview</h3>
+            <small id="pszSub" style="color:var(--muted);font-size:11.5px">—</small>
+          </div>
+          <button type="button" class="btn btn-out btn-sm" onclick="$('psSliceZoomDlg').close()">✕ Close</button>
+        </div>
+        <div style="display:flex;flex-direction:column;align-items:center;background:#0f172a;border-radius:10px;padding:12px;margin-bottom:10px">
+          <img id="pszImg" src="" alt="" style="max-width:100%;max-height:56vh;border-radius:8px;border:2px solid #fff;background:#fff;transition:transform .15s">
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px">
+          <div class="row-actions" style="gap:5px">
+            <button type="button" class="btn btn-out btn-sm" onclick="zoomModalRotate(-90)">↺ Rotate L</button>
+            <button type="button" class="btn btn-out btn-sm" onclick="zoomModalRotate(90)">↻ Rotate R</button>
+            <button type="button" class="btn btn-out btn-sm" onclick="zoomModalSplit2('v')" title="Agar 2 photos upar-neeche chipak gaye hon to 2 me kaatein">↕ Split 2</button>
+            <button type="button" class="btn btn-out btn-sm" onclick="zoomModalSplit2('h')" title="Agar 2 photos left-right chipak gaye hon to 2 me kaatein">↔ Split 2</button>
+          </div>
+          <div class="row-actions" style="gap:5px">
+            <button type="button" class="btn btn-out btn-sm" onclick="zoomModalStep(-1)">◀ Prev</button>
+            <button type="button" class="btn btn-out btn-sm" onclick="zoomModalStep(1)">Next ▶</button>
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select id="pszStuSel" style="flex:1;font-weight:700" onchange="zoomModalAssign(this.value)"></select>
+          <button type="button" class="btn btn-ok" id="pszBtnSave" onclick="zoomModalSave()">✅ Save</button>
+        </div>
+      </dialog>
+
       <dialog id="salApprViewDlg" style="width:min(1040px,96vw);max-height:92vh;border:1.5px solid #334155;border-radius:14px;padding:16px;background:var(--card);color:var(--text);overflow:auto">
         <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;flex-wrap:wrap;margin-bottom:10px">
           <div>
@@ -20917,7 +20955,7 @@ window.addEventListener("DOMContentLoaded",()=>{
 
   function psDetectCardsSmart_(img) {
     // Downscale to max 340px side for ultra-fast (<80ms) mobile & desktop detection
-    const maxSide = 340;
+    const maxSide = 480;
     const nw = img.naturalWidth, nh = img.naturalHeight;
     const scale = Math.min(1, maxSide / Math.max(nw, nh));
     const sw = Math.max(40, Math.round(nw * scale));
@@ -20938,7 +20976,7 @@ window.addEventListener("DOMContentLoaded",()=>{
     for (let y = 0; y < sh; y += 2) { sample(1, y); sample(Math.min(sw - 2, 3), y); sample(sw - 2, y); }
     const bgR = psMedian_(rs), bgG = psMedian_(gs), bgB = psMedian_(bs);
     const bgIsWhite = bgR > 218 && bgG > 218 && bgB > 218;
-    const thresh = bgIsWhite ? 26 : 38;
+    const thresh = bgIsWhite ? 26 : 42;
 
     const mask = new Uint8Array(sw * sh);
     for (let i = 0, p = 0; p < sw * sh; i += 4, p++) {
@@ -21168,7 +21206,7 @@ window.addEventListener("DOMContentLoaded",()=>{
       const cls = sl.status === "saved" ? "saved" : (sl.matchAdm ? "assigned" : "");
       return `
         <div class="ps-slice-card ${cls}">
-          <img class="ps-slice-thumb" src="${sl.dataUrl}" alt="">
+          <img class="ps-slice-thumb" src="${sl.dataUrl}" alt="" title="Click to Zoom &amp; Inspect" onclick="openPsSliceZoom('${sl.id}')">
           <div style="flex:1;min-width:0;display:grid;gap:5px">
             <div style="display:flex;justify-content:space-between;align-items:center">
               <b style="font-size:11.5px">${esc(sl.label)}</b>
@@ -21181,6 +21219,7 @@ window.addEventListener("DOMContentLoaded",()=>{
               <button type="button" class="btn btn-ok btn-sm" style="padding:3px 6px;font-size:10.5px" ${(sl.status==="saved"||!sl.matchAdm)?"disabled":""} onclick="saveSingleSlice('${sl.id}')">✅ Save</button>
               <button type="button" class="btn btn-out btn-sm" style="padding:3px 6px;font-size:10.5px" title="Rotate Left 90°" ${sl.status==="saved"?"disabled":""} onclick="rotateSinglePsSlice('${sl.id}',-90)">↺</button>
               <button type="button" class="btn btn-out btn-sm" style="padding:3px 6px;font-size:10.5px" title="Rotate Right 90°" ${sl.status==="saved"?"disabled":""} onclick="rotateSinglePsSlice('${sl.id}',90)">↻</button>
+              <button type="button" class="btn btn-out btn-sm" style="padding:3px 6px;font-size:10.5px" title="Zoom / Split 2" onclick="openPsSliceZoom('${sl.id}')">🔍</button>
               <button type="button" class="btn btn-out btn-sm" style="padding:3px 6px;font-size:10.5px" onclick="focusSliceOnSheet('${sl.id}')">✂️</button>
               <button type="button" class="btn btn-bad btn-sm" style="padding:3px 6px;font-size:10.5px" onclick="removePsSlice('${sl.id}')">✕</button>
             </div>
@@ -21188,6 +21227,90 @@ window.addEventListener("DOMContentLoaded",()=>{
         </div>
       `;
     }).join("") || '<div style="grid-column:1/-1;color:#64748b;font-size:12px;padding:12px;text-align:center">Abhi koi split photo card nahi hai. Upar se <b>⚡ 1-Click Auto-Detect &amp; Split Passports</b> (wooden table / white sheet dono par kaam karta hai!) ya <b>Grid Split</b> dabayein.</div>';
+  };
+
+  let psZoomSliceId = "";
+
+  window.applyPsSliceZoom = function(val) {
+    const px = Math.max(64, Math.min(190, Number(val || 80)));
+    const grid = $("psSliceGrid");
+    if (grid) {
+      grid.style.setProperty("--ps-sl-w", px + "px");
+      grid.style.setProperty("--ps-sl-h", Math.round(px * 1.24) + "px");
+      grid.style.setProperty("--ps-card-min", Math.max(250, px + 185) + "px");
+    }
+    if ($("psSliceZoomRange")) $("psSliceZoomRange").value = String(px);
+    if ($("psSliceZoomLbl")) $("psSliceZoomLbl").textContent = (px / 64).toFixed(1) + "×";
+  };
+
+  window.stepPsSliceZoom = function(delta) {
+    const cur = Number($("psSliceZoomRange")?.value || 80);
+    applyPsSliceZoom(cur + delta);
+  };
+
+  window.openPsSliceZoom = function(id) {
+    const sl = psSlices.find(x => x.id === id);
+    if (!sl) return;
+    psZoomSliceId = id;
+    $("pszTitle").textContent = "🔍 " + sl.label;
+    $("pszSub").textContent = sl.status === "saved" ? "✅ Saved to Student Profile" : (sl.matchAdm ? "Ready to Save" : "Student select karke Save karein · Agar 2 photos ek sath hon to Split 2 dabayein");
+    $("pszImg").src = sl.dataUrl;
+    const pool = psSheetPool();
+    const curVal = sl.matchAdm ? (encodeURIComponent(sl.matchAdm) + "||" + encodeURIComponent(sl.matchSess || "")) : "";
+    $("pszStuSel").innerHTML = psBuildStuOptionHtml(pool, "", curVal);
+    $("pszStuSel").disabled = sl.status === "saved";
+    $("pszBtnSave").disabled = sl.status === "saved" || !sl.matchAdm;
+    if (!$("psSliceZoomDlg").open) $("psSliceZoomDlg").showModal();
+  };
+
+  window.zoomModalRotate = function(delta) {
+    if (!psZoomSliceId) return;
+    rotateSinglePsSlice(psZoomSliceId, delta);
+    openPsSliceZoom(psZoomSliceId);
+  };
+
+  window.zoomModalStep = function(dir) {
+    if (!psSlices.length) return;
+    let idx = psSlices.findIndex(x => x.id === psZoomSliceId);
+    idx = idx < 0 ? 0 : (idx + dir + psSlices.length) % psSlices.length;
+    openPsSliceZoom(psSlices[idx].id);
+  };
+
+  window.zoomModalAssign = function(enc) {
+    if (!psZoomSliceId) return;
+    assignSliceStudent(psZoomSliceId, enc);
+    const sl = psSlices.find(x => x.id === psZoomSliceId);
+    $("pszBtnSave").disabled = !sl || sl.status === "saved" || !sl.matchAdm;
+  };
+
+  window.zoomModalSave = async function() {
+    if (!psZoomSliceId) return;
+    await saveSingleSlice(psZoomSliceId);
+    const sl = psSlices.find(x => x.id === psZoomSliceId);
+    if (sl && sl.status === "saved") openPsSliceZoom(psZoomSliceId);
+  };
+
+  window.zoomModalSplit2 = function(dir) {
+    const idx = psSlices.findIndex(x => x.id === psZoomSliceId);
+    if (idx < 0 || !psSheetImg) return;
+    const sl = psSlices[idx];
+    const r = sl.rect;
+    if (!r) return;
+    const bright = Boolean($("psSheetBrightChk")?.checked);
+    const rot = sl.rot || 0;
+    const r1 = dir === "h"
+      ? { x: r.x, y: r.y, w: r.w / 2, h: r.h }
+      : { x: r.x, y: r.y, w: r.w, h: r.h / 2 };
+    const r2 = dir === "h"
+      ? { x: r.x + r.w / 2, y: r.y, w: r.w / 2, h: r.h }
+      : { x: r.x, y: r.y + r.h / 2, w: r.w, h: r.h / 2 };
+    const c1 = { id: "SL-" + Date.now() + "-A", label: sl.label + " (A)", rect: r1, rot, dataUrl: psSheetExtractPassportDataUrl(psSheetImg, r1, bright, 42000, rot), matchAdm: "", matchSess: "", status: "ready" };
+    const c2 = { id: "SL-" + Date.now() + "-B", label: sl.label + " (B)", rect: r2, rot, dataUrl: psSheetExtractPassportDataUrl(psSheetImg, r2, bright, 42000, rot), matchAdm: "", matchSess: "", status: "ready" };
+    psSlices.splice(idx, 1, c1, c2);
+    renderPsSheetCanvas();
+    renderPsSliceGrid();
+    openPsSliceZoom(c1.id);
+    toast("✂️ Photo 2 alag cards me divide ho gaya!");
   };
 
   window.assignSliceStudent = function(id, enc) {
