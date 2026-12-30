@@ -6572,8 +6572,8 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
                 <div id="rlPickInWrap" class="hidden"><label>2️⃣ Quick Pick — Incoming Examiner To Our School (5 Pre-loaded)</label>
                   <select id="rlInPick" onchange="applyRlInPick()"></select>
                 </div>
-                <div><label>Or Pick Any Staff (Employee Master)</label>
-                  <select id="rlEmpPick" onchange="applyRlEmpPick()"></select>
+                <div><label style="color:#0284c7">⭐ Select Teacher / Staff (Auto from Software DB) *</label>
+                  <select id="rlEmpPick" onchange="applyRlEmpPick()" style="font-weight:700;border-color:#0284c7"></select>
                 </div>
               </div>
 
@@ -11315,6 +11315,7 @@ function renderStaff(){
   fillSelectKeep("salEmpSel",(DB.employees||[]).map(e=>`<option value="${esc(e["Emp Code"])}" data-basic="${esc(e["Basic Salary (₹)"])}">${esc(e["Full Name"])} (${esc(e["Designation"])} • ${esc(e["Emp Code"])})</option>`).join(""));
   fillEmpBasic();
   if(typeof renderTaDaBills==="function")renderTaDaBills();
+  if(typeof renderRelievingLettersModule==="function")renderRelievingLettersModule();
   if(typeof syncSalaryRolePolicyUI==="function")syncSalaryRolePolicyUI();
   const salFiltMonth=$("salRegMonthOnly")?.checked?($("salMonth")?.value||""):"";
   const salRows=(DB.salaries||[]).slice().reverse().filter(s=>!salFiltMonth||normSalMonth(s["Month"])===normSalMonth(salFiltMonth));
@@ -12063,8 +12064,15 @@ function renderRelievingLettersModule(){
       inList.map(o => `<option value="${esc(o.id)}">${esc(o.gls)} · ${esc(o.name)} (${esc(o.subject)} · ${esc(o.home_code)})</option>`).join("");
   }
   if ($("rlEmpPick")) {
-    $("rlEmpPick").innerHTML = '<option value="">-- Pick Any Employee --</option>' +
-      (DB.employees || []).map(e => `<option value="${esc(e["Emp Code"])}">${esc(e["Full Name"])} (${esc(e["Designation"]||"Staff")})</option>`).join("");
+    const prevEmp = $("rlEmpPick").value;
+    const emps = (DB.employees || []).slice().sort((a, b) => String(a["Full Name"]||"").localeCompare(String(b["Full Name"]||"")));
+    $("rlEmpPick").innerHTML = `<option value="">-- Select Teacher / Staff (${emps.length} Loaded from Software) --</option>` +
+      emps.map(e => {
+        const sub = e["Department"] ? " · " + e["Department"] : "";
+        const mob = e["Mobile No"] ? " · " + e["Mobile No"] : "";
+        return `<option value="${esc(e["Emp Code"])}">${esc(e["Full Name"])} (${esc(e["Designation"]||"Staff")}${esc(sub)}${esc(mob)})</option>`;
+      }).join("");
+    if (prevEmp && emps.some(e => String(e["Emp Code"]) === prevEmp)) $("rlEmpPick").value = prevEmp;
   }
 
   $("tblRlOut").innerHTML = outList.map((o, i) => `<tr>
@@ -12127,7 +12135,10 @@ function applyRlOutPick(){
   $("rlGls").value = o.gls;
   $("rlSubject").value = o.subject;
   $("rlStream").value = o.stream || "SCIENCE";
-  $("rlMob").value = o.mob || "";
+  const empMatch = (DB.employees || []).find(e => String(e["Full Name"]||"").trim().toLowerCase() === String(o.name||"").trim().toLowerCase());
+  $("rlMob").value = o.mob || (empMatch ? empMatch["Mobile No"] || "" : "");
+  if (empMatch && empMatch["Designation"]) $("rlDesig").value = empMatch["Designation"];
+  if (empMatch && $("rlEmpPick")) $("rlEmpPick").value = String(empMatch["Emp Code"] || "");
   $("rlHomeCollege").value = our.code + " - " + our.name;
   $("rlDestCode").value = o.dest_code || "";
   $("rlDestName").value = o.dest_name || "";
@@ -12165,10 +12176,39 @@ function applyRlEmpPick(){
   const code = $("rlEmpPick")?.value || "";
   const e = (DB.employees || []).find(x => String(x["Emp Code"] || "") === code);
   if (!e) return;
-  $("rlName").value = e["Full Name"] || "";
+  const our = rlOurSchoolLabel();
+  const fullName = String(e["Full Name"] || "").trim();
+  $("rlName").value = fullName;
   $("rlDesig").value = e["Designation"] || "Lecturer / PGT";
   $("rlGls").value = e["Emp Code"] || "";
   $("rlMob").value = e["Mobile No"] || "";
+  // Auto-fill Subject from Department if set
+  if (e["Department"]) $("rlSubject").value = String(e["Department"]).trim().toUpperCase();
+  // Auto-fill Home College for outgoing staff
+  if (($("rlType")?.value || "relieve") !== "invite") {
+    $("rlHomeCollege").value = our.code + " - " + our.name;
+  }
+  // Auto-match any Outgoing CHSE Appointment by teacher name!
+  const lowName = fullName.toLowerCase();
+  const chseHit = getRlOutList().find(o => {
+    const on = String(o.name || "").trim().toLowerCase();
+    return on && (on === lowName || lowName.includes(on) || on.includes(lowName));
+  });
+  if (chseHit && ($("rlType")?.value || "relieve") === "relieve") {
+    if (chseHit.subject && !$("rlSubject").value) $("rlSubject").value = chseHit.subject;
+    if (chseHit.stream) $("rlStream").value = chseHit.stream;
+    if (chseHit.gls && !$("rlGls").value) $("rlGls").value = chseHit.gls;
+    $("rlDestCode").value = chseHit.dest_code || "";
+    $("rlDestName").value = chseHit.dest_name || "";
+    $("rlRefNo").value = chseHit.ref_no || "No.EC-II-(CB)-04/20/6530/CHSE";
+    if (chseHit.ref_date) $("rlRefDate").value = chseHit.ref_date;
+    if (chseHit.from_date) $("rlFromDate").value = chseHit.from_date;
+    if (chseHit.to_date) $("rlToDate").value = chseHit.to_date;
+    calcRlDays();
+    toast(`✅ ${fullName} auto-filled (+ CHSE centre ${chseHit.dest_code} matched)!`);
+  } else {
+    toast(`✅ ${fullName} software Staff Directory se auto-fill ho gaye!`);
+  }
 }
 function gatherRlForm(){
   return {
