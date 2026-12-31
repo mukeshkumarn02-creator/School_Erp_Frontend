@@ -199,6 +199,14 @@ dialog.sm-dlg::backdrop{background:rgba(15,23,42,.58);backdrop-filter:blur(4px)}
 
 /* ALERT PERMISSION BAR */
 .perm-bar{background:rgba(245,158,11,.14);border:1.5px solid #f59e0b;border-radius:12px;padding:10px 12px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px}
+to{opacity:1;transform:translate(-50%,0)}}
+.ios-install-bar{position:fixed;left:50%;bottom:calc(64px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);z-index:9900;width:min(440px,calc(100vw - 20px));background:linear-gradient(120deg,#0f172a,#1e3a8a);color:#fff;border:1.5px solid #38bdf8;border-radius:14px;padding:10px 12px;display:flex;gap:10px;align-items:center;box-shadow:0 16px 38px rgba(0,0,0,.5);animation:iosUp .25s ease-out}
+.ios-install-bar.hidden{display:none!important}
+.ios-install-bar img{width:40px;height:40px;border-radius:9px;flex-shrink:0}
+.ios-install-bar .ib-txt{flex:1;min-width:0;font-size:11.5px;line-height:1.35}
+.ios-install-bar .ib-txt b{display:block;font-size:12.5px;color:#7dd3fc}
+.ios-install-bar button{background:#334155;color:#fff;border:0;border-radius:7px;padding:6px 9px;font-weight:700;font-size:12px;cursor:pointer}
+@keyframes iosUp{from{opacity:0;transform:translate(-50%,14px)}to{opacity:1;transform:translate(-50%,0)}}
 </style>
 </head>
 <body>
@@ -971,7 +979,9 @@ function printMarksheet(idx) {
       <div class="signs"><span>Date: ${esc(fmtDmy(todayIso()))}</span><span>Class Teacher</span><span>Exam In-Charge</span><span>${sig}Principal / Seal</span></div>
     </div>
     <script>setTimeout(()=>window.print(),300);<\/script>
-  </body></html>`);
+  <button type="button" onclick="localStorage.setItem('soumya_stu_ios_hide','1');document.getElementById('iosAutoInstallTip').classList.add('hidden')">✕</button>
+</div>
+</body></html>`);
   w.document.close();
 }
 
@@ -1138,7 +1148,8 @@ async function installStudentApp() {
   }
   const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) && !window.MSStream;
   if (isIos) {
-    return showModal("Install on iPhone / iPad (Safari)", "1. Bottom toolbar me Share button (⬆️) dabayein\n2. 'Add to Home Screen' select karein\n3. Top-right 'Add' dabayein\n\nStudent App Home Screen par aa jayega!");
+    const isInAppIos = /WhatsApp|FBAN|FBAV|Instagram|CriOS|FxiOS|EdgiOS/i.test(navigator.userAgent);
+    return showModal("Install on iPhone / iPad (Safari)", (isInAppIos ? "⚠️ Pehle 'Open in Safari' karein (WhatsApp/Chrome me Add to Home Screen nahi dikhta)!\n\n" : "") + "1. Bottom toolbar me Share button (⬆️) dabayein\n2. Scroll karke 'Add to Home Screen ➕' select karein\n3. Top-right 'Add' dabayein\n\nStudent App Home Screen par aa jayega!");
   }
   return showModal("Install on Android / Desktop", "Chrome menu (⋮) kholein → 'Install app' ya 'Add to Home screen' dabayein.");
 }
@@ -1211,6 +1222,30 @@ window.addEventListener("DOMContentLoaded", () => {
     if (CRED && document.visibilityState === "visible") syncStudentData(false);
   });
 });
+</script>
+<div id="iosAutoInstallTip" class="ios-install-bar hidden" role="dialog" aria-label="Install on iPhone">
+  <img src="./icon-192.png" alt="App">
+  <div class="ib-txt" id="iosAutoInstallTxt"></div>
+  <button type="button" onclick="localStorage.setItem('soumya_stu_ios_hide','1');document.getElementById('iosAutoInstallTip').classList.add('hidden')">✕</button>
+</div>
+<script>
+(function(){
+  var ua = navigator.userAgent || "";
+  var isIos = /iPad|iPhone|iPod/.test(ua) && !window.MSStream;
+  var isInApp = /WhatsApp|FBAN|FBAV|Instagram|CriOS|FxiOS|EdgiOS/i.test(ua);
+  var isStand = (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone === true;
+  if (isIos && !isStand && localStorage.getItem("soumya_stu_ios_hide") !== "1") {
+    setTimeout(function(){
+      var box = document.getElementById("iosAutoInstallTip");
+      var txt = document.getElementById("iosAutoInstallTxt");
+      if (!box || !txt) return;
+      txt.innerHTML = isInApp
+        ? "<b>📲 Install Student App on iPhone</b>Pehle <b>Open in Safari</b> karein — phir neeche <b>Share (⬆️) → Add to Home Screen</b> dabayein!"
+        : "<b>📲 Install Student App on iPhone / iPad</b>1. Neeche <b>Share (⬆️)</b> button → 2. <b>Add to Home Screen ➕</b> → 3. <b>Add</b>!";
+      box.classList.remove("hidden");
+    }, 1600);
+  }
+})();
 </script>
 </body>
 </html>

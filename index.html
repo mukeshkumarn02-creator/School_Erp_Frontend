@@ -23071,7 +23071,7 @@ window.addEventListener("DOMContentLoaded",()=>{
       return showCenterMessage({
         type: "info",
         title: "Install on iPhone / iPad (Safari)",
-        message: "1. Bottom toolbar me Share button (⬆️) dabayein\n2. Scroll karke 'Add to Home Screen' chunein\n3. Top-right 'Add' dabayein\n\nAb aapke Home Screen par School ERP icon aa jayega!"
+        message: (/WhatsApp|FBAN|FBAV|Instagram|CriOS|FxiOS|EdgiOS/i.test(navigator.userAgent) ? "⚠️ Pehle 'Open in Safari' karein (WhatsApp/Chrome me iPhone Home Screen install nahi dikhta)!\n\n" : "") + "1. Bottom toolbar me Share button (⬆️) dabayein\n2. Scroll karke 'Add to Home Screen ➕' chunein\n3. Top-right 'Add' dabayein\n\nAb aapke Home Screen par School ERP icon aa jayega!"
       });
     }
     return showCenterMessage({
