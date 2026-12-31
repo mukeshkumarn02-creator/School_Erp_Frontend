@@ -449,6 +449,14 @@ details.rl-step[open] > summary{background:rgba(2,132,199,.10);border-bottom:1px
 #tab-emp-tada .tada-sec input,#tab-emp-tada .tada-sec select{border-radius:7px;padding:7px 9px;font-size:12.5px}
 #tab-emp-tada .tada-sum-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px 18px;border-radius:12px;border:1.5px solid #16a34a;background:linear-gradient(135deg,rgba(22,163,74,.10),rgba(2,132,199,.07));box-shadow:0 3px 12px rgba(22,163,74,.08)}
 #tab-emp-tada #tadaLiveSummary{font-size:13.5px;font-weight:700;line-height:1.6}
+#tab-emp-tada .tada-subtabs{display:inline-flex;gap:6px;padding:5px;border-radius:10px;background:rgba(148,163,184,.12);border:1px solid var(--line);margin-bottom:12px;flex-wrap:wrap}
+#tab-emp-tada .tada-subtab-btn{border:0;background:transparent;color:var(--text);font-weight:800;font-size:12.5px;padding:8px 16px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s}
+#tab-emp-tada .tada-subtab-btn.active{background:#0284c7;color:#fff;box-shadow:0 2px 8px rgba(2,132,199,.25)}
+#tab-emp-tada .tada-kpi-grid{display:grid;grid-template-columns:repeat(4,minmax(160px,1fr));gap:10px;margin-bottom:12px}
+@media(max-width:820px){#tab-emp-tada .tada-kpi-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+#tab-emp-tada .tada-kpi-grid .kpi{display:flex;flex-direction:column;gap:4px;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+#tab-emp-tada .tada-kpi-grid .kpi small{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.3px}
+#tab-emp-tada .tada-kpi-grid .kpi b{font-size:20px;font-weight:900;color:var(--text)}
 </style>
 <!-- FEES OFFICE STYLES -->
 <style>
@@ -6528,10 +6536,15 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
                 <p>Exact Odisha Govt. / CHSE Travelling Allowance proforma — CAR (₹15/km), BIKE (₹7/km), BUS (₹2/km) auto calculate ya Manual fare entry ke saath Onward + Return ek hi bill me banayein.</p>
               </div>
               <div class="row-actions" style="gap:6px">
-                <button type="button" class="btn btn-out btn-sm" onclick="resetTaDaForm()">↺ Clear / New Bill</button>
+                <button type="button" class="btn btn-out btn-sm" onclick="resetTaDaForm();switchTaDaView('form')">↺ Clear / New Bill</button>
                 <button type="button" class="btn btn-purple btn-sm" onclick="printTaDaSummaryRegister()">🖨️ Print TA/DA Register</button>
               </div>
             </div>
+            <div class="tada-subtabs">
+              <button type="button" class="tada-subtab-btn active" id="tadaTabBtnForm" onclick="switchTaDaView('form')">📝 Create / Edit TA-DA Bill</button>
+              <button type="button" class="tada-subtab-btn" id="tadaTabBtnReg" onclick="switchTaDaView('reg')">📒 Saved TA/DA Register (<span id="tadaTabCnt">0</span>)</button>
+            </div>
+            <div id="tadaFormPane">
             <input type="hidden" id="tadaEditId" value="">
             <input type="hidden" id="tadaEditNo" value="">
 
@@ -6629,23 +6642,30 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
               <div class="row-actions">
                 <button type="button" class="btn btn-ok" id="btnSaveTaDa" onclick="saveTaDaBill()">💾 Save TA/DA Bill</button>
                 <button type="button" class="btn" style="background:#0284c7" onclick="printCurrentTaDaBill()">🖨️ Print Official TA Bill Form</button>
+                <button type="button" class="btn btn-out" onclick="switchTaDaView('reg')">📒 View Register</button>
                 <button type="button" class="btn btn-out" onclick="resetTaDaForm()">↺ Clear Form</button>
               </div>
             </div>
-          </div>
+            </div><!-- /#tadaFormPane -->
 
-          <div class="kpi-row" style="margin-bottom:10px">
-            <div class="kpi blue"><small>Total TA/DA Bills</small><b id="kpiTaDaCnt">0</b></div>
-            <div class="kpi purple"><small>Total Fare (TA)</small><b id="kpiTaDaTa">₹0</b></div>
-            <div class="kpi warn"><small>Total DA Amount</small><b id="kpiTaDaDa">₹0</b></div>
-            <div class="kpi green"><small>Grand Net Total</small><b id="kpiTaDaTot">₹0</b></div>
-          </div>
-
-          <div class="card">
-            <h3><span>📒 Saved TA / DA Bills Register</span></h3>
-            <div class="table-wrap">
-              <table id="tadaTable" data-excel-title="TA DA Bills Register"><thead><tr><th>Bill No</th><th>Date</th><th>Claimant</th><th>Purpose / Route</th><th>Fare (₹)</th><th>DA (₹)</th><th>Accom/Oth</th><th>Net Total (₹)</th><th>Status</th><th>Actions</th></tr></thead><tbody id="tblTaDa"></tbody></table>
-            </div>
+            <div id="tadaRegPane" class="hidden">
+              <div class="tada-kpi-grid">
+                <div class="kpi" style="border-top:3px solid #0284c7"><small>Total TA/DA Bills</small><b id="kpiTaDaCnt">0</b></div>
+                <div class="kpi" style="border-top:3px solid #7c3aed"><small>Total Fare (TA)</small><b id="kpiTaDaTa">₹0</b></div>
+                <div class="kpi" style="border-top:3px solid #d97706"><small>Total DA Amount</small><b id="kpiTaDaDa">₹0</b></div>
+                <div class="kpi" style="border-top:3px solid #16a34a"><small>Grand Net Total</small><b id="kpiTaDaTot" style="color:#16a34a">₹0</b></div>
+              </div>
+              <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+                <h4 style="margin:0;font-size:15px">📒 Saved TA / DA Bills Register</h4>
+                <div class="row-actions" style="gap:6px">
+                  <button type="button" class="btn btn-sm" style="background:#0284c7" onclick="resetTaDaForm();switchTaDaView('form')">➕ Create New Bill</button>
+                  <button type="button" class="btn btn-purple btn-sm" onclick="printTaDaSummaryRegister()">🖨️ Print Register</button>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table id="tadaTable" data-excel-title="TA DA Bills Register"><thead><tr><th>Bill No</th><th>Date</th><th>Claimant</th><th>Purpose / Route</th><th>Fare (₹)</th><th>DA (₹)</th><th>Accom/Oth</th><th>Net Total (₹)</th><th>Status</th><th>Actions</th></tr></thead><tbody id="tblTaDa"></tbody></table>
+              </div>
+            </div><!-- /#tadaRegPane -->
           </div>
         </div>
               <div id="tab-emp-letters" class="subtab-pane hidden">
@@ -13639,6 +13659,10 @@ window.saveRlLiveEditedMatter = function(saveCtx, newTitle, newBodyHtml){
     const arr = getRlInList();
     const o = arr.find(x => x.id === saveCtx.key);
     if (o) { o.use_custom_matter = true; o.custom_title = cleanTitle; o.custom_body_html = cleanBody; saveRlInList(arr); updated = true; }
+  } else if (saveCtx && saveCtx.mode === "internal" && saveCtx.key) {
+    const arr = getRlInternalList();
+    const o = arr.find(x => x.id === saveCtx.key);
+    if (o) { o.use_custom_matter = true; o.custom_title = cleanTitle; o.custom_body_html = cleanBody; saveRlInternalList(arr); updated = true; }
   } else if (saveCtx && saveCtx.mode === "log" && Number.isInteger(saveCtx.key)) {
     const arr = getRlLog();
     if (arr[saveCtx.key]) { arr[saveCtx.key].use_custom_matter = true; arr[saveCtx.key].custom_title = cleanTitle; arr[saveCtx.key].custom_body_html = cleanBody; saveRlLog(arr); updated = true; }
@@ -14081,6 +14105,11 @@ window.saveRlEditModal = function(andPrint = false){
     const o = arr.find(x => x.id === RLE_KEY);
     if (o) Object.assign(o, updated, { name: updated.name.toUpperCase(), home_college: updated.home_college.toUpperCase() });
     saveRlInList(arr);
+  } else if (RLE_MODE === "internal") {
+    const arr = getRlInternalList();
+    const o = arr.find(x => x.id === RLE_KEY);
+    if (o) Object.assign(o, updated, { name: updated.name.toUpperCase() });
+    saveRlInternalList(arr);
   } else if (RLE_MODE === "log") {
     const arr = getRlLog();
     if (arr[RLE_KEY]) Object.assign(arr[RLE_KEY], updated);
@@ -14393,9 +14422,9 @@ function buildInternalLetterObj(o){
     from_date: fd, to_date: td, days: rlCalcDays(fd, td, o.days),
     session_time: "Forenoon (10:00 AM)", report_time: o.report_time || "10:00 AM",
     batch_note: o.batch_note || "", remarks: o.remarks || "",
-    inc_salary_cert: false,
-    inc_copy_prin: Boolean($("rlIncCopyPrin")?.checked),
-    inc_act_note: false,
+    inc_salary_cert: Boolean(o.inc_salary_cert),
+    inc_copy_prin: o.inc_copy_prin !== undefined ? Boolean(o.inc_copy_prin) : Boolean($("rlIncCopyPrin")?.checked),
+    inc_act_note: Boolean(o.inc_act_note),
     blank_no_print: Boolean($("rlBlankNoPrint")?.checked),
     memo_ids: o.memo_ids,
     use_custom_matter: Boolean(o.use_custom_matter),
@@ -14438,22 +14467,35 @@ window.saveRliEntry = function(andPrint = false){
 window.editRliEntry = function(id){
   const o = getRlInternalList().find(x => x.id === id);
   if (!o) return;
-  RLI_EDIT_ID = id;
-  if ($("rliName")) $("rliName").value = o.name || "";
-  if ($("rliDesig")) $("rliDesig").value = o.desig || "Lecturer / PGT";
-  if ($("rliGls")) $("rliGls").value = o.gls || "";
-  if ($("rliSubject")) $("rliSubject").value = o.subject || "";
-  if ($("rliStream")) $("rliStream").value = o.stream || "SCIENCE";
-  if ($("rliMob")) $("rliMob").value = o.mob || "";
-  if ($("rliLetterDate")) $("rliLetterDate").value = o.letter_date || todayIso();
-  if ($("rliLetterNo")) $("rliLetterNo").value = o.letter_no || "";
-  if ($("rliMemoNo")) $("rliMemoNo").value = o.memo_no || "";
-  if ($("rliFromDate")) $("rliFromDate").value = o.from_date || "2027-01-04";
-  if ($("rliToDate")) $("rliToDate").value = o.to_date || "2027-01-16";
-  if ($("rliReportTime")) $("rliReportTime").value = o.report_time || "10:00 AM";
-  if ($("rliBatchNote")) $("rliBatchNote").value = o.batch_note || "";
-  if ($("rliSaveBtn")) $("rliSaveBtn").textContent = "💾 Update Internal Examiner";
-  openRlStep("rlStep2", true);
+  const our = rlOurSchoolLabel();
+  RLE_MODE = "internal"; RLE_KEY = id;
+  $("rleTitle").textContent = "✏️ Edit Internal Examiner Appointment (Full Form & Matter)";
+  $("rleSub").textContent = o.name + (o.subject ? " · " + o.subject : "");
+  const fd = o.from_date || "2027-01-04", td = o.to_date || "2027-01-16";
+  renderFullRlEditForm({
+    type: "internal",
+    letter_no: o.letter_no || "",
+    memo_no: o.memo_no || "",
+    letter_date: o.letter_date || todayIso(),
+    purpose: o.purpose || "Internal Examiner — Practical Examination (AHSE, 2027)",
+    name: o.name, desig: o.desig || "Lecturer / PGT", gls: o.gls || "",
+    subject: o.subject || "", stream: o.stream || "SCIENCE", mob: o.mob || "",
+    home_code: our.code, home_college: our.name,
+    dest_code: our.code, dest_name: our.name,
+    ref_no: o.ref_no || "", ref_date: o.ref_date || "",
+    from_date: fd, to_date: td, days: rlCalcDays(fd, td, o.days),
+    session_time: o.session_time || "Forenoon (10:00 AM)",
+    report_time: o.report_time || "10:00 AM",
+    batch_note: o.batch_note || "", remarks: o.remarks || "",
+    inc_salary_cert: Boolean(o.inc_salary_cert),
+    inc_copy_prin: o.inc_copy_prin !== undefined ? Boolean(o.inc_copy_prin) : Boolean($("rlIncCopyPrin")?.checked),
+    inc_act_note: Boolean(o.inc_act_note),
+    memo_ids: o.memo_ids,
+    use_custom_matter: Boolean(o.use_custom_matter),
+    custom_title: o.custom_title || "",
+    custom_body_html: o.custom_body_html || ""
+  });
+  $("rlEditDlg").showModal();
 };
 window.deleteRliEntry = async function(id){
   if (!(await showCenterConfirm("Remove this Internal Examiner appointment?", "Delete Internal Examiner"))) return;
@@ -14466,7 +14508,7 @@ window.printSingleInternalLetter = function(id){
   if (!o) return;
   const d = buildInternalLetterObj(o);
   const log = getRlLog(); log.unshift(d); saveRlLog(log); renderRelievingLettersModule();
-  openRlPrintWindow(buildRlLetterPageHtml(d), "Internal Appointment — " + d.name, { mode: "log", key: 0 });
+  openRlPrintWindow(buildRlLetterPageHtml(d), "Internal Appointment — " + d.name, { mode: "internal", key: id });
 };
 window.waRliEntry = function(id){
   const o = getRlInternalList().find(x => x.id === id);
@@ -14490,7 +14532,7 @@ function renderRlInternalSection(){
   const tbody = $("tblRlInternal");
   if (tbody) {
     tbody.innerHTML = list.map((o, i) => `<tr>
-      <td>${i + 1}</td><td><b>${esc(o.name)}</b></td><td>${esc(o.subject)}</td><td>${esc(o.stream)}</td>
+      <td>${i + 1}</td><td><b>${esc(o.name)}${o.use_custom_matter ? ' <span class="badge b-warn" style="font-size:9px;padding:1px 5px">Edited</span>' : ""}</b></td><td>${esc(o.subject)}</td><td>${esc(o.stream)}</td>
       <td style="white-space:nowrap">${esc(fmtDmy(o.from_date))} to ${esc(fmtDmy(o.to_date))} (${rlCalcDays(o.from_date, o.to_date, o.days)}d)</td>
       <td>${esc(o.report_time || "10:00 AM")}${o.batch_note ? " · <small>" + esc(o.batch_note) + "</small>" : ""}</td>
       <td>${esc(o.mob || "—")}</td>
@@ -14974,6 +15016,7 @@ function renderTaDaBills(){
   const sumDa=list.reduce((a,b)=>a+Number(b["DA Amount (₹)"]||0),0);
   const sumTot=list.reduce((a,b)=>a+Number(b["Total Amount (₹)"]||0),0);
   if($("kpiTaDaCnt"))$("kpiTaDaCnt").textContent=list.length;
+  if($("tadaTabCnt"))$("tadaTabCnt").textContent=list.length;
   if($("kpiTaDaTa"))$("kpiTaDaTa").textContent="₹"+sumTa.toLocaleString("en-IN");
   if($("kpiTaDaDa"))$("kpiTaDaDa").textContent="₹"+sumDa.toLocaleString("en-IN");
   if($("kpiTaDaTot"))$("kpiTaDaTot").textContent="₹"+sumTot.toLocaleString("en-IN");
@@ -15000,7 +15043,15 @@ function renderTaDaBills(){
     </tr>`;
   }).join("")||'<tr><td colspan="10">Abhi koi TA/DA bill nahi bana hai.</td></tr>';
 }
+window.switchTaDaView = function(view){
+  const isReg = view === "reg";
+  if ($("tadaFormPane")) $("tadaFormPane").classList.toggle("hidden", isReg);
+  if ($("tadaRegPane")) $("tadaRegPane").classList.toggle("hidden", !isReg);
+  if ($("tadaTabBtnForm")) $("tadaTabBtnForm").classList.toggle("active", !isReg);
+  if ($("tadaTabBtnReg")) $("tadaTabBtnReg").classList.toggle("active", isReg);
+};
 function editTaDaBill(billId){
+  switchTaDaView("form");
   const b=(DB.tada_bills||[]).find(x=>String(x["Bill ID"])===String(billId));
   if(!b)return;
   let bd={};try{bd=JSON.parse(b["Bill Data JSON"]||"{}");}catch(_){}
