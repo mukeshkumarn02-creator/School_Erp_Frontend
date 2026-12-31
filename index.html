@@ -431,6 +431,24 @@ details.rl-step[open] > summary{background:rgba(2,132,199,.10);border-bottom:1px
 .rl-step-badge{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(2,132,199,.15);color:#0284c7}
 .rl-auto-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
 .rl-auto-card{border:1.5px solid var(--line);border-radius:10px;padding:12px;background:rgba(148,163,184,.05);display:flex;flex-direction:column;justify-content:space-between;gap:8px}
+/* Hide redundant horizontal tabs inside Employee Management — navigate directly via Sidebar Menu! */
+#page-employees > .tabs-nav{display:none!important}
+/* Polished TA / DA Official Bill Form Styling */
+#tab-emp-tada .tada-hero{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;padding:14px 16px;border-radius:12px;background:linear-gradient(135deg,rgba(2,132,199,.14),rgba(124,58,237,.10));border:1.5px solid rgba(2,132,199,.35);margin-bottom:14px}
+#tab-emp-tada .tada-hero h3{margin:0;padding:0;border:0;font-size:16px;color:var(--text)}
+#tab-emp-tada .tada-hero p{margin:3px 0 0;font-size:12px;color:var(--muted)}
+#tab-emp-tada .tada-sec{border:1px solid var(--line)!important;border-radius:12px!important;padding:14px 16px!important;margin-bottom:12px!important;background:var(--card)!important;box-shadow:0 2px 10px rgba(15,23,42,.05)}
+#tab-emp-tada .tada-sec.s1{border-left:5px solid #0284c7!important}
+#tab-emp-tada .tada-sec.s2{border-left:5px solid #0f766e!important}
+#tab-emp-tada .tada-sec.s3{border-left:5px solid #7c3aed!important}
+#tab-emp-tada .tada-sec.s4{border-left:5px solid #d97706!important}
+#tab-emp-tada .tada-sec-hd{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding-bottom:8px;margin-bottom:10px;border-bottom:1px dashed var(--line)}
+#tab-emp-tada .tada-sec-title{display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:12.5px;letter-spacing:.2px;text-transform:uppercase}
+#tab-emp-tada .tada-pill{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:999px;color:#fff;font-size:11px;font-weight:900}
+#tab-emp-tada .tada-sec label{font-size:11px;font-weight:700;letter-spacing:.15px;color:var(--muted);margin-bottom:3px}
+#tab-emp-tada .tada-sec input,#tab-emp-tada .tada-sec select{border-radius:7px;padding:7px 9px;font-size:12.5px}
+#tab-emp-tada .tada-sum-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;padding:14px 18px;border-radius:12px;border:1.5px solid #16a34a;background:linear-gradient(135deg,rgba(22,163,74,.10),rgba(2,132,199,.07));box-shadow:0 3px 12px rgba(22,163,74,.08)}
+#tab-emp-tada #tadaLiveSummary{font-size:13.5px;font-weight:700;line-height:1.6}
 </style>
 <!-- FEES OFFICE STYLES -->
 <style>
@@ -6504,20 +6522,25 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
 
         <div id="tab-emp-tada" class="subtab-pane hidden">
           <div class="card">
-            <h3>
-              <span id="tadaFormTitle">🚗 Odisha TA / DA Official Bill Form (Onward + Return Round Trip)</span>
-              <div class="row-actions">
+            <div class="tada-hero">
+              <div>
+                <h3 id="tadaFormTitle">🧳 Odisha TA / DA Official Bill Form <span class="badge b-blue" style="font-size:10px;vertical-align:middle;margin-left:6px">Auto + Manual · Round Trip</span></h3>
+                <p>Exact Odisha Govt. / CHSE Travelling Allowance proforma — CAR (₹15/km), BIKE (₹7/km), BUS (₹2/km) auto calculate ya Manual fare entry ke saath Onward + Return ek hi bill me banayein.</p>
+              </div>
+              <div class="row-actions" style="gap:6px">
                 <button type="button" class="btn btn-out btn-sm" onclick="resetTaDaForm()">↺ Clear / New Bill</button>
                 <button type="button" class="btn btn-purple btn-sm" onclick="printTaDaSummaryRegister()">🖨️ Print TA/DA Register</button>
               </div>
-            </h3>
-            <p style="font-size:12px;color:var(--muted);margin:0 0 10px">Exact Odisha Govt. / CHSE Travelling Allowance Bill proforma — Onward &amp; Return dono journey ek hi bill me Auto (CAR ₹15/km, BIKE ₹7/km, BUS ₹2/km) ya Manual amount ke saath banayein.</p>
+            </div>
             <input type="hidden" id="tadaEditId" value="">
             <input type="hidden" id="tadaEditNo" value="">
 
             <!-- 1. Establishment & Header -->
-            <div class="info-box" style="margin-bottom:10px">
-              <div style="font-weight:800;font-size:12px;margin-bottom:6px;color:#0284c7">1. ESTABLISHMENT &amp; BILL DETAILS</div>
+            <div class="tada-sec s1">
+              <div class="tada-sec-hd">
+                <span class="tada-sec-title" style="color:#0284c7"><span class="tada-pill" style="background:#0284c7">1</span> Establishment &amp; Claimant Details</span>
+                <small style="color:var(--muted);font-size:11px">Employee select karte hi Designation &amp; Basic auto fill honge</small>
+              </div>
               <div class="form-grid">
                 <div style="grid-column:span 2"><label>Establishment of (School / College) *</label><input id="tadaEst" placeholder="Panchayat Samiti Higher Secondary School, Kolabira"></div>
                 <div><label>For the Month of *</label><input id="tadaMonth" placeholder="e.g. December 2026"></div>
@@ -6533,8 +6556,11 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
             </div>
 
             <!-- 2. Onward Journey -->
-            <div class="info-box" style="margin-bottom:10px">
-              <div style="font-weight:800;font-size:12px;margin-bottom:6px;color:#0284c7">2. ONWARD JOURNEY (OUTWARD LEG)</div>
+            <div class="tada-sec s2">
+              <div class="tada-sec-hd">
+                <span class="tada-sec-title" style="color:#0f766e"><span class="tada-pill" style="background:#0f766e">2</span> Onward Journey (Outward Leg)</span>
+                <small style="color:var(--muted);font-size:11px">Distance (KM) dalte hi Mode ke hisaab se fare auto calculate hoga</small>
+              </div>
               <div class="form-grid">
                 <div><label>Departure Place *</label><input id="tadaFrom" list="tadaStations" value="KOLABIRA"><datalist id="tadaStations"><option value="KOLABIRA"><option value="JHARSUGUDA"><option value="SAMBALPUR"><option value="ROURKELA"><option value="BHUBANESWAR"><option value="CUTTACK"><option value="BARGARH"><option value="SUNDARGARH"><option value="BRAJARAJNAGAR"></datalist></div>
                 <div><label>Dep Date</label><input id="tadaOnDepDate" type="date"></div>
@@ -6551,12 +6577,13 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
             </div>
 
             <!-- 3. Return Journey (Round Trip) -->
-            <div class="info-box" style="margin-bottom:10px;border-left:4px solid #0284c7">
-              <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:8px">
-                <label style="margin:0;display:inline-flex;align-items:center;gap:7px;font-weight:800;font-size:12.5px;color:#0284c7;cursor:pointer">
-                  <input type="checkbox" id="tadaIncReturn" checked style="width:auto" onchange="toggleTaDaReturn()"> ✓ Include Return Journey in this Bill (Round Trip)
+            <div class="tada-sec s3">
+              <div class="tada-sec-hd">
+                <label style="margin:0;display:inline-flex;align-items:center;gap:8px;font-weight:800;font-size:12.5px;color:#7c3aed;cursor:pointer;text-transform:uppercase">
+                  <span class="tada-pill" style="background:#7c3aed">3</span>
+                  <input type="checkbox" id="tadaIncReturn" checked style="width:auto;margin:0" onchange="toggleTaDaReturn()"> Include Return Journey (Round Trip)
                 </label>
-                <button type="button" class="btn btn-sm" style="background:#0284c7" onclick="autoReverseTaDaReturn()">🔄 Auto-Reverse Route from Onward</button>
+                <button type="button" class="btn btn-sm" style="background:#7c3aed;font-weight:700" onclick="autoReverseTaDaReturn()">🔄 Auto-Reverse Route from Onward</button>
               </div>
               <div id="tadaReturnBox" class="form-grid">
                 <div><label>Return Departure Place *</label><input id="tadaRetFrom" list="tadaStations" value="JHARSUGUDA"></div>
@@ -6574,11 +6601,11 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
             </div>
 
             <!-- 4. Daily Allowance (DA), Accommodation & Financials -->
-            <div class="info-box" style="margin-bottom:10px">
-              <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:6px">
-                <span style="font-weight:800;font-size:12px;color:#0284c7">3. DAILY ALLOWANCE (DA), ACCOMMODATION &amp; DEDUCTIONS</span>
-                <label style="margin:0;display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:700;cursor:pointer">
-                  <input type="checkbox" id="tadaManualDaChk" style="width:auto" onchange="recalcTaDa()"> ✍️ Manual DA Amount Entry
+            <div class="tada-sec s4">
+              <div class="tada-sec-hd">
+                <span class="tada-sec-title" style="color:#d97706"><span class="tada-pill" style="background:#d97706">4</span> Daily Allowance (DA), Accommodation &amp; Payment</span>
+                <label style="margin:0;display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;cursor:pointer;color:#d97706">
+                  <input type="checkbox" id="tadaManualDaChk" style="width:auto;margin:0" onchange="recalcTaDa()"> ✍️ Manual DA Amount Entry
                 </label>
               </div>
               <div class="form-grid">
@@ -6597,7 +6624,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
             </div>
 
             <!-- Live Summary + Actions -->
-            <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;padding:12px 14px;border-radius:10px;border:1.5px solid #0284c7;background:rgba(2,132,199,.07)">
+            <div class="tada-sum-bar">
               <div id="tadaLiveSummary" style="font-size:13px;font-weight:700;line-height:1.5">Total Fare: ₹570.00 | DA: ₹0.00 | Accom: ₹0.00 | Net Payable: ₹570.00</div>
               <div class="row-actions">
                 <button type="button" class="btn btn-ok" id="btnSaveTaDa" onclick="saveTaDaBill()">💾 Save TA/DA Bill</button>
@@ -6850,6 +6877,14 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
                       <div style="font-size:12px;color:var(--muted)">Bahar se aane wale <b id="rlAutoInCnt">0</b> External Examiner(s).</div>
                     </div>
                     <button type="button" class="btn btn-sm" style="background:#0f766e;font-weight:800;width:100%" onclick="printAllIncomingChseLetters()">🖨️ Print All Intimation Invites</button>
+                  </div>
+                  <div class="rl-auto-card" style="border-color:#d97706;background:rgba(217,119,6,.06)">
+                    <div>
+                      <div style="font-size:11px;font-weight:800;color:#d97706">STUDENT NOTICE</div>
+                      <h4 style="margin:4px 0">📢 Dept. Practical Notices</h4>
+                      <div style="font-size:12px;color:var(--muted)">Har subject department ka student notice (<b id="rlAutoNotCnt">0</b>) with <b>HoD Signature</b>.</div>
+                    </div>
+                    <button type="button" class="btn btn-sm" style="background:#d97706;font-weight:800;width:100%" onclick="printAllDeptPracticalNotices()">📢 Print All Dept. Notices</button>
                   </div>
                   <div class="rl-auto-card" style="border-color:#16a34a;background:rgba(22,163,74,.07)">
                     <div>
@@ -13070,6 +13105,7 @@ window.addCustomRlPurpose = async function(){
 
 function renderRelievingLettersModule(){
   if (!$("tab-emp-letters")) return;
+  if (DB.license?.features?.allow_relieving_letters === false) return;
   if (typeof ensureRlPadLoaded === "function" && !RL_PAD_LOADED) ensureRlPadLoaded();
   if (typeof renderRlPadUi === "function") renderRlPadUi();
   if ($("rlLetterDate") && !$("rlLetterDate").value) $("rlLetterDate").value = todayIso();
@@ -13118,6 +13154,7 @@ function renderRelievingLettersModule(){
     <td class="row-actions" style="flex-wrap:nowrap;gap:4px">
       <button type="button" class="btn btn-sm" title="Edit &amp; Update in Form" onclick="editRlInToForm('${esc(o.id)}')">✏️</button>
       <button type="button" class="btn btn-ok btn-sm" onclick="quickPrintRlIn('${esc(o.id)}')">📄 Invite</button>
+      <button type="button" class="btn btn-sm" style="background:#d97706" title="Print Student Practical Notice (HoD Sign)" onclick="printDeptPracticalNoticeByIn('${esc(o.id)}')">📢 Notice</button>
       ${o.mob ? `<button type="button" class="btn btn-out btn-sm" onclick="quickWaRlIn('${esc(o.id)}')">💬</button>` : ""}
       <button type="button" class="btn btn-bad btn-sm" onclick="deleteRlIn('${esc(o.id)}')">✕</button>
     </td></tr>`).join("") || '<tr><td colspan="9">No incoming examiners.</td></tr>';
@@ -14460,6 +14497,7 @@ function renderRlInternalSection(){
       <td class="row-actions" style="flex-wrap:nowrap;gap:4px">
         <button type="button" class="btn btn-sm" title="Edit" onclick="editRliEntry('${esc(o.id)}')">✏️</button>
         <button type="button" class="btn btn-purple btn-sm" title="Print Appointment" onclick="printSingleInternalLetter('${esc(o.id)}')">📄 Appoint</button>
+        <button type="button" class="btn btn-sm" style="background:#d97706" title="Print Student Practical Notice (HoD Sign)" onclick="printDeptPracticalNoticeByInt('${esc(o.id)}')">📢 Notice</button>
         ${o.mob ? `<button type="button" class="btn btn-out btn-sm" onclick="waRliEntry('${esc(o.id)}')">💬</button>` : ""}
         <button type="button" class="btn btn-bad btn-sm" onclick="deleteRliEntry('${esc(o.id)}')">✕</button>
       </td></tr>`).join("") || '<tr><td colspan="8">Abhi koi Internal Examiner appoint nahi hua hai. Upar se teacher select karke save karein!</td></tr>';
@@ -14481,6 +14519,7 @@ function syncRlFlowCounters(){
   if ($("rlAutoOutCnt")) $("rlAutoOutCnt").textContent = String(outN);
   if ($("rlAutoIntCnt")) $("rlAutoIntCnt").textContent = String(intN);
   if ($("rlAutoInCnt")) $("rlAutoInCnt").textContent = String(inN);
+  if ($("rlAutoNotCnt")) $("rlAutoNotCnt").textContent = String(inN || intN);
   if ($("rlAutoAllCnt")) $("rlAutoAllCnt").textContent = String(outN + intN + inN);
 }
 function buildOutgoingPrintObj(o){
@@ -14545,6 +14584,128 @@ window.printAllInternalLetters = function(){
   const pages = list.map(o => buildRlLetterPageHtml(buildInternalLetterObj(o))).join("");
   openRlPrintWindow(pages, "All Internal Examiner Appointment Letters (" + list.length + ")");
 };
+function findHodNameForSubject(subj){
+  const target = String(subj || "").trim().toLowerCase();
+  if (!target) return "";
+  // Prefer Step 2 Internal Examiner appointed for this subject
+  const intHit = getRlInternalList().find(x => String(x.subject || "").trim().toLowerCase() === target);
+  if (intHit && intHit.name) return intHit.name;
+  // Fallback to DB.employees whose Department matches subject
+  const empHit = (DB.employees || []).find(e => String(e["Department"] || "").trim().toLowerCase() === target);
+  if (empHit && empHit["Full Name"]) return String(empHit["Full Name"]).trim();
+  return "";
+}
+function buildPracticalNoticePageHtml(d){
+  const our = rlOurSchoolLabel();
+  const padCfg = typeof getRlPadCfg === "function" ? getRlPadCfg() : { mode: "custom_default" };
+  const useUploadedBg = padCfg.mode === "uploaded_pad" && Boolean(RL_PAD_DATA_URL);
+  const useBlankTop = padCfg.mode === "blank_pad";
+  const hdrHtml = useUploadedBg
+    ? `<img class="pad-bg" src="${RL_PAD_DATA_URL}" alt="">`
+    : (useBlankTop ? "" : buildRlPadHeaderHtml());
+  const metaTopStyle = (useUploadedBg || useBlankTop) ? ' style="border-top:0;margin-top:0"' : "";
+  const days = rlCalcDays(d.from_date, d.to_date, d.days);
+  const fDate = fmtDmy(d.from_date), tDate = fmtDmy(d.to_date), lDate = fmtDmy(d.letter_date || todayIso());
+  const hodName = String(d.hod_name || findHodNameForSubject(d.subject) || "").trim();
+  const subj = String(d.subject || "CONCERNED SUBJECT").toUpperCase();
+  const strm = String(d.stream || "").toUpperCase();
+
+  return `<div class="letter-page${useUploadedBg ? " pad-overlay" : ""}${useBlankTop ? " pad-blank" : ""}">
+    ${hdrHtml}
+    <div class="ltr-content">
+      <div class="ltr-meta"${metaTopStyle}><span><b>Notice No.:</b> ${(d.blank_no_print || !d.letter_no) ? "_____________________" : esc(d.letter_no)}</span><span><b>Date:</b> ${esc(lDate)}</span></div>
+      <div class="ltr-title" style="font-size:18px;letter-spacing:1.2px;margin:10px 0 4px">NOTICE</div>
+      <div style="text-align:center;font-weight:800;font-size:13px;color:#0f2544;margin-bottom:14px">DEPARTMENT OF ${esc(subj)}${strm ? " (" + esc(strm) + ")" : ""} — PRACTICAL EXAMINATION (AHSE, 2027)</div>
+      <p style="text-indent:28px;text-align:justify">This is for the information of all concerned <b>+2 / Class XII${strm ? " " + esc(strm) : ""}</b> students of the <b>Department of ${esc(subj)}</b> of <b>${esc(our.name)}</b> that the CHSE Annual Practical Examination (AHSE, 2027) will be conducted as per the schedule given below:</p>
+      <table class="info-tbl">
+        <tr><td style="width:40%"><b>A. Subject &amp; Stream</b></td><td>: &nbsp;<b>${esc(subj)}</b>${strm ? " (" + esc(strm) + ")" : ""}</td></tr>
+        <tr><td><b>B. Practical Examination Date(s)</b></td><td>: &nbsp;<b>${esc(fDate)}${tDate && tDate !== fDate ? " to " + esc(tDate) : ""}</b> (${days} Day${days > 1 ? "s" : ""})</td></tr>
+        <tr><td><b>C. Reporting Time</b></td><td>: &nbsp;<b>${esc(d.report_time || "10:00 AM")}</b> (Report 30 mins before exam)</td></tr>
+        <tr><td><b>D. Batch / Group / Roll No.</b></td><td>: &nbsp;${d.batch_note ? esc(d.batch_note) : "As notified by the Department"}</td></tr>
+        <tr><td><b>E. Venue / Laboratory</b></td><td>: &nbsp;Department of ${esc(subj)} Laboratory, ${esc(our.name)}</td></tr>
+      </table>
+      <div class="act-box">
+        <b>Important Instructions for Students:</b>
+        <ol style="margin:5px 0 0 18px;padding:0;line-height:1.55">
+          <li>Bring your original <b>Admit Card</b> and <b>College Identity Card</b> positively.</li>
+          <li>Bring duly signed <b>Practical Record / Lab Notebook</b> and required instruments/materials.</li>
+          <li>Mobile phones, smartwatches, or unfair means are strictly prohibited inside the laboratory.</li>
+          <li>Students must remain present in their allotted batch; no re-examination will be conducted for absentees.</li>
+        </ol>
+      </div>
+      <div class="sig-row" style="margin-top:52px">
+        <div style="text-align:center;min-width:220px">
+          <div style="border-top:1px solid #0f172a;padding-top:4px;font-weight:800">Head of the Department (HoD)</div>
+          <div style="font-size:11.5px">Department of ${esc(subj)}</div>
+          ${hodName ? `<div style="font-size:11.5px;font-weight:700;color:#0f2544;margin-top:2px">(${esc(hodName)})</div>` : ""}
+        </div>
+        <div style="text-align:center;min-width:220px">
+          ${sigHtml()}
+          <div style="border-top:1px solid #0f172a;padding-top:4px;font-weight:800">Principal / Centre Superintendent</div>
+          <div style="font-size:11.5px">${esc(our.name)}</div>
+        </div>
+      </div>
+      <div class="memo" style="margin-top:28px">
+        <b>Copy to:</b> College Notice Board / Department of ${esc(subj)} File / Guard File for information &amp; wide circulation among concerned students.
+      </div>
+    </div>
+  </div>`;
+}
+window.printDeptPracticalNoticeByIn = function(id){
+  const o = getRlInList().find(x => x.id === id);
+  if (!o) return;
+  const fd = o.from_date || $("rlFromDate")?.value || "2027-01-04";
+  const td = o.to_date || $("rlToDate")?.value || "2027-01-16";
+  const d = {
+    type: "notice",
+    letter_no: "", blank_no_print: true,
+    letter_date: o.letter_date || todayIso(),
+    subject: o.subject, stream: o.stream,
+    from_date: fd, to_date: td, days: rlCalcDays(fd, td, o.days),
+    report_time: o.report_time || "10:00 AM",
+    batch_note: o.batch_note || "",
+    hod_name: findHodNameForSubject(o.subject)
+  };
+  openRlPrintWindow(buildPracticalNoticePageHtml(d), "Practical Notice — Dept. of " + d.subject);
+};
+window.printDeptPracticalNoticeByInt = function(id){
+  const o = getRlInternalList().find(x => x.id === id);
+  if (!o) return;
+  const fd = o.from_date || "2027-01-04", td = o.to_date || "2027-01-16";
+  const d = {
+    type: "notice",
+    letter_no: "", blank_no_print: true,
+    letter_date: o.letter_date || todayIso(),
+    subject: o.subject, stream: o.stream,
+    from_date: fd, to_date: td, days: rlCalcDays(fd, td, o.days),
+    report_time: o.report_time || "10:00 AM",
+    batch_note: o.batch_note || "",
+    hod_name: o.name
+  };
+  openRlPrintWindow(buildPracticalNoticePageHtml(d), "Practical Notice — Dept. of " + d.subject);
+};
+window.printAllDeptPracticalNotices = function(){
+  const inList = getRlInList();
+  const intList = getRlInternalList();
+  const src = inList.length ? inList : intList;
+  if (!src.length) return toast("Step 2 ya Step 3 me pehle subject practical schedule add karein.");
+  const pages = src.map(o => {
+    const fd = o.from_date || $("rlFromDate")?.value || "2027-01-04";
+    const td = o.to_date || $("rlToDate")?.value || "2027-01-16";
+    return buildPracticalNoticePageHtml({
+      type: "notice",
+      letter_no: "", blank_no_print: true,
+      letter_date: o.letter_date || todayIso(),
+      subject: o.subject, stream: o.stream,
+      from_date: fd, to_date: td, days: rlCalcDays(fd, td, o.days),
+      report_time: o.report_time || "10:00 AM",
+      batch_note: o.batch_note || "",
+      hod_name: inList.length ? findHodNameForSubject(o.subject) : o.name
+    });
+  }).join("");
+  openRlPrintWindow(pages, "All Department Practical Exam Notices (" + src.length + ")");
+};
+
 window.printAllPracticalCombinedBundle = function(){
   const intL = getRlInternalList().map(o => buildRlLetterPageHtml(buildInternalLetterObj(o)));
   const inL = getRlInList().map(o => buildRlLetterPageHtml(buildIncomingPrintObj(o)));
