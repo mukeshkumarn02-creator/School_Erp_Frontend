@@ -405,6 +405,14 @@ tr[data-v4-hidden="1"]{display:none!important}
   header.topbar,aside.sidebar,#v3SubUtilityBar,.v3-footer-bar,.no-print{display:none!important}
   main.main{padding:0!important}
 }
+.rl-matter-editor p{margin:0 0 9px;color:#0f172a!important}
+.rl-matter-editor .to-blk{margin:4px 0 9px;line-height:1.45;color:#0f172a!important}
+.rl-matter-editor .sub{font-weight:800;margin:8px 0 10px;font-size:13px;color:#0f172a!important}
+.rl-matter-editor .info-tbl{width:100%;border-collapse:collapse;margin:8px 0 10px;font-size:12.5px;background:#fff!important}
+.rl-matter-editor .info-tbl td{padding:5px 8px;border:1px solid #475569!important;color:#0f172a!important;background:#fff!important}
+.rl-matter-editor .act-box{border:1px solid #334155!important;background:#f8fafc!important;padding:7px 10px;font-size:12px;text-align:justify;margin:8px 0;color:#0f172a!important}
+.rl-matter-editor b,.rl-matter-editor strong,.rl-matter-editor u,.rl-matter-editor i,.rl-matter-editor li{color:#0f172a!important}
+.rl-matter-editor:focus{outline:2px solid #0284c7;outline-offset:0}
 </style>
 <!-- FEES OFFICE STYLES -->
 <style>
@@ -6679,6 +6687,36 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
                 </div>
                 <div id="rlMemoList" class="chk-wrap" style="gap:6px"></div>
               </div>
+              <details id="rlMatterDetails" ontoggle="if(this.open&&!$('rlCustomBody').innerHTML.trim())rlLoadAutoMatter('rl',true)" style="margin-top:10px;border:1.5px solid #f59e0b;border-radius:8px;background:rgba(245,158,11,.06);padding:8px 11px">
+                <summary style="cursor:pointer;font-weight:800;font-size:12.5px;color:#d97706;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                  <span>📝 Letter Ke Andar Ka Matter Edit Karein (Heading, Subject &amp; Full Body Text)</span>
+                  <span id="rlMatterBadge" style="font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(148,163,184,.2);color:var(--muted)">Auto Template</span>
+                </summary>
+                <div style="margin-top:8px">
+                  <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px">
+                    <label style="margin:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12px;font-weight:700;color:#d97706">
+                      <input type="checkbox" id="rlUseCustomMatter" style="width:auto" onchange="syncRlMatterBadge('rl')"> ✏️ Print me mera Edited Matter use karein
+                    </label>
+                    <div class="row-actions" style="gap:5px;flex-wrap:wrap">
+                      <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11px" onclick="rlLoadAutoMatter('rl',false)">⚡ Load / Refresh Auto Matter</button>
+                      <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11px" onclick="rlResetAutoMatter('rl')">↺ Reset to Auto</button>
+                    </div>
+                  </div>
+                  <div style="margin-bottom:7px">
+                    <label style="font-size:11px">Letter Heading / Title (e.g. RELIEVING / DEPUTATION ORDER)</label>
+                    <input id="rlCustomTitle" placeholder="Auto heading (edit karne par print me yahi aayega)" oninput="markRlMatterEdited('rl')" style="font-weight:700">
+                  </div>
+                  <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:5px 7px;background:#1e293b;border:1px solid #475569;border-bottom:0;border-radius:7px 7px 0 0">
+                    <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11.5px;font-weight:900;background:#fff;color:#0f172a" title="Bold" onmousedown="event.preventDefault();rlMatterExec('bold','rlCustomBody','rl')"><b>B</b></button>
+                    <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11.5px;background:#fff;color:#0f172a" title="Italic" onmousedown="event.preventDefault();rlMatterExec('italic','rlCustomBody','rl')"><i>I</i></button>
+                    <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11.5px;background:#fff;color:#0f172a" title="Underline" onmousedown="event.preventDefault();rlMatterExec('underline','rlCustomBody','rl')"><u>U</u></button>
+                    <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11px;background:#fff;color:#0f172a" title="Bullet List" onmousedown="event.preventDefault();rlMatterExec('insertUnorderedList','rlCustomBody','rl')">• List</button>
+                    <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11px;background:#fff;color:#0f172a" title="Numbered List" onmousedown="event.preventDefault();rlMatterExec('insertOrderedList','rlCustomBody','rl')">1. List</button>
+                    <span style="font-size:10.5px;color:#cbd5e1;margin-left:6px">Direct text click karke kuch bhi edit karein (To, Subject, Paragraph, Table, Notes)</span>
+                  </div>
+                  <div id="rlCustomBody" class="rl-matter-editor" contenteditable="true" oninput="markRlMatterEdited('rl')" style="min-height:190px;max-height:360px;overflow:auto;background:#ffffff;color:#0f172a;border:1px solid #475569;border-radius:0 0 7px 7px;padding:10px 14px;font-family:'Times New Roman',Georgia,serif;font-size:13px;line-height:1.48"></div>
+                </div>
+              </details>
               <div style="display:flex;justify-content:flex-end;align-items:center;flex-wrap:wrap;gap:10px;margin-top:10px">
                 <div class="row-actions">
                   <button type="button" class="btn btn-out" onclick="resetRlForm()">↺ Clear / New</button>
@@ -12497,7 +12535,7 @@ function renderRelievingLettersModule(){
   }
 
   $("tblRlOut").innerHTML = outList.map((o, i) => `<tr>
-    <td>${i + 1}</td><td><b>${esc(o.gls)}</b></td><td><b>${esc(o.name)}</b></td>
+    <td>${i + 1}</td><td><b>${esc(o.gls)}</b></td><td><b>${esc(o.name)}${o.use_custom_matter ? ' <span class="badge b-warn" style="font-size:9px;padding:1px 5px">Edited</span>' : ""}</b></td>
     <td>${esc(o.subject)}</td><td>${esc(o.stream)}</td><td>${esc(o.dest_name)}</td><td><b>${esc(o.dest_code)}</b></td>
     <td style="white-space:nowrap">${esc(fmtDmy(o.from_date))} to ${esc(fmtDmy(o.to_date))}</td>
     <td class="row-actions" style="flex-wrap:nowrap;gap:4px">
@@ -12507,7 +12545,7 @@ function renderRelievingLettersModule(){
     </td></tr>`).join("") || '<tr><td colspan="9">No outgoing entries.</td></tr>';
 
   $("tblRlIn").innerHTML = inList.map((o, i) => `<tr>
-    <td>${i + 1}</td><td><b>${esc(o.gls)}</b></td><td><b>${esc(o.name)}</b></td>
+    <td>${i + 1}</td><td><b>${esc(o.gls)}</b></td><td><b>${esc(o.name)}${o.use_custom_matter ? ' <span class="badge b-warn" style="font-size:9px;padding:1px 5px">Edited</span>' : ""}</b></td>
     <td>${esc(o.subject)}</td><td>${esc(o.stream)}</td><td><b>${esc(o.home_code)}</b></td><td>${esc(o.home_college)}</td>
     <td>${esc(o.mob || "—")}</td>
     <td class="row-actions" style="flex-wrap:nowrap;gap:4px">
@@ -12522,7 +12560,7 @@ function renderRelievingLettersModule(){
   $("tblRlLog").innerHTML = log.map((l, idx) => `<tr>
     <td><b>${esc(l.letter_no)}</b></td><td>${esc(fmtDmy(l.letter_date))}</td>
     <td><span class="badge ${l.type==="invite"?"b-blue":l.type==="general"?"b-warn":"b-ok"}">${esc(l.type.toUpperCase())}</span></td>
-    <td><b>${esc(l.name)}</b></td><td>${esc(l.purpose)}</td><td>${esc(l.dest_name)}</td>
+    <td><b>${esc(l.name)}${l.use_custom_matter ? ' <span class="badge b-warn" style="font-size:9px;padding:1px 5px">Edited</span>' : ""}</b></td><td>${esc(l.purpose)}</td><td>${esc(l.dest_name)}</td>
     <td style="white-space:nowrap">${esc(fmtDmy(l.from_date))} – ${esc(fmtDmy(l.to_date))} (${l.days}d)</td>
     <td class="row-actions" style="flex-wrap:nowrap;gap:4px"><button type="button" class="btn btn-sm" title="Edit in Form" onclick="loadRlLogToForm(${idx})">✏️</button><button type="button" class="btn btn-out btn-sm" title="Print Letter" onclick="reprintRlLog(${idx})">🖨️</button><button type="button" class="btn btn-bad btn-sm" title="Delete" onclick="deleteRlLogItem(${idx})">✕</button></td>
   </tr>`).join("") || '<tr><td colspan="8">Abhi koi letter issue nahi hua hai.</td></tr>';
@@ -12569,7 +12607,19 @@ function applyRlOutPick(){
   $("rlRefDate").value = o.ref_date || "2026-12-29";
   $("rlFromDate").value = o.from_date || "2027-01-04";
   $("rlToDate").value = o.to_date || "2027-01-16";
-  $("rlPurpose").value = "CHSE External Practical Examiner (AHSE, 2027)";
+  $("rlPurpose").value = o.purpose || "CHSE External Practical Examiner (AHSE, 2027)";
+  if (o.letter_no && $("rlLetterNo")) $("rlLetterNo").value = o.letter_no;
+  if (o.memo_no && $("rlMemoNo")) $("rlMemoNo").value = o.memo_no;
+  if (o.desig && $("rlDesig")) $("rlDesig").value = o.desig;
+  if (o.batch_note !== undefined && $("rlBatchNote")) $("rlBatchNote").value = o.batch_note || "";
+  if (o.remarks !== undefined && $("rlRemarks")) $("rlRemarks").value = o.remarks || "";
+  if (o.inc_salary_cert !== undefined && $("rlIncSalaryCert")) $("rlIncSalaryCert").checked = Boolean(o.inc_salary_cert);
+  if (o.inc_copy_prin !== undefined && $("rlIncCopyPrin")) $("rlIncCopyPrin").checked = Boolean(o.inc_copy_prin);
+  if (o.inc_act_note !== undefined && $("rlIncActNote")) $("rlIncActNote").checked = Boolean(o.inc_act_note);
+  if ($("rlUseCustomMatter")) $("rlUseCustomMatter").checked = Boolean(o.use_custom_matter);
+  if ($("rlCustomTitle")) $("rlCustomTitle").value = o.custom_title || "";
+  if ($("rlCustomBody")) $("rlCustomBody").innerHTML = o.use_custom_matter ? (o.custom_body_html || "") : "";
+  syncRlMatterBadge("rl");
   calcRlDays();
   onRlTypeChange();
 }
@@ -12587,11 +12637,24 @@ function applyRlInPick(){
   $("rlHomeCollege").value = (o.home_code ? o.home_code + " - " : "") + (o.home_college || "");
   $("rlDestCode").value = our.code;
   $("rlDestName").value = our.name;
-  $("rlRefNo").value = "No.EC-II-(CB)-04/20/CHSE";
-  $("rlRefDate").value = "2026-12-29";
-  $("rlFromDate").value = "2027-01-04";
-  $("rlToDate").value = "2027-01-16";
-  $("rlPurpose").value = "CHSE External Practical Examiner (AHSE, 2027)";
+  $("rlRefNo").value = o.ref_no || "No.EC-II-(CB)-04/20/CHSE";
+  $("rlRefDate").value = o.ref_date || "2026-12-29";
+  $("rlFromDate").value = o.from_date || "2027-01-04";
+  $("rlToDate").value = o.to_date || "2027-01-16";
+  $("rlPurpose").value = o.purpose || "CHSE External Practical Examiner (AHSE, 2027)";
+  if (o.letter_no && $("rlLetterNo")) $("rlLetterNo").value = o.letter_no;
+  if (o.memo_no && $("rlMemoNo")) $("rlMemoNo").value = o.memo_no;
+  if (o.desig && $("rlDesig")) $("rlDesig").value = o.desig;
+  if (o.report_time && $("rlReportTime")) $("rlReportTime").value = o.report_time;
+  if (o.batch_note !== undefined && $("rlBatchNote")) $("rlBatchNote").value = o.batch_note || "";
+  if (o.remarks !== undefined && $("rlRemarks")) $("rlRemarks").value = o.remarks || "";
+  if (o.inc_salary_cert !== undefined && $("rlIncSalaryCert")) $("rlIncSalaryCert").checked = Boolean(o.inc_salary_cert);
+  if (o.inc_copy_prin !== undefined && $("rlIncCopyPrin")) $("rlIncCopyPrin").checked = Boolean(o.inc_copy_prin);
+  if (o.inc_act_note !== undefined && $("rlIncActNote")) $("rlIncActNote").checked = Boolean(o.inc_act_note);
+  if ($("rlUseCustomMatter")) $("rlUseCustomMatter").checked = Boolean(o.use_custom_matter);
+  if ($("rlCustomTitle")) $("rlCustomTitle").value = o.custom_title || "";
+  if ($("rlCustomBody")) $("rlCustomBody").innerHTML = o.use_custom_matter ? (o.custom_body_html || "") : "";
+  syncRlMatterBadge("rl");
   calcRlDays();
   onRlTypeChange();
 }
@@ -12662,11 +12725,97 @@ function gatherRlForm(){
     inc_act_note: Boolean($("rlIncActNote")?.checked),
     memo_no: ($("rlMemoNo")?.value || "").trim(),
     blank_no_print: Boolean($("rlBlankNoPrint")?.checked),
+    use_custom_matter: Boolean($("rlUseCustomMatter")?.checked),
+    custom_title: ($("rlCustomTitle")?.value || "").trim(),
+    custom_body_html: rlSanitizeMatterHtml($("rlCustomBody")?.innerHTML || ""),
     memo_lines: null
   };
 }
 
-function buildRlLetterPageHtml(d){
+function rlSanitizeMatterHtml(raw){
+  return String(raw || "")
+    .replace(/<script[\s\S]*?<\/script>/gi, "")
+    .replace(/<style[\s\S]*?<\/style>/gi, "")
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
+    .trim();
+}
+function syncRlMatterBadge(prefix){
+  const isRle = prefix === "rle";
+  const chk = $(isRle ? "rle_use_custom_matter" : "rlUseCustomMatter");
+  const badge = $(isRle ? "rleMatterBadge" : "rlMatterBadge");
+  if (!badge) return;
+  const on = Boolean(chk && chk.checked);
+  badge.textContent = on ? "✏️ Custom Edited Matter Active" : "Auto Template";
+  badge.style.background = on ? "#f59e0b" : "rgba(148,163,184,.2)";
+  badge.style.color = on ? "#0f172a" : "var(--muted)";
+}
+function markRlMatterEdited(prefix){
+  const isRle = prefix === "rle";
+  const chk = $(isRle ? "rle_use_custom_matter" : "rlUseCustomMatter");
+  if (chk && !chk.checked) chk.checked = true;
+  syncRlMatterBadge(prefix);
+}
+function rlMatterExec(cmd, targetId, prefix){
+  const el = $(targetId);
+  if (!el) return;
+  el.focus();
+  try { document.execCommand(cmd, false, null); } catch (_) {}
+  markRlMatterEdited(prefix);
+}
+function rlReadFormSnapshot(prefix){
+  if (prefix === "rle") {
+    const fd = $("rle_from_date")?.value || "";
+    const td = $("rle_to_date")?.value || "";
+    const days = (fd && td) ? Math.max(1, Math.round((new Date(td + "T00:00:00") - new Date(fd + "T00:00:00")) / 86400000) + 1) : 1;
+    return {
+      type: $("rle_type")?.value || "relieve",
+      letter_no: ($("rle_letter_no")?.value || "").trim(),
+      memo_no: ($("rle_memo_no")?.value || "").trim(),
+      letter_date: $("rle_letter_date")?.value || todayIso(),
+      purpose: ($("rle_purpose")?.value || "").trim(),
+      name: ($("rle_name")?.value || "").trim(),
+      desig: ($("rle_desig")?.value || "").trim(),
+      gls: ($("rle_gls")?.value || "").trim(),
+      subject: ($("rle_subject")?.value || "").trim().toUpperCase(),
+      stream: $("rle_stream")?.value || "SCIENCE",
+      mob: ($("rle_mob")?.value || "").trim(),
+      home_code: ($("rle_home_code")?.value || "").trim().toUpperCase(),
+      home_college: ($("rle_home_college")?.value || "").trim(),
+      dest_code: ($("rle_dest_code")?.value || "").trim().toUpperCase(),
+      dest_name: ($("rle_dest_name")?.value || "").trim(),
+      ref_no: ($("rle_ref_no")?.value || "").trim(),
+      ref_date: $("rle_ref_date")?.value || "",
+      from_date: fd, to_date: td, days,
+      session_time: $("rle_session_time")?.value || "Forenoon (10:00 AM)",
+      report_time: ($("rle_report_time")?.value || "10:00 AM").trim(),
+      batch_note: ($("rle_batch_note")?.value || "").trim(),
+      remarks: ($("rle_remarks")?.value || "").trim(),
+      inc_salary_cert: Boolean($("rle_inc_salary")?.checked),
+      inc_copy_prin: Boolean($("rle_inc_copy")?.checked),
+      inc_act_note: Boolean($("rle_inc_act")?.checked)
+    };
+  }
+  return gatherRlForm();
+}
+window.rlLoadAutoMatter = function(prefix = "rl", silent = false){
+  const isRle = prefix === "rle";
+  const d = rlReadFormSnapshot(prefix);
+  const parts = buildRlDefaultParts(d);
+  const titleEl = $(isRle ? "rle_custom_title" : "rlCustomTitle");
+  const bodyEl = $(isRle ? "rle_custom_body" : "rlCustomBody");
+  if (titleEl) titleEl.value = parts.title;
+  if (bodyEl) bodyEl.innerHTML = parts.bodyHtml.trim();
+  syncRlMatterBadge(prefix);
+  if (!silent) toast("⚡ Auto template matter load ho gaya — ab direct text edit karein!");
+};
+window.rlResetAutoMatter = function(prefix = "rl"){
+  const isRle = prefix === "rle";
+  const chk = $(isRle ? "rle_use_custom_matter" : "rlUseCustomMatter");
+  if (chk) chk.checked = false;
+  rlLoadAutoMatter(prefix, true);
+  toast("↺ Default auto template restore ho gaya.");
+};
+function buildRlDefaultParts(d){
   const our = rlOurSchoolLabel();
   const lDate = fmtDmy(d.letter_date);
   const fDate = fmtDmy(d.from_date);
@@ -12734,6 +12883,18 @@ function buildRlLetterPageHtml(d){
       <p style="text-indent:28px">You are instructed to report to the Principal / Centre Superintendent concerned well in time and submit the duty completion certificate upon rejoining.</p>`;
   }
 
+  return { title, sub, bodyHtml, our, lDate };
+}
+
+function buildRlLetterPageHtml(d){
+  const def = buildRlDefaultParts(d);
+  const our = def.our;
+  const lDate = def.lDate;
+  const useCustom = Boolean(d.use_custom_matter);
+  const title = (useCustom && String(d.custom_title || "").trim()) ? String(d.custom_title).trim() : def.title;
+  const cleanCustomBody = useCustom ? rlSanitizeMatterHtml(d.custom_body_html || "") : "";
+  const bodyHtml = cleanCustomBody || def.bodyHtml;
+
   const memoLines = (Array.isArray(d.memo_lines) && d.memo_lines.length) ? d.memo_lines : getSelectedMemoLinesForPrint(d);
   const memoNoDisp = d.memo_no || d.letter_no;
   const copyBlock = (d.inc_copy_prin === true && memoLines.length > 0) ? `
@@ -12759,15 +12920,44 @@ function buildRlLetterPageHtml(d){
   </div>`;
 }
 
-function openRlPrintWindow(pagesHtml, docTitle){
-  const w = window.open("", "_blank", "width=880,height=920");
+window.saveRlLiveEditedMatter = function(saveCtx, newTitle, newBodyHtml){
+  const cleanTitle = String(newTitle || "").trim();
+  const cleanBody = rlSanitizeMatterHtml(newBodyHtml || "");
+  if (!cleanBody && !cleanTitle) return false;
+  let updated = false;
+  if (saveCtx && saveCtx.mode === "out" && saveCtx.key) {
+    const arr = getRlOutList();
+    const o = arr.find(x => x.id === saveCtx.key);
+    if (o) { o.use_custom_matter = true; o.custom_title = cleanTitle; o.custom_body_html = cleanBody; saveRlOutList(arr); updated = true; }
+  } else if (saveCtx && saveCtx.mode === "in" && saveCtx.key) {
+    const arr = getRlInList();
+    const o = arr.find(x => x.id === saveCtx.key);
+    if (o) { o.use_custom_matter = true; o.custom_title = cleanTitle; o.custom_body_html = cleanBody; saveRlInList(arr); updated = true; }
+  } else if (saveCtx && saveCtx.mode === "log" && Number.isInteger(saveCtx.key)) {
+    const arr = getRlLog();
+    if (arr[saveCtx.key]) { arr[saveCtx.key].use_custom_matter = true; arr[saveCtx.key].custom_title = cleanTitle; arr[saveCtx.key].custom_body_html = cleanBody; saveRlLog(arr); updated = true; }
+  }
+  if (updated) {
+    renderRelievingLettersModule();
+    toast("✅ Letter ke andar ka edited matter record me save ho gaya!");
+  }
+  return updated;
+};
+
+function openRlPrintWindow(pagesHtml, docTitle, saveCtx = null){
+  const w = window.open("", "_blank", "width=920,height=940");
   if (!w) return toast("Please allow popups to print letters.");
+  const ctxJson = saveCtx ? JSON.stringify(saveCtx).replace(/</g, "\\u003c") : "null";
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(docTitle)}</title><style>
     @page{size:A4 portrait;margin:10mm 14mm}
     *{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
     body{font-family:'Times New Roman',Georgia,serif;color:#0f172a;margin:0;padding:12px;background:#e2e8f0;font-size:13px;line-height:1.48}
-    .no-print{display:flex;justify-content:space-between;align-items:center;background:#0f172a;color:#fff;padding:9px 14px;border-radius:8px;margin-bottom:10px;font-family:sans-serif;font-size:12px}
-    .no-print button{border:0;border-radius:6px;padding:7px 14px;font-weight:800;cursor:pointer;color:#fff;margin-left:6px}
+    .no-print-wrap{position:sticky;top:6px;z-index:50;margin-bottom:10px;font-family:sans-serif}
+    .no-print{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;background:#0f172a;color:#fff;padding:9px 14px;border-radius:8px;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.22)}
+    .no-print button{border:0;border-radius:6px;padding:7px 12px;font-weight:800;cursor:pointer;color:#fff;margin-left:4px;font-size:12px}
+    .ed-bar{display:none;flex-wrap:wrap;gap:5px;align-items:center;background:#1e293b;color:#e2e8f0;padding:7px 12px;border-radius:0 0 8px 8px;margin-top:-4px;font-size:11.5px;border:1px solid #334155;border-top:0}
+    .ed-bar button{background:#fff;color:#0f172a;border:1px solid #94a3b8;border-radius:5px;padding:3px 8px;font-weight:800;cursor:pointer;font-size:11.5px}
+    .ed-bar button:hover{background:#f1f5f9}
     .letter-page{background:#fff;width:186mm;min-height:262mm;margin:0 auto 14px;padding:8mm 10mm;box-shadow:0 4px 18px rgba(0,0,0,.18);page-break-after:always}
     .letter-page:last-child{page-break-after:auto}
     .ltr-meta{display:flex;justify-content:space-between;border-top:2px solid #0f2544;border-bottom:1px solid #64748b;padding:5px 2px;margin:8px 0 10px;font-size:12.5px}
@@ -12779,16 +12969,82 @@ function openRlPrintWindow(pagesHtml, docTitle){
     .act-box{border:1px solid #334155;background:#f8fafc;padding:7px 10px;font-size:12px;text-align:justify;margin:10px 0}
     .sig-row{display:flex;justify-content:space-between;align-items:flex-end;margin-top:34px;font-size:12.5px}
     .memo{margin-top:24px;border-top:1.5px dashed #475569;padding-top:10px;font-size:12px}
-    @media print{body{background:#fff;padding:0}.no-print{display:none!important}.letter-page{box-shadow:none;width:100%;min-height:auto;margin:0;padding:0}}
+    @media print{body{background:#fff;padding:0}.no-print-wrap{display:none!important}.letter-page{box-shadow:none;width:100%;min-height:auto;margin:0;padding:0;outline:none!important}}
   </style></head><body>
-    <div class="no-print">
-      <b>📄 ${esc(docTitle)}</b>
-      <div>
-        <button style="background:#16a34a" onclick="window.print()">🖨️ Print / Save PDF</button>
-        <button style="background:#475569" onclick="window.close()">✕ Close</button>
+    <div class="no-print-wrap">
+      <div class="no-print">
+        <b>📄 ${esc(docTitle)}</b>
+        <div>
+          <button id="btnLiveEdit" style="background:#d97706" onclick="toggleRlLiveEdit()">✏️ Edit Letter Text</button>
+          ${saveCtx ? '<button id="btnSaveLive" style="background:#0284c7" onclick="saveRlLiveEdits()">💾 Save Changes</button>' : ""}
+          <button style="background:#16a34a" onclick="finishAndPrint()">🖨️ Print / Save PDF</button>
+          <button style="background:#475569" onclick="window.close()">✕ Close</button>
+        </div>
+      </div>
+      <div id="edBar" class="ed-bar">
+        <button onmousedown="event.preventDefault();document.execCommand('bold',false,null)"><b>B</b></button>
+        <button onmousedown="event.preventDefault();document.execCommand('italic',false,null)"><i>I</i></button>
+        <button onmousedown="event.preventDefault();document.execCommand('underline',false,null)"><u>U</u></button>
+        <button onmousedown="event.preventDefault();document.execCommand('insertUnorderedList',false,null)">• List</button>
+        <button onmousedown="event.preventDefault();document.execCommand('insertOrderedList',false,null)">1. List</button>
+        <button onmousedown="event.preventDefault();document.execCommand('justifyLeft',false,null)">L</button>
+        <button onmousedown="event.preventDefault();document.execCommand('justifyCenter',false,null)">C</button>
+        <button onmousedown="event.preventDefault();document.execCommand('justifyRight',false,null)">R</button>
+        <button onmousedown="event.preventDefault();document.execCommand('justifyFull',false,null)">J</button>
+        <button onmousedown="event.preventDefault();adjFont(-1)">A−</button>
+        <button onmousedown="event.preventDefault();adjFont(1)">A+</button>
+        <span id="edStatus" style="margin-left:8px;color:#fbbf24;font-weight:700">Direct letter par click karke kuch bhi edit karein!</span>
       </div>
     </div>
     ${pagesHtml}
+    <script>
+      var RL_SAVE_CTX = ${ctxJson};
+      var curFs = 13;
+      function adjFont(d){ curFs = Math.max(10, Math.min(18, curFs + d)); document.querySelectorAll('.letter-page').forEach(function(p){ p.style.fontSize = curFs + 'px'; }); }
+      function toggleRlLiveEdit(forceState){
+        var on = (typeof forceState === 'boolean') ? forceState : (document.body.dataset.ed !== '1');
+        document.body.dataset.ed = on ? '1' : '0';
+        document.querySelectorAll('.letter-page').forEach(function(p){
+          p.contentEditable = on ? 'true' : 'false';
+          p.style.outline = on ? '2px dashed #d97706' : 'none';
+        });
+        document.getElementById('edBar').style.display = on ? 'flex' : 'none';
+        var b = document.getElementById('btnLiveEdit');
+        if (b) { b.textContent = on ? '✅ Done Editing' : '✏️ Edit Letter Text'; b.style.background = on ? '#0f766e' : '#d97706'; }
+      }
+      function extractSingleBody(page){
+        var tEl = page.querySelector('.ltr-title');
+        var sEl = page.querySelector('.sig-row');
+        if (!tEl || !sEl) return null;
+        var out = [], node = tEl.nextSibling;
+        while (node && node !== sEl) {
+          if (node.nodeType === 1) out.push(node.outerHTML);
+          else if (node.nodeType === 3 && node.textContent.trim()) out.push(node.textContent);
+          node = node.nextSibling;
+        }
+        return { title: tEl.textContent.trim(), bodyHtml: out.join('\\n') };
+      }
+      function saveRlLiveEdits(){
+        var st = document.getElementById('edStatus');
+        var pages = document.querySelectorAll('.letter-page');
+        if (pages.length !== 1 || !RL_SAVE_CTX || !window.opener || !window.opener.saveRlLiveEditedMatter) {
+          if (st) st.textContent = 'Multi-letter view: Print se seedha PDF save karein.';
+          return;
+        }
+        var ext = extractSingleBody(pages[0]);
+        if (!ext) { if (st) st.textContent = 'Could not extract letter body.'; return; }
+        var ok = window.opener.saveRlLiveEditedMatter(RL_SAVE_CTX, ext.title, ext.bodyHtml);
+        var btn = document.getElementById('btnSaveLive');
+        if (ok) {
+          if (btn) { btn.textContent = '✅ Saved!'; btn.style.background = '#16a34a'; setTimeout(function(){ btn.textContent = '💾 Save Changes'; btn.style.background = '#0284c7'; }, 2200); }
+          if (st) { st.style.color = '#4ade80'; st.textContent = '✅ Edited letter matter ERP record me save ho gaya!'; }
+        }
+      }
+      function finishAndPrint(){
+        toggleRlLiveEdit(false);
+        setTimeout(function(){ window.print(); }, 60);
+      }
+    <\/script>
   </body></html>`);
   w.document.close(); w.focus();
 }
@@ -12818,6 +13074,10 @@ window.resetRlForm = function(){
   ["rlName","rlGls","rlSubject","rlMob","rlDestCode","rlDestName","rlBatchNote","rlRemarks"].forEach(id => { if ($(id)) $(id).value = ""; });
   if ($("rlDesig")) $("rlDesig").value = "Lecturer / PGT";
   if ($("rlHomeCollege")) $("rlHomeCollege").value = our.code + " - " + our.name;
+  if ($("rlUseCustomMatter")) $("rlUseCustomMatter").checked = false;
+  if ($("rlCustomTitle")) $("rlCustomTitle").value = "";
+  if ($("rlCustomBody")) $("rlCustomBody").innerHTML = "";
+  syncRlMatterBadge("rl");
   calcRlDays();
   syncRlSaveBtnLabel();
   toast("Form cleared — naya entry daal kar Save karein.");
@@ -12890,8 +13150,42 @@ function renderFullRlEditForm(d){
     `<div style="grid-column:1/-1;padding:8px 10px;border:1px solid #93c5fd;border-radius:8px;background:rgba(2,132,199,.05)">
       <b style="font-size:11.5px;color:#0284c7;display:block;margin-bottom:6px">📨 Memo / Copy Forwarded To (Tick jitni copies chahiye):</b>
       <div class="chk-wrap" style="gap:6px">${memoChecksHtml}</div>
+    </div>`,
+    `<div style="grid-column:1/-1;padding:10px 11px;border:1.5px solid #f59e0b;border-radius:8px;background:rgba(245,158,11,.06)">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+          <b style="font-size:12px;color:#d97706">📝 Letter Ke Andar Ka Matter (Direct Edit):</b>
+          <span id="rleMatterBadge" style="font-size:10px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(148,163,184,.2);color:var(--muted)">Auto Template</span>
+        </div>
+        <div class="row-actions" style="gap:5px;flex-wrap:wrap">
+          <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11px" onclick="rlLoadAutoMatter('rle',false)">⚡ Refresh from Fields</button>
+          <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11px" onclick="rlResetAutoMatter('rle')">↺ Reset to Auto</button>
+        </div>
+      </div>
+      <label style="margin:0 0 7px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:11.5px;font-weight:700;color:#d97706">
+        <input type="checkbox" id="rle_use_custom_matter" ${d.use_custom_matter?"checked":""} style="width:auto" onchange="syncRlMatterBadge('rle')"> ✏️ Print me mera Edited Matter use karein (niche koi bhi word edit karte hi auto tick ho jayega)
+      </label>
+      <div style="margin-bottom:7px">
+        <label style="font-size:11px">Letter Heading / Title</label>
+        <input id="rle_custom_title" value="${esc(d.custom_title || "")}" oninput="markRlMatterEdited('rle')" style="font-weight:700">
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:4px;align-items:center;padding:5px 7px;background:#1e293b;border:1px solid #475569;border-bottom:0;border-radius:7px 7px 0 0">
+        <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11.5px;font-weight:900;background:#fff;color:#0f172a" title="Bold" onmousedown="event.preventDefault();rlMatterExec('bold','rle_custom_body','rle')"><b>B</b></button>
+        <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11.5px;background:#fff;color:#0f172a" title="Italic" onmousedown="event.preventDefault();rlMatterExec('italic','rle_custom_body','rle')"><i>I</i></button>
+        <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11.5px;background:#fff;color:#0f172a" title="Underline" onmousedown="event.preventDefault();rlMatterExec('underline','rle_custom_body','rle')"><u>U</u></button>
+        <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11px;background:#fff;color:#0f172a" title="Bullet List" onmousedown="event.preventDefault();rlMatterExec('insertUnorderedList','rle_custom_body','rle')">• List</button>
+        <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11px;background:#fff;color:#0f172a" title="Numbered List" onmousedown="event.preventDefault();rlMatterExec('insertOrderedList','rle_custom_body','rle')">1. List</button>
+        <span style="font-size:10.5px;color:#cbd5e1;margin-left:6px">Direct click karke To, Subject, Paragraph, Table ya Notes edit karein</span>
+      </div>
+      <div id="rle_custom_body" class="rl-matter-editor" contenteditable="true" oninput="markRlMatterEdited('rle')" style="min-height:200px;max-height:360px;overflow:auto;background:#ffffff;color:#0f172a;border:1px solid #475569;border-radius:0 0 7px 7px;padding:10px 14px;font-family:'Times New Roman',Georgia,serif;font-size:13px;line-height:1.48"></div>
     </div>`
   ].join("");
+
+  const rleDef = buildRlDefaultParts(d);
+  const hasSavedCustom = Boolean(d.use_custom_matter && (d.custom_body_html || d.custom_title));
+  if ($("rle_custom_title")) $("rle_custom_title").value = (hasSavedCustom && d.custom_title) ? d.custom_title : rleDef.title;
+  if ($("rle_custom_body")) $("rle_custom_body").innerHTML = (hasSavedCustom && d.custom_body_html) ? rlSanitizeMatterHtml(d.custom_body_html) : rleDef.bodyHtml.trim();
+  syncRlMatterBadge("rle");
 }
 
 window.editRlOutToForm = function(id){
@@ -12915,7 +13209,10 @@ window.editRlOutToForm = function(id){
     inc_salary_cert: o.inc_salary_cert ?? Boolean($("rlIncSalaryCert")?.checked),
     inc_copy_prin: o.inc_copy_prin ?? Boolean($("rlIncCopyPrin")?.checked),
     inc_act_note: o.inc_act_note ?? Boolean($("rlIncActNote")?.checked),
-    memo_ids: o.memo_ids
+    memo_ids: o.memo_ids,
+    use_custom_matter: Boolean(o.use_custom_matter),
+    custom_title: o.custom_title || "",
+    custom_body_html: o.custom_body_html || ""
   });
   $("rlEditDlg").showModal();
 };
@@ -12942,7 +13239,10 @@ window.editRlInToForm = function(id){
     inc_salary_cert: o.inc_salary_cert ?? Boolean($("rlIncSalaryCert")?.checked),
     inc_copy_prin: o.inc_copy_prin ?? Boolean($("rlIncCopyPrin")?.checked),
     inc_act_note: o.inc_act_note ?? Boolean($("rlIncActNote")?.checked),
-    memo_ids: o.memo_ids
+    memo_ids: o.memo_ids,
+    use_custom_matter: Boolean(o.use_custom_matter),
+    custom_title: o.custom_title || "",
+    custom_body_html: o.custom_body_html || ""
   });
   $("rlEditDlg").showModal();
 };
@@ -12982,6 +13282,9 @@ window.saveRlEditModal = function(andPrint = false){
     inc_salary_cert: Boolean($("rle_inc_salary")?.checked),
     inc_copy_prin: Boolean($("rle_inc_copy")?.checked),
     inc_act_note: Boolean($("rle_inc_act")?.checked),
+    use_custom_matter: Boolean($("rle_use_custom_matter")?.checked),
+    custom_title: ($("rle_custom_title")?.value || "").trim(),
+    custom_body_html: rlSanitizeMatterHtml($("rle_custom_body")?.innerHTML || ""),
     memo_ids: memoIds,
     memo_lines: allMemos.filter(m => memoIds.includes(m.id)).map(m => {
       if (m.text === "AUTO_PRIN") {
@@ -13010,9 +13313,9 @@ window.saveRlEditModal = function(andPrint = false){
   try { $("rlEditDlg").close(); } catch (_) {}
   renderRelievingLettersModule();
   if (andPrint) {
-    openRlPrintWindow(buildRlLetterPageHtml(updated), (updated.letter_no ? updated.letter_no + " — " : "") + updated.name);
+    openRlPrintWindow(buildRlLetterPageHtml(updated), (updated.letter_no ? updated.letter_no + " — " : "") + updated.name, { mode: RLE_MODE, key: RLE_KEY });
   } else {
-    showCenterMessage({ type: "success", title: "Record Updated ✅", message: updated.name + " ka poora record (Letter No, Memo No, Dates & Copies) update ho gaya hai!" });
+    showCenterMessage({ type: "success", title: "Record Updated ✅", message: updated.name + " ka poora record (Letter No, Memo No, Dates, Copies" + (updated.use_custom_matter ? " & Edited Letter Matter" : "") + ") update ho gaya hai!" });
   }
 };
 function updatedTypePrin_(type, homeCol, destName, destCode){
@@ -13054,10 +13357,13 @@ window.saveRlLetterRecord = function(){
         ref_date: d.ref_date,
         from_date: d.from_date,
         to_date: d.to_date,
-        mob: d.mob
+        mob: d.mob,
+        use_custom_matter: d.use_custom_matter,
+        custom_title: d.custom_title,
+        custom_body_html: d.custom_body_html
       });
     } else {
-      out.unshift({ id: "OUT" + Date.now(), gls: d.gls, name: d.name.toUpperCase(), subject: d.subject.toUpperCase(), stream: d.stream, dest_name: d.dest_name.toUpperCase(), dest_code: d.dest_code.toUpperCase(), ref_no: d.ref_no, ref_date: d.ref_date, from_date: d.from_date, to_date: d.to_date, mob: d.mob });
+      out.unshift({ id: "OUT" + Date.now(), gls: d.gls, name: d.name.toUpperCase(), subject: d.subject.toUpperCase(), stream: d.stream, dest_name: d.dest_name.toUpperCase(), dest_code: d.dest_code.toUpperCase(), ref_no: d.ref_no, ref_date: d.ref_date, from_date: d.from_date, to_date: d.to_date, mob: d.mob, use_custom_matter: d.use_custom_matter, custom_title: d.custom_title, custom_body_html: d.custom_body_html });
     }
     saveRlOutList(out);
   } else if (RL_EDIT_IN_ID || d.type === "invite") {
@@ -13077,10 +13383,13 @@ window.saveRlLetterRecord = function(){
         stream: d.stream,
         home_code: home_code || exist.home_code,
         home_college: home_college.toUpperCase(),
-        mob: d.mob
+        mob: d.mob,
+        use_custom_matter: d.use_custom_matter,
+        custom_title: d.custom_title,
+        custom_body_html: d.custom_body_html
       });
     } else {
-      inn.unshift({ id: "IN" + Date.now(), gls: d.gls, name: d.name.toUpperCase(), subject: d.subject.toUpperCase(), stream: d.stream, home_code, home_college: home_college.toUpperCase(), mob: d.mob });
+      inn.unshift({ id: "IN" + Date.now(), gls: d.gls, name: d.name.toUpperCase(), subject: d.subject.toUpperCase(), stream: d.stream, home_code, home_college: home_college.toUpperCase(), mob: d.mob, use_custom_matter: d.use_custom_matter, custom_title: d.custom_title, custom_body_html: d.custom_body_html });
     }
     saveRlInList(inn);
   }
@@ -13126,7 +13435,7 @@ window.printCurrentRlLetter = function(){
   const log = getRlLog();
   log.unshift(d);
   saveRlLog(log);
-  openRlPrintWindow(buildRlLetterPageHtml(d), (d.letter_no ? d.letter_no + " — " : "") + d.name);
+  openRlPrintWindow(buildRlLetterPageHtml(d), (d.letter_no ? d.letter_no + " — " : "") + d.name, { mode: "log", key: 0 });
   if ($("rlLetterNo")) $("rlLetterNo").value = rlNextLetterNo();
   renderRelievingLettersModule();
 };
@@ -13162,7 +13471,12 @@ window.printAllIncomingChseLetters = function(){
     from_date: fDate, to_date: tDate, days,
     session_time: "Forenoon (10:00 AM)", report_time: $("rlReportTime")?.value || "10:00 AM",
     batch_note: $("rlBatchNote")?.value || "", remarks: "",
-    inc_salary_cert: Boolean($("rlIncSalaryCert")?.checked), inc_copy_prin: Boolean($("rlIncCopyPrin")?.checked), inc_act_note: Boolean($("rlIncActNote")?.checked)
+    inc_salary_cert: o.inc_salary_cert !== undefined ? o.inc_salary_cert : Boolean($("rlIncSalaryCert")?.checked),
+    inc_copy_prin: o.inc_copy_prin !== undefined ? o.inc_copy_prin : Boolean($("rlIncCopyPrin")?.checked),
+    inc_act_note: o.inc_act_note !== undefined ? o.inc_act_note : Boolean($("rlIncActNote")?.checked),
+    use_custom_matter: Boolean(o.use_custom_matter),
+    custom_title: o.custom_title || "",
+    custom_body_html: o.custom_body_html || ""
   })).join("");
   openRlPrintWindow(pages, "All Incoming CHSE External Examiner Invites (" + list.length + ")");
 };
@@ -13191,7 +13505,7 @@ window.reprintRlLog = function(idx){
     memo_no: saved.memo_no || ($("rlMemoNo")?.value || "").trim(),
     blank_no_print: Boolean($("rlBlankNoPrint")?.checked)
   });
-  openRlPrintWindow(buildRlLetterPageHtml(d), d.letter_no + " — " + d.name);
+  openRlPrintWindow(buildRlLetterPageHtml(d), d.letter_no + " — " + d.name, { mode: "log", key: idx });
 };
 window.clearRlDispatchLog = async function(){
   if (!getRlLog().length) return;
