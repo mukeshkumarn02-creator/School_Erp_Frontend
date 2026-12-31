@@ -6682,7 +6682,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
                   <b style="font-size:12px;color:#0284c7">📨 Memo / Copy Forwarded To (Tick jitni copies chahiye — 1, 2, 3, 4, 5+):</b>
                   <div class="row-actions" style="gap:6px;align-items:center">
                     <input id="rlMemoNo" placeholder="Memo No. (blank = same as Letter No.)" style="width:230px;padding:3px 7px;font-size:11.5px">
-                    <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11px" onclick="addCustomRlMemo()">➕ Add Memo Address</button>
+                    <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11px" onclick="addCustomRlMemo(false)">➕ Add New Memo</button>
                   </div>
                 </div>
                 <div id="rlMemoList" class="chk-wrap" style="gap:6px"></div>
@@ -12367,17 +12367,33 @@ function saveRlCustomPurposes(arr){ try { localStorage.setItem(rlStoreKey("custo
 
 const RL_DEFAULT_MEMOS = [
   { id: "m_prin", text: "AUTO_PRIN", label: "The Principal / Centre Superintendent (Auto Venue/College)", checked: true, builtin: true },
-  { id: "m_chse", text: "The Controller of Examinations, CHSE, Odisha, Prajnapitha, Samantapur, Bhubaneswar - 751013 for favour of kind information.", label: "Controller of Examinations, CHSE Odisha (BBSR)", checked: false, builtin: true },
-  { id: "m_zone", text: "The Deputy Secretary, CHSE, Odisha (Zone Office) for kind information.", label: "Deputy Secretary, CHSE Zone Office", checked: false, builtin: true },
-  { id: "m_deo", text: "The District Education Officer (DEO), Jharsuguda for kind information.", label: "DEO Office, Jharsuguda", checked: false, builtin: true },
-  { id: "m_pers", text: "Person concerned for information and necessary compliance.", label: "Person Concerned", checked: false, builtin: true },
-  { id: "m_file", text: "Accounts Section / Dispatch & Office Guard File for record.", label: "Accounts Section / Guard File", checked: true, builtin: true }
+  { id: "m_chse", text: "The Controller of Examinations, CHSE, Odisha, Bhubaneswar", label: "The Controller of Examinations, CHSE, Odisha, Bhubaneswar", checked: false, builtin: false },
+  { id: "m_zone", text: "The Deputy Secretary, CHSE, Odisha (Zone Office)", label: "The Deputy Secretary, CHSE, Odisha (Zone Office)", checked: false, builtin: false },
+  { id: "m_deo", text: "The District Education Officer (DEO), Jharsuguda", label: "The District Education Officer (DEO), Jharsuguda", checked: false, builtin: false },
+  { id: "m_pers", text: "Person concerned", label: "Person concerned", checked: false, builtin: false },
+  { id: "m_file", text: "Accounts Section / Guard File", label: "Accounts Section / Guard File", checked: true, builtin: false }
 ];
 
 function getRlMemoRecipients(){
   try {
     const saved = JSON.parse(localStorage.getItem(rlStoreKey("memos")) || "null");
-    if (Array.isArray(saved) && saved.length) return saved;
+    if (Array.isArray(saved) && saved.length) {
+      let dirty = false;
+      saved.forEach(m => {
+        if (m && m.id === "m_chse" && /Prajnapitha,\s*Samantapur/i.test(String(m.text || ""))) {
+          m.text = "The Controller of Examinations, CHSE, Odisha, Bhubaneswar";
+          m.label = m.text;
+          m.builtin = false;
+          dirty = true;
+        }
+        if (m && m.id !== "m_prin" && m.builtin) {
+          m.builtin = false;
+          dirty = true;
+        }
+      });
+      if (dirty) saveRlMemoRecipients(saved);
+      return saved;
+    }
   } catch (_) {}
   return RL_DEFAULT_MEMOS.map(m => ({ ...m }));
 }
@@ -12390,44 +12406,105 @@ function renderRlMemoList(){
   const list = getRlMemoRecipients();
   host.innerHTML = list.map((m, i) => `<label class="chk-pill" style="font-size:11.5px;display:inline-flex;align-items:center;gap:5px;padding:4px 8px">
     <input type="checkbox" ${m.checked?"checked":""} onchange="toggleRlMemo(${i},this.checked)" style="width:auto;margin:0">
-    <span>${esc(m.label || m.text)}</span>
-    ${m.builtin ? "" : `<button type="button" onclick="event.preventDefault();event.stopPropagation();deleteCustomRlMemo(${i})" style="border:0;background:transparent;color:#dc2626;font-weight:900;cursor:pointer;padding:0 2px" title="Remove">✕</button>`}
+    <span>${esc(m.text === "AUTO_PRIN" ? m.label : m.text)}</span>
+    ${m.text === "AUTO_PRIN" ? "" : `<button type="button" onclick="event.preventDefault();event.stopPropagation();editRlMemoById('${esc(m.id)}',false)" style="border:0;background:transparent;color:#0284c7;font-weight:900;cursor:pointer;padding:0 2px" title="Edit exact memo text">✏️</button><button type="button" onclick="event.preventDefault();event.stopPropagation();deleteCustomRlMemo(${i},false)" style="border:0;background:transparent;color:#dc2626;font-weight:900;cursor:pointer;padding:0 2px" title="Remove">✕</button>`}
   </label>`).join("");
   if ($("rlMemoBox") && $("rlIncCopyPrin")) $("rlMemoBox").classList.toggle("hidden", !$("rlIncCopyPrin").checked);
 }
+window.renderRleMemoChecks = function(preserveIds = null){
+  const host = $("rleMemoList");
+  if (!host) return;
+  const list = getRlMemoRecipients();
+  const checkedSet = preserveIds instanceof Set
+    ? preserveIds
+    : new Set(Array.from(host.querySelectorAll(".rle-memo-chk:checked")).map(c => c.getAttribute("data-memo-id")));
+  host.innerHTML = list.map(m => {
+    const chk = checkedSet.has(m.id);
+    const disp = m.text === "AUTO_PRIN" ? m.label : m.text;
+    return `<label class="chk-pill" style="font-size:11px;display:inline-flex;align-items:center;gap:5px;padding:3px 7px">
+      <input type="checkbox" class="rle-memo-chk" data-memo-id="${esc(m.id)}" ${chk?"checked":""} style="width:auto;margin:0">
+      <span>${esc(disp)}</span>
+      ${m.text === "AUTO_PRIN" ? "" : `<button type="button" onclick="event.preventDefault();event.stopPropagation();editRlMemoById('${esc(m.id)}',true)" style="border:0;background:transparent;color:#0284c7;font-weight:900;cursor:pointer;padding:0 2px" title="Edit exact memo text">✏️</button><button type="button" onclick="event.preventDefault();event.stopPropagation();deleteRlMemoById('${esc(m.id)}',true)" style="border:0;background:transparent;color:#dc2626;font-weight:900;cursor:pointer;padding:0 2px" title="Delete">✕</button>`}
+    </label>`;
+  }).join("");
+};
 window.toggleRlMemo = function(idx, checked){
   const list = getRlMemoRecipients();
   if (!list[idx]) return;
   list[idx].checked = Boolean(checked);
   saveRlMemoRecipients(list);
 };
-window.addCustomRlMemo = async function(){
-  const label = await showCenterPrompt("Short label (dropdown/chip ke liye, e.g. 'Sub-Collector Office'):", "", "Add Memo Copy Recipient", { type: "info", confirmText: "Next" });
-  if (!label || !label.trim()) return;
-  const text = await showCenterPrompt("Letter me print hone wala poora address / line likhein:", label.trim() + " for kind information and necessary action.", "Add Memo Copy Recipient", { type: "info", confirmText: "➕ Add" });
-  if (!text || !text.trim()) return;
+window.addCustomRlMemo = async function(fromModal = false){
+  const exactText = await showCenterPrompt(
+    "Memo me jo EXACT line print karni hai woh likhein (koi extra address auto add nahi hoga):",
+    "",
+    "➕ Add New Memo Recipient",
+    { type: "info", confirmText: "➕ Add Memo", placeholder: "e.g. Controller of Examinations, CHSE, Odisha, Bhubaneswar" }
+  );
+  if (!exactText || !exactText.trim()) return;
+  const clean = exactText.trim();
+  const id = "mc_" + Date.now();
   const list = getRlMemoRecipients();
-  list.push({ id: "mc_" + Date.now(), label: label.trim(), text: text.trim(), checked: true, builtin: false });
+  list.push({ id, label: clean, text: clean, checked: true, builtin: false });
   saveRlMemoRecipients(list);
   renderRlMemoList();
-  toast("✅ Memo recipient added & ticked!");
+  if (fromModal && $("rleMemoList")) {
+    const cur = new Set(Array.from($("rleMemoList").querySelectorAll(".rle-memo-chk:checked")).map(c => c.getAttribute("data-memo-id")));
+    cur.add(id);
+    renderRleMemoChecks(cur);
+  }
+  toast("✅ Naya Memo add ho gaya — print me EXACT yahi text aayega!");
 };
-window.deleteCustomRlMemo = async function(idx){
+window.editRlMemoById = async function(id, fromModal = false){
   const list = getRlMemoRecipients();
-  if (!list[idx] || list[idx].builtin) return;
+  const m = list.find(x => x.id === id);
+  if (!m || m.text === "AUTO_PRIN") return;
+  const updatedText = await showCenterPrompt(
+    "Memo me print hone wala EXACT text edit karein:",
+    m.text,
+    "✏️ Edit Memo Line",
+    { type: "info", confirmText: "💾 Update" }
+  );
+  if (!updatedText || !updatedText.trim()) return;
+  m.text = updatedText.trim();
+  m.label = updatedText.trim();
+  saveRlMemoRecipients(list);
+  renderRlMemoList();
+  if (fromModal && $("rleMemoList")) renderRleMemoChecks(null);
+  toast("✅ Memo text update ho gaya — print me EXACT yahi aayega!");
+};
+window.deleteRlMemoById = async function(id, fromModal = false){
+  const list = getRlMemoRecipients();
+  const idx = list.findIndex(x => x.id === id);
+  if (idx < 0 || list[idx].text === "AUTO_PRIN") return;
   list.splice(idx, 1);
   saveRlMemoRecipients(list);
   renderRlMemoList();
+  if (fromModal && $("rleMemoList")) renderRleMemoChecks(null);
+  toast("🗑️ Memo removed.");
 };
+window.deleteCustomRlMemo = async function(idx, fromModal = false){
+  const list = getRlMemoRecipients();
+  if (!list[idx] || list[idx].text === "AUTO_PRIN") return;
+  list.splice(idx, 1);
+  saveRlMemoRecipients(list);
+  renderRlMemoList();
+  if (fromModal && $("rleMemoList")) renderRleMemoChecks(null);
+};
+function formatMemoLineFromItem(m, d){
+  if (m.text === "AUTO_PRIN") {
+    return d.type === "invite"
+      ? `The Principal, <b>${esc(d.home_college)}</b>, for information with a request to relieve the person concerned well before time for smooth conduct of Practical Examinations-2027.`
+      : `The Principal / Centre Superintendent, <b>${esc(d.dest_name)}${d.dest_code ? " (" + esc(d.dest_code) + ")" : ""}</b>, for information and necessary action.`;
+  }
+  return esc(m.text);
+}
 function getSelectedMemoLinesForPrint(d){
-  return getRlMemoRecipients().filter(m => m.checked).map(m => {
-    if (m.text === "AUTO_PRIN") {
-      return d.type === "invite"
-        ? `The Principal, <b>${esc(d.home_college)}</b>, for information with a request to relieve the person concerned well before time for smooth conduct of Practical Examinations-2027.`
-        : `The Principal / Centre Superintendent, <b>${esc(d.dest_name)}${d.dest_code ? " (" + esc(d.dest_code) + ")" : ""}</b>, for information and necessary action.`;
-    }
-    return esc(m.text);
-  });
+  const all = getRlMemoRecipients();
+  if (Array.isArray(d.memo_ids)) {
+    return all.filter(m => d.memo_ids.includes(m.id)).map(m => formatMemoLineFromItem(m, d));
+  }
+  return all.filter(m => m.checked).map(m => formatMemoLineFromItem(m, d));
 }
 
 function syncRlCustomDropdowns(){
@@ -12970,7 +13047,7 @@ function buildRlLetterPageHtml(d){
   const cleanCustomBody = useCustom ? rlSanitizeMatterHtml(d.custom_body_html || "").replace(/\(undefined\s+Days?\)/gi, "(" + daysSafe + " Day" + (daysSafe > 1 ? "s" : "") + ")") : "";
   const bodyHtml = cleanCustomBody || def.bodyHtml;
 
-  const memoLines = (Array.isArray(d.memo_lines) && d.memo_lines.length) ? d.memo_lines : getSelectedMemoLinesForPrint(d);
+  const memoLines = Array.isArray(d.memo_ids) ? getSelectedMemoLinesForPrint(d) : ((Array.isArray(d.memo_lines) && d.memo_lines.length) ? d.memo_lines : getSelectedMemoLinesForPrint(d));
   const memoNoDisp = d.memo_no || d.letter_no;
   const copyBlock = (d.inc_copy_prin === true && memoLines.length > 0) ? `
     <div class="memo">
@@ -13209,14 +13286,7 @@ function rleField(id, label, val, type = "text", span = 1){
 
 function renderFullRlEditForm(d){
   const memoAll = getRlMemoRecipients();
-  const savedMemoIds = Array.isArray(d.memo_ids) ? new Set(d.memo_ids) : null;
-  const memoChecksHtml = memoAll.map((m, i) => {
-    const chk = savedMemoIds ? savedMemoIds.has(m.id) : Boolean(m.checked);
-    return `<label class="chk-pill" style="font-size:11px;display:inline-flex;align-items:center;gap:5px;padding:3px 7px">
-      <input type="checkbox" class="rle-memo-chk" data-memo-id="${esc(m.id)}" ${chk?"checked":""} style="width:auto;margin:0">
-      <span>${esc(m.label || m.text)}</span>
-    </label>`;
-  }).join("");
+  const savedMemoIds = Array.isArray(d.memo_ids) ? new Set(d.memo_ids) : new Set(memoAll.filter(m => m.checked).map(m => m.id));
 
   $("rleFields").innerHTML = [
     rleField("rle_type", "Letter Type / Category", d.type || "relieve", "rltype", 2),
@@ -13248,8 +13318,11 @@ function renderFullRlEditForm(d){
       <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rle_inc_act" ${d.inc_act_note===true?"checked":""} style="width:auto"> Include Odisha Exam Act 1988 Sec-8 Note</label>
     </div>`,
     `<div style="grid-column:1/-1;padding:8px 10px;border:1px solid #93c5fd;border-radius:8px;background:rgba(2,132,199,.05)">
-      <b style="font-size:11.5px;color:#0284c7;display:block;margin-bottom:6px">📨 Memo / Copy Forwarded To (Tick jitni copies chahiye):</b>
-      <div class="chk-wrap" style="gap:6px">${memoChecksHtml}</div>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin-bottom:6px">
+        <b style="font-size:11.5px;color:#0284c7">📨 Memo / Copy Forwarded To (Jo likha hai EXACT wahi print hoga):</b>
+        <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11px;font-weight:700" onclick="addCustomRlMemo(true)">➕ Add New Memo</button>
+      </div>
+      <div id="rleMemoList" class="chk-wrap" style="gap:6px"></div>
     </div>`,
     `<div style="grid-column:1/-1;padding:10px 11px;border:1.5px solid #f59e0b;border-radius:8px;background:rgba(245,158,11,.06)">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:6px">
@@ -13284,6 +13357,7 @@ function renderFullRlEditForm(d){
     </div>`
   ].join("");
 
+  renderRleMemoChecks(savedMemoIds);
   const safeDays = rlCalcDays(d.from_date, d.to_date, d.days);
   const rleDef = buildRlDefaultParts(Object.assign({}, d, { days: safeDays }));
   const hasSavedCustom = Boolean(d.use_custom_matter && (d.custom_body_html || d.custom_title));
