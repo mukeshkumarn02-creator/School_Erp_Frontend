@@ -9046,6 +9046,12 @@ function renderEverything(){
   $("finCashHand").textContent="₹"+cbTotals.closeCash.toLocaleString("en-IN");
   $("finCashBank").textContent="₹"+cbTotals.closeBank.toLocaleString("en-IN");
   $("topNoticeCount").textContent=(DB.notices||[]).length;
+  if(window.applySchoolAppBranding){
+    const _bLic=DB.license||{};
+    const _bLogo=String(_bLic.app_brand_logo||DB.school?.["School Logo Data"]||"").trim();
+    const _bName=String(_bLic.app_brand_name||DB.school?.["School Name"]||"").trim();
+    if(_bLogo||_bName)window.applySchoolAppBranding({school_id:DB.school_id,app_brand_name:_bName,app_brand_short:_bLic.app_brand_short||"",app_brand_logo:_bLogo});
+  }
 
   populateTcStudentDropdown();
   populateFeeStudentDropdown();
@@ -24667,6 +24673,125 @@ window.addEventListener("DOMContentLoaded",()=>{
     });
   };
 
+  let _brandManifestUrl = "";
+  function makePaddedIconDataUrl(src, size){
+    return new Promise((resolve) => {
+      if (!src) return resolve("");
+      const img = new Image();
+      if (/^https?:\/\//i.test(src)) img.crossOrigin = "anonymous";
+      img.onload = () => {
+        try {
+          const cvs = document.createElement("canvas");
+          cvs.width = size; cvs.height = size;
+          const ctx = cvs.getContext("2d");
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, size, size);
+          const pad = Math.round(size * 0.08);
+          const avail = size - pad * 2;
+          const sc = Math.min(avail / img.width, avail / img.height);
+          const w = img.width * sc, h = img.height * sc;
+          ctx.drawImage(img, (size - w) / 2, (size - h) / 2, w, h);
+          resolve(cvs.toDataURL("image/png"));
+        } catch (_) { resolve(src); }
+      };
+      img.onerror = () => resolve(src);
+      img.src = src;
+    });
+  }
+  window.applySchoolAppBranding = async function(brand){
+    if (!brand || typeof brand !== "object") return;
+    const sid = String(brand.school_id || (window.DB && DB.school_id) || "").trim().toUpperCase();
+    const name = String(brand.app_brand_name || brand.school_name || "").trim();
+    const shortName = String(brand.app_brand_short || name.slice(0, 14) || "School ERP").trim();
+    const logoRaw = String(brand.app_brand_logo || "").trim();
+    if (!name && !logoRaw) return;
+
+    // Cache locally for instant icon & manifest on next open (even before login!)
+    try {
+      const payload = JSON.stringify({ school_id: sid, app_brand_name: name, app_brand_short: shortName, app_brand_logo: logoRaw });
+      if (sid) localStorage.setItem("soumya_brand_" + sid, payload);
+      localStorage.setItem("soumya_last_brand", payload);
+    } catch (_) {}
+
+    if (name) {
+      document.title = name;
+      const appleTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+      if (appleTitle) appleTitle.setAttribute("content", shortName);
+      const authH2 = document.querySelector(".auth-brand-top h2");
+      if (authH2 && sid) authH2.textContent = name;
+    }
+
+    if (logoRaw) {
+      const authIcon = document.querySelector(".auth-brand-icon");
+      if (authIcon) {
+        authIcon.style.background = "#fff";
+        authIcon.style.border = "1.5px solid #cbd5e1";
+        authIcon.style.padding = "3px";
+        authIcon.innerHTML = `<img src="${logoRaw.replace(/"/g, "&quot;")}" style="width:100%;height:100%;object-fit:contain;border-radius:6px" alt="Logo">`;
+      }
+      const icon192 = await makePaddedIconDataUrl(logoRaw, 192);
+      const icon512 = await makePaddedIconDataUrl(logoRaw, 512);
+      const final192 = icon192 || logoRaw;
+      const final512 = icon512 || final192;
+
+      document.querySelectorAll('link[rel="icon"], link[rel="shortcut icon"], link[rel="apple-touch-icon"]').forEach(el => el.remove());
+      const addLink = (rel, href, sizes, type) => {
+        const l = document.createElement("link");
+        l.rel = rel; l.href = href;
+        if (sizes) l.sizes = sizes;
+        if (type) l.type = type;
+        document.head.appendChild(l);
+      };
+      addLink("icon", final192, "192x192", "image/png");
+      addLink("shortcut icon", final192, "192x192", "image/png");
+      addLink("apple-touch-icon", final192, "180x180", "image/png");
+
+      // Replace manifest with dynamic per-school Blob Manifest (used by Chrome/Edge/Android Install!)
+      try {
+        const startUrl = new URL(sid ? ("./?school=" + encodeURIComponent(sid)) : "./", location.href).href;
+        const scopeUrl = new URL("./", location.href).href;
+        const mf = {
+          name: name || "Soumya Smart School ERP",
+          short_name: shortName || "School ERP",
+          description: name || "School Management ERP",
+          start_url: startUrl,
+          scope: scopeUrl,
+          display: "standalone",
+          background_color: "#132c47",
+          theme_color: "#132c47",
+          icons: [
+            { src: final192, sizes: "192x192", type: "image/png", purpose: "any" },
+            { src: final512, sizes: "512x512", type: "image/png", purpose: "any maskable" }
+          ]
+        };
+        const blobUrl = URL.createObjectURL(new Blob([JSON.stringify(mf)], { type: "application/manifest+json" }));
+        let mfLink = document.querySelector('link[rel="manifest"]');
+        if (!mfLink) { mfLink = document.createElement("link"); mfLink.rel = "manifest"; document.head.appendChild(mfLink); }
+        if (_brandManifestUrl) URL.revokeObjectURL(_brandManifestUrl);
+        _brandManifestUrl = blobUrl;
+        mfLink.setAttribute("href", blobUrl);
+      } catch (_) {}
+    }
+  };
+  async function initSchoolAppBranding(){
+    const qp = new URLSearchParams(location.search);
+    const urlSid = String(qp.get("school") || qp.get("sid") || "").trim().toUpperCase();
+    const sid = urlSid || String(localStorage.getItem("soumya_erp_sid") || "").trim().toUpperCase();
+    if (urlSid && document.getElementById("lSchoolId")) {
+      document.getElementById("lSchoolId").value = urlSid;
+    }
+    try {
+      const cached = JSON.parse((sid && localStorage.getItem("soumya_brand_" + sid)) || localStorage.getItem("soumya_last_brand") || "null");
+      if (cached) window.applySchoolAppBranding(cached);
+    } catch (_) {}
+    if (sid && typeof apiPost === "function") {
+      try {
+        const res = await apiPost({ action: "get_school_branding", school_id: sid });
+        if (res && res.success) window.applySchoolAppBranding(res);
+      } catch (_) {}
+    }
+  }
+
   // Capture browser native install prompt
   window.addEventListener("beforeinstallprompt", (e) => {
     e.preventDefault();
@@ -24695,6 +24820,9 @@ window.addEventListener("DOMContentLoaded",()=>{
     if ("serviceWorker" in navigator && /^https?:$/i.test(location.protocol)) {
       navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(reg => { try { reg.update(); } catch (_) {} }).catch(() => {});
     }
+
+    // Dynamic per-school Logo, Title, Favicon & Web App Manifest for Installed ERP + Desktop Icon!
+    initSchoolAppBranding();
 
     // Handle Home-Screen shortcut URL (?open=photo_studio | fees | students)
     const openTarget = new URLSearchParams(location.search).get("open");
