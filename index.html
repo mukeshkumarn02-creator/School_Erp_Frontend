@@ -12561,7 +12561,7 @@ function renderRelievingLettersModule(){
     <td><b>${esc(l.letter_no)}</b></td><td>${esc(fmtDmy(l.letter_date))}</td>
     <td><span class="badge ${l.type==="invite"?"b-blue":l.type==="general"?"b-warn":"b-ok"}">${esc(l.type.toUpperCase())}</span></td>
     <td><b>${esc(l.name)}${l.use_custom_matter ? ' <span class="badge b-warn" style="font-size:9px;padding:1px 5px">Edited</span>' : ""}</b></td><td>${esc(l.purpose)}</td><td>${esc(l.dest_name)}</td>
-    <td style="white-space:nowrap">${esc(fmtDmy(l.from_date))} – ${esc(fmtDmy(l.to_date))} (${l.days}d)</td>
+    <td style="white-space:nowrap">${esc(fmtDmy(l.from_date))} – ${esc(fmtDmy(l.to_date))} (${rlCalcDays(l.from_date, l.to_date, l.days)}d)</td>
     <td class="row-actions" style="flex-wrap:nowrap;gap:4px"><button type="button" class="btn btn-sm" title="Edit in Form" onclick="loadRlLogToForm(${idx})">✏️</button><button type="button" class="btn btn-out btn-sm" title="Print Letter" onclick="reprintRlLog(${idx})">🖨️</button><button type="button" class="btn btn-bad btn-sm" title="Delete" onclick="deleteRlLogItem(${idx})">✕</button></td>
   </tr>`).join("") || '<tr><td colspan="8">Abhi koi letter issue nahi hua hai.</td></tr>';
 
@@ -12608,8 +12608,10 @@ function applyRlOutPick(){
   $("rlFromDate").value = o.from_date || "2027-01-04";
   $("rlToDate").value = o.to_date || "2027-01-16";
   $("rlPurpose").value = o.purpose || "CHSE External Practical Examiner (AHSE, 2027)";
-  if (o.letter_no && $("rlLetterNo")) $("rlLetterNo").value = o.letter_no;
-  if (o.memo_no && $("rlMemoNo")) $("rlMemoNo").value = o.memo_no;
+  if (o.letter_date && $("rlLetterDate")) $("rlLetterDate").value = o.letter_date;
+  if (o.letter_no !== undefined && $("rlLetterNo")) $("rlLetterNo").value = o.letter_no || "";
+  if (o.memo_no !== undefined && $("rlMemoNo")) $("rlMemoNo").value = o.memo_no || "";
+  if (o.session_time && $("rlSessionTime")) $("rlSessionTime").value = o.session_time;
   if (o.desig && $("rlDesig")) $("rlDesig").value = o.desig;
   if (o.batch_note !== undefined && $("rlBatchNote")) $("rlBatchNote").value = o.batch_note || "";
   if (o.remarks !== undefined && $("rlRemarks")) $("rlRemarks").value = o.remarks || "";
@@ -12642,8 +12644,9 @@ function applyRlInPick(){
   $("rlFromDate").value = o.from_date || "2027-01-04";
   $("rlToDate").value = o.to_date || "2027-01-16";
   $("rlPurpose").value = o.purpose || "CHSE External Practical Examiner (AHSE, 2027)";
-  if (o.letter_no && $("rlLetterNo")) $("rlLetterNo").value = o.letter_no;
-  if (o.memo_no && $("rlMemoNo")) $("rlMemoNo").value = o.memo_no;
+  if (o.letter_date && $("rlLetterDate")) $("rlLetterDate").value = o.letter_date;
+  if (o.letter_no !== undefined && $("rlLetterNo")) $("rlLetterNo").value = o.letter_no || "";
+  if (o.memo_no !== undefined && $("rlMemoNo")) $("rlMemoNo").value = o.memo_no || "";
   if (o.desig && $("rlDesig")) $("rlDesig").value = o.desig;
   if (o.report_time && $("rlReportTime")) $("rlReportTime").value = o.report_time;
   if (o.batch_note !== undefined && $("rlBatchNote")) $("rlBatchNote").value = o.batch_note || "";
@@ -12732,6 +12735,75 @@ function gatherRlForm(){
   };
 }
 
+function rlCalcDays(fromIso, toIso, fallbackDays){
+  if (fromIso && toIso) {
+    const f = new Date(String(fromIso).slice(0, 10) + "T00:00:00");
+    const t = new Date(String(toIso).slice(0, 10) + "T00:00:00");
+    if (!isNaN(f) && !isNaN(t)) {
+      const diff = Math.round((t - f) / 86400000) + 1;
+      return diff > 0 ? diff : 1;
+    }
+  }
+  const n = Number(fallbackDays);
+  return (n && !isNaN(n) && n > 0) ? n : 1;
+}
+function rlPatchCustomBodyFromSnap(bodyEl, snap, prevSnap){
+  if (!bodyEl || !snap) return false;
+  let changed = false;
+  const days = rlCalcDays(snap.from_date, snap.to_date, snap.days);
+  const schedHtml = ": &nbsp;<b>" + esc(fmtDmy(snap.from_date)) + " to " + esc(fmtDmy(snap.to_date)) + "</b> (" + days + " Day" + (days > 1 ? "s" : "") + ")";
+  const repHtml = ": &nbsp;" + esc(snap.report_time || "10:00 AM") + (snap.batch_note ? " — " + esc(snap.batch_note) : "");
+  const codeVal = snap.type === "invite" ? (rlOurSchoolLabel().code || snap.dest_code) : (snap.dest_code || "—");
+  const nameVal = snap.type === "invite" ? (rlOurSchoolLabel().name || snap.dest_name) : snap.dest_name;
+
+  // Update matching rows inside .info-tbl while preserving any custom paragraphs the user wrote!
+  bodyEl.querySelectorAll("table.info-tbl tr").forEach(tr => {
+    const tds = tr.querySelectorAll("td");
+    if (tds.length < 2) return;
+    const lbl = String(tds[0].textContent || "").toLowerCase();
+    const valTd = tds[1];
+    let next = null;
+    if (/schedule|period|duration/.test(lbl)) next = schedHtml;
+    else if (/reporting time/.test(lbl)) next = repHtml;
+    else if (/centre code/.test(lbl)) next = ": &nbsp;<b>" + esc(codeVal || "—") + "</b>";
+    else if (/name of examination centre|place \/ venue/.test(lbl)) next = ": &nbsp;<b>" + esc(nameVal || "") + "</b>";
+    else if (/subject & stream/.test(lbl)) next = ": &nbsp;" + esc(snap.subject || "") + " (" + esc(snap.stream || "") + ")";
+    else if (/subject \/ department/.test(lbl)) next = ": &nbsp;" + esc(snap.subject || "—");
+    else if (/^d\.\s*stream|stream$/.test(lbl.trim())) next = ": &nbsp;" + esc(snap.stream || "—");
+    else if (/authority \/ ref/.test(lbl)) next = ": &nbsp;" + esc(snap.ref_no || "") + (snap.ref_date ? ", Date: " + esc(fmtDmy(snap.ref_date)) : "");
+    if (next !== null && valTd.innerHTML !== next) {
+      valTd.innerHTML = next;
+      changed = true;
+    }
+  });
+
+  // Also replace previous Ref No / Ref Date / From Date / To Date / undefined Day tokens anywhere in HTML
+  let h = bodyEl.innerHTML;
+  const origH = h;
+  h = h.replace(/\(undefined\s+Days?\)/gi, "(" + days + " Day" + (days > 1 ? "s" : "") + ")");
+  if (prevSnap) {
+    if (prevSnap.ref_no && snap.ref_no && prevSnap.ref_no !== snap.ref_no) {
+      h = h.split(esc(prevSnap.ref_no)).join(esc(snap.ref_no));
+    }
+    if (prevSnap.ref_date && snap.ref_date && prevSnap.ref_date !== snap.ref_date) {
+      const pRd = fmtDmy(prevSnap.ref_date), nRd = fmtDmy(snap.ref_date);
+      if (pRd && nRd && pRd !== nRd) h = h.split(pRd).join(nRd);
+    }
+    if (prevSnap.from_date && snap.from_date && prevSnap.from_date !== snap.from_date) {
+      const pFd = fmtDmy(prevSnap.from_date), nFd = fmtDmy(snap.from_date);
+      if (pFd && nFd && pFd !== nFd) h = h.split(pFd).join(nFd);
+    }
+    if (prevSnap.to_date && snap.to_date && prevSnap.to_date !== snap.to_date) {
+      const pTd = fmtDmy(prevSnap.to_date), nTd = fmtDmy(snap.to_date);
+      if (pTd && nTd && pTd !== nTd) h = h.split(pTd).join(nTd);
+    }
+  }
+  if (h !== origH) {
+    bodyEl.innerHTML = h;
+    changed = true;
+  }
+  return changed;
+}
 function rlSanitizeMatterHtml(raw){
   return String(raw || "")
     .replace(/<script[\s\S]*?<\/script>/gi, "")
@@ -12821,6 +12893,8 @@ function buildRlDefaultParts(d){
   const fDate = fmtDmy(d.from_date);
   const tDate = fmtDmy(d.to_date);
   const rDate = d.ref_date ? fmtDmy(d.ref_date) : "";
+  const daysNum = rlCalcDays(d.from_date, d.to_date, d.days);
+  d = Object.assign({}, d, { days: daysNum });
   const isChse = /CHSE/i.test(d.purpose);
 
   let title = "RELIEVING / DEPUTATION ORDER";
@@ -12892,7 +12966,8 @@ function buildRlLetterPageHtml(d){
   const lDate = def.lDate;
   const useCustom = Boolean(d.use_custom_matter);
   const title = (useCustom && String(d.custom_title || "").trim()) ? String(d.custom_title).trim() : def.title;
-  const cleanCustomBody = useCustom ? rlSanitizeMatterHtml(d.custom_body_html || "") : "";
+  const daysSafe = rlCalcDays(d.from_date, d.to_date, d.days);
+  const cleanCustomBody = useCustom ? rlSanitizeMatterHtml(d.custom_body_html || "").replace(/\(undefined\s+Days?\)/gi, "(" + daysSafe + " Day" + (daysSafe > 1 ? "s" : "") + ")") : "";
   const bodyHtml = cleanCustomBody || def.bodyHtml;
 
   const memoLines = (Array.isArray(d.memo_lines) && d.memo_lines.length) ? d.memo_lines : getSelectedMemoLinesForPrint(d);
@@ -13085,6 +13160,31 @@ window.resetRlForm = function(){
 
 let RLE_MODE = ""; // "out" | "in" | "log"
 let RLE_KEY = null;
+let RLE_PREV_SNAP = null;
+let RLE_BODY_DIRTY = false;
+
+window.onRleFieldChanged = function(){
+  const snap = rlReadFormSnapshot("rle");
+  const bodyEl = $("rle_custom_body");
+  const chk = $("rle_use_custom_matter");
+  const hint = $("rleSyncHint");
+  if (!bodyEl) { RLE_PREV_SNAP = snap; return; }
+  if (!chk || !chk.checked) {
+    // Auto mode: keep preview live-synced with EVERY changed form field!
+    const parts = buildRlDefaultParts(snap);
+    if ($("rle_custom_title")) $("rle_custom_title").value = parts.title;
+    bodyEl.innerHTML = parts.bodyHtml.trim();
+    if (hint) { hint.textContent = "Live synced: " + fmtDmy(snap.from_date) + " to " + fmtDmy(snap.to_date) + " (" + snap.days + " Day" + (snap.days>1?"s":"") + ")"; hint.style.color = "#16a34a"; }
+  } else {
+    // Custom mode: automatically patch table rows (Schedule, Batch Note, Centre, Subject, Ref No/Date) without losing custom wording!
+    const patched = rlPatchCustomBodyFromSnap(bodyEl, snap, RLE_PREV_SNAP);
+    if (patched && hint) {
+      hint.textContent = "✅ Auto-updated inside letter: " + fmtDmy(snap.from_date) + " to " + fmtDmy(snap.to_date) + " (" + snap.days + " Day" + (snap.days>1?"s":"") + ")" + (snap.batch_note ? " + Batch Note" : "");
+      hint.style.color = "#0284c7";
+    }
+  }
+  RLE_PREV_SNAP = snap;
+};
 
 function rleField(id, label, val, type = "text", span = 1){
   const st = span > 1 ? ` style="grid-column:span ${span}"` : "";
@@ -13162,9 +13262,12 @@ function renderFullRlEditForm(d){
           <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11px" onclick="rlResetAutoMatter('rle')">↺ Reset to Auto</button>
         </div>
       </div>
-      <label style="margin:0 0 7px;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:11.5px;font-weight:700;color:#d97706">
-        <input type="checkbox" id="rle_use_custom_matter" ${d.use_custom_matter?"checked":""} style="width:auto" onchange="syncRlMatterBadge('rle')"> ✏️ Print me mera Edited Matter use karein (niche koi bhi word edit karte hi auto tick ho jayega)
-      </label>
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;margin:0 0 7px">
+        <label style="margin:0;display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:11.5px;font-weight:700;color:#d97706">
+          <input type="checkbox" id="rle_use_custom_matter" ${d.use_custom_matter?"checked":""} style="width:auto" onchange="syncRlMatterBadge('rle')"> ✏️ Print me mera Edited Matter use karein
+        </label>
+        <small id="rleSyncHint" style="font-size:11px;font-weight:700;color:var(--muted)"></small>
+      </div>
       <div style="margin-bottom:7px">
         <label style="font-size:11px">Letter Heading / Title</label>
         <input id="rle_custom_title" value="${esc(d.custom_title || "")}" oninput="markRlMatterEdited('rle')" style="font-weight:700">
@@ -13177,14 +13280,41 @@ function renderFullRlEditForm(d){
         <button type="button" class="btn btn-out btn-sm" style="padding:2px 8px;font-size:11px;background:#fff;color:#0f172a" title="Numbered List" onmousedown="event.preventDefault();rlMatterExec('insertOrderedList','rle_custom_body','rle')">1. List</button>
         <span style="font-size:10.5px;color:#cbd5e1;margin-left:6px">Direct click karke To, Subject, Paragraph, Table ya Notes edit karein</span>
       </div>
-      <div id="rle_custom_body" class="rl-matter-editor" contenteditable="true" oninput="markRlMatterEdited('rle')" style="min-height:200px;max-height:360px;overflow:auto;background:#ffffff;color:#0f172a;border:1px solid #475569;border-radius:0 0 7px 7px;padding:10px 14px;font-family:'Times New Roman',Georgia,serif;font-size:13px;line-height:1.48"></div>
+      <div id="rle_custom_body" class="rl-matter-editor" contenteditable="true" oninput="RLE_BODY_DIRTY=true;markRlMatterEdited('rle')" style="min-height:200px;max-height:360px;overflow:auto;background:#ffffff;color:#0f172a;border:1px solid #475569;border-radius:0 0 7px 7px;padding:10px 14px;font-family:'Times New Roman',Georgia,serif;font-size:13px;line-height:1.48"></div>
     </div>`
   ].join("");
 
-  const rleDef = buildRlDefaultParts(d);
+  const safeDays = rlCalcDays(d.from_date, d.to_date, d.days);
+  const rleDef = buildRlDefaultParts(Object.assign({}, d, { days: safeDays }));
   const hasSavedCustom = Boolean(d.use_custom_matter && (d.custom_body_html || d.custom_title));
   if ($("rle_custom_title")) $("rle_custom_title").value = (hasSavedCustom && d.custom_title) ? d.custom_title : rleDef.title;
-  if ($("rle_custom_body")) $("rle_custom_body").innerHTML = (hasSavedCustom && d.custom_body_html) ? rlSanitizeMatterHtml(d.custom_body_html) : rleDef.bodyHtml.trim();
+  if ($("rle_custom_body")) {
+    $("rle_custom_body").innerHTML = (hasSavedCustom && d.custom_body_html)
+      ? rlSanitizeMatterHtml(d.custom_body_html).replace(/\(undefined\s+Days?\)/gi, "(" + safeDays + " Day" + (safeDays > 1 ? "s" : "") + ")")
+      : rleDef.bodyHtml.trim();
+  }
+  RLE_BODY_DIRTY = false;
+  RLE_PREV_SNAP = rlReadFormSnapshot("rle");
+  // If previously saved custom body had outdated Schedule / Batch Note / undefined Day, sync table rows immediately on open!
+  if (hasSavedCustom && $("rle_custom_body")) {
+    const fixedOnOpen = rlPatchCustomBodyFromSnap($("rle_custom_body"), RLE_PREV_SNAP, null);
+    if (fixedOnOpen && $("rleSyncHint")) {
+      $("rleSyncHint").textContent = "✅ Outdated schedule/batch note auto-synced from fields!";
+      $("rleSyncHint").style.color = "#0284c7";
+    }
+  }
+  // Attach live change/input listener on all structured fields inside #rleFields
+  const box = $("rleFields");
+  if (box) {
+    box.oninput = (ev) => {
+      const id = ev?.target?.id || "";
+      if (id.startsWith("rle_") && id !== "rle_custom_title" && id !== "rle_custom_body" && id !== "rle_use_custom_matter") onRleFieldChanged();
+    };
+    box.onchange = (ev) => {
+      const id = ev?.target?.id || "";
+      if (id.startsWith("rle_") && id !== "rle_custom_title" && id !== "rle_custom_body" && id !== "rle_use_custom_matter") onRleFieldChanged();
+    };
+  }
   syncRlMatterBadge("rle");
 }
 
@@ -13204,7 +13334,7 @@ window.editRlOutToForm = function(id){
     name: o.name, desig: o.desig || "Lecturer / PGT", gls: o.gls, subject: o.subject, stream: o.stream, mob: o.mob,
     home_code: o.home_code || our.code, home_college: o.home_college || (our.code + " - " + our.name),
     dest_code: o.dest_code, dest_name: o.dest_name,
-    ref_no: o.ref_no, ref_date: o.ref_date, from_date: o.from_date, to_date: o.to_date,
+    ref_no: o.ref_no, ref_date: o.ref_date, from_date: o.from_date, to_date: o.to_date, days: rlCalcDays(o.from_date, o.to_date, o.days),
     session_time: o.session_time, report_time: o.report_time, batch_note: o.batch_note, remarks: o.remarks,
     inc_salary_cert: o.inc_salary_cert ?? Boolean($("rlIncSalaryCert")?.checked),
     inc_copy_prin: o.inc_copy_prin ?? Boolean($("rlIncCopyPrin")?.checked),
@@ -13234,7 +13364,7 @@ window.editRlInToForm = function(id){
     home_code: o.home_code, home_college: o.home_college,
     dest_code: o.dest_code || our.code, dest_name: o.dest_name || our.name,
     ref_no: o.ref_no || "No.EC-II-(CB)-04/20/CHSE", ref_date: o.ref_date || "2026-12-29",
-    from_date: o.from_date || "2027-01-04", to_date: o.to_date || "2027-01-16",
+    from_date: o.from_date || "2027-01-04", to_date: o.to_date || "2027-01-16", days: rlCalcDays(o.from_date || "2027-01-04", o.to_date || "2027-01-16", o.days),
     session_time: o.session_time, report_time: o.report_time || "10:00 AM", batch_note: o.batch_note, remarks: o.remarks,
     inc_salary_cert: o.inc_salary_cert ?? Boolean($("rlIncSalaryCert")?.checked),
     inc_copy_prin: o.inc_copy_prin ?? Boolean($("rlIncCopyPrin")?.checked),
@@ -13252,7 +13382,10 @@ window.saveRlEditModal = function(andPrint = false){
   if (!nm) return toast("⚠️ Teacher / Examiner Name zaroori hai!");
   const fd = $("rle_from_date")?.value || "";
   const td = $("rle_to_date")?.value || "";
-  const days = (fd && td) ? Math.max(1, Math.round((new Date(td + "T00:00:00") - new Date(fd + "T00:00:00")) / 86400000) + 1) : 1;
+  const days = rlCalcDays(fd, td, 1);
+  if ($("rle_use_custom_matter")?.checked && $("rle_custom_body")) {
+    rlPatchCustomBodyFromSnap($("rle_custom_body"), rlReadFormSnapshot("rle"), RLE_PREV_SNAP);
+  }
   const memoIds = Array.from(document.querySelectorAll("#rleFields .rle-memo-chk:checked")).map(c => c.getAttribute("data-memo-id"));
   const allMemos = getRlMemoRecipients();
 
@@ -13441,14 +13574,60 @@ window.printCurrentRlLetter = function(){
 };
 
 window.quickPrintRlOut = function(id){
-  $("rlOutPick").value = id;
-  applyRlOutPick();
-  printCurrentRlLetter();
+  const o = getRlOutList().find(x => x.id === id);
+  if (!o) return;
+  const our = rlOurSchoolLabel();
+  const d = {
+    type: "relieve",
+    letter_no: o.letter_no !== undefined ? o.letter_no : ($("rlLetterNo")?.value || "").trim(),
+    memo_no: o.memo_no !== undefined ? o.memo_no : ($("rlMemoNo")?.value || "").trim(),
+    letter_date: o.letter_date || $("rlLetterDate")?.value || todayIso(),
+    purpose: o.purpose || "CHSE External Practical Examiner (AHSE, 2027)",
+    name: o.name, desig: o.desig || "Lecturer / PGT", gls: o.gls, subject: o.subject, stream: o.stream || "SCIENCE", mob: o.mob || "",
+    home_college: o.home_college || (our.code + " - " + our.name),
+    dest_code: o.dest_code || "", dest_name: o.dest_name || "",
+    ref_no: o.ref_no || "No.EC-II-(CB)-04/20/6530/CHSE", ref_date: o.ref_date || "2026-12-29",
+    from_date: o.from_date || "2027-01-04", to_date: o.to_date || "2027-01-16",
+    days: rlCalcDays(o.from_date || "2027-01-04", o.to_date || "2027-01-16", o.days),
+    session_time: o.session_time || "Forenoon (10:00 AM)", report_time: o.report_time || "10:00 AM",
+    batch_note: o.batch_note || "", remarks: o.remarks || "",
+    inc_salary_cert: o.inc_salary_cert !== undefined ? o.inc_salary_cert : Boolean($("rlIncSalaryCert")?.checked),
+    inc_copy_prin: o.inc_copy_prin !== undefined ? o.inc_copy_prin : Boolean($("rlIncCopyPrin")?.checked),
+    inc_act_note: o.inc_act_note !== undefined ? o.inc_act_note : Boolean($("rlIncActNote")?.checked),
+    blank_no_print: Boolean($("rlBlankNoPrint")?.checked),
+    memo_ids: o.memo_ids, memo_lines: o.memo_lines,
+    use_custom_matter: Boolean(o.use_custom_matter), custom_title: o.custom_title || "", custom_body_html: o.custom_body_html || ""
+  };
+  const log = getRlLog(); log.unshift(d); saveRlLog(log); renderRelievingLettersModule();
+  openRlPrintWindow(buildRlLetterPageHtml(d), (d.letter_no ? d.letter_no + " — " : "") + d.name, { mode: "out", key: id });
 };
 window.quickPrintRlIn = function(id){
-  $("rlInPick").value = id;
-  applyRlInPick();
-  printCurrentRlLetter();
+  const o = getRlInList().find(x => x.id === id);
+  if (!o) return;
+  const our = rlOurSchoolLabel();
+  const fd = o.from_date || "2027-01-04", td = o.to_date || "2027-01-16";
+  const d = {
+    type: "invite",
+    letter_no: o.letter_no !== undefined ? o.letter_no : ($("rlLetterNo")?.value || "").trim(),
+    memo_no: o.memo_no !== undefined ? o.memo_no : ($("rlMemoNo")?.value || "").trim(),
+    letter_date: o.letter_date || $("rlLetterDate")?.value || todayIso(),
+    purpose: o.purpose || "CHSE External Practical Examiner (AHSE, 2027)",
+    name: o.name, desig: o.desig || "External Examiner", gls: o.gls, subject: o.subject, stream: o.stream || "SCIENCE", mob: o.mob || "",
+    home_college: (o.home_code ? o.home_code + " - " : "") + (o.home_college || ""),
+    dest_code: o.dest_code || our.code, dest_name: o.dest_name || our.name,
+    ref_no: o.ref_no || "No.EC-II-(CB)-04/20/CHSE", ref_date: o.ref_date || "2026-12-29",
+    from_date: fd, to_date: td, days: rlCalcDays(fd, td, o.days),
+    session_time: o.session_time || "Forenoon (10:00 AM)", report_time: o.report_time || "10:00 AM",
+    batch_note: o.batch_note || "", remarks: o.remarks || "",
+    inc_salary_cert: o.inc_salary_cert !== undefined ? o.inc_salary_cert : Boolean($("rlIncSalaryCert")?.checked),
+    inc_copy_prin: o.inc_copy_prin !== undefined ? o.inc_copy_prin : Boolean($("rlIncCopyPrin")?.checked),
+    inc_act_note: o.inc_act_note !== undefined ? o.inc_act_note : Boolean($("rlIncActNote")?.checked),
+    blank_no_print: Boolean($("rlBlankNoPrint")?.checked),
+    memo_ids: o.memo_ids, memo_lines: o.memo_lines,
+    use_custom_matter: Boolean(o.use_custom_matter), custom_title: o.custom_title || "", custom_body_html: o.custom_body_html || ""
+  };
+  const log = getRlLog(); log.unshift(d); saveRlLog(log); renderRelievingLettersModule();
+  openRlPrintWindow(buildRlLetterPageHtml(d), (d.letter_no ? d.letter_no + " — " : "") + d.name, { mode: "in", key: id });
 };
 window.printAllIncomingChseLetters = function(){
   const list = getRlInList();
@@ -13458,26 +13637,33 @@ window.printAllIncomingChseLetters = function(){
   const fDate = $("rlFromDate")?.value || "2027-01-04";
   const tDate = $("rlToDate")?.value || "2027-01-16";
   const days = Math.max(1, Math.round((new Date(tDate + "T00:00:00") - new Date(fDate + "T00:00:00")) / 86400000) + 1);
-  const pages = list.map((o, i) => buildRlLetterPageHtml({
-    type: "invite",
-    letter_no: ($("rlLetterNo")?.value || "").trim(),
-    memo_no: ($("rlMemoNo")?.value || "").trim(),
-    letter_date: baseDate,
-    purpose: "CHSE External Practical Examiner (AHSE, 2027)",
-    name: o.name, desig: "External Examiner", gls: o.gls, subject: o.subject, stream: o.stream, mob: o.mob,
-    home_college: (o.home_code ? o.home_code + " - " : "") + o.home_college,
-    dest_code: our.code, dest_name: our.name,
-    ref_no: "No.EC-II-(CB)-04/20/CHSE", ref_date: "2026-12-29",
-    from_date: fDate, to_date: tDate, days,
-    session_time: "Forenoon (10:00 AM)", report_time: $("rlReportTime")?.value || "10:00 AM",
-    batch_note: $("rlBatchNote")?.value || "", remarks: "",
-    inc_salary_cert: o.inc_salary_cert !== undefined ? o.inc_salary_cert : Boolean($("rlIncSalaryCert")?.checked),
-    inc_copy_prin: o.inc_copy_prin !== undefined ? o.inc_copy_prin : Boolean($("rlIncCopyPrin")?.checked),
-    inc_act_note: o.inc_act_note !== undefined ? o.inc_act_note : Boolean($("rlIncActNote")?.checked),
-    use_custom_matter: Boolean(o.use_custom_matter),
-    custom_title: o.custom_title || "",
-    custom_body_html: o.custom_body_html || ""
-  })).join("");
+  const pages = list.map((o, i) => {
+    const fd = o.from_date || fDate;
+    const td = o.to_date || tDate;
+    return buildRlLetterPageHtml({
+      type: "invite",
+      letter_no: o.letter_no !== undefined ? o.letter_no : ($("rlLetterNo")?.value || "").trim(),
+      memo_no: o.memo_no !== undefined ? o.memo_no : ($("rlMemoNo")?.value || "").trim(),
+      letter_date: o.letter_date || baseDate,
+      purpose: o.purpose || "CHSE External Practical Examiner (AHSE, 2027)",
+      name: o.name, desig: o.desig || "External Examiner", gls: o.gls, subject: o.subject, stream: o.stream, mob: o.mob,
+      home_college: (o.home_code ? o.home_code + " - " : "") + o.home_college,
+      dest_code: o.dest_code || our.code, dest_name: o.dest_name || our.name,
+      ref_no: o.ref_no || "No.EC-II-(CB)-04/20/CHSE", ref_date: o.ref_date || "2026-12-29",
+      from_date: fd, to_date: td, days: rlCalcDays(fd, td, o.days),
+      session_time: o.session_time || "Forenoon (10:00 AM)", report_time: o.report_time || ($("rlReportTime")?.value || "10:00 AM"),
+      batch_note: o.batch_note !== undefined ? o.batch_note : ($("rlBatchNote")?.value || ""),
+      remarks: o.remarks || "",
+      inc_salary_cert: o.inc_salary_cert !== undefined ? o.inc_salary_cert : Boolean($("rlIncSalaryCert")?.checked),
+      inc_copy_prin: o.inc_copy_prin !== undefined ? o.inc_copy_prin : Boolean($("rlIncCopyPrin")?.checked),
+      inc_act_note: o.inc_act_note !== undefined ? o.inc_act_note : Boolean($("rlIncActNote")?.checked),
+      memo_ids: o.memo_ids,
+      memo_lines: o.memo_lines,
+      use_custom_matter: Boolean(o.use_custom_matter),
+      custom_title: o.custom_title || "",
+      custom_body_html: o.custom_body_html || ""
+    });
+  }).join("");
   openRlPrintWindow(pages, "All Incoming CHSE External Examiner Invites (" + list.length + ")");
 };
 window.shareCurrentRlWhatsApp = function(){
@@ -13502,7 +13688,7 @@ window.reprintRlLog = function(idx){
     inc_salary_cert: saved.inc_salary_cert !== undefined ? saved.inc_salary_cert : Boolean($("rlIncSalaryCert")?.checked),
     inc_copy_prin: saved.inc_copy_prin !== undefined ? saved.inc_copy_prin : Boolean($("rlIncCopyPrin")?.checked),
     inc_act_note: saved.inc_act_note !== undefined ? saved.inc_act_note : Boolean($("rlIncActNote")?.checked),
-    memo_no: saved.memo_no || ($("rlMemoNo")?.value || "").trim(),
+    memo_no: saved.memo_no !== undefined ? saved.memo_no : ($("rlMemoNo")?.value || "").trim(),
     blank_no_print: Boolean($("rlBlankNoPrint")?.checked)
   });
   openRlPrintWindow(buildRlLetterPageHtml(d), d.letter_no + " — " + d.name, { mode: "log", key: idx });
