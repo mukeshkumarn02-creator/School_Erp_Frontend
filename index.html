@@ -6680,6 +6680,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 8px">
               <p style="font-size:12px;color:var(--muted);margin:0">CHSE Practical Exam ke exact step-by-step process ke hisaab se har step fold me diya hai — jis step par kaam karna ho uspe click karein, page bilkul clean rahega!</p>
               <div class="row-actions" style="gap:6px">
+                <label class="btn btn-sm" style="margin:0;padding:3px 10px;font-size:11px;background:#16a34a;color:#fff;cursor:pointer;font-weight:800" title="Auto-detect Outgoing &amp; Incoming tables from CHSE .xls / .xlsx / .csv">📤 Upload CHSE Excel (Auto)<input type="file" accept=".xlsx,.xls,.csv,.html,.htm,.txt" class="hidden" onchange="importChseExaminerFile(this,'auto')"></label>
                 <button type="button" class="btn btn-out btn-sm" style="padding:2px 9px;font-size:11px" onclick="rlToggleAllSteps(true)">⊞ Expand All</button>
                 <button type="button" class="btn btn-out btn-sm" style="padding:2px 9px;font-size:11px" onclick="rlToggleAllSteps(false)">⊟ Collapse All</button>
               </div>
@@ -6783,7 +6784,12 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
             <!-- PRE-LOADED REGISTER A: OUTGOING CHSE APPOINTMENTS -->
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0 6px">
               <h4 style="margin:0">📤 A. CHSE Examiner Appointments — Hamare School Ke Teachers (Relieving Order)</h4>
-              <div class="row-actions" style="gap:6px"><button type="button" class="btn btn-ok btn-sm" onclick="printAllOutgoingChseLetters()">🖨️ Print All Relieve</button><button type="button" class="btn btn-sm" onclick="addRlOutEntry()">➕ Add Outgoing Entry</button></div>
+              <div class="row-actions" style="gap:6px;flex-wrap:wrap">
+    <label class="btn btn-sm" style="margin:0;background:#16a34a;color:#fff;cursor:pointer" title="Upload CHSE .xls / .xlsx / .csv / HTML export">📤 Upload CHSE Excel<input type="file" accept=".xlsx,.xls,.csv,.html,.htm,.txt" class="hidden" onchange="importChseExaminerFile(this,'out')"></label>
+    <button type="button" class="btn btn-out btn-sm" onclick="openChsePasteImport('out')" title="Paste yellow CHSE table directly">📋 Paste</button>
+    <button type="button" class="btn btn-ok btn-sm" onclick="printAllOutgoingChseLetters()">🖨️ Print All Relieve</button>
+    <button type="button" class="btn btn-sm" onclick="addRlOutEntry()">➕ Add Outgoing Entry</button>
+  </div>
             </div>
             <div class="table-wrap" style="margin-bottom:14px">
               <table data-no-excel="true" style="font-size:12px">
@@ -6851,7 +6857,9 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
             <!-- PRE-LOADED REGISTER B: INCOMING EXTERNAL EXAMINERS -->
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0 6px">
               <h4 style="margin:0">📥 B. CHSE Examiners Coming To Our College (Invitation / Duty Intimation)</h4>
-              <div class="row-actions">
+              <div class="row-actions" style="gap:6px;flex-wrap:wrap">
+                <label class="btn btn-sm" style="margin:0;background:#16a34a;color:#fff;cursor:pointer" title="Upload CHSE .xls / .xlsx / .csv / HTML export">📤 Upload CHSE Excel<input type="file" accept=".xlsx,.xls,.csv,.html,.htm,.txt" class="hidden" onchange="importChseExaminerFile(this,'in')"></label>
+                <button type="button" class="btn btn-out btn-sm" onclick="openChsePasteImport('in')" title="Paste yellow CHSE table directly">📋 Paste</button>
                 <button type="button" class="btn btn-purple btn-sm" onclick="printAllIncomingChseLetters()">🖨️ Print All Invites</button>
                 <button type="button" class="btn btn-sm" onclick="addRlInEntry()">➕ Add Incoming Examiner</button>
               </div>
@@ -14761,6 +14769,228 @@ window.printAllPracticalCombinedBundle = function(){
   const all = intL.concat(inL, outL);
   if (!all.length) return toast("Print karne ke liye Step 1/2/3 me entries add karein.");
   openRlPrintWindow(all.join(""), "Complete Practical Exam Letters Bundle (" + all.length + " Letters)");
+};
+
+// =========================================================================
+// CHSE EXTERNAL APPOINTMENT EXCEL / HTML / CSV AUTO-IMPORTER (BOTH TABLES!)
+// =========================================================================
+function rlInferStreamFromSubject(subj){
+  const s = String(subj || "").toUpperCase();
+  if (/BOTANY|ZOOLOGY|PHYSICS|CHEMISTRY|MATH|BIOLOGY|ELECTRONIC|COMPUTER|INFORMATION TECH|IT|GEOLOGY|STAT/.test(s)) return "SCIENCE";
+  if (/ACCOUNT|COMMERCE|BUSINESS|BST|BSM|COSTING|BANKING|INSURANCE/.test(s)) return "COMMERCE";
+  if (/HISTORY|POLITIC|ECONOM|EDUCATION|LOGIC|PHILOSOPHY|SOCIOLOGY|SANSKRIT|ODIA|HINDI|ENGLISH|GEOGRAPH|PSYCHOLOG|HOME SC|ANTHRO|MUSIC/.test(s)) return "ARTS";
+  return "SCIENCE";
+}
+function rlNormHdr(h){
+  return String(h || "").replace(/\s+/g, " ").trim().toLowerCase().replace(/[^a-z0-9 ]/g, "");
+}
+function rlParseHtmlTablesToArrays(rawHtml){
+  const doc = new DOMParser().parseFromString(String(rawHtml || ""), "text/html");
+  const tables = Array.from(doc.querySelectorAll("table"));
+  const out = [];
+  tables.forEach(tbl => {
+    const rows = Array.from(tbl.querySelectorAll("tr")).map(tr =>
+      Array.from(tr.querySelectorAll("th,td")).map(cell => String(cell.textContent || "").replace(/\s+/g, " ").trim())
+    ).filter(r => r.some(Boolean));
+    if (rows.length >= 2) out.push(rows);
+  });
+  return out;
+}
+function rlClassifyAndParseChseRows(tablesArr, forceMode = "auto"){
+  const outgoing = [], incoming = [];
+  tablesArr.forEach(rows => {
+    // Find header row within first 4 rows
+    let hIdx = -1;
+    for (let i = 0; i < Math.min(4, rows.length); i++) {
+      const joined = rows[i].map(rlNormHdr).join("|");
+      if (/gls|external name|teacher name|subject name|examination centre|chse code/.test(joined)) { hIdx = i; break; }
+    }
+    if (hIdx < 0) return;
+    const hdrs = rows[hIdx].map(rlNormHdr);
+    const colOf = (...pats) => hdrs.findIndex(h => pats.some(p => p.test(h)));
+
+    const cGls = colOf(/^gls/, /gls no/);
+    const cExtName = colOf(/external name/);
+    const cTchName = colOf(/teacher name/, /examiner name/, /^name$/);
+    const cSubj = colOf(/subject name/, /^subject$/);
+    const cStream = colOf(/stream name/, /^stream$/);
+    const cDestName = colOf(/name of the examination centre/, /examination centre/, /centre name/, /college name/, /destination/);
+    const cDestCode = colOf(/code of the examination centre/, /centre code/, /exam centre code/);
+    const cChseCode = colOf(/chse code/, /home code/, /^code$/);
+    const cAddr = colOf(/teacher address/, /college address/, /address/);
+    const cMob = colOf(/mobile/, /phone/, /contact/);
+
+    let kind = forceMode;
+    if (kind === "auto") {
+      if (cExtName >= 0 || cDestName >= 0 || cDestCode >= 0) kind = "out";
+      else if (cTchName >= 0 || cAddr >= 0 || cChseCode >= 0 || cMob >= 0) kind = "in";
+    }
+    if (kind !== "out" && kind !== "in") return;
+
+    for (let r = hIdx + 1; r < rows.length; r++) {
+      const row = rows[r];
+      if (!row || !row.length) continue;
+      if (kind === "out") {
+        const name = String(row[cExtName >= 0 ? cExtName : cTchName] || "").trim().toUpperCase();
+        const subj = String(row[cSubj] || "").trim().toUpperCase();
+        const destName = String(row[cDestName >= 0 ? cDestName : cAddr] || "").trim().toUpperCase();
+        const destCode = String(row[cDestCode >= 0 ? cDestCode : cChseCode] || "").trim().toUpperCase();
+        if (!name || (!destName && !destCode) || /^total$/i.test(name)) continue;
+        const empMatch = (DB.employees || []).find(e => String(e["Full Name"] || "").trim().toUpperCase() === name);
+        outgoing.push({
+          gls: String(row[cGls] || "").trim(),
+          name,
+          subject: subj,
+          stream: (cStream >= 0 && row[cStream]) ? String(row[cStream]).trim().toUpperCase() : rlInferStreamFromSubject(subj),
+          dest_name: destName,
+          dest_code: destCode,
+          mob: (cMob >= 0 && row[cMob]) ? String(row[cMob]).replace(/\D/g, "").slice(-10) : (empMatch ? String(empMatch["Mobile No"] || "").replace(/\D/g, "").slice(-10) : ""),
+          ref_no: "No.EC-II-(CB)-04/20/CHSE",
+          ref_date: todayIso(),
+          from_date: $("rlFromDate")?.value || "2027-01-04",
+          to_date: $("rlToDate")?.value || "2027-01-16"
+        });
+      } else {
+        const name = String(row[cTchName >= 0 ? cTchName : cExtName] || "").trim().toUpperCase();
+        const subj = String(row[cSubj] || "").trim().toUpperCase();
+        const homeCode = String(row[cChseCode >= 0 ? cChseCode : cDestCode] || "").trim().toUpperCase();
+        const homeCol = String(row[cAddr >= 0 ? cAddr : cDestName] || "").trim().toUpperCase();
+        const mob = cMob >= 0 ? String(row[cMob] || "").replace(/\D/g, "").slice(-10) : "";
+        if (!name || (!homeCol && !homeCode) || /^total$/i.test(name)) continue;
+        incoming.push({
+          gls: String(row[cGls] || "").trim(),
+          name,
+          subject: subj,
+          stream: (cStream >= 0 && row[cStream]) ? String(row[cStream]).trim().toUpperCase() : rlInferStreamFromSubject(subj),
+          home_code: homeCode,
+          home_college: homeCol,
+          mob,
+          from_date: $("rlFromDate")?.value || "2027-01-04",
+          to_date: $("rlToDate")?.value || "2027-01-16"
+        });
+      }
+    }
+  });
+  return { outgoing, incoming };
+}
+async function rlApplyImportedChseData(parsed){
+  const { outgoing, incoming } = parsed;
+  if (!outgoing.length && !incoming.length) {
+    return showCenterMessage({ type: "warning", title: "No CHSE Rows Found", message: "Is file/paste me Outgoing (External Name / Centre Name) ya Incoming (Teacher Name / CHSE Code / Mobile) columns nahi mile." });
+  }
+  const replaceAll = await showCenterConfirm(
+    `Detected: <b>${outgoing.length} Outgoing</b> &amp; <b>${incoming.length} Incoming</b> row(s).<br><br>Kya purani list ko <b>Replace</b> karein?<br><small>(<b>Cancel</b> dabane par safe <b>Merge</b> hoga — purani edited dates &amp; batch notes safe rahenge!)</small>`,
+    "CHSE Excel Import Mode"
+  );
+  let outAdded = 0, outUpd = 0, inAdded = 0, inUpd = 0;
+
+  if (outgoing.length) {
+    let cur = replaceAll ? [] : getRlOutList();
+    outgoing.forEach((n, i) => {
+      const idx = cur.findIndex(o => String(o.name||"").trim().toUpperCase() === n.name && String(o.dest_code||"").trim().toUpperCase() === n.dest_code && String(o.subject||"").trim().toUpperCase() === n.subject);
+      if (idx >= 0) {
+        // Keep user's edited dates/batch_note/custom_body!
+        cur[idx] = Object.assign({}, cur[idx], { gls: n.gls || cur[idx].gls, dest_name: n.dest_name || cur[idx].dest_name, stream: n.stream || cur[idx].stream, mob: n.mob || cur[idx].mob });
+        outUpd++;
+      } else {
+        cur.push(Object.assign({ id: "OUT_" + Date.now() + "_" + i }, n));
+        outAdded++;
+      }
+    });
+    saveRlOutList(cur);
+  }
+  if (incoming.length) {
+    let cur = replaceAll ? [] : getRlInList();
+    incoming.forEach((n, i) => {
+      const idx = cur.findIndex(o => String(o.name||"").trim().toUpperCase() === n.name && String(o.home_code||"").trim().toUpperCase() === n.home_code && String(o.subject||"").trim().toUpperCase() === n.subject);
+      if (idx >= 0) {
+        cur[idx] = Object.assign({}, cur[idx], { gls: n.gls || cur[idx].gls, home_college: n.home_college || cur[idx].home_college, stream: n.stream || cur[idx].stream, mob: n.mob || cur[idx].mob });
+        inUpd++;
+      } else {
+        cur.push(Object.assign({ id: "IN_" + Date.now() + "_" + i }, n));
+        inAdded++;
+      }
+    });
+    saveRlInList(cur);
+  }
+  renderRelievingLettersModule();
+  if (outgoing.length && !incoming.length) openRlStep("rlStep1", true);
+  else if (incoming.length && !outgoing.length) openRlStep("rlStep3", true);
+  showCenterMessage({
+    type: "success",
+    title: "✅ CHSE Excel Imported!",
+    message: `Outgoing (Step 1): +${outAdded} added, ${outUpd} updated\nIncoming (Step 3): +${inAdded} added, ${inUpd} updated\n\nMode: ${replaceAll ? "Replace" : "Safe Merge (edited dates preserved)"}`
+  });
+}
+window.importChseExaminerFile = async function(input, mode = "auto"){
+  const file = input?.files?.[0];
+  if (!file) return;
+  try {
+    let tablesArr = [];
+    const buf = await file.arrayBuffer();
+    // CHSE Odisha exports .xls files as HTML tables (<style> TD { mso-number-format:@; } </style>)!
+    const headTxt = new TextDecoder("utf-8", { fatal: false }).decode(buf.slice(0, Math.min(buf.byteLength, 4096)));
+    if (/<table\b|<html\b|mso-number-format|grdRptRom/i.test(headTxt) || /\.(html?|txt)$/i.test(file.name)) {
+      const fullTxt = new TextDecoder("utf-8", { fatal: false }).decode(buf);
+      tablesArr = rlParseHtmlTablesToArrays(fullTxt);
+    }
+    if (!tablesArr.length && typeof XLSX !== "undefined") {
+      const wb = XLSX.read(new Uint8Array(buf), { type: "array" });
+      wb.SheetNames.forEach(sn => {
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, defval: "" })
+          .map(r => (Array.isArray(r) ? r.map(c => String(c ?? "").trim()) : []))
+          .filter(r => r.some(Boolean));
+        if (rows.length >= 2) tablesArr.push(rows);
+      });
+    }
+    if (!tablesArr.length && /\.csv$/i.test(file.name)) {
+      const fullTxt = new TextDecoder("utf-8", { fatal: false }).decode(buf);
+      const rows = fullTxt.split(/\r?\n/).map(ln => ln.split(",").map(c => c.replace(/^"|"$/g, "").trim())).filter(r => r.some(Boolean));
+      if (rows.length >= 2) tablesArr.push(rows);
+    }
+    const parsed = rlClassifyAndParseChseRows(tablesArr, mode);
+    await rlApplyImportedChseData(parsed);
+  } catch (e) {
+    toast("❌ Import error: " + e.message);
+  } finally {
+    input.value = "";
+  }
+};
+window.openChsePasteImport = function(mode = "auto"){
+  let dlg = $("chsePasteDlg");
+  if (!dlg) {
+    dlg = document.createElement("dialog");
+    dlg.id = "chsePasteDlg";
+    dlg.style.cssText = "width:min(680px,95vw);border:1.5px solid #16a34a;border-radius:12px;padding:16px;background:var(--card);color:var(--text)";
+    dlg.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+      <h3 style="margin:0;font-size:15px">📋 Paste CHSE External Appointment Table (Auto-Detect)</h3>
+      <button type="button" class="btn btn-out btn-sm" onclick="$('chsePasteDlg').close()">✕</button>
+    </div>
+    <p style="font-size:11.5px;color:var(--muted);margin:0 0 8px">CHSE portal se copy kiya hua <b>HTML table</b> (<code>&lt;table id="grdRptRom"&gt;...&lt;/table&gt;</code>) ya Excel/TSV data yahan paste karein — Outgoing &amp; Incoming dono auto-detect ho jayenge!</p>
+    <textarea id="chsePasteTxt" style="width:100%;min-height:190px;font-family:monospace;font-size:11.5px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)" placeholder="Yahan paste karein (Ctrl+V)..."></textarea>
+    <div class="row-actions" style="justify-content:flex-end;gap:8px;margin-top:10px">
+      <button type="button" class="btn btn-out" onclick="$('chsePasteDlg').close()">Cancel</button>
+      <button type="button" class="btn btn-ok" style="font-weight:800" onclick="submitChsePasteImport()">⚡ Auto-Import Table</button>
+    </div>`;
+    document.body.appendChild(dlg);
+  }
+  dlg.dataset.mode = mode;
+  if ($("chsePasteTxt")) $("chsePasteTxt").value = "";
+  dlg.showModal();
+};
+window.submitChsePasteImport = async function(){
+  const raw = ($("chsePasteTxt")?.value || "").trim();
+  const mode = $("chsePasteDlg")?.dataset?.mode || "auto";
+  if (!raw) return toast("Pehle CHSE table paste karein.");
+  let tablesArr = [];
+  if (/<table\b|<tr\b/i.test(raw)) {
+    tablesArr = rlParseHtmlTablesToArrays(raw.includes("<table") ? raw : ("<table>" + raw + "</table>"));
+  } else {
+    const rows = raw.split(/\r?\n/).map(ln => ln.split(/\t|,/).map(c => c.replace(/^"|"$/g, "").trim())).filter(r => r.some(Boolean));
+    if (rows.length >= 2) tablesArr.push(rows);
+  }
+  try { $("chsePasteDlg").close(); } catch (_) {}
+  await rlApplyImportedChseData(rlClassifyAndParseChseRows(tablesArr, mode));
 };
 
 window.reprintRlLog = function(idx){
