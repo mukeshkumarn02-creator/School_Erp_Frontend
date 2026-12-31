@@ -1,5 +1,5 @@
-/* Soumya Smart School ERP — Always-Fresh Network-First Service Worker */
-const CACHE_NAME = "soumya-erp-pwa-v56";
+/* Soumya Smart School ERP — Instant Stale-While-Revalidate Service Worker */
+const CACHE_NAME = "soumya-erp-pwa-v57";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -35,15 +35,24 @@ self.addEventListener("fetch", (event) => {
 
   if (new URL(url).origin === self.location.origin) {
     event.respondWith(
-      fetch(req, { cache: "no-cache" })
-        .then((res) => {
-          if (res && res.status === 200) {
-            const copy = res.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
-          }
-          return res;
-        })
-        .catch(() => caches.match(req).then((cached) => cached || caches.match("./index.html")))
+      caches.match(req).then((cached) => {
+        const networkFetch = fetch(req, { cache: "no-cache" })
+          .then((res) => {
+            if (res && res.status === 200) {
+              const copy = res.clone();
+              caches.open(CACHE_NAME).then((cache) => cache.put(req, copy)).catch(() => {});
+            }
+            return res;
+          })
+          .catch(() => cached || caches.match("./index.html"));
+
+        // Instant open from installed app cache; refresh silently in background
+        if (cached) {
+          event.waitUntil(networkFetch.catch(() => {}));
+          return cached;
+        }
+        return networkFetch;
+      })
     );
   }
 });

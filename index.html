@@ -8585,10 +8585,27 @@ function openApp(sid,school,user,license){
   applyUserRoleUI();
   applyBrandingHeader();
   if(window.officeSync){
-    officeSync.startup();
-    officeSync.restore(sid);
     const startupSid=sid;
-    officeSync.refresh().then(ok=>{if(DB.school_id===startupSid)officeSync.finishStartup(ok);},()=>officeSync.finishStartup(false));
+    officeSync.restore(sid).then(hadCache=>{
+      if(hadCache){
+        // Instant open: cached data is already on screen! Sync silently in background.
+        officeSync.showSyncPill("Syncing latest data in background…");
+        officeSync.refresh().then(ok=>{
+          if(DB.school_id===startupSid)officeSync.hideSyncPill(ok);
+        },()=>officeSync.hideSyncPill(false));
+      }else{
+        // First time on this device (no cache yet): show compact loader
+        officeSync.startup();
+        officeSync.refresh().then(ok=>{
+          if(DB.school_id===startupSid)officeSync.finishStartup(ok);
+        },()=>officeSync.finishStartup(false));
+      }
+    }).catch(()=>{
+      officeSync.startup();
+      officeSync.refresh().then(ok=>{
+        if(DB.school_id===startupSid)officeSync.finishStartup(ok);
+      },()=>officeSync.finishStartup(false));
+    });
   }else loadAllData();
 }
 function logout(){
@@ -21648,7 +21665,29 @@ window.addEventListener("DOMContentLoaded",()=>{
    applyBrandingHeader();renderEverything();if(window.refreshExamCenter)window.refreshExamCenter();
    return true;
  }
- let startupLayer=null,startupTimer=null;
+ let startupLayer=null,startupTimer=null,syncPill=null,syncPillTimer=null;
+ function showSyncPill(text){
+   if(!syncPill){
+     syncPill=document.createElement("div");
+     syncPill.id="office-bg-sync-pill";
+     syncPill.style.cssText="position:fixed;right:14px;bottom:14px;z-index:99990;background:#0f172a;color:#f8fafc;border:1px solid #38bdf8;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.32);pointer-events:none;transition:opacity .25s ease";
+     document.body.append(syncPill);
+   }
+   clearTimeout(syncPillTimer);
+   syncPill.style.opacity="1";
+   syncPill.style.borderColor="#38bdf8";
+   syncPill.innerHTML='<span style="display:inline-block;width:10px;height:10px;border:2px solid #38bdf8;border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite"></span><span>'+String(text||"Syncing cloud data…")+'</span>';
+   if(!document.getElementById("office-bg-sync-spin")){
+     const st=document.createElement("style");st.id="office-bg-sync-spin";st.textContent="@keyframes spin{to{transform:rotate(360deg)}}";document.head.append(st);
+   }
+ }
+ function hideSyncPill(ok){
+   if(!syncPill)return;
+   clearTimeout(syncPillTimer);
+   syncPill.style.borderColor=ok?"#22c55e":"#f59e0b";
+   syncPill.innerHTML=ok?'<span>✅ Cloud data up to date</span>':'<span>⚠️ Offline — showing cached data</span>';
+   syncPillTimer=setTimeout(()=>{if(syncPill){syncPill.style.opacity="0";setTimeout(()=>{syncPill?.remove();syncPill=null;},280);}},2200);
+ }
  function startup(){
    if(startupLayer)return;
    startupLayer=document.createElement("div");startupLayer.id="office-startup-sync";
@@ -21658,7 +21697,7 @@ window.addEventListener("DOMContentLoaded",()=>{
      if(!startupLayer)return;
      const button=document.createElement("button");button.type="button";button.textContent="Continue while syncing";
      button.onclick=()=>finishStartup(true);startupLayer.querySelector(".startup-card").append(button);
-   },20000);
+   },8000);
  }
  function finishStartup(ok){
    clearTimeout(startupTimer);startupLayer?.remove();startupLayer=null;
@@ -21778,7 +21817,7 @@ window.addEventListener("DOMContentLoaded",()=>{
    // Coalesce rapid consecutive saves into a single quiet background sync
    timer=setTimeout(()=>{timer=null;syncTransactions(false);},1200);
  }
- window.officeSync={restore,refresh,syncTransactions,changed,show,startup,finishStartup};
+ window.officeSync={restore,refresh,syncTransactions,changed,show,startup,finishStartup,showSyncPill,hideSyncPill};
  // Auto-reflect Mobile App / Multi-PC Fee, POS Sale & Expense transactions every 10s & on tab focus!
  setInterval(()=>{
    if(DB.school_id&&document.visibilityState==="visible"&&!isUserTypingInForm()){
