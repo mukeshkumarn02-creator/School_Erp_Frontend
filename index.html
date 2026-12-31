@@ -6614,6 +6614,59 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
             </h3>
             <p style="font-size:12px;color:var(--muted);margin:0 0 10px">Dropdown se CHSE External Appointment, Training, Workshop, Valuation ya koi bhi official duty select karein — <b>1 click me Official School Letterhead Pad</b> par ready-made <b>Relieving / Deputation Order</b> ya <b>External Examiner Invitation Letter</b> ban jayega! (Aapke 6 Outgoing Appointments &amp; 5 Incoming Examiners pre-loaded hain.)</p>
 
+            <!-- OFFICIAL LETTERHEAD PAD & PDF UPLOAD SETTINGS -->
+            <details id="rlPadPanel" style="margin-bottom:12px;border:1.5px solid #0284c7;border-radius:10px;background:rgba(2,132,199,.05);padding:9px 12px">
+              <summary style="cursor:pointer;font-weight:800;font-size:12.5px;color:#0284c7;display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+                <span>🖼️ Official Letterhead Pad Settings (Apna Pad / Plain PDF Upload Karein — No CHSE/UDISE Code)</span>
+                <span id="rlPadStatusBadge" style="font-size:10.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:#0284c7;color:#fff">Official Default Pad</span>
+              </summary>
+              <div style="margin-top:10px;display:grid;grid-template-columns:minmax(260px,1.5fr) minmax(220px,1fr);gap:12px;align-items:start">
+                <div>
+                  <div style="display:flex;flex-wrap:wrap;gap:10px;margin-bottom:10px;font-size:12px;font-weight:700">
+                    <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="radio" name="rlPadMode" value="custom_default" checked onchange="saveRlPadSettings()" style="width:auto"> 🏫 Built-in Official Pad (No Code/UDISE)</label>
+                    <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="radio" name="rlPadMode" value="uploaded_pad" onchange="saveRlPadSettings()" style="width:auto"> 📎 Uploaded Plain Pad (PDF / Image)</label>
+                    <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="radio" name="rlPadMode" value="blank_pad" onchange="saveRlPadSettings()" style="width:auto"> 📄 Pre-Printed Paper (Blank Top Gap)</label>
+                  </div>
+
+                  <div id="rlPadDefaultFields" class="form-grid" style="margin-bottom:10px">
+                    <div><label style="font-size:11px">Top Heading (e.g. OFFICE OF THE PRINCIPAL)</label><input id="rlPadTopTitle" value="OFFICE OF THE PRINCIPAL" oninput="saveRlPadSettings()"></div>
+                    <div><label style="font-size:11px">Mobile No. (shown as MOB-)</label><input id="rlPadMobile" placeholder="e.g. 9777730488" oninput="saveRlPadSettings()"></div>
+                    <div style="grid-column:span 2"><label style="font-size:11px">Full Address Line (NO Code/UDISE)</label><input id="rlPadAddress" placeholder="e.g. AT/PO- KOLABIRA, DIST- JHARSUGUDA, ODISHA, PIN-768213" oninput="saveRlPadSettings()"></div>
+                    <div><label style="font-size:11px">Email 1</label><input id="rlPadEmail1" placeholder="e.g. pshsskolabira@gmail.com" oninput="saveRlPadSettings()"></div>
+                    <div><label style="font-size:11px">Email 2 (Optional)</label><input id="rlPadEmail2" placeholder="e.g. psjuniorcollegeklbjsg@gmail.com" oninput="saveRlPadSettings()"></div>
+                  </div>
+
+                  <div style="padding:9px 10px;border:1px dashed #0284c7;border-radius:8px;background:var(--card);margin-bottom:10px">
+                    <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;justify-content:space-between">
+                      <div>
+                        <b style="font-size:12px">📎 Plain Letter Pad Upload (PDF / JPG / PNG)</b>
+                        <div style="font-size:11px;color:var(--muted)">Apna plain letterhead PDF ya image upload karein — letter uske upar print hoga!</div>
+                      </div>
+                      <div class="row-actions" style="gap:6px">
+                        <label class="btn btn-sm" style="margin:0;background:#0284c7;color:#fff;cursor:pointer">📤 Upload PDF / Image<input type="file" id="rlPadFileInput" accept=".pdf,image/png,image/jpeg,image/webp" class="hidden" onchange="uploadRlPadFile(this)"></label>
+                        <button type="button" class="btn btn-bad btn-sm hidden" id="rlPadRemoveBtn" onclick="removeRlPadFile()">🗑️ Remove</button>
+                      </div>
+                    </div>
+                    <div id="rlPadUploadMsg" style="font-size:11px;margin-top:5px;color:var(--muted)">Koi PDF/image uploaded nahi hai.</div>
+                  </div>
+
+                  <div class="form-grid">
+                    <div><label style="font-size:11px">Top Gap / Start (mm) <b id="rlPadTopLbl">50mm</b></label><input id="rlPadTopMm" type="number" min="5" max="120" value="50" oninput="$('rlPadTopLbl').textContent=this.value+'mm';saveRlPadSettings()"></div>
+                    <div><label style="font-size:11px">Left / Right Margin (mm)</label><input id="rlPadSideMm" type="number" min="6" max="30" value="14" oninput="saveRlPadSettings()"></div>
+                    <div><label style="font-size:11px">Bottom Margin (mm)</label><input id="rlPadBotMm" type="number" min="6" max="40" value="12" oninput="saveRlPadSettings()"></div>
+                  </div>
+                </div>
+
+                <div style="text-align:center">
+                  <div style="font-size:11px;font-weight:700;color:var(--muted);margin-bottom:4px">Live Pad Preview (A4)</div>
+                  <div id="rlPadPreviewBox" style="width:185px;height:262px;margin:0 auto;border:1.5px solid #475569;border-radius:5px;background:#fff;position:relative;overflow:hidden;box-shadow:0 2px 10px rgba(0,0,0,.15)">
+                    <div id="rlPadPreviewInner" style="width:100%;height:100%;position:relative"></div>
+                  </div>
+                  <small style="display:block;font-size:10px;color:var(--muted);margin-top:4px">Blue dashed line = jaha se Letter No. &amp; matter shuru hoga</small>
+                </div>
+              </div>
+            </details>
+
             <!-- LETTER GENERATOR FORM -->
             <div class="info-box" style="margin-bottom:12px">
               <div class="form-grid" style="align-items:end">
@@ -12365,6 +12418,253 @@ function getRlCustomPurposes(){
 }
 function saveRlCustomPurposes(arr){ try { localStorage.setItem(rlStoreKey("custom_purposes"), JSON.stringify(arr)); } catch (_) {} }
 
+// =========================================================================
+// OFFICIAL LETTERHEAD PAD MANAGER (Built-in No-Code Pad + PDF/Image Upload)
+// =========================================================================
+let RL_PAD_DATA_URL = "";
+let RL_PAD_LOADED = false;
+const RL_PAD_IDB_NAME = "soumya_rl_pad_db";
+const RL_PAD_IDB_STORE = "pads";
+
+function rlPadIdbOpen(){
+  return new Promise((resolve, reject) => {
+    if (!window.indexedDB) return reject(new Error("No IndexedDB"));
+    const req = indexedDB.open(RL_PAD_IDB_NAME, 1);
+    req.onupgradeneeded = e => { e.target.result.createObjectStore(RL_PAD_IDB_STORE); };
+    req.onsuccess = e => resolve(e.target.result);
+    req.onerror = e => reject(e.target.error || new Error("IDB error"));
+  });
+}
+async function rlPadIdbSave(key, dataUrl){
+  try {
+    const db = await rlPadIdbOpen();
+    await new Promise((res, rej) => {
+      const tx = db.transaction(RL_PAD_IDB_STORE, "readwrite");
+      tx.objectStore(RL_PAD_IDB_STORE).put(dataUrl, key);
+      tx.oncomplete = () => res();
+      tx.onerror = e => rej(e.target.error);
+    });
+    return true;
+  } catch (_) {
+    try { localStorage.setItem(key, dataUrl); return true; } catch (e) { return false; }
+  }
+}
+async function rlPadIdbLoad(key){
+  try {
+    const db = await rlPadIdbOpen();
+    const val = await new Promise((res, rej) => {
+      const tx = db.transaction(RL_PAD_IDB_STORE, "readonly");
+      const req = tx.objectStore(RL_PAD_IDB_STORE).get(key);
+      req.onsuccess = () => res(req.result || "");
+      req.onerror = e => rej(e.target.error);
+    });
+    if (val) return val;
+  } catch (_) {}
+  try { return localStorage.getItem(key) || ""; } catch (_) { return ""; }
+}
+async function rlPadIdbDelete(key){
+  try {
+    const db = await rlPadIdbOpen();
+    await new Promise((res, rej) => {
+      const tx = db.transaction(RL_PAD_IDB_STORE, "readwrite");
+      tx.objectStore(RL_PAD_IDB_STORE).delete(key);
+      tx.oncomplete = () => res();
+      tx.onerror = e => rej(e.target.error);
+    });
+  } catch (_) {}
+  try { localStorage.removeItem(key); } catch (_) {}
+}
+function rlLoadPdfJs(){
+  return new Promise((resolve, reject) => {
+    if (window.pdfjsLib) return resolve(window.pdfjsLib);
+    const s = document.createElement("script");
+    s.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+    s.onload = () => {
+      if (window.pdfjsLib) {
+        window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+        resolve(window.pdfjsLib);
+      } else reject(new Error("PDF.js failed to load"));
+    };
+    s.onerror = () => reject(new Error("Internet required once to read PDF file (ya PNG/JPG upload karein)."));
+    document.head.appendChild(s);
+  });
+}
+function getRlPadDefaultMeta(){
+  const schName = String(DB.school?.["School Name"] || "PANCHAYAT SAMITI HIGHER SECONDARY SCHOOL, KOLABIRA").trim();
+  const isKolabira = /KOLABIRA/i.test(schName) || DB.school_id === "SCH-2026-8843";
+  return {
+    mode: "custom_default",
+    top_title: "OFFICE OF THE PRINCIPAL",
+    address: isKolabira ? "AT/PO- KOLABIRA, DIST- JHARSUGUDA, ODISHA, PIN-768213" : String(DB.school?.["Address"] || "").trim(),
+    email1: isKolabira ? "pshsskolabira@gmail.com" : String(DB.school?.["Email"] || "").trim(),
+    email2: isKolabira ? "psjuniorcollegeklbjsg@gmail.com" : "",
+    mobile: String(DB.school?.["Mobile No"] || (isKolabira ? "9777730488" : "")).trim(),
+    top_mm: 52,
+    side_mm: 14,
+    bot_mm: 12,
+    file_name: ""
+  };
+}
+function getRlPadCfg(){
+  const def = getRlPadDefaultMeta();
+  try {
+    const saved = JSON.parse(localStorage.getItem(rlStoreKey("pad_cfg")) || "null");
+    if (saved && typeof saved === "object") return Object.assign({}, def, saved);
+  } catch (_) {}
+  return def;
+}
+window.saveRlPadSettings = function(){
+  const cfg = getRlPadCfg();
+  const sel = document.querySelector('input[name="rlPadMode"]:checked');
+  if (sel) cfg.mode = sel.value;
+  if ($("rlPadTopTitle")) cfg.top_title = $("rlPadTopTitle").value;
+  if ($("rlPadMobile")) cfg.mobile = $("rlPadMobile").value;
+  if ($("rlPadAddress")) cfg.address = $("rlPadAddress").value;
+  if ($("rlPadEmail1")) cfg.email1 = $("rlPadEmail1").value;
+  if ($("rlPadEmail2")) cfg.email2 = $("rlPadEmail2").value;
+  if ($("rlPadTopMm")) cfg.top_mm = Math.max(5, Math.min(120, Number($("rlPadTopMm").value || 52)));
+  if ($("rlPadSideMm")) cfg.side_mm = Math.max(6, Math.min(30, Number($("rlPadSideMm").value || 14)));
+  if ($("rlPadBotMm")) cfg.bot_mm = Math.max(6, Math.min(40, Number($("rlPadBotMm").value || 12)));
+  try { localStorage.setItem(rlStoreKey("pad_cfg"), JSON.stringify(cfg)); } catch (_) {}
+  renderRlPadPreview();
+};
+window.ensureRlPadLoaded = async function(){
+  if (RL_PAD_LOADED) return;
+  RL_PAD_LOADED = true;
+  RL_PAD_DATA_URL = await rlPadIdbLoad(rlStoreKey("pad_bg_img"));
+  renderRlPadUi();
+};
+window.uploadRlPadFile = async function(input){
+  const file = input?.files?.[0];
+  if (!file) return;
+  const msg = $("rlPadUploadMsg");
+  if (msg) msg.textContent = "⏳ Processing " + file.name + "...";
+  try {
+    let dataUrl = "";
+    if (/pdf$/i.test(file.name) || file.type === "application/pdf") {
+      const pdfjs = await rlLoadPdfJs();
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjs.getDocument({ data: buf }).promise;
+      const page = await pdf.getPage(1);
+      const vp = page.getViewport({ scale: 2.2 });
+      const cvs = document.createElement("canvas");
+      cvs.width = vp.width; cvs.height = vp.height;
+      const ctx = cvs.getContext("2d");
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, cvs.width, cvs.height);
+      await page.render({ canvasContext: ctx, viewport: vp }).promise;
+      dataUrl = cvs.toDataURL("image/jpeg", 0.90);
+    } else if (/^image\//.test(file.type)) {
+      dataUrl = await new Promise((res, rej) => {
+        const rd = new FileReader();
+        rd.onload = () => res(rd.result);
+        rd.onerror = () => rej(new Error("Image read error"));
+        rd.readAsDataURL(file);
+      });
+    } else {
+      throw new Error("Sirf PDF, PNG, JPG ya WEBP file upload karein.");
+    }
+    const ok = await rlPadIdbSave(rlStoreKey("pad_bg_img"), dataUrl);
+    if (!ok) throw new Error("Storage full — chhoti file ya JPG try karein.");
+    RL_PAD_DATA_URL = dataUrl;
+    RL_PAD_LOADED = true;
+    const cfg = getRlPadCfg();
+    cfg.mode = "uploaded_pad";
+    cfg.file_name = file.name;
+    try { localStorage.setItem(rlStoreKey("pad_cfg"), JSON.stringify(cfg)); } catch (_) {}
+    renderRlPadUi();
+    toast("✅ Letter Pad uploaded! Ab saare letters is pad ke upar print honge.");
+  } catch (e) {
+    if (msg) msg.textContent = "❌ " + e.message;
+    toast("❌ Upload error: " + e.message);
+  } finally {
+    input.value = "";
+  }
+};
+window.removeRlPadFile = async function(){
+  await rlPadIdbDelete(rlStoreKey("pad_bg_img"));
+  RL_PAD_DATA_URL = "";
+  const cfg = getRlPadCfg();
+  cfg.file_name = "";
+  if (cfg.mode === "uploaded_pad") cfg.mode = "custom_default";
+  try { localStorage.setItem(rlStoreKey("pad_cfg"), JSON.stringify(cfg)); } catch (_) {}
+  renderRlPadUi();
+  toast("🗑️ Uploaded Letter Pad removed.");
+};
+function buildRlPadHeaderHtml(){
+  const cfg = getRlPadCfg();
+  const logo = DB.school?.["School Logo Data"]
+    ? `<img src="${esc(DB.school["School Logo Data"])}" style="height:50px;width:50px;object-fit:contain;display:block;margin:0 auto 3px" alt="Logo">`
+    : "";
+  const name = String(DB.school?.["School Name"] || "PANCHAYAT SAMITI HIGHER SECONDARY SCHOOL, KOLABIRA").trim();
+  const emails = [cfg.email1, cfg.email2].map(x => String(x || "").trim()).filter(Boolean);
+  const emailLine = emails.length
+    ? `<div style="font-size:12px;font-weight:700;margin-top:2px;font-family:'Segoe UI',Arial,sans-serif;line-height:1.35"><span style="color:#6b6b00">E-Mail :</span> ${emails.map(em => `<a href="mailto:${esc(em)}" style="color:#0000cc;text-decoration:none">${esc(em)}</a>`).join(" &nbsp;|&nbsp; ")}</div>`
+    : "";
+  const mobLine = cfg.mobile
+    ? `<div style="font-size:12px;font-weight:800;color:#6b6b00;font-family:'Segoe UI',Arial,sans-serif;margin-top:1px">MOB- <span style="color:#0000cc">${esc(cfg.mobile)}</span></div>`
+    : "";
+  return `<div class="rl-pad-hdr" style="text-align:center;border-bottom:2px solid #0f172a;padding-bottom:6px;margin-bottom:8px">
+    ${logo}
+    ${cfg.top_title ? `<div style="font-size:12.5px;font-weight:600;color:#6b6b00;letter-spacing:.6px;font-family:'Segoe UI',Arial,sans-serif">${esc(cfg.top_title)}</div>` : ""}
+    <div style="font-size:18px;font-weight:900;color:#0000cc;letter-spacing:.3px;line-height:1.2;font-family:'Segoe UI',Arial,sans-serif;text-transform:uppercase">${esc(name)}</div>
+    ${cfg.address ? `<div style="font-size:11px;font-weight:800;color:#0f172a;margin-top:2px;font-family:'Segoe UI',Arial,sans-serif">${esc(cfg.address)}</div>` : ""}
+    ${emailLine}
+    ${mobLine}
+  </div>`;
+}
+function renderRlPadPreview(){
+  const cfg = getRlPadCfg();
+  const badge = $("rlPadStatusBadge");
+  if (badge) {
+    if (cfg.mode === "uploaded_pad" && RL_PAD_DATA_URL) { badge.textContent = "📎 Uploaded PDF/Image Pad Active"; badge.style.background = "#16a34a"; }
+    else if (cfg.mode === "blank_pad") { badge.textContent = "📄 Pre-Printed Pad (" + cfg.top_mm + "mm Gap)"; badge.style.background = "#d97706"; }
+    else { badge.textContent = "🏫 Official Default Pad (No Code)"; badge.style.background = "#0284c7"; }
+  }
+  const inner = $("rlPadPreviewInner");
+  if (!inner) return;
+  const pctTop = Math.max(4, Math.min(45, (cfg.top_mm / 297) * 100));
+  if (cfg.mode === "uploaded_pad" && RL_PAD_DATA_URL) {
+    inner.innerHTML = `<img src="${RL_PAD_DATA_URL}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:fill" alt="Pad">
+      <div style="position:absolute;top:${pctTop}%;left:6%;right:6%;border-top:1.5px dashed #0284c7;padding-top:4px;font-size:7px;color:#0f172a;background:rgba(255,255,255,.55);font-family:serif"><b>Letter No.:</b> ______ &nbsp; <b>Date:</b> DD/MM/YYYY<br>Matter prints cleanly here...</div>`;
+  } else if (cfg.mode === "blank_pad") {
+    inner.innerHTML = `<div style="position:absolute;top:0;left:0;right:0;height:${pctTop}%;background:repeating-linear-gradient(45deg,#f8fafc,#f8fafc 4px,#e2e8f0 4px,#e2e8f0 8px);display:flex;align-items:center;justify-content:center;font-size:7.5px;color:#64748b;font-weight:700">BLANK FOR PRINTED PAD (${cfg.top_mm}mm)</div>
+      <div style="position:absolute;top:${pctTop}%;left:6%;right:6%;border-top:1.5px dashed #d97706;padding-top:4px;font-size:7px;color:#0f172a;font-family:serif"><b>Letter No.:</b> ______ &nbsp; <b>Date:</b> DD/MM/YYYY<br>Matter prints cleanly here...</div>`;
+  } else {
+    const nm = String(DB.school?.["School Name"] || "P.S. H.S. SCHOOL, KOLABIRA").trim();
+    inner.innerHTML = `<div style="padding:8px 6px 4px;text-align:center;border-bottom:1.5px solid #0f172a">
+      ${DB.school?.["School Logo Data"] ? `<img src="${esc(DB.school["School Logo Data"])}" style="height:18px;object-fit:contain;margin-bottom:2px">` : ""}
+      <div style="font-size:5.5px;color:#6b6b00;font-weight:700">${esc(cfg.top_title)}</div>
+      <div style="font-size:6.8px;color:#0000cc;font-weight:900;line-height:1.15">${esc(nm)}</div>
+      <div style="font-size:4.8px;color:#0f172a;font-weight:700">${esc(cfg.address)}</div>
+      <div style="font-size:4.6px;color:#0000cc;font-weight:700">${esc(cfg.email1)}</div>
+      <div style="font-size:4.6px;color:#6b6b00;font-weight:800">MOB- ${esc(cfg.mobile)}</div>
+    </div>
+    <div style="padding:6px 8px;font-size:6.5px;color:#0f172a;font-family:serif;text-align:left"><b>Letter No.:</b> ______ &nbsp; Date: ...<br><div style="text-align:center;font-weight:800;margin:4px 0;text-decoration:underline">LETTER HEADING</div>Matter prints cleanly here (NO Code/UDISE)...</div>`;
+  }
+}
+function renderRlPadUi(){
+  const cfg = getRlPadCfg();
+  document.querySelectorAll('input[name="rlPadMode"]').forEach(r => { r.checked = (r.value === cfg.mode); });
+  if ($("rlPadTopTitle")) $("rlPadTopTitle").value = cfg.top_title || "";
+  if ($("rlPadMobile")) $("rlPadMobile").value = cfg.mobile || "";
+  if ($("rlPadAddress")) $("rlPadAddress").value = cfg.address || "";
+  if ($("rlPadEmail1")) $("rlPadEmail1").value = cfg.email1 || "";
+  if ($("rlPadEmail2")) $("rlPadEmail2").value = cfg.email2 || "";
+  if ($("rlPadTopMm")) $("rlPadTopMm").value = cfg.top_mm;
+  if ($("rlPadTopLbl")) $("rlPadTopLbl").textContent = cfg.top_mm + "mm";
+  if ($("rlPadSideMm")) $("rlPadSideMm").value = cfg.side_mm;
+  if ($("rlPadBotMm")) $("rlPadBotMm").value = cfg.bot_mm;
+  if ($("rlPadRemoveBtn")) $("rlPadRemoveBtn").classList.toggle("hidden", !RL_PAD_DATA_URL);
+  if ($("rlPadUploadMsg")) {
+    $("rlPadUploadMsg").textContent = RL_PAD_DATA_URL
+      ? "✅ Uploaded Pad Ready: " + (cfg.file_name || "Custom Letter Pad") + " (IndexedDB me safely saved hai!)"
+      : "Koi PDF/image uploaded nahi hai — abhi Built-in Official Pad (No Code/UDISE) active hai.";
+    $("rlPadUploadMsg").style.color = RL_PAD_DATA_URL ? "#16a34a" : "var(--muted)";
+  }
+  renderRlPadPreview();
+}
+
 const RL_DEFAULT_MEMOS = [
   { id: "m_prin", text: "AUTO_PRIN", label: "The Principal / Centre Superintendent (Auto Venue/College)", checked: true, builtin: true },
   { id: "m_chse", text: "The Controller of Examinations, CHSE, Odisha, Bhubaneswar", label: "The Controller of Examinations, CHSE, Odisha, Bhubaneswar", checked: false, builtin: false },
@@ -12582,6 +12882,8 @@ window.addCustomRlPurpose = async function(){
 
 function renderRelievingLettersModule(){
   if (!$("tab-emp-letters")) return;
+  if (typeof ensureRlPadLoaded === "function" && !RL_PAD_LOADED) ensureRlPadLoaded();
+  if (typeof renderRlPadUi === "function") renderRlPadUi();
   if ($("rlLetterDate") && !$("rlLetterDate").value) $("rlLetterDate").value = todayIso();
   if ($("rlLetterNo") && /^(CHSE|PSHSS)\/\d{4}-\d{2}\/\d+$/i.test($("rlLetterNo").value.trim())) $("rlLetterNo").value = "";
   const our = rlOurSchoolLabel();
@@ -13059,9 +13361,17 @@ function buildRlLetterPageHtml(d){
       <div class="sig-row" style="margin-top:26px"><span></span><span style="text-align:center">${sigHtml()}Principal / Centre Superintendent<br>${esc(our.name)}</span></div>
     </div>` : "";
 
-  return `<div class="letter-page">
-    ${brandHdrHtml()}
-    <div class="ltr-meta"><span><b>Letter No.:</b> ${(d.blank_no_print || !d.letter_no) ? "_____________________" : esc(d.letter_no)}</span><span><b>Date:</b> ${esc(lDate)}</span></div>
+  const padCfg = getRlPadCfg();
+  const useUploadedBg = padCfg.mode === "uploaded_pad" && Boolean(RL_PAD_DATA_URL);
+  const useBlankTop = padCfg.mode === "blank_pad";
+  const hdrHtml = useUploadedBg
+    ? `<img class="pad-bg" src="${RL_PAD_DATA_URL}" alt="">`
+    : (useBlankTop ? "" : buildRlPadHeaderHtml());
+  const metaTopStyle = (useUploadedBg || useBlankTop) ? ' style="border-top:0;margin-top:0"' : "";
+  return `<div class="letter-page${useUploadedBg ? " pad-overlay" : ""}${useBlankTop ? " pad-blank" : ""}">
+    ${hdrHtml}
+    <div class="ltr-content">
+    <div class="ltr-meta"${metaTopStyle}><span><b>Letter No.:</b> ${(d.blank_no_print || !d.letter_no) ? "_____________________" : esc(d.letter_no)}</span><span><b>Date:</b> ${esc(lDate)}</span></div>
     <div class="ltr-title">${esc(title)}</div>
     ${bodyHtml}
     <div class="sig-row">
@@ -13069,6 +13379,7 @@ function buildRlLetterPageHtml(d){
       <div style="text-align:center">Yours faithfully,<br>${sigHtml()}<b>Principal / Head of Institution</b><br><small>${esc(our.name)} (${esc(our.code)})</small></div>
     </div>
     ${copyBlock}
+    </div>
   </div>`;
 }
 
@@ -13099,9 +13410,12 @@ window.saveRlLiveEditedMatter = function(saveCtx, newTitle, newBodyHtml){
 function openRlPrintWindow(pagesHtml, docTitle, saveCtx = null){
   const w = window.open("", "_blank", "width=920,height=940");
   if (!w) return toast("Please allow popups to print letters.");
+  const padCfg = typeof getRlPadCfg === "function" ? getRlPadCfg() : { mode: "custom_default", top_mm: 52, side_mm: 14, bot_mm: 12 };
+  const isPadMode = (padCfg.mode === "uploaded_pad" && Boolean(RL_PAD_DATA_URL)) || padCfg.mode === "blank_pad";
+  const topMm = Number(padCfg.top_mm || 52), sideMm = Number(padCfg.side_mm || 14), botMm = Number(padCfg.bot_mm || 12);
   const ctxJson = saveCtx ? JSON.stringify(saveCtx).replace(/</g, "\\u003c") : "null";
   w.document.write(`<!doctype html><html><head><meta charset="utf-8"><title>${esc(docTitle)}</title><style>
-    @page{size:A4 portrait;margin:10mm 14mm}
+    @page{size:A4 portrait;margin:${isPadMode ? "0" : "8mm 12mm"}}
     *{box-sizing:border-box;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
     body{font-family:'Times New Roman',Georgia,serif;color:#0f172a;margin:0;padding:12px;background:#e2e8f0;font-size:13px;line-height:1.48}
     .no-print-wrap{position:sticky;top:6px;z-index:50;margin-bottom:10px;font-family:sans-serif}
@@ -13110,23 +13424,26 @@ function openRlPrintWindow(pagesHtml, docTitle, saveCtx = null){
     .ed-bar{display:none;flex-wrap:wrap;gap:5px;align-items:center;background:#1e293b;color:#e2e8f0;padding:7px 12px;border-radius:0 0 8px 8px;margin-top:-4px;font-size:11.5px;border:1px solid #334155;border-top:0}
     .ed-bar button{background:#fff;color:#0f172a;border:1px solid #94a3b8;border-radius:5px;padding:3px 8px;font-weight:800;cursor:pointer;font-size:11.5px}
     .ed-bar button:hover{background:#f1f5f9}
-    .letter-page{background:#fff;width:186mm;min-height:262mm;margin:0 auto 14px;padding:8mm 10mm;box-shadow:0 4px 18px rgba(0,0,0,.18);page-break-after:always}
+    .letter-page{background:#fff;position:relative;width:${isPadMode ? "210mm" : "186mm"};min-height:${isPadMode ? "297mm" : "262mm"};margin:0 auto 14px;padding:${isPadMode ? topMm + "mm " + sideMm + "mm " + botMm + "mm " + sideMm + "mm" : "8mm 10mm"};box-shadow:0 4px 18px rgba(0,0,0,.18);page-break-after:always;overflow:${isPadMode ? "hidden" : "visible"}}
     .letter-page:last-child{page-break-after:auto}
-    .ltr-meta{display:flex;justify-content:space-between;border-top:2px solid #0f2544;border-bottom:1px solid #64748b;padding:5px 2px;margin:8px 0 10px;font-size:12.5px}
+    .letter-page .pad-bg{position:absolute;top:0;left:0;width:210mm;height:297mm;object-fit:fill;z-index:0;pointer-events:none}
+    .letter-page .ltr-content{position:relative;z-index:2}
+    .ltr-meta{display:flex;justify-content:space-between;border-top:1.5px solid #0f2544;border-bottom:1px solid #64748b;padding:4px 2px;margin:4px 0 10px;font-size:12.5px}
     .ltr-title{text-align:center;font-weight:900;font-size:14.5px;color:#0f2544;text-decoration:underline;letter-spacing:.3px;margin:8px 0 12px}
     .to-blk{margin:6px 0 10px;line-height:1.45}
     .sub{font-weight:800;margin:10px 0 12px;font-size:13px}
-    .info-tbl{width:100%;border-collapse:collapse;margin:10px 0 12px;font-size:12.5px}
+    .info-tbl{width:100%;border-collapse:collapse;margin:10px 0 12px;font-size:12.5px;background:rgba(255,255,255,.88)}
     .info-tbl td{padding:5px 8px;border:1px solid #475569}
-    .act-box{border:1px solid #334155;background:#f8fafc;padding:7px 10px;font-size:12px;text-align:justify;margin:10px 0}
+    .act-box{border:1px solid #334155;background:rgba(248,250,252,.9);padding:7px 10px;font-size:12px;text-align:justify;margin:10px 0}
     .sig-row{display:flex;justify-content:space-between;align-items:flex-end;margin-top:34px;font-size:12.5px}
     .memo{margin-top:24px;border-top:1.5px dashed #475569;padding-top:10px;font-size:12px}
-    @media print{body{background:#fff;padding:0}.no-print-wrap{display:none!important}.letter-page{box-shadow:none;width:100%;min-height:auto;margin:0;padding:0;outline:none!important}}
+    @media print{body{background:#fff;padding:0}.no-print-wrap{display:none!important}.letter-page{box-shadow:none;margin:0;outline:none!important;${isPadMode ? "width:210mm;height:297mm;page-break-after:always" : "width:100%;min-height:auto;padding:0"}}}
   </style></head><body>
     <div class="no-print-wrap">
       <div class="no-print">
         <b>📄 ${esc(docTitle)}</b>
         <div>
+          ${isPadMode ? `<button style="background:#334155" onclick="nudgePadTop(-2)" title="Text upar karein">▲ Top −2mm</button><span id="padTopRead" style="font-weight:800;margin:0 4px">${topMm}mm</span><button style="background:#334155" onclick="nudgePadTop(2)" title="Text neeche karein">▼ +2mm</button>` : ""}
           <button id="btnLiveEdit" style="background:#d97706" onclick="toggleRlLiveEdit()">✏️ Edit Letter Text</button>
           ${saveCtx ? '<button id="btnSaveLive" style="background:#0284c7" onclick="saveRlLiveEdits()">💾 Save Changes</button>' : ""}
           <button style="background:#16a34a" onclick="finishAndPrint()">🖨️ Print / Save PDF</button>
@@ -13152,13 +13469,22 @@ function openRlPrintWindow(pagesHtml, docTitle, saveCtx = null){
     <script>
       var RL_SAVE_CTX = ${ctxJson};
       var curFs = 13;
+      var curTopMm = ${topMm};
+      function nudgePadTop(delta){
+        curTopMm = Math.max(5, Math.min(120, curTopMm + delta));
+        document.querySelectorAll('.letter-page').forEach(function(p){ p.style.paddingTop = curTopMm + 'mm'; });
+        var el = document.getElementById('padTopRead');
+        if (el) el.textContent = curTopMm + 'mm';
+        try { if (window.opener && window.opener.$ && window.opener.$('rlPadTopMm')) { window.opener.$('rlPadTopMm').value = curTopMm; window.opener.saveRlPadSettings(); } } catch (_) {}
+      }
       function adjFont(d){ curFs = Math.max(10, Math.min(18, curFs + d)); document.querySelectorAll('.letter-page').forEach(function(p){ p.style.fontSize = curFs + 'px'; }); }
       function toggleRlLiveEdit(forceState){
         var on = (typeof forceState === 'boolean') ? forceState : (document.body.dataset.ed !== '1');
         document.body.dataset.ed = on ? '1' : '0';
         document.querySelectorAll('.letter-page').forEach(function(p){
-          p.contentEditable = on ? 'true' : 'false';
-          p.style.outline = on ? '2px dashed #d97706' : 'none';
+          var target = p.querySelector('.ltr-content') || p;
+          target.contentEditable = on ? 'true' : 'false';
+          target.style.outline = on ? '2px dashed #d97706' : 'none';
         });
         document.getElementById('edBar').style.display = on ? 'flex' : 'none';
         var b = document.getElementById('btnLiveEdit');
