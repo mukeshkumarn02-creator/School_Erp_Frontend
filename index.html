@@ -413,6 +413,24 @@ tr[data-v4-hidden="1"]{display:none!important}
 .rl-matter-editor .act-box{border:1px solid #334155!important;background:#f8fafc!important;padding:7px 10px;font-size:12px;text-align:justify;margin:8px 0;color:#0f172a!important}
 .rl-matter-editor b,.rl-matter-editor strong,.rl-matter-editor u,.rl-matter-editor i,.rl-matter-editor li{color:#0f172a!important}
 .rl-matter-editor:focus{outline:2px solid #0284c7;outline-offset:0}
+.rl-flow-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-bottom:10px}
+.rl-flow-btn{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:8px 10px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);color:var(--text);cursor:pointer;text-align:left;transition:all .15s;font-family:inherit}
+.rl-flow-btn:hover{border-color:#0284c7;transform:translateY(-1px)}
+.rl-flow-btn.active{border-color:#0284c7;background:rgba(2,132,199,.12);box-shadow:0 0 0 2px rgba(2,132,199,.15)}
+.rl-flow-btn .rf-top{display:flex;justify-content:space-between;align-items:center;width:100%;font-size:10.5px;font-weight:800;color:#0284c7;text-transform:uppercase;letter-spacing:.3px}
+.rl-flow-btn .rf-cnt{background:#0284c7;color:#fff;border-radius:999px;padding:1px 7px;font-size:10px;font-weight:900}
+.rl-flow-btn .rf-title{font-size:12px;font-weight:800;color:var(--text);line-height:1.25}
+.rl-flow-btn .rf-sub{font-size:10.5px;color:var(--muted);line-height:1.2}
+details.rl-step{margin-bottom:10px;border:1.5px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden}
+details.rl-step[open]{border-color:#0284c7;box-shadow:0 3px 14px rgba(2,132,199,.10)}
+details.rl-step > summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 13px;font-weight:800;font-size:13px;color:var(--text);background:rgba(148,163,184,.08);user-select:none}
+details.rl-step > summary::-webkit-details-marker{display:none}
+details.rl-step[open] > summary{background:rgba(2,132,199,.10);border-bottom:1px solid var(--line)}
+.rl-step-body{padding:12px}
+.rl-step-num{display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;border-radius:999px;font-size:10.5px;font-weight:900;color:#fff;background:#0284c7;margin-right:6px}
+.rl-step-badge{font-size:10.5px;font-weight:800;padding:2px 8px;border-radius:999px;background:rgba(2,132,199,.15);color:#0284c7}
+.rl-auto-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.rl-auto-card{border:1.5px solid var(--line);border-radius:10px;padding:12px;background:rgba(148,163,184,.05);display:flex;flex-direction:column;justify-content:space-between;gap:8px}
 </style>
 <!-- FEES OFFICE STYLES -->
 <style>
@@ -6612,7 +6630,47 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
                 <button type="button" class="btn btn-purple btn-sm" onclick="printAllIncomingChseLetters()">🖨️ Print All Incoming Invites</button>
               </div>
             </h3>
-            <p style="font-size:12px;color:var(--muted);margin:0 0 10px">Dropdown se CHSE External Appointment, Training, Workshop, Valuation ya koi bhi official duty select karein — <b>1 click me Official School Letterhead Pad</b> par ready-made <b>Relieving / Deputation Order</b> ya <b>External Examiner Invitation Letter</b> ban jayega! (Aapke 6 Outgoing Appointments &amp; 5 Incoming Examiners pre-loaded hain.)</p>
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:0 0 8px">
+              <p style="font-size:12px;color:var(--muted);margin:0">CHSE Practical Exam ke exact step-by-step process ke hisaab se har step fold me diya hai — jis step par kaam karna ho uspe click karein, page bilkul clean rahega!</p>
+              <div class="row-actions" style="gap:6px">
+                <button type="button" class="btn btn-out btn-sm" style="padding:2px 9px;font-size:11px" onclick="rlToggleAllSteps(true)">⊞ Expand All</button>
+                <button type="button" class="btn btn-out btn-sm" style="padding:2px 9px;font-size:11px" onclick="rlToggleAllSteps(false)">⊟ Collapse All</button>
+              </div>
+            </div>
+
+            <!-- COMPACT STEP-BY-STEP WORKFLOW STRIP -->
+            <div class="rl-flow-strip" id="rlFlowStrip">
+              <button type="button" class="rl-flow-btn" data-rlstep="rlStep1" onclick="openRlStep('rlStep1',true)">
+                <div class="rf-top"><span>Step 1</span><span class="rf-cnt" id="rlFlowOutCnt">0</span></div>
+                <div class="rf-title">📤 Outgoing Teachers</div>
+                <div class="rf-sub">Hamare HSS → Doosra HSS (Relieve)</div>
+              </button>
+              <button type="button" class="rl-flow-btn" data-rlstep="rlStep2" onclick="openRlStep('rlStep2',true)">
+                <div class="rf-top"><span style="color:#7c3aed">Step 2</span><span class="rf-cnt" style="background:#7c3aed" id="rlFlowIntCnt">0</span></div>
+                <div class="rf-title">🧑‍🏫 Internal Examiner</div>
+                <div class="rf-sub">Schedule se pehle Appointment</div>
+              </button>
+              <button type="button" class="rl-flow-btn" data-rlstep="rlStep3" onclick="openRlStep('rlStep3',true)">
+                <div class="rf-top"><span style="color:#0f766e">Step 3</span><span class="rf-cnt" style="background:#0f766e" id="rlFlowInCnt">0</span></div>
+                <div class="rf-title">📥 Incoming External</div>
+                <div class="rf-sub">Kaun ayega &amp; kab (Schedule)</div>
+              </button>
+              <button type="button" class="rl-flow-btn" data-rlstep="rlStep4" onclick="openRlStep('rlStep4',true)">
+                <div class="rf-top"><span style="color:#16a34a">Step 4</span><span class="rf-cnt" style="background:#16a34a">AUTO</span></div>
+                <div class="rf-title">⚡ Auto Print All</div>
+                <div class="rf-sub">Intimation + Relieve + Internal</div>
+              </button>
+              <button type="button" class="rl-flow-btn" data-rlstep="rlStep5" onclick="openRlStep('rlStep5',true)">
+                <div class="rf-top"><span style="color:#d97706">Step 5</span><span class="rf-cnt" style="background:#d97706">EDIT</span></div>
+                <div class="rf-title">📝 Manual / Custom</div>
+                <div class="rf-sub">Single Letter, Memo &amp; Matter</div>
+              </button>
+              <button type="button" class="rl-flow-btn" data-rlstep="rlStep6" onclick="openRlStep('rlStep6',true)">
+                <div class="rf-top"><span style="color:#475569">Step 6</span><span class="rf-cnt" style="background:#475569" id="rlFlowLogCnt">0</span></div>
+                <div class="rf-title">🗂️ Dispatch Register</div>
+                <div class="rf-sub">Issued Letters History</div>
+              </button>
+            </div>
 
             <!-- OFFICIAL LETTERHEAD PAD & PDF UPLOAD SETTINGS -->
             <details id="rlPadPanel" style="margin-bottom:12px;border:1.5px solid #0284c7;border-radius:10px;background:rgba(2,132,199,.05);padding:9px 12px">
@@ -6667,6 +6725,151 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
               </div>
             </details>
 
+            <!-- STEP 1: OUTGOING CHSE APPOINTMENTS -->
+            <details id="rlStep1" class="rl-step" open>
+              <summary>
+                <span><span class="rl-step-num">STEP 1</span>📤 CHSE Outgoing Appointments — Hamare HSS Se Doosre HSS Jane Wale Teachers</span>
+                <span class="rl-step-badge" id="rlBadgeStep1">Relieving Order Ready</span>
+              </summary>
+              <div class="rl-step-body">
+                <p style="font-size:11.5px;color:var(--muted);margin:0 0 8px">CHSE dwara practical exam declare hone ke baad hamare HSS se jo teacher doosre HSS ja rahe hain, unka naam, centre, aur relieve date yahan fix/edit karein.</p>
+            <!-- PRE-LOADED REGISTER A: OUTGOING CHSE APPOINTMENTS -->
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0 6px">
+              <h4 style="margin:0">📤 A. CHSE Examiner Appointments — Hamare School Ke Teachers (Relieving Order)</h4>
+              <div class="row-actions" style="gap:6px"><button type="button" class="btn btn-ok btn-sm" onclick="printAllOutgoingChseLetters()">🖨️ Print All Relieve</button><button type="button" class="btn btn-sm" onclick="addRlOutEntry()">➕ Add Outgoing Entry</button></div>
+            </div>
+            <div class="table-wrap" style="margin-bottom:14px">
+              <table data-no-excel="true" style="font-size:12px">
+                <thead><tr><th>Sl</th><th>GLS No</th><th>External Name</th><th>Subject</th><th>Stream</th><th>Destination Centre</th><th>Code</th><th>Schedule</th><th>Action</th></tr></thead>
+                <tbody id="tblRlOut"></tbody>
+              </table>
+            </div>
+              </div>
+            </details>
+
+            <!-- STEP 2: INTERNAL EXAMINER APPOINTMENT (BEFORE SCHEDULE) -->
+            <details id="rlStep2" class="rl-step">
+              <summary>
+                <span><span class="rl-step-num" style="background:#7c3aed">STEP 2</span>🧑‍🏫 Internal Examiner Appointment — HSS Ki Taraf Se (Schedule Se Pehle)</span>
+                <span class="rl-step-badge" style="background:rgba(124,58,237,.15);color:#7c3aed" id="rlBadgeStep2">0 Appointed</span>
+              </summary>
+              <div class="rl-step-body">
+                <p style="font-size:11.5px;color:var(--muted);margin:0 0 10px">Practical exam schedule hone se pehle apne school ke teacher ko <b>Internal Examiner</b> appoint karke official Appointment Letter print karein (aapke School Pad / Uploaded PDF Pad par).</p>
+                <div class="info-box" style="margin-bottom:10px">
+                  <div class="form-grid" style="align-items:end">
+                    <div style="grid-column:span 2"><label style="color:#7c3aed">⭐ Select Teacher / Staff (from Software DB)</label>
+                      <select id="rliEmpPick" onchange="applyRliEmpPick()" style="font-weight:700;border-color:#7c3aed"></select>
+                    </div>
+                    <div><label>Teacher Full Name *</label><input id="rliName" placeholder="e.g. PRADEEP KUMAR MISHRA"></div>
+                    <div><label>Designation</label><input id="rliDesig" value="Lecturer / PGT"></div>
+                    <div><label>Subject *</label><input id="rliSubject" placeholder="e.g. CHEMISTRY"></div>
+                    <div><label>Stream</label><select id="rliStream"><option>SCIENCE</option><option>ARTS</option><option>COMMERCE</option><option>VOCATIONAL</option><option>GENERAL</option></select></div>
+                    <div><label>Mobile No.</label><input id="rliMob" placeholder="10-digit mobile"></div>
+                    <div><label>Emp Code / GLS</label><input id="rliGls" placeholder="Optional"></div>
+                    <div><label>Letter Date</label><input id="rliLetterDate" type="date"></div>
+                    <div><label>Letter No. (blank = plain)</label><input id="rliLetterNo" placeholder="Blank for handwriting"></div>
+                    <div><label>Memo No. (blank = plain)</label><input id="rliMemoNo" placeholder="Blank for handwriting"></div>
+                    <div><label>Practical From Date</label><input id="rliFromDate" type="date" value="2027-01-04"></div>
+                    <div><label>Practical To Date</label><input id="rliToDate" type="date" value="2027-01-16"></div>
+                    <div><label>Reporting Time</label><input id="rliReportTime" value="10:00 AM"></div>
+                    <div style="grid-column:span 2"><label>Batch / Duty Note (Optional)</label><input id="rliBatchNote" placeholder="e.g. Group-A (24 Students) / Lab-1 Preparation &amp; Conduct"></div>
+                  </div>
+                  <div style="display:flex;justify-content:flex-end;flex-wrap:wrap;gap:8px;margin-top:10px">
+                    <button type="button" class="btn btn-out btn-sm" onclick="clearRliForm()">↺ Clear / New</button>
+                    <button type="button" id="rliSaveBtn" class="btn btn-purple btn-sm" style="font-weight:800;padding:7px 14px" onclick="saveRliEntry(false)">💾 Save Internal Examiner</button>
+                    <button type="button" class="btn btn-ok btn-sm" style="font-weight:800;padding:7px 14px" onclick="saveRliEntry(true)">🖨️ Save &amp; Print Appointment</button>
+                  </div>
+                </div>
+                <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0 6px">
+                  <h4 style="margin:0">🧑‍🏫 Appointed Internal Examiners (<span id="rliCnt">0</span>)</h4>
+                  <button type="button" class="btn btn-purple btn-sm" onclick="printAllInternalLetters()">🖨️ Print All Internal Appointment Letters</button>
+                </div>
+                <div class="table-wrap">
+                  <table data-no-excel="true" style="font-size:12px">
+                    <thead><tr><th>Sl</th><th>Teacher Name</th><th>Subject</th><th>Stream</th><th>Schedule</th><th>Time / Batch Note</th><th>Mobile</th><th>Action</th></tr></thead>
+                    <tbody id="tblRlInternal"></tbody>
+                  </table>
+                </div>
+              </div>
+            </details>
+
+            <!-- STEP 3: INCOMING EXTERNAL EXAMINERS -->
+            <details id="rlStep3" class="rl-step">
+              <summary>
+                <span><span class="rl-step-num" style="background:#0f766e">STEP 3</span>📥 Incoming External Examiners — Hamare HSS Me Kaun Ayega &amp; Kab</span>
+                <span class="rl-step-badge" style="background:rgba(15,118,110,.15);color:#0f766e" id="rlBadgeStep3">Invitation Ready</span>
+              </summary>
+              <div class="rl-step-body">
+                <p style="font-size:11.5px;color:var(--muted);margin:0 0 8px">Doosre HSS se hamare yaha practical exam conduct karne aane wale external examiner, date, aur batch note yahan fix/edit karein.</p>
+            <!-- PRE-LOADED REGISTER B: INCOMING EXTERNAL EXAMINERS -->
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0 6px">
+              <h4 style="margin:0">📥 B. CHSE Examiners Coming To Our College (Invitation / Duty Intimation)</h4>
+              <div class="row-actions">
+                <button type="button" class="btn btn-purple btn-sm" onclick="printAllIncomingChseLetters()">🖨️ Print All Invites</button>
+                <button type="button" class="btn btn-sm" onclick="addRlInEntry()">➕ Add Incoming Examiner</button>
+              </div>
+            </div>
+            <div class="table-wrap" style="margin-bottom:14px">
+              <table data-no-excel="true" style="font-size:12px">
+                <thead><tr><th>Sl</th><th>GLS No</th><th>Examiner Name</th><th>Subject</th><th>Stream</th><th>Home Code</th><th>College / Address</th><th>Mobile</th><th>Action</th></tr></thead>
+                <tbody id="tblRlIn"></tbody>
+              </table>
+            </div>
+              </div>
+            </details>
+
+            <!-- STEP 4: AUTO PREPARE BOTH INTIMATION, RELIEVE & INTERNAL -->
+            <details id="rlStep4" class="rl-step">
+              <summary>
+                <span><span class="rl-step-num" style="background:#16a34a">STEP 4</span>⚡ Auto Prepare &amp; Print All Letters (Intimation + Relieve + Internal)</span>
+                <span class="rl-step-badge" style="background:rgba(22,163,74,.15);color:#16a34a">1-Click Batch</span>
+              </summary>
+              <div class="rl-step-body">
+                <p style="font-size:12px;color:var(--muted);margin:0 0 12px">Step 1, 2 aur 3 fix hone ke baad niche se <b>1 click</b> me sabhi letters apne configured <b>School Pad / Uploaded PDF Pad</b> par print kar lein — Memo aur blank handwritten Letter No./Memo No. settings auto apply hongi!</p>
+                <div class="rl-auto-grid">
+                  <div class="rl-auto-card">
+                    <div>
+                      <div style="font-size:11px;font-weight:800;color:#0284c7">STEP 1 READY</div>
+                      <h4 style="margin:4px 0">📤 Outgoing Relieve Orders</h4>
+                      <div style="font-size:12px;color:var(--muted)">Hamare HSS ke <b id="rlAutoOutCnt">0</b> teacher(s) doosre centre ke liye.</div>
+                    </div>
+                    <button type="button" class="btn btn-sm" style="background:#0284c7;font-weight:800;width:100%" onclick="printAllOutgoingChseLetters()">🖨️ Print All Relieve Orders</button>
+                  </div>
+                  <div class="rl-auto-card">
+                    <div>
+                      <div style="font-size:11px;font-weight:800;color:#7c3aed">STEP 2 READY</div>
+                      <h4 style="margin:4px 0">🧑‍🏫 Internal Appointments</h4>
+                      <div style="font-size:12px;color:var(--muted)">Hamare HSS ke <b id="rlAutoIntCnt">0</b> Internal Examiner(s).</div>
+                    </div>
+                    <button type="button" class="btn btn-purple btn-sm" style="font-weight:800;width:100%" onclick="printAllInternalLetters()">🖨️ Print All Internal Letters</button>
+                  </div>
+                  <div class="rl-auto-card">
+                    <div>
+                      <div style="font-size:11px;font-weight:800;color:#0f766e">STEP 3 READY</div>
+                      <h4 style="margin:4px 0">📥 Incoming External Invites</h4>
+                      <div style="font-size:12px;color:var(--muted)">Bahar se aane wale <b id="rlAutoInCnt">0</b> External Examiner(s).</div>
+                    </div>
+                    <button type="button" class="btn btn-sm" style="background:#0f766e;font-weight:800;width:100%" onclick="printAllIncomingChseLetters()">🖨️ Print All Intimation Invites</button>
+                  </div>
+                  <div class="rl-auto-card" style="border-color:#16a34a;background:rgba(22,163,74,.07)">
+                    <div>
+                      <div style="font-size:11px;font-weight:800;color:#16a34a">COMPLETE BUNDLE</div>
+                      <h4 style="margin:4px 0">📦 All Letters Combined</h4>
+                      <div style="font-size:12px;color:var(--muted)">Total <b id="rlAutoAllCnt">0</b> letters (Internal + Incoming + Outgoing).</div>
+                    </div>
+                    <button type="button" class="btn btn-ok btn-sm" style="font-weight:800;width:100%" onclick="printAllPracticalCombinedBundle()">🖨️ Print ALL Combined Set</button>
+                  </div>
+                </div>
+              </div>
+            </details>
+
+            <!-- STEP 5: MANUAL / CUSTOM SINGLE LETTER FORM -->
+            <details id="rlStep5" class="rl-step">
+              <summary>
+                <span><span class="rl-step-num" style="background:#d97706">STEP 5</span>📝 Manual / Custom Single Letter Generator (Memo &amp; Body Matter Editor)</span>
+                <span class="rl-step-badge" style="background:rgba(217,119,6,.15);color:#d97706">Any Official Letter</span>
+              </summary>
+              <div class="rl-step-body">
             <!-- LETTER GENERATOR FORM -->
             <div class="info-box" style="margin-bottom:12px">
               <div class="form-grid" style="align-items:end">
@@ -6674,6 +6877,7 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
                   <select id="rlType" onchange="onRlTypeChange()">
                     <option value="relieve">📤 Relieving / Deputation Order (Hamare Teacher Bahar Ja Rahe Hain)</option>
                     <option value="invite">📥 External Examiner Invitation / Duty Intimation (Bahar Se Hamare School Aa Rahe Hain)</option>
+                    <option value="internal">🧑‍🏫 Internal Examiner Appointment Letter (Hamare Teacher — HSS Ki Taraf Se)</option>
                     <option value="general">🧾 General Duty / Training / NOC / Attendance Certificate</option>
                   </select>
                 </div>
@@ -6779,34 +6983,16 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
                 </div>
               </div>
             </div>
-
-            <!-- PRE-LOADED REGISTER A: OUTGOING CHSE APPOINTMENTS -->
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0 6px">
-              <h4 style="margin:0">📤 A. CHSE Examiner Appointments — Hamare School Ke Teachers (Relieving Order)</h4>
-              <button type="button" class="btn btn-sm" onclick="addRlOutEntry()">➕ Add Outgoing Entry</button>
-            </div>
-            <div class="table-wrap" style="margin-bottom:14px">
-              <table data-no-excel="true" style="font-size:12px">
-                <thead><tr><th>Sl</th><th>GLS No</th><th>External Name</th><th>Subject</th><th>Stream</th><th>Destination Centre</th><th>Code</th><th>Schedule</th><th>Action</th></tr></thead>
-                <tbody id="tblRlOut"></tbody>
-              </table>
-            </div>
-
-            <!-- PRE-LOADED REGISTER B: INCOMING EXTERNAL EXAMINERS -->
-            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0 6px">
-              <h4 style="margin:0">📥 B. CHSE Examiners Coming To Our College (Invitation / Duty Intimation)</h4>
-              <div class="row-actions">
-                <button type="button" class="btn btn-purple btn-sm" onclick="printAllIncomingChseLetters()">🖨️ Print All Invites</button>
-                <button type="button" class="btn btn-sm" onclick="addRlInEntry()">➕ Add Incoming Examiner</button>
               </div>
-            </div>
-            <div class="table-wrap" style="margin-bottom:14px">
-              <table data-no-excel="true" style="font-size:12px">
-                <thead><tr><th>Sl</th><th>GLS No</th><th>Examiner Name</th><th>Subject</th><th>Stream</th><th>Home Code</th><th>College / Address</th><th>Mobile</th><th>Action</th></tr></thead>
-                <tbody id="tblRlIn"></tbody>
-              </table>
-            </div>
+            </details>
 
+            <!-- STEP 6: ISSUED LETTERS DISPATCH REGISTER -->
+            <details id="rlStep6" class="rl-step">
+              <summary>
+                <span><span class="rl-step-num" style="background:#475569">STEP 6</span>🗂️ Issued Letters Dispatch Register (History &amp; Reprint)</span>
+                <span class="rl-step-badge" style="background:rgba(71,85,105,.15);color:var(--text)" id="rlBadgeStep6">0 Issued</span>
+              </summary>
+              <div class="rl-step-body">
             <!-- ISSUED LETTER DISPATCH LOG -->
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin:14px 0 6px">
               <h4 style="margin:0">🗂️ C. Issued Letters Dispatch Register (<span id="rlLogCnt">0</span>)</h4>
@@ -6818,6 +7004,8 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
                 <tbody id="tblRlLog"></tbody>
               </table>
             </div>
+              </div>
+            </details>
           </div>
         </div>
       </section>
@@ -12938,12 +13126,14 @@ function renderRelievingLettersModule(){
   if ($("rlLogCnt")) $("rlLogCnt").textContent = String(log.length);
   $("tblRlLog").innerHTML = log.map((l, idx) => `<tr>
     <td><b>${esc(l.letter_no)}</b></td><td>${esc(fmtDmy(l.letter_date))}</td>
-    <td><span class="badge ${l.type==="invite"?"b-blue":l.type==="general"?"b-warn":"b-ok"}">${esc(l.type.toUpperCase())}</span></td>
+    <td><span class="badge ${l.type==="invite"?"b-blue":l.type==="internal"?"b-purple":l.type==="general"?"b-warn":"b-ok"}">${esc(l.type.toUpperCase())}</span></td>
     <td><b>${esc(l.name)}${l.use_custom_matter ? ' <span class="badge b-warn" style="font-size:9px;padding:1px 5px">Edited</span>' : ""}</b></td><td>${esc(l.purpose)}</td><td>${esc(l.dest_name)}</td>
     <td style="white-space:nowrap">${esc(fmtDmy(l.from_date))} – ${esc(fmtDmy(l.to_date))} (${rlCalcDays(l.from_date, l.to_date, l.days)}d)</td>
     <td class="row-actions" style="flex-wrap:nowrap;gap:4px"><button type="button" class="btn btn-sm" title="Edit in Form" onclick="loadRlLogToForm(${idx})">✏️</button><button type="button" class="btn btn-out btn-sm" title="Print Letter" onclick="reprintRlLog(${idx})">🖨️</button><button type="button" class="btn btn-bad btn-sm" title="Delete" onclick="deleteRlLogItem(${idx})">✕</button></td>
   </tr>`).join("") || '<tr><td colspan="8">Abhi koi letter issue nahi hua hai.</td></tr>';
 
+  if (typeof renderRlInternalSection === "function") renderRlInternalSection();
+  if (typeof syncRlFlowCounters === "function") syncRlFlowCounters();
   calcRlDays();
   onRlTypeChange();
 }
@@ -13282,7 +13472,23 @@ function buildRlDefaultParts(d){
     : `Deputation / Relieving Order — ${d.purpose}`;
   let bodyHtml = "";
 
-  if (d.type === "invite") {
+  if (d.type === "internal") {
+    title = "APPOINTMENT ORDER (INTERNAL EXAMINER)";
+    sub = `Appointment as Internal Examiner for Practical Examination (${d.subject || "Subject"} — ${d.stream}) — AHSE, 2027`;
+    bodyHtml = `
+      <div class="to-blk"><b>To,</b><br><b>${d.gls ? esc(d.gls) + ", " : ""}${esc(d.name)}</b>${d.desig ? " (" + esc(d.desig) + ")" : ""}<br>${esc(d.subject)}${d.stream ? " · " + esc(d.stream) : ""}<br>${esc(our.name)}${d.mob ? "<br>Mob: <b>" + esc(d.mob) + "</b>" : ""}</div>
+      <div class="sub">Sub : <u>${esc(sub)}</u></div>
+      <p>Madam/Sir,</p>
+      <p style="text-indent:28px">You are hereby appointed as the <b>Internal Examiner</b> of this institution to conduct and supervise the Practical Examination in <b>${esc(d.subject)} (${esc(d.stream)})</b> for AHSE, 2027 as per the schedule given below. Kindly ensure complete laboratory preparation and smooth conduct in co-ordination with the appointed External Examiner.</p>
+      <table class="info-tbl">
+        <tr><td style="width:42%"><b>A. Name of Institution / Centre</b></td><td>: &nbsp;<b>${esc(our.name)}</b></td></tr>
+        <tr><td><b>B. Subject &amp; Stream</b></td><td>: &nbsp;${esc(d.subject || "—")} (${esc(d.stream || "—")})</td></tr>
+        <tr><td><b>C. Practical Exam Schedule</b></td><td>: &nbsp;<b>${esc(fDate)} to ${esc(tDate)}</b> (${d.days} Day${d.days>1?"s":""})</td></tr>
+        <tr><td><b>D. Reporting Time &amp; Batch Note</b></td><td>: &nbsp;${esc(d.report_time || "10:00 AM")}${d.batch_note ? " — " + esc(d.batch_note) : ""}</td></tr>
+      </table>
+      ${d.remarks ? `<p><b>Note:</b> ${esc(d.remarks)}</p>` : ""}
+      <p style="text-indent:28px">You are requested to remain present in the laboratory well before the scheduled reporting time and submit all mark foils, attendance sheets, and practical records to the Principal / Centre Superintendent immediately after completion.</p>`;
+  } else if (d.type === "invite") {
     title = "LETTER OF INTIMATION / INVITATION (EXTERNAL EXAMINER)";
     sub = `Conduct of Practical Examination (${d.subject || "Subject"} — ${d.stream}) for AHSE, 2027`;
     bodyHtml = `
@@ -13599,6 +13805,7 @@ function rleField(id, label, val, type = "text", span = 1){
     const base = [
       { value: "relieve", label: "📤 Relieving / Deputation Order" },
       { value: "invite", label: "📥 External Examiner Invitation" },
+      { value: "internal", label: "🧑‍🏫 Internal Examiner Appointment" },
       { value: "general", label: "🧾 General Duty / Training / NOC Certificate" }
     ].concat(typeof getRlCustomTypes === "function" ? getRlCustomTypes() : []);
     return `<div${st}><label>${esc(label)}</label><select id="${id}">${base.map(o => `<option value="${esc(o.value)}"${String(val||"relieve")===o.value?" selected":""}>${esc(o.label)}</option>`).join("")}</select></div>`;
@@ -14080,6 +14287,273 @@ window.quickWaRlIn = function(id){
   applyRlInPick();
   shareCurrentRlWhatsApp();
 };
+// =========================================================================
+// WORKFLOW STEP ACCORDION + INTERNAL EXAMINER + AUTO-BATCH PRINT
+// =========================================================================
+window.openRlStep = function(stepId, closeOthers = true){
+  const all = ["rlStep1","rlStep2","rlStep3","rlStep4","rlStep5","rlStep6"];
+  all.forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    if (id === stepId) el.open = true;
+    else if (closeOthers) el.open = false;
+  });
+  document.querySelectorAll("#rlFlowStrip .rl-flow-btn").forEach(b => {
+    b.classList.toggle("active", b.getAttribute("data-rlstep") === stepId);
+  });
+  const target = $(stepId);
+  if (target) setTimeout(() => { try { target.scrollIntoView({ behavior: "smooth", block: "nearest" }); } catch (_) {} }, 40);
+};
+window.rlToggleAllSteps = function(expand){
+  ["rlStep1","rlStep2","rlStep3","rlStep4","rlStep5","rlStep6"].forEach(id => {
+    const el = $(id);
+    if (el) el.open = Boolean(expand);
+  });
+  if (!expand) document.querySelectorAll("#rlFlowStrip .rl-flow-btn").forEach(b => b.classList.remove("active"));
+};
+
+let RLI_EDIT_ID = "";
+function getRlInternalList(){
+  try {
+    const arr = JSON.parse(localStorage.getItem(rlStoreKey("internal_list")) || "[]");
+    return Array.isArray(arr) ? arr : [];
+  } catch (_) { return []; }
+}
+function saveRlInternalList(arr){
+  try { localStorage.setItem(rlStoreKey("internal_list"), JSON.stringify(arr)); } catch (_) {}
+}
+window.applyRliEmpPick = function(){
+  const code = $("rliEmpPick")?.value || "";
+  const e = (DB.employees || []).find(x => String(x["Emp Code"] || "") === code);
+  if (!e) return;
+  if ($("rliName")) $("rliName").value = String(e["Full Name"] || "").trim();
+  if ($("rliDesig")) $("rliDesig").value = e["Designation"] || "Lecturer / PGT";
+  if ($("rliGls")) $("rliGls").value = e["Emp Code"] || "";
+  if ($("rliMob")) $("rliMob").value = e["Mobile No"] || "";
+  if (e["Department"] && $("rliSubject")) $("rliSubject").value = String(e["Department"]).trim().toUpperCase();
+};
+window.clearRliForm = function(){
+  RLI_EDIT_ID = "";
+  if ($("rliEmpPick")) $("rliEmpPick").value = "";
+  ["rliName","rliSubject","rliMob","rliGls","rliLetterNo","rliMemoNo","rliBatchNote"].forEach(id => { if ($(id)) $(id).value = ""; });
+  if ($("rliDesig")) $("rliDesig").value = "Lecturer / PGT";
+  if ($("rliLetterDate")) $("rliLetterDate").value = todayIso();
+  if ($("rliSaveBtn")) $("rliSaveBtn").textContent = "💾 Save Internal Examiner";
+};
+function buildInternalLetterObj(o){
+  const our = rlOurSchoolLabel();
+  const fd = o.from_date || "2027-01-04", td = o.to_date || "2027-01-16";
+  return {
+    type: "internal",
+    letter_no: o.letter_no || "",
+    memo_no: o.memo_no || "",
+    letter_date: o.letter_date || todayIso(),
+    purpose: "Internal Examiner — Practical Examination (AHSE, 2027)",
+    name: o.name, desig: o.desig || "Lecturer / PGT", gls: o.gls || "",
+    subject: o.subject || "", stream: o.stream || "SCIENCE", mob: o.mob || "",
+    home_college: our.name, dest_code: our.code, dest_name: our.name,
+    ref_no: "", ref_date: "",
+    from_date: fd, to_date: td, days: rlCalcDays(fd, td, o.days),
+    session_time: "Forenoon (10:00 AM)", report_time: o.report_time || "10:00 AM",
+    batch_note: o.batch_note || "", remarks: o.remarks || "",
+    inc_salary_cert: false,
+    inc_copy_prin: Boolean($("rlIncCopyPrin")?.checked),
+    inc_act_note: false,
+    blank_no_print: Boolean($("rlBlankNoPrint")?.checked),
+    memo_ids: o.memo_ids,
+    use_custom_matter: Boolean(o.use_custom_matter),
+    custom_title: o.custom_title || "",
+    custom_body_html: o.custom_body_html || ""
+  };
+}
+window.saveRliEntry = function(andPrint = false){
+  const name = ($("rliName")?.value || "").trim();
+  const subject = ($("rliSubject")?.value || "").trim().toUpperCase();
+  if (!name) return toast("⚠️ Teacher Name daalein ya dropdown se select karein!");
+  if (!subject) return toast("⚠️ Subject daalein!");
+  const arr = getRlInternalList();
+  const fd = $("rliFromDate")?.value || "2027-01-04";
+  const td = $("rliToDate")?.value || "2027-01-16";
+  const rec = {
+    id: RLI_EDIT_ID || ("INT" + Date.now()),
+    name: name.toUpperCase(),
+    desig: ($("rliDesig")?.value || "Lecturer / PGT").trim(),
+    gls: ($("rliGls")?.value || "").trim(),
+    subject,
+    stream: $("rliStream")?.value || "SCIENCE",
+    mob: ($("rliMob")?.value || "").trim(),
+    letter_date: $("rliLetterDate")?.value || todayIso(),
+    letter_no: ($("rliLetterNo")?.value || "").trim(),
+    memo_no: ($("rliMemoNo")?.value || "").trim(),
+    from_date: fd, to_date: td, days: rlCalcDays(fd, td, 1),
+    report_time: ($("rliReportTime")?.value || "10:00 AM").trim(),
+    batch_note: ($("rliBatchNote")?.value || "").trim()
+  };
+  const idx = RLI_EDIT_ID ? arr.findIndex(x => x.id === RLI_EDIT_ID) : -1;
+  if (idx >= 0) arr[idx] = Object.assign({}, arr[idx], rec);
+  else arr.unshift(rec);
+  saveRlInternalList(arr);
+  clearRliForm();
+  renderRelievingLettersModule();
+  if (andPrint) printSingleInternalLetter(rec.id);
+  else toast("✅ Internal Examiner saved!");
+};
+window.editRliEntry = function(id){
+  const o = getRlInternalList().find(x => x.id === id);
+  if (!o) return;
+  RLI_EDIT_ID = id;
+  if ($("rliName")) $("rliName").value = o.name || "";
+  if ($("rliDesig")) $("rliDesig").value = o.desig || "Lecturer / PGT";
+  if ($("rliGls")) $("rliGls").value = o.gls || "";
+  if ($("rliSubject")) $("rliSubject").value = o.subject || "";
+  if ($("rliStream")) $("rliStream").value = o.stream || "SCIENCE";
+  if ($("rliMob")) $("rliMob").value = o.mob || "";
+  if ($("rliLetterDate")) $("rliLetterDate").value = o.letter_date || todayIso();
+  if ($("rliLetterNo")) $("rliLetterNo").value = o.letter_no || "";
+  if ($("rliMemoNo")) $("rliMemoNo").value = o.memo_no || "";
+  if ($("rliFromDate")) $("rliFromDate").value = o.from_date || "2027-01-04";
+  if ($("rliToDate")) $("rliToDate").value = o.to_date || "2027-01-16";
+  if ($("rliReportTime")) $("rliReportTime").value = o.report_time || "10:00 AM";
+  if ($("rliBatchNote")) $("rliBatchNote").value = o.batch_note || "";
+  if ($("rliSaveBtn")) $("rliSaveBtn").textContent = "💾 Update Internal Examiner";
+  openRlStep("rlStep2", true);
+};
+window.deleteRliEntry = async function(id){
+  if (!(await showCenterConfirm("Remove this Internal Examiner appointment?", "Delete Internal Examiner"))) return;
+  saveRlInternalList(getRlInternalList().filter(x => x.id !== id));
+  renderRelievingLettersModule();
+  toast("🗑️ Removed.");
+};
+window.printSingleInternalLetter = function(id){
+  const o = getRlInternalList().find(x => x.id === id);
+  if (!o) return;
+  const d = buildInternalLetterObj(o);
+  const log = getRlLog(); log.unshift(d); saveRlLog(log); renderRelievingLettersModule();
+  openRlPrintWindow(buildRlLetterPageHtml(d), "Internal Appointment — " + d.name, { mode: "log", key: 0 });
+};
+window.waRliEntry = function(id){
+  const o = getRlInternalList().find(x => x.id === id);
+  if (!o) return;
+  const mob = String(o.mob || "").replace(/\D/g, "").slice(-10);
+  const our = rlOurSchoolLabel();
+  const txt = `Internal Examiner Appointment\nDear ${o.name},\nYou are appointed as Internal Examiner for ${o.subject} (${o.stream}) Practical Exam (AHSE 2027) at ${our.name}.\nSchedule: ${fmtDmy(o.from_date)} to ${fmtDmy(o.to_date)}\nTime: ${o.report_time || "10:00 AM"}${o.batch_note ? "\nBatch: " + o.batch_note : ""}\nRegards, Principal`;
+  window.open((mob.length === 10 ? "https://wa.me/91" + mob : "https://wa.me/") + "?text=" + encodeURIComponent(txt), "_blank");
+};
+function renderRlInternalSection(){
+  const sel = $("rliEmpPick");
+  if (sel) {
+    const prev = sel.value;
+    const emps = (DB.employees || []).slice().sort((a, b) => String(a["Full Name"]||"").localeCompare(String(b["Full Name"]||"")));
+    sel.innerHTML = `<option value="">-- Select Teacher / Staff (${emps.length} Loaded) --</option>` + emps.map(e => `<option value="${esc(e["Emp Code"])}">${esc(e["Full Name"])} (${esc(e["Designation"]||"Staff")}${e["Department"] ? " · " + esc(e["Department"]) : ""})</option>`).join("");
+    if (prev && emps.some(e => String(e["Emp Code"]) === prev)) sel.value = prev;
+  }
+  if ($("rliLetterDate") && !$("rliLetterDate").value) $("rliLetterDate").value = todayIso();
+  const list = getRlInternalList();
+  if ($("rliCnt")) $("rliCnt").textContent = String(list.length);
+  const tbody = $("tblRlInternal");
+  if (tbody) {
+    tbody.innerHTML = list.map((o, i) => `<tr>
+      <td>${i + 1}</td><td><b>${esc(o.name)}</b></td><td>${esc(o.subject)}</td><td>${esc(o.stream)}</td>
+      <td style="white-space:nowrap">${esc(fmtDmy(o.from_date))} to ${esc(fmtDmy(o.to_date))} (${rlCalcDays(o.from_date, o.to_date, o.days)}d)</td>
+      <td>${esc(o.report_time || "10:00 AM")}${o.batch_note ? " · <small>" + esc(o.batch_note) + "</small>" : ""}</td>
+      <td>${esc(o.mob || "—")}</td>
+      <td class="row-actions" style="flex-wrap:nowrap;gap:4px">
+        <button type="button" class="btn btn-sm" title="Edit" onclick="editRliEntry('${esc(o.id)}')">✏️</button>
+        <button type="button" class="btn btn-purple btn-sm" title="Print Appointment" onclick="printSingleInternalLetter('${esc(o.id)}')">📄 Appoint</button>
+        ${o.mob ? `<button type="button" class="btn btn-out btn-sm" onclick="waRliEntry('${esc(o.id)}')">💬</button>` : ""}
+        <button type="button" class="btn btn-bad btn-sm" onclick="deleteRliEntry('${esc(o.id)}')">✕</button>
+      </td></tr>`).join("") || '<tr><td colspan="8">Abhi koi Internal Examiner appoint nahi hua hai. Upar se teacher select karke save karein!</td></tr>';
+  }
+}
+function syncRlFlowCounters(){
+  const outN = getRlOutList().length;
+  const intN = getRlInternalList().length;
+  const inN = getRlInList().length;
+  const logN = getRlLog().length;
+  if ($("rlFlowOutCnt")) $("rlFlowOutCnt").textContent = String(outN);
+  if ($("rlFlowIntCnt")) $("rlFlowIntCnt").textContent = String(intN);
+  if ($("rlFlowInCnt")) $("rlFlowInCnt").textContent = String(inN);
+  if ($("rlFlowLogCnt")) $("rlFlowLogCnt").textContent = String(logN);
+  if ($("rlBadgeStep1")) $("rlBadgeStep1").textContent = outN + " Outgoing";
+  if ($("rlBadgeStep2")) $("rlBadgeStep2").textContent = intN + " Appointed";
+  if ($("rlBadgeStep3")) $("rlBadgeStep3").textContent = inN + " Incoming";
+  if ($("rlBadgeStep6")) $("rlBadgeStep6").textContent = logN + " Issued";
+  if ($("rlAutoOutCnt")) $("rlAutoOutCnt").textContent = String(outN);
+  if ($("rlAutoIntCnt")) $("rlAutoIntCnt").textContent = String(intN);
+  if ($("rlAutoInCnt")) $("rlAutoInCnt").textContent = String(inN);
+  if ($("rlAutoAllCnt")) $("rlAutoAllCnt").textContent = String(outN + intN + inN);
+}
+function buildOutgoingPrintObj(o){
+  const our = rlOurSchoolLabel();
+  const fd = o.from_date || "2027-01-04", td = o.to_date || "2027-01-16";
+  return {
+    type: "relieve",
+    letter_no: o.letter_no !== undefined ? o.letter_no : ($("rlLetterNo")?.value || "").trim(),
+    memo_no: o.memo_no !== undefined ? o.memo_no : ($("rlMemoNo")?.value || "").trim(),
+    letter_date: o.letter_date || $("rlLetterDate")?.value || todayIso(),
+    purpose: o.purpose || "CHSE External Practical Examiner (AHSE, 2027)",
+    name: o.name, desig: o.desig || "Lecturer / PGT", gls: o.gls, subject: o.subject, stream: o.stream || "SCIENCE", mob: o.mob || "",
+    home_college: o.home_college || (our.code + " - " + our.name),
+    dest_code: o.dest_code || "", dest_name: o.dest_name || "",
+    ref_no: o.ref_no || "No.EC-II-(CB)-04/20/6530/CHSE", ref_date: o.ref_date || "2026-12-29",
+    from_date: fd, to_date: td, days: rlCalcDays(fd, td, o.days),
+    session_time: o.session_time || "Forenoon (10:00 AM)", report_time: o.report_time || "10:00 AM",
+    batch_note: o.batch_note || "", remarks: o.remarks || "",
+    inc_salary_cert: o.inc_salary_cert !== undefined ? o.inc_salary_cert : Boolean($("rlIncSalaryCert")?.checked),
+    inc_copy_prin: o.inc_copy_prin !== undefined ? o.inc_copy_prin : Boolean($("rlIncCopyPrin")?.checked),
+    inc_act_note: o.inc_act_note !== undefined ? o.inc_act_note : Boolean($("rlIncActNote")?.checked),
+    blank_no_print: Boolean($("rlBlankNoPrint")?.checked),
+    memo_ids: o.memo_ids, memo_lines: o.memo_lines,
+    use_custom_matter: Boolean(o.use_custom_matter), custom_title: o.custom_title || "", custom_body_html: o.custom_body_html || ""
+  };
+}
+function buildIncomingPrintObj(o){
+  const our = rlOurSchoolLabel();
+  const fd = o.from_date || $("rlFromDate")?.value || "2027-01-04";
+  const td = o.to_date || $("rlToDate")?.value || "2027-01-16";
+  return {
+    type: "invite",
+    letter_no: o.letter_no !== undefined ? o.letter_no : ($("rlLetterNo")?.value || "").trim(),
+    memo_no: o.memo_no !== undefined ? o.memo_no : ($("rlMemoNo")?.value || "").trim(),
+    letter_date: o.letter_date || $("rlLetterDate")?.value || todayIso(),
+    purpose: o.purpose || "CHSE External Practical Examiner (AHSE, 2027)",
+    name: o.name, desig: o.desig || "External Examiner", gls: o.gls, subject: o.subject, stream: o.stream || "SCIENCE", mob: o.mob || "",
+    home_college: (o.home_code ? o.home_code + " - " : "") + (o.home_college || ""),
+    dest_code: o.dest_code || our.code, dest_name: o.dest_name || our.name,
+    ref_no: o.ref_no || "No.EC-II-(CB)-04/20/CHSE", ref_date: o.ref_date || "2026-12-29",
+    from_date: fd, to_date: td, days: rlCalcDays(fd, td, o.days),
+    session_time: o.session_time || "Forenoon (10:00 AM)", report_time: o.report_time || ($("rlReportTime")?.value || "10:00 AM"),
+    batch_note: o.batch_note !== undefined ? o.batch_note : ($("rlBatchNote")?.value || ""),
+    remarks: o.remarks || "",
+    inc_salary_cert: o.inc_salary_cert !== undefined ? o.inc_salary_cert : Boolean($("rlIncSalaryCert")?.checked),
+    inc_copy_prin: o.inc_copy_prin !== undefined ? o.inc_copy_prin : Boolean($("rlIncCopyPrin")?.checked),
+    inc_act_note: o.inc_act_note !== undefined ? o.inc_act_note : Boolean($("rlIncActNote")?.checked),
+    blank_no_print: Boolean($("rlBlankNoPrint")?.checked),
+    memo_ids: o.memo_ids, memo_lines: o.memo_lines,
+    use_custom_matter: Boolean(o.use_custom_matter), custom_title: o.custom_title || "", custom_body_html: o.custom_body_html || ""
+  };
+}
+window.printAllOutgoingChseLetters = function(){
+  const list = getRlOutList();
+  if (!list.length) return toast("Step 1 me koi outgoing teacher nahi hai.");
+  const pages = list.map(o => buildRlLetterPageHtml(buildOutgoingPrintObj(o))).join("");
+  openRlPrintWindow(pages, "All Outgoing Relieving Orders (" + list.length + ")");
+};
+window.printAllInternalLetters = function(){
+  const list = getRlInternalList();
+  if (!list.length) return toast("Step 2 me pehle Internal Examiner add karein.");
+  const pages = list.map(o => buildRlLetterPageHtml(buildInternalLetterObj(o))).join("");
+  openRlPrintWindow(pages, "All Internal Examiner Appointment Letters (" + list.length + ")");
+};
+window.printAllPracticalCombinedBundle = function(){
+  const intL = getRlInternalList().map(o => buildRlLetterPageHtml(buildInternalLetterObj(o)));
+  const inL = getRlInList().map(o => buildRlLetterPageHtml(buildIncomingPrintObj(o)));
+  const outL = getRlOutList().map(o => buildRlLetterPageHtml(buildOutgoingPrintObj(o)));
+  const all = intL.concat(inL, outL);
+  if (!all.length) return toast("Print karne ke liye Step 1/2/3 me entries add karein.");
+  openRlPrintWindow(all.join(""), "Complete Practical Exam Letters Bundle (" + all.length + " Letters)");
+};
+
 window.reprintRlLog = function(idx){
   const saved = getRlLog()[idx];
   if (!saved) return;
