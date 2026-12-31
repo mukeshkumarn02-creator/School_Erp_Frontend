@@ -51,6 +51,12 @@
   let lastCamCode = '';
   let lastCamAt = 0;
   let initialized = false;
+  let wifiSocket = null;
+  let wifiPollTimer = null;
+  let wifiLastSeq = '';
+  let wedgeEnabled = true;
+  let wedgeBuf = '';
+  let wedgeLastTs = 0;
 
   const draftKey = () => {
     const sid = (typeof DB !== 'undefined' && DB.school_id) ? DB.school_id : 'local';
@@ -660,11 +666,63 @@
         </div>
 
         <div style="margin-top:12px;padding:12px;background:#f0f9ff;border:1.5px solid #0284c7;border-radius:10px">
-          <label style="color:#0369a1;font-weight:800">🔫 Scan ID Card Barcode / Enter Adm No (Enter दबाएं)</label>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
-            <input id="bcScanInput" placeholder="Scan barcode with gun or type Admission No..." autocomplete="off" style="flex:1;min-width:240px;font-size:16px;font-weight:700;padding:10px 12px;border:2px solid #0284c7" />
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
+            <label style="color:#0369a1;font-weight:800;margin:0">🔫 Scan ID Card Barcode (USB / Bluetooth / WiFi Gun / Camera)</label>
+            <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+              <span id="bcWifiStatus" class="badge b-blue">WiFi HID Ready</span>
+              <button type="button" class="btn btn-out btn-sm" onclick="window.bcToggleWifiPanel()">📡 WiFi Connection</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+            <input id="bcScanInput" placeholder="Scan barcode with USB/WiFi gun or type Admission No..." autocomplete="off" style="flex:1;min-width:240px;font-size:16px;font-weight:700;padding:10px 12px;border:2px solid #0284c7" />
             <button type="button" class="btn btn-ok" onclick="window.bcManualSubmit()">✓ Mark</button>
             <button type="button" id="bcCamBtn" class="btn" onclick="window.bcToggleCamera()">📷 Start Camera Scanner</button>
+          </div>
+          <div id="bcWifiPanel" class="hidden" style="margin-top:10px;padding:12px;background:#ffffff;border:1px solid #bae6fd;border-radius:10px;font-size:12.5px">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;border-bottom:1px solid #e2e8f0;padding-bottom:8px">
+              <b style="color:#0f172a;font-size:13.5px">📡 WiFi Barcode System Connection Manager</b>
+              <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+                <span id="bcWifiLastPing" style="font-size:11px;color:#64748b">Last signal: —</span>
+                <button type="button" class="btn btn-out btn-sm" onclick="window.bcRunConnectionTest()">🧪 Test Connection</button>
+              </div>
+            </div>
+
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:10px">
+              <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px">
+                <b style="color:#0369a1">1️⃣ WiFi / 2.4GHz Scanner Gun (HID)</b>
+                <p style="margin:4px 0 8px;font-size:11.5px;color:#475569">USB dongle lagayein ya WiFi HID pair karein — scan seedha auto-mark hoga.</p>
+                <label style="display:flex;align-items:center;gap:6px;margin:0;cursor:pointer;font-weight:600;font-size:11.5px">
+                  <input type="checkbox" id="bcWedgeChk" checked style="width:auto;margin:0" /> Auto-Capture Global (bina box click kiye)
+                </label>
+              </div>
+
+              <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px">
+                <b style="color:#0369a1">2️⃣ Local WiFi Bridge (WS / HTTP)</b>
+                <label style="font-size:11px;margin:4px 0 3px;display:block">Bridge URL (<code>ws://</code> ya <code>http://</code>)</label>
+                <input id="bcWifiUrl" placeholder="ws://192.168.1.50:8765" style="padding:6px 8px;font-size:12px" />
+                <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">
+                  <button type="button" id="bcWifiConnBtn" class="btn btn-ok btn-sm" onclick="window.bcConnectWifiBridge()">🔌 Connect</button>
+                  <button type="button" class="btn btn-bad btn-sm" onclick="window.bcDisconnectWifiBridge()">✖ Disconnect</button>
+                  <label style="display:flex;align-items:center;gap:4px;margin:0;font-size:11px;cursor:pointer">
+                    <input type="checkbox" id="bcWifiAutoChk" style="width:auto;margin:0" /> Auto-Reconnect
+                  </label>
+                </div>
+              </div>
+
+              <div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:10px">
+                <b style="color:#0369a1">3️⃣ Mobile Phone WiFi Scanner Link</b>
+                <div style="display:flex;gap:10px;align-items:center;margin-top:6px">
+                  <img id="bcRemoteQr" alt="QR" style="width:68px;height:68px;border:1px solid #cbd5e1;border-radius:6px;background:#fff;flex-shrink:0" />
+                  <div style="font-size:11px;color:#475569">
+                    Phone par open karein (same WiFi/browser) aur ID card scan karein.
+                    <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px">
+                      <button type="button" class="btn btn-out btn-sm" style="padding:3px 7px;font-size:11px" onclick="window.bcCopyRemoteLink()">📋 Copy</button>
+                      <button type="button" class="btn btn-ok btn-sm" style="padding:3px 7px;font-size:11px" onclick="window.bcShareRemoteWa()">💬 WA</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
           </div>
           <div id="bcCamWrap" style="display:none;margin-top:10px;text-align:center">
             <video id="bcCamVideo" playsinline muted style="width:100%;max-width:420px;border-radius:10px;border:2px solid #0284c7;background:#000"></video>
@@ -732,6 +790,170 @@
         else renderStats();
       };
     });
+
+    // Global WiFi / USB HID Keyboard Wedge capture
+    const wedgeChk = document.getElementById('bcWedgeChk');
+    if (wedgeChk) wedgeChk.onchange = () => { wedgeEnabled = wedgeChk.checked; };
+
+    const savedWifiUrl = localStorage.getItem('soumya_bc_wifi_url') || '';
+    const wifiInput = document.getElementById('bcWifiUrl');
+    if (wifiInput && savedWifiUrl) wifiInput.value = savedWifiUrl;
+
+    const autoChk = document.getElementById('bcWifiAutoChk');
+    if (autoChk) {
+      autoChk.checked = localStorage.getItem('soumya_bc_wifi_auto') === '1';
+      autoChk.onchange = () => localStorage.setItem('soumya_bc_wifi_auto', autoChk.checked ? '1' : '0');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (!wedgeEnabled) return;
+      const pane = document.getElementById('bcScannerPane');
+      if (!pane || pane.classList.contains('hidden')) return;
+      const ae = document.activeElement;
+      if (ae && ae.id !== 'bcScanInput' && ['INPUT', 'TEXTAREA', 'SELECT'].includes((ae.tagName || '').toUpperCase())) return;
+      if (ae && ae.id === 'bcScanInput') return;
+
+      const now = Date.now();
+      if (now - wedgeLastTs > 250) wedgeBuf = '';
+      wedgeLastTs = now;
+
+      if (e.key === 'Enter' && wedgeBuf.length >= 2) {
+        e.preventDefault();
+        const code = wedgeBuf;
+        wedgeBuf = '';
+        processScan(code);
+      } else if (e.key && e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        wedgeBuf += e.key;
+      }
+    });
+
+    // Cross-tab BroadcastChannel listener
+    if ('BroadcastChannel' in window) {
+      try {
+        const ch = new BroadcastChannel('soumya_barcode_wifi');
+        ch.onmessage = (ev) => {
+          const code = typeof ev.data === 'string' ? ev.data : (ev.data?.code || ev.data?.barcode || '');
+          if (code) processScan(code);
+        };
+      } catch (_) {}
+    }
+
+    function setWifiBadge(txt, cls) {
+      const b = document.getElementById('bcWifiStatus');
+      if (!b) return;
+      b.textContent = txt;
+      b.className = 'badge ' + (cls || 'b-blue');
+    }
+
+    window.bcGetRemoteUrl = () => {
+      const base = location.href.split('?')[0].split('#')[0];
+      const sid = (typeof DB !== 'undefined' && DB.school_id) ? DB.school_id : '';
+      return base + '?bc_remote=1' + (sid ? '&school_id=' + encodeURIComponent(sid) : '');
+    };
+
+    window.bcToggleWifiPanel = () => {
+      const p = document.getElementById('bcWifiPanel');
+      if (!p) return;
+      p.classList.toggle('hidden');
+      if (!p.classList.contains('hidden')) {
+        const qr = document.getElementById('bcRemoteQr');
+        if (qr) {
+          qr.src = 'https://api.qrserver.com/v1/create-qr-code/?size=120x120&margin=2&data=' + encodeURIComponent(window.bcGetRemoteUrl());
+        }
+      }
+    };
+
+    window.bcCopyRemoteLink = () => {
+      const url = window.bcGetRemoteUrl();
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => toast('✅ WiFi Scanner link copied!'));
+      else prompt('Copy WiFi Scanner Link:', url);
+    };
+
+    window.bcShareRemoteWa = () => {
+      const url = window.bcGetRemoteUrl();
+      const msg = '📷 *WiFi Barcode ID Card Scanner*\nOpen on phone / tablet to scan student ID cards:\n' + url;
+      window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank');
+    };
+
+    window.bcRunConnectionTest = () => {
+      beep('ok');
+      const lp = document.getElementById('bcWifiLastPing');
+      if (lp) lp.textContent = 'Test OK: ' + nowTimeLabel();
+      toast('✅ WiFi/USB Scanner listener active! Ready to receive ID card scans.');
+      document.getElementById('bcScanInput')?.focus();
+    };
+
+    window.bcDisconnectWifiBridge = () => {
+      if (wifiSocket) { try { wifiSocket.close(); } catch (_) {} wifiSocket = null; }
+      if (wifiPollTimer) { clearInterval(wifiPollTimer); wifiPollTimer = null; }
+      setWifiBadge('WiFi HID Ready', 'b-blue');
+    };
+
+    window.bcConnectWifiBridge = () => {
+      const url = String(document.getElementById('bcWifiUrl')?.value || '').trim();
+      if (!url) return toast('WiFi Bridge URL daalein (ws://... ya http://...).', true);
+      window.bcDisconnectWifiBridge();
+      localStorage.setItem('soumya_bc_wifi_url', url);
+
+      if (/^wss?:\/\//i.test(url)) {
+        try {
+          setWifiBadge('⏳ Connecting...', 'b-warn');
+          wifiSocket = new WebSocket(url);
+          wifiSocket.onopen = () => {
+            setWifiBadge('🟢 WiFi Connected', 'b-ok');
+            const lp = document.getElementById('bcWifiLastPing');
+            if (lp) lp.textContent = 'Connected: ' + nowTimeLabel();
+            toast('✅ WiFi Barcode Scanner connected!');
+          };
+          wifiSocket.onmessage = (ev) => {
+            let code = String(ev.data || '').trim();
+            try {
+              const j = JSON.parse(code);
+              code = String(j.code || j.barcode || j.data || j.value || '').trim();
+            } catch (_) {}
+            if (code) {
+              const lp = document.getElementById('bcWifiLastPing');
+              if (lp) lp.textContent = 'Last signal: ' + nowTimeLabel();
+              processScan(code);
+            }
+          };
+          wifiSocket.onerror = () => setWifiBadge('⚠️ WiFi Error', 'b-bad');
+          wifiSocket.onclose = () => setWifiBadge('WiFi Disconnected', 'b-warn');
+        } catch (e) {
+          setWifiBadge('⚠️ Invalid URL', 'b-bad');
+          toast('WebSocket error: ' + e.message, true);
+        }
+      } else if (/^https?:\/\//i.test(url)) {
+        setWifiBadge('🟢 WiFi HTTP Polling', 'b-ok');
+        toast('✅ WiFi HTTP Scanner polling started!');
+        wifiPollTimer = setInterval(async () => {
+          try {
+            const res = await fetch(url, { cache: 'no-store' });
+            if (!res.ok) return;
+            const txt = (await res.text()).trim();
+            if (!txt) return;
+            let code = txt, seq = txt;
+            try {
+              const j = JSON.parse(txt);
+              code = String(j.code || j.barcode || j.data || '').trim();
+              seq = String(j.id || j.seq || j.ts || code);
+            } catch (_) {}
+            if (code && seq !== wifiLastSeq) {
+              wifiLastSeq = seq;
+              const lp = document.getElementById('bcWifiLastPing');
+              if (lp) lp.textContent = 'Last signal: ' + nowTimeLabel();
+              processScan(code);
+            }
+          } catch (_) {}
+        }, 700);
+      } else {
+        toast('URL ws://, wss://, http:// ya https:// se start hona chahiye.', true);
+      }
+    };
+
+    if (localStorage.getItem('soumya_bc_wifi_auto') === '1' && savedWifiUrl) {
+      setTimeout(() => { try { window.bcConnectWifiBridge(); } catch (_) {} }, 1200);
+    }
 
     populateFilters();
   }

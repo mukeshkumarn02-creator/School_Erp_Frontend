@@ -1,5 +1,5 @@
 /* Soumya Smart School ERP — Instant Stale-While-Revalidate Service Worker */
-const CACHE_NAME = "soumya-erp-pwa-v59";
+const CACHE_NAME = "soumya-erp-pwa-v60";
 const APP_SHELL = [
   "./",
   "./index.html",
