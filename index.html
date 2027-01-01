@@ -6991,9 +6991,9 @@ body.dark-blue-theme .qr-white-box div,body.dark-blue-theme #stuPortalQrBox div,
 
               <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-top:12px">
                 <div style="display:flex;flex-wrap:wrap;gap:14px;font-size:12px">
-                  <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rlIncSalaryCert" checked style="width:auto"> Include Salary Certificate Note (for DA Claim)</label>
+                  <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rlIncSalaryCert" checked style="width:auto" onchange="if(!$('rlUseCustomMatter')?.checked&&window.rlLoadAutoMatter)rlLoadAutoMatter('rl',true)"> Include Salary Certificate Note (for DA Claim)</label>
                   <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rlIncCopyPrin" checked style="width:auto" onchange="$('rlMemoBox')?.classList.toggle('hidden',!this.checked)"> Include Copy Forwarded / Memo Block</label>
-                  <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rlIncActNote" checked style="width:auto"> Include Odisha Exam Act 1988 Sec-8 Note</label>
+                  <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer"><input type="checkbox" id="rlIncActNote" checked style="width:auto" onchange="if(!$('rlUseCustomMatter')?.checked&&window.rlLoadAutoMatter)rlLoadAutoMatter('rl',true)"> Include Odisha Exam Act 1988 Sec-8 Note</label>
                   <label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer;color:#0284c7;font-weight:700"><input type="checkbox" id="rlBlankNoPrint" style="width:auto"> ✍️ Blank Letter &amp; Memo No. (for Handwriting)</label>
                 </div>
               </div>
@@ -8585,10 +8585,15 @@ function openApp(sid,school,user,license){
   applyUserRoleUI();
   applyBrandingHeader();
   if(window.officeSync){
-    officeSync.startup();
-    officeSync.restore(sid);
     const startupSid=sid;
-    officeSync.refresh().then(ok=>{if(DB.school_id===startupSid)officeSync.finishStartup(ok);},()=>officeSync.finishStartup(false));
+    // Never block the screen with a blur wall — restore local cache immediately & sync quietly in corner
+    officeSync.showSyncPill("Syncing latest data in background…");
+    officeSync.restore(sid).catch(()=>false).finally(()=>{
+      if(DB.school_id!==startupSid)return;
+      officeSync.refresh().then(ok=>{
+        if(DB.school_id===startupSid)officeSync.hideSyncPill(ok);
+      },()=>officeSync.hideSyncPill(false));
+    });
   }else loadAllData();
 }
 function logout(){
@@ -13442,7 +13447,40 @@ function rlPatchCustomBodyFromSnap(bodyEl, snap, prevSnap){
     bodyEl.innerHTML = h;
     changed = true;
   }
+  const enforced = rlEnforceNoteFlagsOnHtml(bodyEl.innerHTML, Boolean(snap.inc_salary_cert), Boolean(snap.inc_act_note), snap.type);
+  if (enforced !== bodyEl.innerHTML) {
+    bodyEl.innerHTML = enforced;
+    changed = true;
+  }
   return changed;
+}
+function rlEnforceNoteFlagsOnHtml(rawHtml, incSalary, incAct, letterType){
+  let h = String(rawHtml || "");
+  if (!h) return h;
+  const actHtml = `<p class="act-box">As per provision of <b>Section-8 of Odisha Conduct of Examination Act, 1988</b>, no person shall refuse to perform the examiner-ship if assigned. In case any near relation is appearing at the aforesaid AHSE, 2027, the same must be brought to the notice of the Controller of Examinations / Principal well in advance.</p>`;
+  const salRelieveHtml = `<p style="text-indent:28px"><b>TA/CA &amp; DA / Salary Certificate Note:</b> The teacher is entitled to TA/CA &amp; DA as per CHSE rules along with remuneration (@Rs.8/- per script, min Rs.60/-). He/She is a regular/approved staff member of this institution eligible to draw admissible DA as per rules.</p>`;
+  const salInviteSentence = ` If entitled to DA, please bring a <b>Salary Certificate</b> issued by your Principal while presenting your claim.`;
+
+  if (!incAct) {
+    h = h.replace(/<p[^>]*class=["'][^"']*act-box[^"']*["'][^>]*>[\s\S]*?<\/p>\s*/gi, "");
+    h = h.replace(/<p[^>]*>[\s\S]*?Section-8\s+of\s+Odisha\s+Conduct\s+of\s+Examinations?\s+Act[\s\S]*?<\/p>\s*/gi, "");
+  } else if (!/Section-8\s+of\s+Odisha\s+Conduct\s+of\s+Examinations?\s+Act/i.test(h) && (letterType === "relieve" || letterType === "invite")) {
+    if (/<\/table>/i.test(h)) h = h.replace(/<\/table>/i, "</table>\n      " + actHtml);
+    else h += "\n" + actHtml;
+  }
+
+  if (!incSalary) {
+    h = h.replace(/<p[^>]*>[\s\S]*?Salary\s*Certificate\s*Note\s*:[\s\S]*?<\/p>\s*/gi, "");
+    h = h.replace(/\s*If\s+entitled\s+to\s+DA,\s*please\s+bring\s+a\s*(?:<[^>]+>)*Salary\s+Certificate(?:<\/[^>]+>)*\s*issued\s+by\s+your\s+Principal\s+while\s+presenting\s+your\s+claim\.?/gi, "");
+  } else if (!/Salary\s+Certificate/i.test(h)) {
+    if (letterType === "invite" && /upon\s+completion\s+of\s+the\s+work\./i.test(h)) {
+      h = h.replace(/upon\s+completion\s+of\s+the\s+work\./i, "upon completion of the work." + salInviteSentence);
+    } else if (letterType === "relieve") {
+      if (/<\/table>/i.test(h)) h = h.replace(/<\/table>/i, "</table>\n      " + salRelieveHtml);
+      else h += "\n" + salRelieveHtml;
+    }
+  }
+  return h;
 }
 function rlSanitizeMatterHtml(raw){
   return String(raw || "")
@@ -13575,6 +13613,7 @@ function buildRlDefaultParts(d){
         <tr><td><b>E. Reporting Time &amp; Note</b></td><td>: &nbsp;${esc(d.report_time)}${d.batch_note ? " — " + esc(d.batch_note) : ""}</td></tr>
       </table>
       <p style="text-indent:28px">You are kindly requested to attend our Examination Centre on the scheduled date(s) to conduct the Practical Examination smoothly. You are entitled to TA/CA &amp; DA as per CHSE rules along with remuneration <b>@Rs.8/- per script subject to minimum Rs.60/-</b> from this office upon completion of the work.${d.inc_salary_cert === true ? " If entitled to DA, please bring a <b>Salary Certificate</b> issued by your Principal while presenting your claim." : ""}</p>
+      ${d.inc_act_note === true ? `<p class="act-box">As per provision of <b>Section-8 of Odisha Conduct of Examination Act, 1988</b>, no person shall refuse to perform the examiner-ship if assigned. In case any near relation is appearing at the aforesaid AHSE, 2027, the same must be brought to the notice of the Controller of Examinations / Principal well in advance.</p>` : ""}
       ${d.remarks ? `<p><b>Note:</b> ${esc(d.remarks)}</p>` : ""}
       <p>Your kind co-operation in this regard is highly solicited.</p>`;
   } else if (d.type === "general" || (d.type !== "relieve" && d.type !== "invite")) {
@@ -13624,7 +13663,8 @@ function buildRlLetterPageHtml(d){
   const title = (useCustom && String(d.custom_title || "").trim()) ? String(d.custom_title).trim() : def.title;
   const daysSafe = rlCalcDays(d.from_date, d.to_date, d.days);
   const cleanCustomBody = useCustom ? rlSanitizeMatterHtml(d.custom_body_html || "").replace(/\(undefined\s+Days?\)/gi, "(" + daysSafe + " Day" + (daysSafe > 1 ? "s" : "") + ")") : "";
-  const bodyHtml = cleanCustomBody || def.bodyHtml;
+  let bodyHtml = cleanCustomBody || def.bodyHtml;
+  bodyHtml = rlEnforceNoteFlagsOnHtml(bodyHtml, d.inc_salary_cert === true, d.inc_act_note === true, d.type);
 
   const memoLines = Array.isArray(d.memo_ids) ? getSelectedMemoLinesForPrint(d) : ((Array.isArray(d.memo_lines) && d.memo_lines.length) ? d.memo_lines : getSelectedMemoLinesForPrint(d));
   const memoNoDisp = d.memo_no || d.letter_no;
@@ -13971,9 +14011,10 @@ function renderFullRlEditForm(d){
   const hasSavedCustom = Boolean(d.use_custom_matter && (d.custom_body_html || d.custom_title));
   if ($("rle_custom_title")) $("rle_custom_title").value = (hasSavedCustom && d.custom_title) ? d.custom_title : rleDef.title;
   if ($("rle_custom_body")) {
-    $("rle_custom_body").innerHTML = (hasSavedCustom && d.custom_body_html)
+    const initHtml = (hasSavedCustom && d.custom_body_html)
       ? rlSanitizeMatterHtml(d.custom_body_html).replace(/\(undefined\s+Days?\)/gi, "(" + safeDays + " Day" + (safeDays > 1 ? "s" : "") + ")")
       : rleDef.bodyHtml.trim();
+    $("rle_custom_body").innerHTML = rlEnforceNoteFlagsOnHtml(initHtml, d.inc_salary_cert === true, d.inc_act_note === true, d.type);
   }
   RLE_BODY_DIRTY = false;
   RLE_PREV_SNAP = rlReadFormSnapshot("rle");
@@ -14099,7 +14140,12 @@ window.saveRlEditModal = function(andPrint = false){
     inc_act_note: Boolean($("rle_inc_act")?.checked),
     use_custom_matter: Boolean($("rle_use_custom_matter")?.checked),
     custom_title: ($("rle_custom_title")?.value || "").trim(),
-    custom_body_html: rlSanitizeMatterHtml($("rle_custom_body")?.innerHTML || ""),
+    custom_body_html: rlEnforceNoteFlagsOnHtml(
+      rlSanitizeMatterHtml($("rle_custom_body")?.innerHTML || ""),
+      Boolean($("rle_inc_salary")?.checked),
+      Boolean($("rle_inc_act")?.checked),
+      $("rle_type")?.value || "relieve"
+    ),
     memo_ids: memoIds,
     memo_lines: allMemos.filter(m => memoIds.includes(m.id)).map(m => {
       if (m.text === "AUTO_PRIN") {
@@ -14178,12 +14224,15 @@ window.saveRlLetterRecord = function(){
         from_date: d.from_date,
         to_date: d.to_date,
         mob: d.mob,
+        inc_salary_cert: Boolean(d.inc_salary_cert),
+        inc_copy_prin: Boolean(d.inc_copy_prin),
+        inc_act_note: Boolean(d.inc_act_note),
         use_custom_matter: d.use_custom_matter,
         custom_title: d.custom_title,
         custom_body_html: d.custom_body_html
       });
     } else {
-      out.unshift({ id: "OUT" + Date.now(), gls: d.gls, name: d.name.toUpperCase(), subject: d.subject.toUpperCase(), stream: d.stream, dest_name: d.dest_name.toUpperCase(), dest_code: d.dest_code.toUpperCase(), ref_no: d.ref_no, ref_date: d.ref_date, from_date: d.from_date, to_date: d.to_date, mob: d.mob, use_custom_matter: d.use_custom_matter, custom_title: d.custom_title, custom_body_html: d.custom_body_html });
+      out.unshift({ id: "OUT" + Date.now(), gls: d.gls, name: d.name.toUpperCase(), subject: d.subject.toUpperCase(), stream: d.stream, dest_name: d.dest_name.toUpperCase(), dest_code: d.dest_code.toUpperCase(), ref_no: d.ref_no, ref_date: d.ref_date, from_date: d.from_date, to_date: d.to_date, mob: d.mob, inc_salary_cert: Boolean(d.inc_salary_cert), inc_copy_prin: Boolean(d.inc_copy_prin), inc_act_note: Boolean(d.inc_act_note), use_custom_matter: d.use_custom_matter, custom_title: d.custom_title, custom_body_html: d.custom_body_html });
     }
     saveRlOutList(out);
   } else if (RL_EDIT_IN_ID || d.type === "invite") {
@@ -14204,12 +14253,15 @@ window.saveRlLetterRecord = function(){
         home_code: home_code || exist.home_code,
         home_college: home_college.toUpperCase(),
         mob: d.mob,
+        inc_salary_cert: Boolean(d.inc_salary_cert),
+        inc_copy_prin: Boolean(d.inc_copy_prin),
+        inc_act_note: Boolean(d.inc_act_note),
         use_custom_matter: d.use_custom_matter,
         custom_title: d.custom_title,
         custom_body_html: d.custom_body_html
       });
     } else {
-      inn.unshift({ id: "IN" + Date.now(), gls: d.gls, name: d.name.toUpperCase(), subject: d.subject.toUpperCase(), stream: d.stream, home_code, home_college: home_college.toUpperCase(), mob: d.mob, use_custom_matter: d.use_custom_matter, custom_title: d.custom_title, custom_body_html: d.custom_body_html });
+      inn.unshift({ id: "IN" + Date.now(), gls: d.gls, name: d.name.toUpperCase(), subject: d.subject.toUpperCase(), stream: d.stream, home_code, home_college: home_college.toUpperCase(), mob: d.mob, inc_salary_cert: Boolean(d.inc_salary_cert), inc_copy_prin: Boolean(d.inc_copy_prin), inc_act_note: Boolean(d.inc_act_note), use_custom_matter: d.use_custom_matter, custom_title: d.custom_title, custom_body_html: d.custom_body_html });
     }
     saveRlInList(inn);
   }
@@ -21622,47 +21674,129 @@ window.addEventListener("DOMContentLoaded",()=>{
      }catch(_){resolve(null);}
    });return dbPromise;
  }
- function identity(sid=DB.school_id){return JSON.stringify([getApiUrl(),sid||"",DB.user?.username||"",DB.user?.role||""]);}
- async function read(key){
+ function identity(sid=DB.school_id){return JSON.stringify([getApiUrl(),String(sid||"").trim().toUpperCase()]);}
+ function legacyIdentity(sid=DB.school_id){return JSON.stringify([getApiUrl(),sid||"",DB.user?.username||"",DB.user?.role||""]);}
+ function fastLsKey(sid=DB.school_id){return "soumya_fast_boot_v2_"+String(sid||"").trim().toUpperCase();}
+ function saveFastBootCache(sid=DB.school_id){
+   try{
+     const slim={savedAt:Date.now(),data:{}};
+     ["school","license","spreadsheet_url","sessions","activeSession","classes","subjects","fee_heads","fees","expenditures","contra_entries","attendance","employees","notices","approvals"].forEach(k=>{if(k in DB)slim.data[k]=DB[k];});
+     if(Array.isArray(DB.students)){
+       slim.data.students=DB.students.map(s=>{
+         const c={...s};
+         delete c["Student App Password"];
+         if(c["Student Photo"]&&String(c["Student Photo"]).length>300)delete c["Student Photo"];
+         if(c["Photo"]&&String(c["Photo"]).length>300)delete c["Photo"];
+         return c;
+       });
+     }
+     localStorage.setItem(fastLsKey(sid),JSON.stringify(slim));
+   }catch(_){}
+ }
+ function restoreFastBootCache(sid){
+   try{
+     const raw=localStorage.getItem(fastLsKey(sid));
+     if(!raw)return false;
+     const parsed=JSON.parse(raw);
+     if(!parsed||!parsed.data)return false;
+     Object.keys(parsed.data).forEach(k=>{if(k in DB)DB[k]=parsed.data[k];});
+     return true;
+   }catch(_){return false;}
+ }
+ async function read(key,sid){
    const db=await storage();if(!db)return null;
-   return new Promise(resolve=>{try{const r=db.transaction("snapshots").objectStore("snapshots").get(key);
+   const getOne=(k)=>new Promise(resolve=>{try{const r=db.transaction("snapshots").objectStore("snapshots").get(k);
      r.onsuccess=()=>resolve(r.result||null);r.onerror=()=>resolve(null);
+   }catch(_){resolve(null);}});
+   let hit=await getOne(key);
+   if(hit)return hit;
+   const leg=legacyIdentity(sid);
+   hit=await getOne(leg);
+   if(hit)return hit;
+   // Fallback: scan any saved snapshot key matching this school_id
+   const normSid=String(sid||"").trim().toUpperCase();
+   if(!normSid)return null;
+   return new Promise(resolve=>{try{
+     const store=db.transaction("snapshots").objectStore("snapshots");
+     const kr=store.getAllKeys();
+     kr.onsuccess=async()=>{
+       const matchKey=(kr.result||[]).find(k=>String(k).toUpperCase().includes('"'+normSid+'"'));
+       resolve(matchKey?await getOne(matchKey):null);
+     };
+     kr.onerror=()=>resolve(null);
    }catch(_){resolve(null);}});
  }
  async function saveSnapshot(key){
+   const sid=DB.school_id;
+   const stableKey=identity(sid);
+   saveFastBootCache(sid);
    const data={};keys.forEach(k=>{if(k in DB)data[k]=DB[k];});
    if(Array.isArray(data.students))data.students=data.students.map(s=>{const copy={...s};delete copy["Student App Password"];return copy;});
    const db=await storage();if(!db)return;
    return new Promise(resolve=>{try{
-     const tx=db.transaction("snapshots","readwrite"),store=tx.objectStore("snapshots"),r=store.get(key);
-     r.onsuccess=()=>{const old=r.result;store.put({savedAt:Date.now(),data,previous:old?{savedAt:old.savedAt,data:old.data}:null},key);};
+     const tx=db.transaction("snapshots","readwrite"),store=tx.objectStore("snapshots"),r=store.get(stableKey);
+     r.onsuccess=()=>{
+       const old=r.result;
+       const rec={savedAt:Date.now(),data,previous:old?{savedAt:old.savedAt,data:old.data}:null};
+       store.put(rec,stableKey);
+       if(key&&key!==stableKey)store.put(rec,key);
+     };
      tx.oncomplete=()=>resolve();tx.onerror=()=>resolve();tx.onabort=()=>resolve();
    }catch(_){resolve();}});
  }
+ function safeRenderAll(){
+   try{syncCurrentUserFromDb();}catch(e){console.warn("syncUser:",e);}
+   try{applyUserRoleUI();}catch(e){console.warn("roleUI:",e);}
+   try{applyBrandingHeader();}catch(e){console.warn("brandHdr:",e);}
+   try{renderEverything();}catch(e){console.warn("renderEverything:",e);}
+   try{if(window.refreshExamCenter)window.refreshExamCenter();}catch(e){console.warn("examCenter:",e);}
+ }
  async function restore(sid){
    const key=identity(sid);latestKey=key;fresh=false;
-   const snap=await read(key);
-   if(!snap||fresh||DB.school_id!==sid||identity()!==key)return false;
+   // 1. Synchronous 0ms fast-boot from localStorage so dashboard is NEVER blank!
+   const hadFast=restoreFastBootCache(sid);
+   if(hadFast&&DB.school_id===sid)safeRenderAll();
+   // 2. Full IndexedDB snapshot restore (includes photos, exam records, etc.)
+   const snap=await read(key,sid);
+   if(!snap||fresh||DB.school_id!==sid)return hadFast;
    keys.forEach(k=>{if(k in snap.data)DB[k]=snap.data[k];});
-   syncCurrentUserFromDb();applyUserRoleUI();
-   applyBrandingHeader();renderEverything();if(window.refreshExamCenter)window.refreshExamCenter();
+   safeRenderAll();
    return true;
  }
- let startupLayer=null,startupTimer=null;
+ let startupLayer=null,startupTimer=null,syncPill=null,syncPillTimer=null;
+ function showSyncPill(text){
+   // Remove any legacy blocking overlay if present
+   document.getElementById("office-startup-sync")?.remove();
+   if(!syncPill){
+     syncPill=document.createElement("div");
+     syncPill.id="office-bg-sync-pill";
+     syncPill.style.cssText="position:fixed;right:14px;bottom:14px;z-index:99990;background:#0f172a;color:#f8fafc;border:1px solid #38bdf8;border-radius:999px;padding:7px 14px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:8px;box-shadow:0 8px 24px rgba(0,0,0,.32);pointer-events:none;transition:opacity .25s ease";
+     document.body.append(syncPill);
+   }
+   clearTimeout(syncPillTimer);
+   syncPill.style.opacity="1";
+   syncPill.style.borderColor="#38bdf8";
+   syncPill.innerHTML='<span style="display:inline-block;width:10px;height:10px;border:2px solid #38bdf8;border-top-color:transparent;border-radius:50%;animation:spin .8s linear infinite"></span><span>'+String(text||"Syncing cloud data…")+'</span>';
+   if(!document.getElementById("office-bg-sync-spin")){
+     const st=document.createElement("style");st.id="office-bg-sync-spin";st.textContent="@keyframes spin{to{transform:rotate(360deg)}}";document.head.append(st);
+   }
+ }
+ function hideSyncPill(ok){
+   document.getElementById("office-startup-sync")?.remove();
+   if(!syncPill)return;
+   clearTimeout(syncPillTimer);
+   syncPill.style.borderColor=ok?"#22c55e":"#f59e0b";
+   syncPill.innerHTML=ok?'<span>✅ Cloud data up to date</span>':'<span>⚠️ Offline — showing cached data</span>';
+   syncPillTimer=setTimeout(()=>{if(syncPill){syncPill.style.opacity="0";setTimeout(()=>{syncPill?.remove();syncPill=null;},280);}},2200);
+ }
  function startup(){
-   if(startupLayer)return;
-   startupLayer=document.createElement("div");startupLayer.id="office-startup-sync";
-   startupLayer.innerHTML='<div class="startup-card" role="status" aria-live="polite"><div class="startup-orbit"><div></div></div><strong>Synchronising school data</strong><span>Loading the latest records from cloud</span></div>';
-   document.body.append(startupLayer);
-   startupTimer=setTimeout(()=>{
-     if(!startupLayer)return;
-     const button=document.createElement("button");button.type="button";button.textContent="Continue while syncing";
-     button.onclick=()=>finishStartup(true);startupLayer.querySelector(".startup-card").append(button);
-   },20000);
+   // Non-blocking instant startup: NEVER cover or blur the dashboard
+   showSyncPill("Syncing latest school data…");
  }
  function finishStartup(ok){
    clearTimeout(startupTimer);startupLayer?.remove();startupLayer=null;
-   if(!ok)show("Cloud sync unavailable. Showing locally saved data if available.","error");
+   document.getElementById("office-startup-sync")?.remove();
+   hideSyncPill(ok);
  }
  function show(message,kind="success"){
    if(window.showCenterNoticeFromToast){
@@ -21679,8 +21813,7 @@ window.addEventListener("DOMContentLoaded",()=>{
    DB.sessions=mergeSessionsList(STANDARD_SESSIONS,Array.isArray(DB.sessions)?DB.sessions:[],stuSessions,tcSessions,[defSess]);
    DB.activeSession=(saved&&DB.sessions.includes(saved))?saved:defSess;
    if(!DB.sessions.includes(DB.activeSession))DB.sessions=mergeSessionsList(DB.sessions,[DB.activeSession]);
-   syncCurrentUserFromDb();applyUserRoleUI();
-   applyBrandingHeader();renderEverything();if(window.refreshExamCenter)window.refreshExamCenter();
+   safeRenderAll();
  }
  function refresh(){
    if(!DB.school_id)return Promise.resolve(false);
@@ -21693,8 +21826,8 @@ window.addEventListener("DOMContentLoaded",()=>{
      try{
        const res=await apiPost({action:"get_all_data",school_id:sid});
        if(!res.success)throw Error(res.error||"Refresh failed");
-       if(identity()!==key||epoch!==version)return false;
-       fresh=true;latestKey=key;apply(res);await saveSnapshot(key);return true;
+       if(DB.school_id!==sid||epoch!==version)return false;
+       fresh=true;latestKey=identity(sid);apply(res);await saveSnapshot(latestKey);return true;
      }catch(err){console.warn("Background refresh:",err.message);return false;}
    })();
    flight={key,version,promise};
@@ -21778,7 +21911,7 @@ window.addEventListener("DOMContentLoaded",()=>{
    // Coalesce rapid consecutive saves into a single quiet background sync
    timer=setTimeout(()=>{timer=null;syncTransactions(false);},1200);
  }
- window.officeSync={restore,refresh,syncTransactions,changed,show,startup,finishStartup};
+ window.officeSync={restore,refresh,syncTransactions,changed,show,startup,finishStartup,showSyncPill,hideSyncPill};
  // Auto-reflect Mobile App / Multi-PC Fee, POS Sale & Expense transactions every 10s & on tab focus!
  setInterval(()=>{
    if(DB.school_id&&document.visibilityState==="visible"&&!isUserTypingInForm()){
@@ -25048,7 +25181,17 @@ window.addEventListener("DOMContentLoaded",()=>{
     }
 
     if ("serviceWorker" in navigator && /^https?:$/i.test(location.protocol)) {
-      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then(reg => { try { reg.update(); } catch (_) {} }).catch(() => {});
+      let swRefreshing = false;
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!hadController || swRefreshing) return;
+        swRefreshing = true;
+        location.reload();
+      });
+      navigator.serviceWorker.register("./sw.js?v=64", { updateViaCache: "none" }).then(reg => {
+        try { reg.update(); } catch (_) {}
+        if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
+      }).catch(() => {});
     }
 
     // Dynamic per-school Logo, Title, Favicon & Web App Manifest for Installed ERP + Desktop Icon!
@@ -25917,5 +26060,6 @@ window.addEventListener("DOMContentLoaded",()=>{
   setInterval(normalizeTableDatesToDmy, 1100);
 })();
 </script>
+<script src="./barcode_attendance.js?v=4"></script>
 </body>
 </html>

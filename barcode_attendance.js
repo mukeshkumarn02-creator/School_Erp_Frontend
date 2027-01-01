@@ -630,6 +630,17 @@
       <button type="button" id="bcTabScan" onclick="window.bcSwitchAttTab('scan')">📷 Barcode ID Card Scanner</button>
     `;
 
+    // Enforce Master Developer Admin license control (allow_barcode_attendance)
+    function applyBarcodeLicense() {
+      const allowed = !(typeof DB !== 'undefined' && DB.license && DB.license.features && DB.license.features.allow_barcode_attendance === false);
+      const tabBtn = document.getElementById('bcTabScan');
+      if (tabBtn) tabBtn.classList.toggle('hidden', !allowed);
+      if (!allowed) window.bcSwitchAttTab('manual');
+    }
+    window.applyBarcodeLicense = applyBarcodeLicense;
+    setTimeout(applyBarcodeLicense, 400);
+    setInterval(applyBarcodeLicense, 5000);
+
     const manualPane = document.createElement('div');
     manualPane.id = 'bcManualPane';
     manualCard.parentNode.insertBefore(tabs, manualCard);
@@ -666,6 +677,9 @@
         </div>
 
         <div style="margin-top:12px;padding:12px;background:#f0f9ff;border:1.5px solid #0284c7;border-radius:10px">
+          <label style="color:#0369a1;font-weight:800">🔫 Scan ID Card Barcode / Enter Adm No (Enter दबाएं)</label>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px">
+            <input id="bcScanInput" placeholder="Scan barcode with gun or type Admission No..." autocomplete="off" style="flex:1;min-width:240px;font-size:16px;font-weight:700;padding:10px 12px;border:2px solid #0284c7" />
           <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
             <label style="color:#0369a1;font-weight:800;margin:0">🔫 Scan ID Card Barcode (USB / Bluetooth / WiFi Gun / Camera)</label>
             <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
@@ -835,7 +849,7 @@
           const code = typeof ev.data === 'string' ? ev.data : (ev.data?.code || ev.data?.barcode || '');
           if (code) processScan(code);
         };
-      } catch (_) {}
+      } catch (_) { }
     }
 
     function setWifiBadge(txt, cls) {
@@ -884,7 +898,7 @@
     };
 
     window.bcDisconnectWifiBridge = () => {
-      if (wifiSocket) { try { wifiSocket.close(); } catch (_) {} wifiSocket = null; }
+      if (wifiSocket) { try { wifiSocket.close(); } catch (_) { } wifiSocket = null; }
       if (wifiPollTimer) { clearInterval(wifiPollTimer); wifiPollTimer = null; }
       setWifiBadge('WiFi HID Ready', 'b-blue');
     };
@@ -910,7 +924,7 @@
             try {
               const j = JSON.parse(code);
               code = String(j.code || j.barcode || j.data || j.value || '').trim();
-            } catch (_) {}
+            } catch (_) { }
             if (code) {
               const lp = document.getElementById('bcWifiLastPing');
               if (lp) lp.textContent = 'Last signal: ' + nowTimeLabel();
@@ -937,14 +951,14 @@
               const j = JSON.parse(txt);
               code = String(j.code || j.barcode || j.data || '').trim();
               seq = String(j.id || j.seq || j.ts || code);
-            } catch (_) {}
+            } catch (_) { }
             if (code && seq !== wifiLastSeq) {
               wifiLastSeq = seq;
               const lp = document.getElementById('bcWifiLastPing');
               if (lp) lp.textContent = 'Last signal: ' + nowTimeLabel();
               processScan(code);
             }
-          } catch (_) {}
+          } catch (_) { }
         }, 700);
       } else {
         toast('URL ws://, wss://, http:// ya https:// se start hona chahiye.', true);
@@ -952,7 +966,7 @@
     };
 
     if (localStorage.getItem('soumya_bc_wifi_auto') === '1' && savedWifiUrl) {
-      setTimeout(() => { try { window.bcConnectWifiBridge(); } catch (_) {} }, 1200);
+      setTimeout(() => { try { window.bcConnectWifiBridge(); } catch (_) { } }, 1200);
     }
 
     populateFilters();
